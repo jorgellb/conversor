@@ -80,9 +80,21 @@ def cleanup_expired() -> dict:
                 pass
             s.delete(share)
             counts["shares"] += 1
+    counts["auth"] = _drop_expired_auth()
     # Solo recuentos: la traza de Celery con «succeeded» está en WARNING para que no salgan argumentos (12.4).
     log.info("cleanup_expired: %s", counts)
     return counts
+
+
+def _drop_expired_auth() -> int:
+    """Sesiones y enlaces de un solo uso caducados de Better Auth: llevan la IP y el navegador, y solo se borraban al usarlos
+    (D-279). Sus tablas las crea la web (`migrateauth`): sin ellas no hay nada que hacer."""
+    n = 0
+    with session_scope() as s:
+        for table in ("session", "verification"):
+            if s.execute(text("SELECT to_regclass(:t)"), {"t": f"public.{table}"}).scalar() is not None:
+                n += s.execute(text(f'DELETE FROM public."{table}" WHERE "expiresAt" < now()')).rowcount
+    return n
 
 
 @celery_app.task(name="core.maintenance.signature_requests")

@@ -18,7 +18,7 @@ from core import disk, queueguard, quotas
 from core.errors import AppError, ErrorCode
 from core.filetype import Detected, family_of, matches
 from core.flags import is_tool_enabled
-from core.models import FeatureFlag, Job, JobInput, JobOutput, Plan, Upload
+from core.models import FeatureFlag, Job, JobInput, JobOutput, Plan, Profile, Upload
 from core.plans import PlanLimits, load_plans_file
 from core.registry import Registry, ToolSpec, load_precheck
 from core.secretbox import seal
@@ -241,6 +241,13 @@ def create_job(
     return job, sealed, False
 
 
+def retention_hours(session: Session, owner: Owner, plan: PlanLimits) -> int:
+    """Horas que se guardan los resultados: las del plan o menos, si la cuenta lo ha pedido (D-279)."""
+    profile = session.get(Profile, owner.id) if owner.type == "user" else None
+    wanted = profile.retention_hours if profile is not None else None
+    return min(plan.retention_hours, wanted) if wanted else plan.retention_hours
+
+
 def _insert_job(session, r, store: Store, settings: Settings, owner: Owner, spec: ToolSpec, plan: PlanLimits, options: dict,
                 secrets: dict, locale: str, key: str, group: str, queue: str, cost_class: str, ai_reserved: int,
                 ordered: list[Upload], moved: list[tuple[Path, Path]]) -> Job:
@@ -260,7 +267,7 @@ def _insert_job(session, r, store: Store, settings: Settings, owner: Owner, spec
         attempts=0,
         has_secrets=bool(secrets),
         locale="en" if locale == "en" else "es",
-        expires_at=utcnow() + timedelta(hours=plan.retention_hours),
+        expires_at=utcnow() + timedelta(hours=retention_hours(session, owner, plan)),
         ai_reserved=ai_reserved,
         ai_used=0,
     )

@@ -19,7 +19,8 @@ from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name, xml_text
 from tools.convert.docling_util import convert, libreoffice, page_of, subset_pdf, table_rows
 from tools.numeros import parse_number
-from tools.convert.pdf_a_word import docx_from_document
+from tools.convert.pdf_a_word import NOTES as WORD_NOTES
+from tools.convert.pdf_a_word import docx_from_document, has_headers
 from tools.pdf.common import with_batch_zip
 
 TARGET = {"pdf-a-odt": "odt", "pdf-a-rtf": "rtf", "pdf-a-excel": "xlsx", "pdf-a-ods": "ods", "pdf-a-ppt": "pptx", "pdf-a-odp": "odp"}
@@ -83,6 +84,8 @@ def run_text(ctx: ToolContext) -> list[dict]:
         else:
             doc = _document(ctx, src, scale=2.0 if o.modo == "editable_imagenes" else 1.0)
             docx = docx_from_document(doc, ctx.work / f"documento-{n}.docx")
+            if has_headers(doc):
+                note = WORD_NOTES.get(ctx.locale, WORD_NOTES["es"])["headers"]
             produced = libreoffice(ctx, docx, LO_FILTER[target])
         out = _deliver(ctx, produced, name)
         out["note"] = note

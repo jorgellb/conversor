@@ -4,7 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { admin, jwt, magicLink } from "better-auth/plugins";
 import { Pool } from "pg";
 
-import { existingAccountMail, magicMail, resetMail, verifyMail } from "./auth-mails";
+import { changeEmailMail, existingAccountMail, magicMail, resetMail, verifyMail } from "./auth-mails";
 import { sendMail } from "./mail";
 import { SITE_NAME } from "./site";
 
@@ -46,7 +46,17 @@ function build() {
       },
     },
     socialProviders: google,
-    user: { deleteUser: { enabled: true } },
+    user: {
+      deleteUser: { enabled: true },
+      // Primero se confirma desde el correo de siempre y después desde el nuevo: con la sesión sola no se cambia (D-279).
+      changeEmail: {
+        enabled: true,
+        sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
+          const mail = changeEmailMail(url, newEmail);
+          await sendMail(user.email, mail.subject, mail.text);
+        },
+      },
+    },
     // 30 por minuto e IP en cada ruta; las de entrar, registrarse y los correos tienen además las reglas más estrictas de
     // Better Auth (3 cada 10 s o cada minuto). La sesión y el JWT se piden en cada página: con 30 por minuto, quien navega
     // deprisa, o varias personas tras la misma IP (oficina, CGNAT del móvil), parecía no haber entrado (D-267).

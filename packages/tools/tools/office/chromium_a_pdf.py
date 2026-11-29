@@ -40,6 +40,11 @@ def decode_text(data: bytes) -> str:
         return data.decode("utf-8")
     except UnicodeDecodeError:
         pass
+    from tools import textenc
+
+    other = textenc.detect(data)
+    if other is not None:
+        return data.decode(other, errors="replace")
     results = charset_normalizer.from_bytes(data)
     best = results.best()
     if best is None:

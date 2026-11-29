@@ -8,13 +8,13 @@ import { ApiError } from "@/lib/api-client";
 import { billingConfig, needsPass, passState } from "@/lib/billing";
 import { cancelBrowser, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import { handOff, takeHandOff } from "@/lib/handoff";
-import { identityToken } from "@/lib/identity";
+import { existingToken, identityToken } from "@/lib/identity";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { applicationRole } from "@/lib/roles";
 import { printPdf } from "@/lib/print";
 import { getConfig } from "@/lib/runtime";
-import { runServerJob, type Phase } from "@/lib/server-job";
+import { finishJob, forgetJob, justReloaded, resumeServerJob, runServerJob, shouldResume, storedJob, type JobView, type Phase } from "@/lib/server-job";
 
 import dynamic from "next/dynamic";
 
@@ -61,6 +61,13 @@ export interface NextTool {
 }
 
 const BROWSER_IMAGE = new Set(["jpg", "jpeg", "png", "webp", "gif", "bmp"]);
+
+/** Tarea terminada del servidor → lo que enseña la página. */
+function stateOf(job: JobView, inputSize: number): State {
+  if (job.status !== "succeeded") return { kind: "error", code: job.error?.code ?? "INTERNAL", message: job.error?.message };
+  const files = job.outputs.map((o, position) => ({ name: o.name, size: o.size, mime: o.mime, note: o.note, url: o.url, local: false, position }));
+  return { kind: "done", files, notes: [], inputSize, expiresAt: job.expires_at, jobId: job.id };
+}
 
 function extOf(name: string): string {
   const e = name.split(".").pop()?.toLowerCase() ?? "";
@@ -157,11 +164,15 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
         const next = max === 1 ? accepted.slice(0, 1) : [...filesRef.current, ...accepted];
         if (next.length > max || (max === 1 && accepted.length > 1)) notes.push(t("rejectedMax", { max }));
         setFiles(next.slice(0, max));
+        // Lo que hubiera en marcha o terminado era de los archivos anteriores.
+        runRef.current += 1;
+        abortRef.current?.abort();
+        forgetJob(spec.slug);
         setState({ kind: "idle" });
       }
       setFileNote(notes.join(" "));
     },
-    [spec.inputs, spec.maxFiles, t],
+    [spec.inputs, spec.maxFiles, spec.slug, t],
   );
 
   useEffect(() => {
@@ -197,6 +208,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
     runRef.current += 1;
     abortRef.current?.abort();
     cancelBrowser(spec.slug);
+    forgetJob(spec.slug);
     setState({ kind: "idle" });
   }
 
@@ -240,12 +252,9 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
         });
         const job = await runServerJob(spec.slug, files, cleanOptions, token, (phase) => show({ kind: "running", phase }), controller.signal,
           isAi ? { ai_consent: true } : undefined);
-        if (job.status !== "succeeded") {
-          show({ kind: "error", code: job.error?.code ?? "INTERNAL", message: job.error?.message });
-          return;
-        }
-        const out = job.outputs.map((o, position) => ({ name: o.name, size: o.size, mime: o.mime, note: o.note, url: o.url, local: false, position }));
-        show({ kind: "done", files: out, notes: [], inputSize, expiresAt: job.expires_at, jobId: job.id });
+        finishJob(spec.slug);
+        show(stateOf(job, inputSize));
+        if (job.status !== "succeeded") return;
       }
       recordUse(spec.slug);
     } catch (err) {
@@ -261,6 +270,36 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       show({ kind: "error", code, message });
     }
   }
+
+  // Tarea del servidor que seguía en marcha (o acababa de terminar) al recargar la página: se recupera (D-279).
+  useEffect(() => {
+    const stored = spec.where === "client" ? null : storedJob(spec.slug);
+    if (!stored || !shouldResume(stored, justReloaded()) || filesRef.current.length) return;
+    const run = ++runRef.current;
+    const controller = new AbortController();
+    const current = () => runRef.current === run;
+    void (async () => {
+      const token = await existingToken().catch(() => null);
+      if (!token || !current()) return;
+      abortRef.current = controller;
+      const job = await resumeServerJob(stored.id, token, (phase) => { if (current()) setState({ kind: "running", phase }); }, controller.signal)
+        .catch((err: unknown) => {
+          // Sin conexión se deja para la próxima; si ya no existe, se olvida.
+          if (err instanceof ApiError && err.status === 404) forgetJob(spec.slug);
+          return null;
+        });
+      if (!current()) return;
+      if (!job || job.status === "expired" || job.status === "cancelled") {
+        if (job) forgetJob(spec.slug);
+        setState({ kind: "idle" });
+        return;
+      }
+      finishJob(spec.slug);
+      setState(stateOf(job, job.inputs.reduce((n, i) => n + i.size, 0)));
+    })();
+    // Al salir de la página la tarea sigue en el servidor: solo se deja de mirar.
+    return () => { if (current()) runRef.current += 1; };
+  }, [spec.slug, spec.where]);
 
   // El resultado recibe el foco: el botón «Empezar» lo pierde al desactivarse y un lector de pantalla no se enteraba.
   useEffect(() => {
@@ -491,7 +530,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
               {t("convertToPdfa")}
             </button>
           )}
-          <button type="button" className="btn-secondary btn self-start" onClick={() => { setFiles([]); setRanges(new Map()); setFileNote(""); setState({ kind: "idle" }); }}>
+          <button type="button" className="btn-secondary btn self-start" onClick={() => { forgetJob(spec.slug); setFiles([]); setRanges(new Map()); setFileNote(""); setState({ kind: "idle" }); }}>
             {t("startOver")}
           </button>
         </section>

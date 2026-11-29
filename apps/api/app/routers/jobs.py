@@ -11,7 +11,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from app.deps import current_owner, db, locale_of, registry_dep, settings_dep, valkey_dep
 from core import disk, quotas
@@ -126,30 +126,41 @@ async def job_events(job_id: str, request: Request, owner: Owner = Depends(curre
     _get_job(session, job_id, owner)
     locale = locale_of(request)
 
-    def snapshot() -> dict:
+    def snapshot(last: tuple | None) -> tuple[tuple | None, dict | None]:
+        """Solo si algo ha cambiado se lee el trabajo entero, con sus archivos: son tres consultas más (D-279)."""
         s = get_sessionmaker()()
         try:
+            row = s.execute(select(Job.status, Job.progress, Job.message).where(Job.id == job_id)).first()
+            if row is None:
+                return None, None  # la cuenta o el historial se han borrado mientras tanto
+            key = (row.status, round(row.progress or 0, 3), row.message)
+            if key == last:
+                return key, None
             job = s.get(Job, job_id)
-            return public_view(job, settings, locale)
+            return key, public_view(job, settings, locale) if job is not None else None
         finally:
             s.close()
 
     async def stream():
         last = None
-        idle = 0.0
+        idle = waited = 0.0
         while True:
             if await request.is_disconnected():
                 return
-            view = await run_in_threadpool(snapshot)
-            key = (view["status"], round(view["progress"] or 0, 3), view["message"])
-            if key != last:
+            key, view = await run_in_threadpool(snapshot, last)
+            if key is None:
+                return
+            if view is not None:
                 last = key
                 idle = 0.0
                 yield f"event: job\ndata: {json.dumps(view, ensure_ascii=False)}\n\n"
                 if view["status"] in FINAL:
                     return
-            await asyncio.sleep(1.0)
-            idle += 1.0
+            # Las tareas largas no necesitan mirarse cada segundo.
+            pause = 1.0 if waited < 60 else 2.0
+            await asyncio.sleep(pause)
+            idle += pause
+            waited += pause
             if idle >= 15:
                 idle = 0.0
                 yield ": latido\n\n"
@@ -170,11 +181,3 @@ def delete_job(job_id: str, owner: Owner = Depends(current_owner), session: Sess
         scrub(session, job)
     job.status = "cancelled" if live else "expired"
     return {"ok": True}
-
-
-@router.get("/me/jobs")
-def my_jobs(request: Request, owner: Owner = Depends(current_owner), session: Session = Depends(db, scope="function"), settings: Settings = Depends(settings_dep)):
-    jobs = session.scalars(select(Job).options(selectinload(Job.inputs), selectinload(Job.outputs))
-                           .where(Job.owner_type == owner.type, Job.owner_id == owner.id)
-                           .order_by(Job.created_at.desc()).limit(50)).all()
-    return {"jobs": [public_view(j, settings, locale_of(request)) for j in jobs]}

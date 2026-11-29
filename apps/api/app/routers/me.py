@@ -14,7 +14,6 @@ from core import disk
 from core.jobs import Owner, load_plan, settle_unstarted
 from core.models import (AiConsent, BillingProfile, Invoice, Job, Order, Pass, Profile, Share, SignatureRequest, ToolFeedback,
                          Upload, UsageDaily, UserToolPrefs)
-from core.quotas import usage
 from core.settings import Settings
 from core.storage import Store
 
@@ -26,15 +25,6 @@ def me(owner: Owner = Depends(current_owner), session: Session = Depends(db, sco
     plan = load_plan(session, owner.plan_id, settings)
     return {"type": owner.type, "id": owner.id, "email": owner.email, "plan": owner.plan_id,
             "is_admin": owner.is_admin, "limits": plan.model_dump()}
-
-
-@router.get("/usage")
-def my_usage(owner: Owner = Depends(current_owner), session: Session = Depends(db, scope="function"), settings: Settings = Depends(settings_dep)):
-    plan = load_plan(session, owner.plan_id, settings)
-    used = usage(session, owner.type, owner.id)
-    return {"light": {"used": used.get("light", 0), "limit": plan.light_tasks_day},
-            "heavy": {"used": used.get("heavy", 0), "limit": plan.heavy_tasks_day},
-            "ai": {"used": used.get("ai", 0), "limit": plan.ai_requests_day}}
 
 
 Slug = Annotated[str, StringConstraints(max_length=80)]
@@ -65,7 +55,8 @@ def export(owner: Owner = Depends(current_user), session: Session = Depends(db, 
     profile = session.get(Profile, owner.id)
     jobs = session.scalars(select(Job).options(selectinload(Job.inputs)).where(Job.owner_type == "user", Job.owner_id == owner.id)).all()
     return {
-        "profile": {"plan": profile.plan_id if profile else None, "locale": profile.locale if profile else None},
+        "profile": {"plan": profile.plan_id if profile else None, "locale": profile.locale if profile else None,
+                    "retention_hours": profile.retention_hours if profile else None},
         "billing_profile": _columns(session.get(BillingProfile, owner.id)),
         "preferences": _columns(session.get(UserToolPrefs, owner.id)),
         "passes": [_columns(p) for p in session.scalars(select(Pass).where(Pass.user_id == owner.id)).all()],

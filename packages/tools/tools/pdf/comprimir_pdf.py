@@ -80,7 +80,7 @@ def _recompress_image(xobj: pikepdf.Stream, max_side: int | None, quality: int |
     if img.mode not in ("RGB", "L"):
         return False
     if quality is None:
-        return False
+        return gray and img.mode != "L" and _gray_lossless(xobj, img, filters)
     original_size = len(xobj.read_raw_bytes())
     changed = False
     if max_side and max(img.size) > max_side:
@@ -107,6 +107,25 @@ def _recompress_image(xobj: pikepdf.Stream, max_side: int | None, quality: int |
     for key in ("/DecodeParms", "/Interpolate"):
         if key in xobj:
             del xobj[key]
+    return True
+
+
+def _gray_lossless(xobj: pikepdf.Stream, img: Image.Image, filters) -> bool:
+    """«Imágenes a gris» con «Sin pérdida» (D-279): solo pierde el color. Un JPEG se vuelve a guardar en JPEG casi sin
+    compresión: sin ella ocuparía varias veces más."""
+    img = img.convert("L")
+    if "/DCTDecode" in filters:
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=95, optimize=True)
+        if buf.tell() >= len(xobj.read_raw_bytes()):
+            return False
+        xobj.write(buf.getvalue(), filter=Name.DCTDecode)
+    else:
+        xobj.write(img.tobytes())  # pikepdf lo comprime (Flate) al guardar
+    xobj.BitsPerComponent = 8
+    xobj.ColorSpace = Name.DeviceGray
+    if "/DecodeParms" in xobj:
+        del xobj["/DecodeParms"]
     return True
 
 
@@ -224,7 +243,7 @@ def compress_one(src: Path, dst: Path, o, password: str | None, max_pages: int) 
                     del page.obj["/StructParents"]
         if dpi and o.rasterizar_vectoriales:
             stats["raster_pages"] = _rasterize_heavy_vector_pages(src, pdf, dpi, quality or 75, password)
-        if quality:
+        if quality or o.imagenes_gris:
             max_side = int(_max_page_inches(pdf) * dpi) if dpi else None
             for xobj in list(_iter_image_objects(pdf)):
                 if _recompress_image(xobj, max_side, quality, o.imagenes_gris, o.compresion_moderna):

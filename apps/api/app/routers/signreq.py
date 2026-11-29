@@ -195,12 +195,26 @@ def create_request(body: RequestIn, request: Request, owner: Owner = Depends(cur
     if open_now >= max_open:
         raise AppError(ErrorCode.QUOTA_EXCEEDED, status=429, detail=f"request_open:{max_open}>{max_open}")
     daily = settings.SIGN_REQUEST_DAILY_LIMIT if owner.is_pro else signreq.FREE_SIGN_REQUESTS_PER_DAY
-    if not _take(r, f"signreq:day:{owner.id}:{_day()}", daily):
+    day_key = f"signreq:day:{owner.id}:{_day()}"
+    if not _take(r, day_key, daily):
         raise AppError(ErrorCode.QUOTA_EXCEEDED, status=429, detail=f"request_limit:{daily}>{daily}")
+    # Una solicitud que no llega a crearse no gasta el cupo del día ni el de los destinatarios sin correo (D-279).
+    taken = [day_key]
+    try:
+        return _create(session, settings, r, owner, body, request, job, output, planned, taken)
+    except Exception:
+        for key in taken:
+            r.decr(key)
+        raise
+
+
+def _create(session: Session, settings: Settings, r, owner: Owner, body: RequestIn, request: Request, job: Job, output,
+            planned: list, taken: list[str]) -> dict:
     first = body.signers if not body.sequential else body.signers[:1]
     for s in first:
         if not _take(r, _recipient_key(s.email), signreq.INVITES_PER_RECIPIENT_DAY):
             raise AppError(ErrorCode.RATE_LIMITED, status=429, detail="request_recipient")
+        taken.append(_recipient_key(s.email))
     # Los sellos de la solicitud (uno por firmante, el final y el del certificado) cuentan para la cuenta desde ya.
     from tools.sign import firmar
 
@@ -237,6 +251,7 @@ def create_request(body: RequestIn, request: Request, owner: Owner = Depends(cur
                       detail=f"{len(signers)} firmantes, {'en orden' if req.sequential else 'en paralelo'}", **_audit_from(request, settings))
         for signer in signers if not req.sequential else signers[:1]:
             signreq.invite(effects, session, settings, req, signer)
+        del taken[1:]  # desde aquí puede haber salido algún correo: el cupo de los destinatarios ya no se devuelve
         _send_now(effects, settings)
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)

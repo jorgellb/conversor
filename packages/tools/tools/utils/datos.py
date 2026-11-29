@@ -141,9 +141,11 @@ BOMS = ((b"\xef\xbb\xbf", "utf-8-sig"), (b"\xff\xfe\x00\x00", "utf-32"), (b"\x00
         (b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16"))
 CANDIDATES = ["cp1252", "iso8859_15", "cp850", "mac_roman", "latin_1"]
 ENCODINGS = {"windows-1252": "cp1252", "iso-8859-1": "latin_1", "iso-8859-15": "iso8859_15", "cp850": "cp850",
-             "mac-roman": "mac_roman", "utf-16": "utf-16"}
+             "mac-roman": "mac_roman", "utf-16": "utf-16", "windows-1251": "cp1251", "shift-jis": "cp932", "gb18030": "gb18030"}
 LABELS = {"utf-8": "UTF-8", "utf-8-sig": "UTF-8", "utf-16": "UTF-16", "utf-32": "UTF-32", "cp1252": "Windows-1252",
-          "iso8859_15": "ISO-8859-15", "cp850": "MS-DOS (CP850)", "mac_roman": "Mac Roman", "latin_1": "ISO-8859-1"}
+          "iso8859_15": "ISO-8859-15", "cp850": "MS-DOS (CP850)", "mac_roman": "Mac Roman", "latin_1": "ISO-8859-1", "cp1251": "Windows-1251", "koi8_r": "KOI8-R", "cp866": "MS-DOS (CP866)",
+          "iso8859_5": "ISO-8859-5", "mac_cyrillic": "Mac Cyrillic", "cp1253": "Windows-1253", "iso8859_7": "ISO-8859-7",
+          "cp932": "Shift_JIS", "euc_jp": "EUC-JP", "gb18030": "GB18030", "big5": "Big5", "cp949": "EUC-KR"}
 
 
 PUNCT_RE = re.compile(r"[“”‘’–—…•]")
@@ -184,6 +186,12 @@ def decode(raw: bytes, forced: str | None = None) -> tuple[str, str]:
     except UnicodeDecodeError:
         pass
     import charset_normalizer
+
+    from tools import textenc
+
+    other = textenc.detect(raw)  # cirílico, griego, japonés, chino o coreano (D-279)
+    if other is not None:
+        return raw.decode(other, errors="replace"), other
 
     sample = raw[:200_000]
     options = []
@@ -741,6 +749,25 @@ def _scalar(text: str):
 XML_NS = "http://www.w3.org/XML/1998/namespace"
 
 
+_XML_DECL = re.compile(rb"^\s*<\?xml[^>]*?encoding\s*=\s*[\"']([A-Za-z0-9._-]+)[\"'][^>]*\?>")
+# Los que expat lee por su cuenta (y los de un byte, que le traduce Python); los de varios bytes no los admite.
+XML_MULTIBYTE = {"shift_jis": "cp932", "shift-jis": "cp932", "sjis": "cp932", "windows-31j": "cp932", "cp932": "cp932",
+                 "euc-jp": "euc_jp", "iso-2022-jp": "iso2022_jp", "gb2312": "gb18030", "gbk": "gb18030", "gb18030": "gb18030",
+                 "big5": "big5", "big5-hkscs": "big5hkscs", "euc-kr": "cp949", "ks_c_5601-1987": "cp949", "utf-32": "utf-32"}
+
+
+def xml_bytes(raw: bytes) -> bytes:
+    """El XML en UTF-8 si su declaración dice una codificación de varios bytes (D-279); los demás, tal cual."""
+    found = _XML_DECL.match(raw[:400])
+    codec = XML_MULTIBYTE.get(found.group(1).decode().lower()) if found else None
+    if not found or codec is None:
+        return raw
+    try:
+        return b'<?xml version="1.0" encoding="UTF-8"?>' + raw[found.end():].decode(codec).encode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ToolError(ErrorCode.CORRUPT_FILE, "XML no válido") from exc
+
+
 def from_xml(raw: bytes, types: bool) -> dict:
     """XML a JSON: atributos con «@», texto con «#text» si convive con hijos o atributos (también el que va después de un
     hijo), hijos repetidos en una lista y los espacios de nombres con su prefijo («cbc:ID»; si dos URI usan el mismo,
@@ -776,7 +803,7 @@ def from_xml(raw: bytes, types: bool) -> dict:
             elem.remove(child)
 
     try:
-        for event, item in DET.iterparse(io.BytesIO(raw), events=("start-ns", "start", "end"), forbid_dtd=False,
+        for event, item in DET.iterparse(io.BytesIO(xml_bytes(raw)), events=("start-ns", "start", "end"), forbid_dtd=False,
                                          forbid_entities=True, forbid_external=True):
             if event == "start-ns":
                 prefix, uri = item

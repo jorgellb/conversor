@@ -43,6 +43,14 @@ export async function anonToken(solveTurnstile: () => Promise<string>): Promise<
   return res.token;
 }
 
+/** El token que ya hay (de la cuenta o anónimo), sin pedir nada a la persona. */
+export async function existingToken(): Promise<string | null> {
+  const user = await userToken();
+  if (user) return user;
+  const stored = readStore<{ token: string; until: number } | null>(ANON_KEY, null);
+  return stored && stored.until > Date.now() ? stored.token : null;
+}
+
 export async function identityToken(solveTurnstile: () => Promise<string>): Promise<string> {
   return (await userToken()) ?? anonToken(solveTurnstile);
 }

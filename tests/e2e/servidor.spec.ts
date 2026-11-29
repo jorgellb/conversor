@@ -157,7 +157,8 @@ test("recuperar la contraseña: enlace por correo, contraseña nueva y el enlace
 
 test("borrar la cuenta: se borra del todo y, con la sesión vieja, pide entrar otra vez (D-277)", async ({ page }) => {
   const email = await signUp(page, "e2e-borra");
-  await page.goto("/es/cuenta");
+  await page.getByRole("navigation", { name: "Secciones de la cuenta" }).getByRole("link", { name: "Privacidad" }).click();
+  await expect(page).toHaveURL(/#privacidad$/);
   // Sesión de hace dos días: Better Auth no dejaría borrarla, así que no se toca nada.
   await page.route("**/api/auth/get-session**", async (route) => {
     const res = await route.fetch();
@@ -179,6 +180,58 @@ test("borrar la cuenta: se borra del todo y, con la sesión vieja, pide entrar o
   await page.getByLabel("Contraseña", { exact: true }).fill("contrasena-de-prueba");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByText("No ha sido posible.")).toBeVisible();
+});
+
+test("panel de la cuenta: archivos, plazo, dispositivos, nombre y borrado (D-279)", async ({ page }) => {
+  await signUp(page, "e2e-panel");
+  await page.goto("/es/comprimir-pdf");
+  await page.locator('input[type="file"]').setInputFiles(path.join(FIXTURES, "texto.pdf"));
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await expect(page.locator("a[download]").first()).toBeVisible({ timeout: 180_000 });
+
+  // Al recargar, el resultado sigue ahí; al empezar de nuevo, ya no.
+  await page.reload();
+  await expect(page.locator("a[download]").first()).toBeVisible();
+  await page.getByRole("button", { name: /Empezar de nuevo|Otra vez|Volver a empezar/ }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Empezar" })).toBeVisible();
+  await expect(page.locator("a[download]")).toHaveCount(0);
+
+  await page.goto("/es/cuenta");
+  const recent = page.locator("#recientes");
+  await expect(recent.getByRole("link", { name: "Comprimir PDF" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await recent.getByRole("button", { name: /^Descargar/ }).first().click();
+  expect(readFileSync((await (await download).path())!).subarray(0, 5).toString()).toBe("%PDF-");
+  await expect(page.getByRole("meter", { name: "Tareas ligeras" })).toHaveAttribute("aria-valuenow", "1");
+
+  const nav = page.getByRole("navigation", { name: "Secciones de la cuenta" });
+  await nav.getByRole("link", { name: "Mis archivos" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Mis archivos" })).toBeFocused();
+  await page.getByRole("searchbox").fill("no-existe");
+  await expect(page.getByText("Ninguna tarea coincide con el filtro.")).toBeVisible();
+  await page.getByRole("searchbox").fill("TEXTO");
+  await expect(page.locator(".acc-job")).toHaveCount(1);
+
+  await nav.getByRole("link", { name: "Perfil y seguridad" }).click();
+  await expect(page.getByText("Este dispositivo")).toBeVisible();
+  await page.getByLabel("Nombre", { exact: true }).fill("Nombre de prueba");
+  await page.locator("#nombre").getByRole("button", { name: "Guardar" }).click();
+  await expect(page.locator(".acc-head")).toContainText("Nombre de prueba");
+  await page.getByLabel("Contraseña actual").fill("no-es-la-contrasena");
+  await page.getByLabel("Contraseña nueva").fill("una-contrasena-nueva");
+  await page.getByRole("button", { name: "Cambiar la contraseña" }).click();
+  await expect(page.getByText("La contraseña actual no es correcta.")).toBeVisible();
+
+  await nav.getByRole("link", { name: "Privacidad" }).click();
+  await page.getByLabel("Borrar los resultados").selectOption("1");
+  await expect(page.getByText("las tareas nuevas se borrarán a las 1 h")).toBeVisible();
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Vaciar el historial" }).click();
+  await expect(page.getByText("1 tarea borrada del historial.")).toBeVisible();
+  await page.goBack();
+  await nav.getByRole("link", { name: "Mis archivos" }).click();
+  await expect(page.getByText("Aún no has hecho ninguna tarea en el servidor.")).toBeVisible();
 });
 
 test("descarga con token manipulado: 403", async ({ page }) => {

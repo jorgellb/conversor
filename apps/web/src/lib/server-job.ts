@@ -103,7 +103,16 @@ export async function runServerJob(
   // Las herramientas sin archivos (web-a-pdf) crean el trabajo directamente.
   const uploadIds = files.length ? await uploadFiles(files, tool, token, (percent) => onPhase({ kind: "upload", percent }), signal) : [];
   if (signal.aborted) throw new ApiError("CANCELLED", "", 0);
-  let job = await api<JobView>("/v1/jobs", { method: "POST", token, body: { tool, upload_ids: uploadIds, options, ...extra } });
+  const job = await api<JobView>("/v1/jobs", { method: "POST", token, body: { tool, upload_ids: uploadIds, options, ...extra } });
+  rememberJob(tool, job.id);
+  return follow(job, token, onPhase, signal);
+}
+
+const DONE = ["succeeded", "failed", "cancelled", "expired"];
+
+/** Sigue una tarea hasta que termina; al cancelar, la para también en el servidor. */
+async function follow(started: JobView, token: string, onPhase: (p: Phase) => void, signal: AbortSignal): Promise<JobView> {
+  let job = started;
   // Cancelar también en el servidor: si no, el trabajo seguía y la cola se llenaba de tareas que nadie espera (D-277).
   const id = job.id;
   const cancel = () => void api(`/v1/jobs/${id}`, { method: "DELETE", token }).catch(() => undefined);
@@ -112,12 +121,12 @@ export async function runServerJob(
     throw new ApiError("CANCELLED", "", 0);
   }
   signal.addEventListener("abort", cancel, { once: true });
-  if (!["succeeded", "failed"].includes(job.status)) {
+  if (!DONE.includes(job.status)) {
     onPhase({ kind: "queued" });
     const final = await followEvents(job.id, token, onPhase, signal).catch(() => null);
-    job = final && ["succeeded", "failed", "cancelled", "expired"].includes(final.status) ? final : job;
+    job = final && DONE.includes(final.status) ? final : job;
     // Si el flujo se corta (proxy, red), se consulta el estado hasta que termine.
-    while (!["succeeded", "failed", "cancelled", "expired"].includes(job.status)) {
+    while (!DONE.includes(job.status)) {
       if (signal.aborted) throw new ApiError("CANCELLED", "", 0);
       await new Promise((r) => setTimeout(r, 2000));
       job = await api<JobView>(`/v1/jobs/${job.id}`, { token });
@@ -127,4 +136,56 @@ export async function runServerJob(
   signal.removeEventListener("abort", cancel);
   if (job.status === "succeeded" && !job.outputs.length) job = await api<JobView>(`/v1/jobs/${job.id}`, { token });
   return job;
+}
+
+// Tarea en curso de cada herramienta, en esta pestaña (D-279): al recargar o volver a la página se recupera. Solo el
+// identificador; sessionStorage se vacía al cerrar la pestaña.
+const KEY = "conversor:tarea:";
+const KEEP_MS = 24 * 3_600_000;
+interface Stored { id: string; at: number; done?: boolean }
+
+function rememberJob(tool: string, id: string): void {
+  try {
+    window.sessionStorage.setItem(KEY + tool, JSON.stringify({ id, at: Date.now() } satisfies Stored));
+  } catch { /* sin almacenamiento */ }
+}
+
+export function storedJob(tool: string): Stored | null {
+  try {
+    const value = JSON.parse(window.sessionStorage.getItem(KEY + tool) ?? "null") as Stored | null;
+    return value && Date.now() - value.at < KEEP_MS ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function finishJob(tool: string): void {
+  const value = storedJob(tool);
+  if (!value) return;
+  try {
+    window.sessionStorage.setItem(KEY + tool, JSON.stringify({ ...value, done: true }));
+  } catch { /* sin almacenamiento */ }
+}
+
+export function forgetJob(tool: string): void {
+  try {
+    window.sessionStorage.removeItem(KEY + tool);
+  } catch { /* sin almacenamiento */ }
+}
+
+/** Si hay una tarea que recuperar: en marcha, siempre; terminada, solo al recargar la página (no al volver otro día a por otra). */
+export function shouldResume(stored: Stored | null, reloaded: boolean): boolean {
+  return stored !== null && (!stored.done || reloaded);
+}
+
+/** La página se acaba de recargar (o se ha vuelto a ella con «atrás»), no se ha llegado navegando por la web. */
+export function justReloaded(): boolean {
+  const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  return (entry?.type === "reload" || entry?.type === "back_forward") && performance.now() < 15_000;
+}
+
+/** Recupera una tarea por su id y la sigue hasta el final. */
+export async function resumeServerJob(id: string, token: string, onPhase: (p: Phase) => void, signal: AbortSignal): Promise<JobView> {
+  const job = await api<JobView>(`/v1/jobs/${id}`, { token });
+  return DONE.includes(job.status) ? job : follow(job, token, onPhase, signal);
 }

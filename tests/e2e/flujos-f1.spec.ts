@@ -204,8 +204,6 @@ test("pase de 24 h con el pago de prueba: pedido → captura → pase activo y f
     }
     if (url.pathname === "/v1/billing/profile") return json({ name: "", tax_id: "", address: "", postal_code: "", city: "", country: "ES", complete: false });
     if (url.pathname === "/v1/me") return json({ user_id: "u-e2e", plan: paid ? "pro" : "free", email: "ana@ejemplo.test" });
-    if (url.pathname === "/v1/me/usage") return json({ light: { used: 0, limit: 50 }, heavy: { used: 0, limit: 200 } });
-    if (url.pathname === "/v1/me/jobs") return json({ jobs: [] });
     return route.fulfill({ status: 404, headers: cors });
   });
 

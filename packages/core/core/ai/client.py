@@ -48,6 +48,9 @@ class JobBudget:
     used: int = 0
     job_id: str | None = None
     day: date | None = None
+    # Lo ampliado después de la medianoche del presupuesto va en otro día que la reserva inicial (D-279).
+    late: int = 0
+    late_day: date | None = None
 
     @property
     def pro(self) -> bool:
@@ -75,6 +78,10 @@ class JobBudget:
                 quota.release(s, self.settings, self.owner_type, self.owner_id, n)
             raise ToolError(ErrorCode.AI_BUDGET_EXHAUSTED, "presupuesto")
         self.reserved += n
+        today = quota.ai_day(self.settings)
+        if self.day is not None and today != self.day:
+            self.late = self.late + n if self.late_day == today else n
+            self.late_day = today
         self._persist()
 
     def ensure(self, total: int) -> None:
@@ -95,8 +102,13 @@ class JobBudget:
         unused = self.reserved - self.used
         if unused > 0:
             with session_scope() as s:
-                quota.release(s, self.settings, self.owner_type, self.owner_id, unused, self.day)
-            budget.release(self.r, self.settings, unused, self.day.isoformat() if self.day else None)
+                late = min(unused, self.late)
+                quota.release(s, self.settings, self.owner_type, self.owner_id, late, self.late_day)
+                quota.release(s, self.settings, self.owner_type, self.owner_id, unused - late, self.day)
+            if late:
+                budget.release(self.r, self.settings, late, self.late_day.isoformat() if self.late_day else None)
+            if unused > late:
+                budget.release(self.r, self.settings, unused - late, self.day.isoformat() if self.day else None)
             self.reserved = self.used
             self._persist()
 

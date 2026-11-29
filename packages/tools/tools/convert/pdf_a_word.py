@@ -24,6 +24,21 @@ def faithful_with_libreoffice(ctx: ToolContext, src: Path, out_name: str) -> Pat
     return dst
 
 
+NOTES = {
+    "es": {"headers": "Los encabezados y pies de página repetidos no se copian al texto editable. Si los necesitas, usa el modo «Fiel»."},
+    "en": {"headers": "Repeated page headers and footers are not copied into the editable text. If you need them, use the “Faithful” mode."},
+}
+
+
+def has_headers(doc) -> bool:
+    """Si Docling ha visto encabezados o pies con texto: no van en el DOCX y hay que decirlo (D-279)."""
+    from docling_core.types.doc import ContentLayer, DocItemLabel
+
+    layers = {ContentLayer.BODY, ContentLayer.FURNITURE}
+    return any(getattr(item, "label", None) in (DocItemLabel.PAGE_HEADER, DocItemLabel.PAGE_FOOTER) and (getattr(item, "text", "") or "").strip()
+               for item, _ in doc.iterate_items(included_content_layers=layers))
+
+
 def docx_from_document(doc, dst: Path) -> Path:
     """Títulos, párrafos, listas, tablas e imágenes de Docling en un DOCX que recompone el flujo."""
     from docling_core.types.doc import DocItemLabel, PictureItem, TableItem, TextItem
@@ -71,9 +86,9 @@ def docx_from_document(doc, dst: Path) -> Path:
     return dst
 
 
-def editable_with_docling(ctx: ToolContext, src: Path, out_name: str, images_for_vectors: bool, ocr: bool) -> Path:
+def editable_with_docling(ctx: ToolContext, src: Path, out_name: str, images_for_vectors: bool, ocr: bool) -> tuple[Path, bool]:
     doc = convert(src, ocr, getattr(ctx.options, "idiomas", None), pictures=True, scale=2.0 if images_for_vectors else 1.0)
-    return docx_from_document(doc, ctx.output(out_name))
+    return docx_from_document(doc, ctx.output(out_name)), has_headers(doc)
 
 
 def run(ctx: ToolContext) -> list[dict]:
@@ -83,9 +98,11 @@ def run(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(ctx.inputs), None)
         src, _ = subset_pdf(ctx, inp.path, o.paginas, n)
         name = derived_name(inp.name, "", "docx")
+        headers = False
         if o.modo == "fiel":
             dst = faithful_with_libreoffice(ctx, src, name)
         else:
-            dst = editable_with_docling(ctx, src, name, o.modo == "editable_imagenes", o.ocr_si_no_hay_texto)
-        outputs.append({"path": str(dst), "name": name})
+            dst, headers = editable_with_docling(ctx, src, name, o.modo == "editable_imagenes", o.ocr_si_no_hay_texto)
+        note = NOTES.get(ctx.locale, NOTES["es"])["headers"] if headers else None
+        outputs.append({"path": str(dst), "name": name, "note": note})
     return with_batch_zip(ctx, outputs, "documentos-word.zip")

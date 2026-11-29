@@ -53,6 +53,7 @@ MAX_MB = 25  # tamaño del PDF de una solicitud (cada firma lo copia; 25 MB bast
 KEEP_DAYS = 30
 JOB_RETRIES = 8  # con espera creciente (2, 4, 8… minutos, hasta 2 h): una caída de la TSA o del OCSP no la cierra
 ACTIVE = ("pending", "finalizing")
+QUOTA_GRACE = timedelta(days=1)
 # Errores del documento, que no se arreglan reintentando. TOOL_DISABLED (sello apagado o mal configurado un rato) y
 # QUOTA_EXCEEDED (límite de sellos del día) se reintentan.
 PERMANENT = {"INVALID_OPTIONS", "CORRUPT_FILE", "PASSWORD_REQUIRED", "LIMIT_EXCEEDED", "UNSUPPORTED_FORMAT"}
@@ -408,6 +409,20 @@ def _fail(effects: Effects, session: Session, settings: Settings, req: Signature
     notify_closed(effects, settings, req, signers, "failed")
 
 
+def _expire(effects: Effects, session: Session, settings: Settings, req: SignatureRequest, signers: list[Signer]) -> None:
+    audit(session, req, "expired", "sistema")
+    done = sum(1 for s in signers if s.status == "signed")
+    close(session, settings, req, "expired")
+    mail(effects, settings, req, "expired_owner", [req.owner_email], done=done, total=len(signers))
+    notify_closed(effects, settings, req, signers, "expired")
+
+
+def _waited_enough(req: SignatureRequest, job: Job | None, now: datetime) -> bool:
+    """Sin sellos (límite del día) y pasada la fecha con un día de margen, en el que el límite se reinicia: ya no se espera
+    más (D-279); antes se quedaba abierta para siempre."""
+    return job is not None and job.error_code == "QUOTA_EXCEEDED" and now >= req.expires_at + QUOTA_GRACE
+
+
 def _final_options(session: Session, req: SignatureRequest, signers: list[Signer]) -> dict:
     events = session.scalars(select(AuditEvent).where(AuditEvent.request_id == req.id).order_by(AuditEvent.id)).all()
     return {
@@ -476,6 +491,9 @@ def advance(effects: Effects, session: Session, settings: Settings, registry, re
             mail(effects, settings, req, "signed_owner", [req.owner_email], name=current.name, email=current.email,
                  done=done, total=len(signers), page=owner_url(settings, req))
         else:
+            if _waited_enough(req, job, now):
+                _expire(effects, session, settings, req, signers)
+                return
             verdict = _job_failed(settings, req, job, current.job_attempts, now)
             if verdict == "wait":
                 return
@@ -505,11 +523,7 @@ def advance(effects: Effects, session: Session, settings: Settings, registry, re
         _queue_job(effects, registry, job)
         return
     if now >= req.expires_at:
-        audit(session, req, "expired", "sistema")
-        done = sum(1 for s in signers if s.status == "signed")
-        close(session, settings, req, "expired")
-        mail(effects, settings, req, "expired_owner", [req.owner_email], done=done, total=len(signers))
-        notify_closed(effects, settings, req, signers, "expired")
+        _expire(effects, session, settings, req, signers)
         return
     if req.sequential:
         # El siguiente en el orden, cuando todos los anteriores han firmado.
@@ -551,6 +565,9 @@ def _advance_final(effects: Effects, session: Session, settings: Settings, regis
         return
     if not (folder / req.filename).is_file():
         _fail(effects, session, settings, req, "document_missing")
+        return
+    if _waited_enough(req, job, now):
+        _fail(effects, session, settings, req, "QUOTA_EXCEEDED")
         return
     verdict = _job_failed(settings, req, job, req.final_attempts, now)
     if verdict == "wait":

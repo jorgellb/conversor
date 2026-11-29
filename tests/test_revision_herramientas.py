@@ -291,3 +291,75 @@ def test_mail_keeps_every_text_and_its_accents():
     for text in ("Año uno", "Segunda parte", "Reenviado", "Cuerpo reenviado"):
         assert text in mail.html
     assert [a.name for a in mail.attachments] == ["a.png"]
+
+
+# --- D-279 ------------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("codec", "text"), [
+    ("cp1251", "Имя;Город\nИван Петров;Москва\nОльга Смирнова;Казань\n"),
+    ("koi8_r", "Имя;Город\nИван Петров;Москва\nОльга Смирнова;Казань\n"),
+    ("cp866", "Имя;Город\nИван Петров;Москва\nОльга Смирнова;Казань\n"),
+    ("cp1253", "Όνομα;Πόλη\nΓιώργος Παπαδόπουλος;Αθήνα\n"),
+    ("cp932", "名前;住所\n山田太郎;東京都千代田区\nすずき;おおさか\n"),
+    ("euc_jp", "名前;住所\n山田太郎;東京都千代田区\nテスト;こんにちは\n"),
+    ("gb18030", "姓名;地址;电话\n李小明;北京市中国;123\n这是一个测试;;\n"),
+    ("big5", "姓名;地址\n這是一個測試;中國人的電話\n"),
+    ("cp949", "이름;주소\n김철수;서울특별시\n"),
+])
+def test_non_western_text_is_read_with_its_own_table(codec, text):
+    from tools.office.chromium_a_pdf import decode_text
+    from tools.utils.datos import decode
+
+    assert decode(text.encode(codec))[0] == text
+    assert decode_text(text.encode(codec)) == text
+
+
+@pytest.mark.parametrize("codec", ["cp1252", "cp850", "mac_roman", "iso8859_15"])
+@pytest.mark.parametrize("text", ["Nombre;Población\nJosé Núñez;Cádiz\nÑOÑO AÑEJO;Málaga\n", "AÑO;TÍTULO\nÁÉÍÓÚ;ÑÑÑ camión\n", "São João;ações\nnão é;coração\n"])
+def test_western_text_is_never_taken_for_another_alphabet(codec, text):
+    from tools import textenc
+
+    assert textenc.detect(text.encode(codec)) is None
+
+
+def test_xml_in_shift_jis():
+    from tools.utils.datos import from_xml
+
+    raw = '<?xml version="1.0" encoding="Shift_JIS"?>\n<人><名前>山田</名前></人>'.encode("cp932")
+    assert from_xml(raw, False) == {"人": {"名前": "山田"}}
+    with pytest.raises(ToolError):
+        from_xml(b'<?xml version="1.0" encoding="EUC-JP"?><a>\xff\xff</a>', False)
+
+
+def test_gray_images_with_lossless_compression(make_ctx, tmp_path):
+    from tools.pdf.imagen import images_pdf  # noqa: F401  (el motor que usan las demás)
+
+    import os
+
+    noise = Image.frombytes("RGB", (300, 300), os.urandom(270_000))
+    src = tmp_path / "color.pdf"
+    noise.save(src, "PDF", resolution=72, quality=95)
+    out = run("comprimir-pdf", make_ctx("comprimir-pdf", [src], {"nivel": "sin_perdida", "imagenes_gris": True}))
+    with pikepdf.open(out[0]["path"]) as pdf:
+        spaces = [str(x.get("/ColorSpace")) for x in pdf.objects if isinstance(x, pikepdf.Stream) and x.get("/Subtype") == "/Image"]
+    assert spaces == ["/DeviceGray"]
+
+
+def test_cmyk_psd_layers_become_png():
+    from tools.media.fotos import _cmyk_layer
+
+    plain = _cmyk_layer(Image.new("CMYK", (4, 4), (0, 255, 255, 0)))
+    assert plain.mode == "RGB" and plain.getpixel((0, 0))[0] > 200
+
+
+def test_word_says_that_headers_are_left_out():
+    from docling_core.types.doc import ContentLayer, DocItemLabel, DoclingDocument
+
+    from tools.convert.pdf_a_word import has_headers
+
+    doc = DoclingDocument(name="x")
+    doc.add_text(label=DocItemLabel.TEXT, text="Cuerpo")
+    assert not has_headers(doc)
+    doc.add_text(label=DocItemLabel.PAGE_HEADER, text="Confidencial", content_layer=ContentLayer.FURNITURE)
+    assert has_headers(doc)

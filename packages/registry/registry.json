@@ -34846,7 +34846,10 @@
               "iso-8859-15",
               "cp850",
               "mac-roman",
-              "utf-16"
+              "utf-16",
+              "windows-1251",
+              "shift-jis",
+              "gb18030"
             ],
             "title": "Codificación de origen",
             "type": "string",
@@ -34858,6 +34861,10 @@
               "cp850": {
                 "en": "MS-DOS (CP850)",
                 "es": "MS-DOS (CP850)"
+              },
+              "gb18030": {
+                "en": "GB18030 (Chinese)",
+                "es": "GB18030 (chino)"
               },
               "iso-8859-1": {
                 "en": "ISO-8859-1 (Latin-1)",
@@ -34871,9 +34878,17 @@
                 "en": "Mac Roman",
                 "es": "Mac Roman"
               },
+              "shift-jis": {
+                "en": "Shift_JIS (Japanese)",
+                "es": "Shift_JIS (japonés)"
+              },
               "utf-16": {
                 "en": "UTF-16",
                 "es": "UTF-16"
+              },
+              "windows-1251": {
+                "en": "Windows-1251 (Cyrillic)",
+                "es": "Windows-1251 (cirílico)"
               },
               "windows-1252": {
                 "en": "Windows-1252",

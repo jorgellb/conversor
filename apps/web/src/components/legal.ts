@@ -1,5 +1,5 @@
 // Textos legales base (RGPD, LSSI-CE). Los datos entre corchetes los aporta el propietario (0.1) y los revisa un profesional.
-type Page = { title: string; body: (product: string, email: string) => string[] };
+type Page = { title: string; description: string; body: (product: string, email: string) => string[] };
 
 // El titular es un autónomo (D-273): nombre, NIF y domicilio, sin datos registrales.
 const OWNER = "[Nombre y apellidos del titular] · NIF [NIF] · [Domicilio]";
@@ -9,12 +9,13 @@ export const LEGAL: Partial<Record<string, Record<"es" | "en", Page>>> = {
   privacidad: {
     es: {
       title: "Política de privacidad",
+      description: "Qué datos tratamos, para qué, cuánto tiempo los guardamos y cómo ejercer tus derechos.",
       body: (p, email) => [
         `## Responsable`,
         `${OWNER}. Contacto para protección de datos: ${email}.`,
         `## Qué datos tratamos y para qué`,
-        `Archivos que subes a las herramientas de servidor: solo para hacer la tarea que pides. Se borran automáticamente al vencer el plazo de tu plan (1 hora sin cuenta y 24 horas con cuenta) y nadie los revisa. Las herramientas marcadas «Tu archivo no sale de tu dispositivo» funcionan en tu navegador y no nos envían el archivo.`,
-        `Cuenta: correo, nombre y contraseña cifrada para darte acceso, historial de tareas (solo metadatos: herramienta, fecha, tamaño y estado) y pases comprados.`,
+        `Archivos que subes a las herramientas de servidor: solo para hacer la tarea que pides. Se borran automáticamente al vencer el plazo de tu plan (1 hora sin cuenta y 24 horas con cuenta; con cuenta puedes pedir menos en «Mi cuenta») y nadie los revisa. Las herramientas marcadas «Tu archivo no sale de tu dispositivo» funcionan en tu navegador y no nos envían el archivo.`,
+        `Cuenta: correo, nombre y contraseña cifrada para darte acceso, historial de tareas (solo metadatos: herramienta, fecha, tamaño y estado), herramientas favoritas y recientes, pases comprados y, de cada sesión abierta, la dirección IP y el navegador, para que reconozcas tus dispositivos y puedas cerrarla; se borra al cerrarla o al caducar.`,
         `Pagos: los gestiona PayPal (PayPal (Europe) S.à r.l. et Cie, S.C.A.), con tu cuenta de PayPal o con tarjeta a través de PayPal; no vemos ni guardamos los datos de tu tarjeta. Guardamos el pedido, el correo que nos da PayPal y la factura, y los datos de facturación que añadas (nombre, NIF y dirección).`,
         `Seguridad y prevención del abuso: dirección IP resumida (cifrada con una clave) y la comprobación de Cloudflare Turnstile.`,
         `Herramientas de IA (marcadas «Beta»): solo si las usas y después de aceptar el aviso, el texto del documento se envía a un modelo de IA a través de OpenRouter. Guardamos el texto extraído y el resultado mientras duran tus archivos, para no repetir peticiones, y de cada petición solo el modelo, los tokens, el tiempo y el resultado (nunca el contenido). Las herramientas de firma, certificados, contactos, calendario y correo no envían nada a la IA.`,
@@ -33,12 +34,13 @@ export const LEGAL: Partial<Record<string, Record<"es" | "en", Page>>> = {
     },
     en: {
       title: "Privacy policy",
+      description: "What data we process, why, how long we keep it and how to exercise your rights.",
       body: (p, email) => [
         `## Controller`,
         `${OWNER_EN}. Data protection contact: ${email}.`,
         `## What we process and why`,
-        `Files you upload to server tools: only to carry out the task you request. They are deleted automatically when your plan's time limit expires (1 hour without an account, 24 hours with one) and nobody looks at them. Tools marked “Your file never leaves your device” run in your browser and never send us the file.`,
-        `Account: email, name and hashed password to give you access, task history (metadata only: tool, date, size and status) and the passes you buy.`,
+        `Files you upload to server tools: only to carry out the task you request. They are deleted automatically when your plan's time limit expires (1 hour without an account, 24 hours with one; with an account you can ask for less in “My account”) and nobody looks at them. Tools marked “Your file never leaves your device” run in your browser and never send us the file.`,
+        `Account: email, name and hashed password to give you access, task history (metadata only: tool, date, size and status), favourite and recent tools, the passes you buy and, for each open session, its IP address and browser, so you can recognise your devices and sign them out; it is deleted when the session is closed or expires.`,
         `Payments: handled by PayPal (PayPal (Europe) S.à r.l. et Cie, S.C.A.), with your PayPal account or by card through PayPal; we never see or store your card details. We keep the order, the email PayPal gives us and the invoice, plus any billing details you add (name, tax ID and address).`,
         `Security and abuse prevention: a keyed hash of your IP address and the Cloudflare Turnstile check.`,
         `AI tools (marked “Beta”): only if you use them and after you accept the notice, the document's text is sent to an AI model through OpenRouter. We keep the extracted text and the result while your files last, so requests are not repeated, and for each request only the model, tokens, time and outcome (never the content). Signature, certificate, contact, calendar and email tools never send anything to AI.`,
@@ -59,6 +61,7 @@ export const LEGAL: Partial<Record<string, Record<"es" | "en", Page>>> = {
   terminos: {
     es: {
       title: "Términos de uso",
+      description: "Condiciones de uso de las herramientas, de la cuenta y del pase de 24 horas.",
       body: (p, email) => [
         `## Servicio`,
         `${p} ofrece herramientas para trabajar con PDF y convertir archivos. Las herramientas ligeras son gratuitas, con límites diarios. Las que usan mucha potencia de servidor (las marcadas «Pase 24 h») necesitan el pase de 24 horas.`,
@@ -78,6 +81,7 @@ export const LEGAL: Partial<Record<string, Record<"es" | "en", Page>>> = {
     },
     en: {
       title: "Terms of use",
+      description: "Terms of use for the tools, the account and the 24-hour pass.",
       body: (p, email) => [
         `## Service`,
         `${p} provides tools to work with PDFs and convert files. Light tools are free, with daily limits. The ones that use a lot of server power (marked “24-hour pass”) need the 24-hour pass.`,
@@ -99,6 +103,7 @@ export const LEGAL: Partial<Record<string, Record<"es" | "en", Page>>> = {
   avisoLegal: {
     es: {
       title: "Aviso legal",
+      description: "Quién es el titular de la web y cómo ponerse en contacto.",
       body: (p, email) => [
         `En cumplimiento de la Ley 34/2002 de servicios de la sociedad de la información (LSSI-CE): el titular de ${p} es ${OWNER}. Correo de contacto: ${email}.`,
         `Los contenidos, el diseño y el código de este sitio son del titular o de sus licenciantes. Las marcas de terceros que se citan para describir formatos de archivo pertenecen a sus dueños.`,
@@ -106,6 +111,7 @@ export const LEGAL: Partial<Record<string, Record<"es" | "en", Page>>> = {
     },
     en: {
       title: "Legal notice",
+      description: "Who owns this site and how to get in touch.",
       body: (p, email) => [
         `Under Spanish Law 34/2002 on information society services (LSSI-CE): ${p} is operated by ${OWNER_EN}. Contact email: ${email}.`,
         `The content, design and code of this site belong to the operator or its licensors. Third-party trademarks mentioned to describe file formats belong to their owners.`,
@@ -115,6 +121,7 @@ export const LEGAL: Partial<Record<string, Record<"es" | "en", Page>>> = {
   ayuda: {
     es: {
       title: "Ayuda",
+      description: "Respuestas sobre archivos, límites, privacidad, el pase y la cuenta.",
       body: (p, email) => [
         `## ¿Dónde se procesa mi archivo?`,
         `Las herramientas que muestran «Tu archivo no sale de tu dispositivo» trabajan en tu navegador. El resto suben el archivo cifrado a nuestro servidor y lo borran al vencer el plazo de tu plan.`,
@@ -128,6 +135,7 @@ export const LEGAL: Partial<Record<string, Record<"es" | "en", Page>>> = {
     },
     en: {
       title: "Help",
+      description: "Answers about files, limits, privacy, the pass and your account.",
       body: (p, email) => [
         `## Where is my file processed?`,
         `Tools showing “Your file never leaves your device” work in your browser. The others upload the file encrypted to our server and delete it when your plan's time limit expires.`,
@@ -141,7 +149,9 @@ export const LEGAL: Partial<Record<string, Record<"es" | "en", Page>>> = {
     },
   },
   contacto: {
-    es: { title: "Contacto", body: (p, email) => [`Para cualquier duda sobre ${p}, escríbenos a ${email}. Respondemos en días laborables.`] },
-    en: { title: "Contact", body: (p, email) => [`For any question about ${p}, write to ${email}. We answer on working days.`] },
+    es: { title: "Contacto",
+      description: "Escríbenos por una duda, un problema con un archivo o para avisar de un abuso.", body: (p, email) => [`Para cualquier duda sobre ${p}, escríbenos a ${email}. Respondemos en días laborables.`] },
+    en: { title: "Contact",
+      description: "Write to us with a question, a problem with a file or to report abuse.", body: (p, email) => [`For any question about ${p}, write to ${email}. We answer on working days.`] },
   },
 };

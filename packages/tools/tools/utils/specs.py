@@ -222,11 +222,14 @@ class CodificacionCsvOptions(BaseModel):
     """arreglar-codificacion-csv (D-213): origen [detectar] | Windows-1252 | ISO-8859-1 | ISO-8859-15 | MS-DOS (CP850) |
     Mac Roman | UTF-16 y salida [UTF-8 con BOM] | UTF-8."""
 
-    origen: Literal["auto", "windows-1252", "iso-8859-1", "iso-8859-15", "cp850", "mac-roman", "utf-16"] = opt(
+    origen: Literal["auto", "windows-1252", "iso-8859-1", "iso-8859-15", "cp850", "mac-roman", "utf-16", "windows-1251",
+                    "shift-jis", "gb18030"] = opt(
         "auto", "Codificación de origen", "Source encoding", labels={
             "auto": ("Detectar", "Detect"), "windows-1252": ("Windows-1252", "Windows-1252"),
             "iso-8859-1": ("ISO-8859-1 (Latin-1)", "ISO-8859-1 (Latin-1)"), "iso-8859-15": ("ISO-8859-15 (Latin-9)", "ISO-8859-15 (Latin-9)"),
-            "cp850": ("MS-DOS (CP850)", "MS-DOS (CP850)"), "mac-roman": ("Mac Roman", "Mac Roman"), "utf-16": ("UTF-16", "UTF-16")})
+            "cp850": ("MS-DOS (CP850)", "MS-DOS (CP850)"), "mac-roman": ("Mac Roman", "Mac Roman"), "utf-16": ("UTF-16", "UTF-16"),
+            "windows-1251": ("Windows-1251 (cirílico)", "Windows-1251 (Cyrillic)"), "shift-jis": ("Shift_JIS (japonés)", "Shift_JIS (Japanese)"),
+            "gb18030": ("GB18030 (chino)", "GB18030 (Chinese)")})
     salida: Literal["utf-8-bom", "utf-8"] = opt("utf-8-bom", "Salida", "Output", labels={
         "utf-8-bom": ("UTF-8 con BOM (Excel lo abre bien)", "UTF-8 with BOM (Excel opens it correctly)"),
         "utf-8": ("UTF-8 sin BOM", "UTF-8 without BOM")})

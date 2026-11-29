@@ -46,7 +46,7 @@ export async function StaticPage({ pageKey, locale, search = {} }: {
     case "pase":
       return <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12"><ViewMessages namespaces={["pass"]}><PassCheckout /></ViewMessages></div>;
     case "cuenta":
-      return <div className="mx-auto max-w-6xl px-4 py-8"><ViewMessages namespaces={["account"]}><AccountPage tools={Object.fromEntries(TOOLS.map((x) => [x.slug_es, { name: nameOf(x, locale), href: toolPath(locale, x) }]))} /></ViewMessages></div>;
+      return <div className="mx-auto max-w-6xl px-4 py-8"><ViewMessages namespaces={["account", "auth"]}><AccountPage tools={Object.fromEntries(TOOLS.map((x) => [x.slug_es, { name: nameOf(x, locale), href: toolPath(locale, x) }]))} /></ViewMessages></div>;
     case "admin":
       return wrap(<ViewMessages namespaces={["admin", "adminAi", "adminBilling"]}><AdminPage tools={TOOLS.map((t) => ({ slug: t.slug_es, name: nameOf(t, locale) }))} /></ViewMessages>);
     case "entrar":

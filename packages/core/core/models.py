@@ -46,6 +46,8 @@ class Profile(Base):
     plan_id: Mapped[str] = mapped_column(ForeignKey("plans.id"), default="free")
     pass_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     locale: Mapped[str] = mapped_column(String(8), default="es")
+    # Horas que quiere conservar sus resultados, si son menos que las de su plan (D-279). Vacío: las del plan.
+    retention_hours: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

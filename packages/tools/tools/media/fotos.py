@@ -214,6 +214,15 @@ def _layer_name(name: str, used: set[str]) -> str:
     return candidate
 
 
+def _cmyk_layer(img):
+    """Una capa en CMYK o Lab (PNG no los admite) en RGB, con su transparencia."""
+    alpha = img.getchannel("A") if "A" in img.getbands() else None
+    rgb = img.convert("RGB")
+    if alpha is not None:
+        rgb.putalpha(alpha)
+    return rgb
+
+
 def run_psd(ctx: ToolContext) -> list[dict]:
     """La imagen combinada que guarda Photoshop (o compuesta por psd-tools si no está) o cada capa visible en PNG."""
     from PIL import Image
@@ -246,6 +255,8 @@ def run_psd(ctx: ToolContext) -> list[dict]:
                 if img is None:
                     continue
                 path = work / f"capa-{k:04d}.png"
+                if img.mode not in PNG_MODES:
+                    img = _cmyk_layer(img)
                 img.save(path, format="PNG")
                 files.append((path, f"{_layer_name(layer.name, used)}.png"))
             if skipped:

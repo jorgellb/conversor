@@ -35,26 +35,28 @@ function EyeMark({ off }: { off: boolean }) {
   );
 }
 
-export function PasswordField({ label, value, onChange, isNew }: { label: string; value: string; onChange: (v: string) => void; isNew: boolean }) {
+export function PasswordField({ label, value, onChange, isNew, id = "auth-password" }: {
+  label: string; value: string; onChange: (v: string) => void; isNew: boolean; id?: string;
+}) {
   const t = useTranslations("auth");
   const [visible, setVisible] = useState(false);
   const filled = Math.min(value.length, MIN_PASSWORD);
   const toggle = visible ? t("hidePassword") : t("showPassword");
   return (
     <div className="auth-field">
-      <label htmlFor="auth-password">{label}</label>
+      <label htmlFor={id}>{label}</label>
       <div className="auth-password">
-        <input id="auth-password" className="field" type={visible ? "text" : "password"} required minLength={isNew ? MIN_PASSWORD : undefined} maxLength={128}
+        <input id={id} className="field" type={visible ? "text" : "password"} required minLength={isNew ? MIN_PASSWORD : undefined} maxLength={128}
           value={value} onChange={(e) => onChange(e.target.value)} autoComplete={isNew ? "new-password" : "current-password"}
-          autoCapitalize="none" spellCheck={false} aria-describedby={isNew ? "pista-contrasena" : undefined} />
-        <button type="button" className="auth-eye" onClick={() => setVisible((v) => !v)} aria-controls="auth-password" aria-label={toggle} title={toggle}>
+          autoCapitalize="none" spellCheck={false} aria-describedby={isNew ? `${id}-pista` : undefined} />
+        <button type="button" className="auth-eye" onClick={() => setVisible((v) => !v)} aria-controls={id} aria-label={toggle} title={toggle}>
           <EyeMark off={visible} />
         </button>
       </div>
       {isNew && (
         <div className="auth-meter" data-ok={filled === MIN_PASSWORD}>
           <span className="auth-meter-bar" aria-hidden="true"><span style={{ transform: `scaleX(${filled / MIN_PASSWORD})` }} /></span>
-          <span id="pista-contrasena">{t("passwordHint")}</span>
+          <span id={`${id}-pista`}>{t("passwordHint")}</span>
         </div>
       )}
     </div>

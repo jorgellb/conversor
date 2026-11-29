@@ -26,6 +26,7 @@ router = APIRouter(prefix="/v1", tags=["ia"])
 
 # Sustituible en pruebas: ejecuta la respuesta en el mismo proceso en lugar de encolarla en `workerai`.
 CHAT_ENQUEUE = {"fn": None}
+CHAT_POLL = 0.25
 CHAT_IDLE_SECONDS = 180  # sin ningún evento del worker en este tiempo, el mensaje se da por perdido
 
 
@@ -201,24 +202,27 @@ async def chat(body: ChatIn, request: Request, owner: Owner = Depends(current_ow
 
     async def events():
         last = "0-0"
-        idle = 0.0
+        idle = beat = 0.0
         yield f"event: start\ndata: {json.dumps({'id': message_id})}\n\n"
         while True:
             if await request.is_disconnected():
                 return
-            batch = await run_in_threadpool(r.xread, {key: last}, 50, 1000)
+            # Sin esperar dentro de Valkey: cada conversación abierta ocupaba un hilo de la API entero (D-279).
+            batch = await run_in_threadpool(r.xread, {key: last}, 50)
             if not batch:
-                idle += 1.0
+                await asyncio.sleep(CHAT_POLL)
+                idle += CHAT_POLL
                 if idle >= CHAT_IDLE_SECONDS:
                     from core.errors import message as err_message
 
                     yield ("event: error\ndata: " + json.dumps({"type": "error", "code": "TIMEOUT",
                                                                "message": err_message("TIMEOUT", locale)}) + "\n\n")
                     return
-                if idle % 15 == 0:
+                if idle - beat >= 15:
+                    beat = idle
                     yield ": latido\n\n"
                 continue
-            idle = 0.0
+            idle = beat = 0.0
             for _stream, entries in batch:
                 for entry_id, fields in entries:
                     last = entry_id.decode() if isinstance(entry_id, bytes) else entry_id
@@ -227,6 +231,5 @@ async def chat(body: ChatIn, request: Request, owner: Owner = Depends(current_ow
                     yield f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
                     if event["type"] in ("done", "error"):
                         return
-            await asyncio.sleep(0)
 
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

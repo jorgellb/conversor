@@ -17,8 +17,15 @@ export function localeOfLink(link: string): Locale {
 
 export function verifyMail(link: string): Mail {
   return localeOfLink(link) === "en"
-    ? { subject: `${SITE_NAME}: confirm your email`, text: `Confirm your address by opening this link:\n${link}\n\nIf you did not create an account, ignore this email.` }
-    : { subject: `${SITE_NAME}: confirma tu correo`, text: `Confirma tu dirección abriendo este enlace:\n${link}\n\nSi no has creado una cuenta, ignora este correo.` };
+    ? { subject: `${SITE_NAME}: confirm your email`, text: `Confirm your address by opening this link:\n${link}\n\nIf you did not ask for it, ignore this email.` }
+    : { subject: `${SITE_NAME}: confirma tu correo`, text: `Confirma tu dirección abriendo este enlace:\n${link}\n\nSi no lo has pedido tú, ignora este correo.` };
+}
+
+/** Cambio de correo (D-279): llega al de siempre; al aceptarlo, se confirma el nuevo con `verifyMail`. */
+export function changeEmailMail(link: string, newEmail: string): Mail {
+  return localeOfLink(link) === "en"
+    ? { subject: `${SITE_NAME}: confirm your email change`, text: `You asked to change your account email to ${newEmail}. To accept, open this link (it expires in one hour):\n${link}\n\nWe will then send another link to the new address.\n\nIf it was not you, do not open it: change your password and close the other sessions from your account.` }
+    : { subject: `${SITE_NAME}: confirma el cambio de correo`, text: `Has pedido cambiar el correo de tu cuenta a ${newEmail}. Para aceptarlo, abre este enlace (caduca en una hora):\n${link}\n\nDespués mandaremos otro enlace a la dirección nueva.\n\nSi no has sido tú, no lo abras: cambia la contraseña y cierra las demás sesiones desde tu cuenta.` };
 }
 
 export function magicMail(link: string): Mail {

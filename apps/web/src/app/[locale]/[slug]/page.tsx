@@ -123,7 +123,7 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
   return {
     ...(titled ? { title: titled("title"), description: titled("description") } : {}),
     ...(own && titleKey ? { title: own(titleKey), ...(descriptionKey ? { description: own(descriptionKey) } : {}) } : {}),
-    ...(legal ? { title: legal.title } : {}),
+    ...(legal ? { title: legal.title, description: legal.description } : {}),
     alternates: alternates(locale, slug),
     robots: PRIVATE_PAGES.includes(key) ? { index: false, follow: false } : undefined,
   };

@@ -1,17 +1,26 @@
 """Cuotas diarias por clase de coste (9.3). Anónimos: por token y por IP; manda la más restrictiva."""
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from core.errors import AppError, ErrorCode
 from core.plans import PlanLimits
+from core.settings import get_settings
 
 
 def today() -> date:
-    return datetime.now(timezone.utc).date()
+    """El día de las cuotas empieza a medianoche en la zona de la web (Madrid), como dice la ayuda; antes era la de UTC y se
+    renovaban a la una o a las dos (D-279)."""
+    return datetime.now(ZoneInfo(get_settings().DISPLAY_TZ)).date()
+
+
+def reset_at() -> datetime:
+    tz = ZoneInfo(get_settings().DISPLAY_TZ)
+    return datetime.combine(today() + timedelta(days=1), time.min, tzinfo=tz)
 
 
 def count_task(session: Session, owners: list[tuple[str, str]], plan: PlanLimits, cost_class: str, day: date | None = None) -> None:

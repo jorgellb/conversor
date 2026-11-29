@@ -13,7 +13,7 @@
     },
     {
       "q": "¿Se conservan los enlaces y los formularios?",
-      "a": "Se conservan las páginas tal como están, con sus anotaciones. Los marcadores originales de cada documento no se copian; si los necesitas, activa los marcadores por archivo."
+      "a": "Sí. Las páginas conservan sus anotaciones y enlaces, y los campos de formulario se pueden seguir rellenando. Los marcadores originales de cada documento no se copian; si los necesitas, activa los marcadores por archivo."
     },
     {
       "q": "¿Y si un PDF tiene contraseña?",
