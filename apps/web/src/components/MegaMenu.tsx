@@ -127,6 +127,8 @@ export function MegaMenu({ locale, items, labels, children }: {
     if (!open && !drawer) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // Con el puntero sobre el panel puede haber una apertura en espera, que lo reabriría tras cerrarlo.
+      window.clearTimeout(timer.current);
       if (drawer) {
         setOpen(null);
         setDrawer(false);

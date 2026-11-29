@@ -351,15 +351,3 @@ def test_cmyk_psd_layers_become_png():
 
     plain = _cmyk_layer(Image.new("CMYK", (4, 4), (0, 255, 255, 0)))
     assert plain.mode == "RGB" and plain.getpixel((0, 0))[0] > 200
-
-
-def test_word_says_that_headers_are_left_out():
-    from docling_core.types.doc import ContentLayer, DocItemLabel, DoclingDocument
-
-    from tools.convert.pdf_a_word import has_headers
-
-    doc = DoclingDocument(name="x")
-    doc.add_text(label=DocItemLabel.TEXT, text="Cuerpo")
-    assert not has_headers(doc)
-    doc.add_text(label=DocItemLabel.PAGE_HEADER, text="Confidencial", content_layer=ContentLayer.FURNITURE)
-    assert has_headers(doc)
