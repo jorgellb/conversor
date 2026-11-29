@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from functools import lru_cache
 
 import jwt
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from core.errors import AppError, ErrorCode
@@ -56,9 +57,9 @@ def resolve_owner(authorization: str | None, session: Session, settings: Setting
     user_id = str(claims["sub"])
     profile = session.get(Profile, user_id)
     if profile is None:
-        profile = Profile(user_id=user_id, plan_id="free", locale="es")
-        session.add(profile)
-        session.flush()
+        # Una página nueva hace varias peticiones a la vez: solo una crea la fila y las demás la leen (D-277).
+        session.execute(insert(Profile).values(user_id=user_id, plan_id="free", locale="es").on_conflict_do_nothing())
+        profile = session.get(Profile, user_id)
     email = claims.get("email")
     is_admin = claims.get("role") == "admin" or (email is not None and email in settings.admin_emails)
     # Better Auth exige verificar el correo antes de entrar (requireEmailVerification) y el JWT lo lleva siempre

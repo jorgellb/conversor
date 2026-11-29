@@ -6,6 +6,11 @@ import { readStore, writeStore } from "./runtime";
 
 let cachedJwt: { token: string; exp: number } | null = null;
 
+/** Al salir o borrar la cuenta: sin esto el JWT seguía valiendo en la página hasta 15 minutos (D-277). */
+export function clearIdentity(): void {
+  cachedJwt = null;
+}
+
 function expOf(token: string): number {
   try {
     return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000;

@@ -14,6 +14,7 @@ from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name, zip_files
 from tools.convert.docling_util import convert, page_of, subset_pdf, table_data
 from tools.pdf.common import with_batch_zip
+from tools.utils.datos import guard_formula
 
 DELIMITERS = {"coma": ",", "punto_y_coma": ";", "tabulador": "\t"}
 
@@ -43,7 +44,7 @@ def run_csv(ctx: ToolContext) -> list[dict]:
             original = pages[page - 1] if page and page <= len(pages) else page
             buf = io.StringIO()
             writer = csv.writer(buf, delimiter=DELIMITERS[o.delimitador], lineterminator="\r\n")
-            writer.writerows(([header] if header else []) + rows)
+            writer.writerows([[guard_formula(v) for v in row] for row in ([header] if header else []) + rows])
             path = ctx.work / f"{stem}-tabla-{k}.csv"
             path.write_bytes(buf.getvalue().encode(o.codificacion))
             files.append((path, f"{stem}-tabla-{k}-p{original}.csv"))

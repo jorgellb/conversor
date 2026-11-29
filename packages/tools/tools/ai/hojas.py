@@ -52,6 +52,8 @@ def write_xlsx(dst: Path, sheets: list[Sheet], locale: str, numbers: bool = True
 
     wb = Workbook()
     wb.remove(wb.active)
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+
     used: set[str] = set()
     for sheet in sheets:
         ws = wb.create_sheet(sheet_title(sheet.title, used))
@@ -62,6 +64,8 @@ def write_xlsx(dst: Path, sheets: list[Sheet], locale: str, numbers: bool = True
                 if isinstance(value, str) and numbers and not head:
                     parsed = parse_number(value, locale)
                     value = parsed if parsed is not None else value
+                if isinstance(value, str):
+                    value = ILLEGAL_CHARACTERS_RE.sub("", value)
                 cell = ws.cell(row=r, column=c, value=value)
                 if isinstance(value, str) and value.startswith("="):
                     cell.data_type = "s"  # texto del OCR o del modelo, nunca una fórmula (12.3)

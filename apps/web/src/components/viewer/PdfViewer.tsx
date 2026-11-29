@@ -463,7 +463,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
         {tt("choose")}
         <input type="file" accept={accept} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openAny(f); }} />
       </label>
-      <p className="text-sm font-medium" style={{ color: "var(--color-brand-700)" }}>{tt("clientNotice")}</p>
+      <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
       <p className="muted text-sm">{t("otherFormats")}</p>
     </div>
   );

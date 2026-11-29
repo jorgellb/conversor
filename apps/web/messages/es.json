@@ -176,7 +176,10 @@
     "badgeServer": "En nuestro servidor de la UE",
     "badgeHybrid": "En tu navegador o en el servidor",
     "passChip": "Pase 24 h",
-    "passNote": "Herramienta avanzada: usa mucho servidor y va incluida en el pase de 24 horas (1 €)."
+    "passNote": "Herramienta avanzada: usa mucho servidor y va incluida en el pase de 24 horas (1 €).",
+    "rejectedType": "No se admite: {names}. Formatos admitidos: {formats}.",
+    "rejectedMax": "Esta herramienta admite como mucho {max, plural, one {# archivo} other {# archivos}}; los demás no se han añadido.",
+    "sendFailed": "No se ha podido enviar. Comprueba tu conexión y vuelve a intentarlo."
   },
   "faq": {
     "privacyQ": "¿Dónde se procesan mis archivos?",
@@ -298,7 +301,8 @@
         "q": "¿Qué es gratis?",
         "a": "Todo lo ligero: unir, dividir, comprimir, rotar, proteger, firmar, convertir imágenes, audio corto y mucho más, con o sin cuenta."
       }
-    }
+    },
+    "metaTitle": "Precios: casi todo gratis y pase de 24 h por 1 €"
   },
   "account": {
     "eyebrow": "Tu cuenta",
@@ -383,7 +387,14 @@
       "failed": "Fallida",
       "cancelled": "Cancelada",
       "expired": "Caducada"
-    }
+    },
+    "loadError": "No hemos podido cargar todos los datos de tu cuenta.",
+    "retry": "Reintentar",
+    "changePassword": "Cambiar la contraseña",
+    "deleteStale": "Por seguridad, para borrar la cuenta tienes que haber entrado hace menos de 24 horas.",
+    "signInAgain": "Volver a entrar",
+    "deleteError": "No se ha podido completar el borrado. Vuelve a intentarlo; si sigue fallando, escríbenos.",
+    "exportError": "No se han podido descargar tus datos. Vuelve a intentarlo."
   },
   "admin": {
     "title": "Administración",
@@ -419,7 +430,70 @@
     "haveAccount": "¿Ya tienes cuenta?",
     "checkEmail": "Te hemos enviado un correo para confirmar tu dirección.",
     "error": "No ha sido posible. Revisa los datos e inténtalo de nuevo.",
-    "passwordHint": "Mínimo 10 caracteres."
+    "passwordHint": "Mínimo 10 caracteres.",
+    "signInEyebrow": "Tu cuenta",
+    "signUpEyebrow": "Cuenta gratuita",
+    "signInLead": "Con tu correo y tu contraseña, o con un enlace que te enviamos.",
+    "signUpLead": "Solo necesitas un correo. Sin tarjeta y sin anuncios.",
+    "optional": "(opcional)",
+    "emailPlaceholder": "nombre@ejemplo.com",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "or": "o",
+    "sentTitle": "Revisa tu correo",
+    "sentHint": "Puede tardar un minuto. Si no lo ves, mira en la carpeta de correo no deseado.",
+    "otherEmail": "Usar otro correo",
+    "asideSignIn": "Lo que tienes dentro",
+    "asideSignUp": "Lo que cambia con una cuenta",
+    "items": {
+      "pass": {
+        "title": "Pase de 24 horas",
+        "text": "Hasta cuándo está activo y el botón para sumar más."
+      },
+      "invoices": {
+        "title": "Facturas y pedidos",
+        "text": "Cada compra, con su factura en PDF."
+      },
+      "usage": {
+        "title": "Uso de hoy",
+        "text": "Lo que llevas gastado de cada límite."
+      },
+      "history": {
+        "title": "Historial",
+        "text": "Solo datos de cada tarea, no el contenido de tus archivos."
+      }
+    },
+    "limit": "Límite",
+    "without": "Sin cuenta",
+    "with": "Con cuenta",
+    "limits": {
+      "light": "Tareas ligeras al día",
+      "maxFile": "Tamaño por archivo",
+      "files": "Archivos por tarea",
+      "pdfPages": "Páginas de PDF",
+      "retention": "Resultados guardados"
+    },
+    "noteSignIn": "Puedes descargar tus datos o borrar tu cuenta cuando quieras.",
+    "noteSignUp": "Es gratis. El pase de 24 horas por 1 € es aparte y no se renueva.",
+    "forgot": "¿Has olvidado la contraseña?",
+    "forgotTitle": "Recuperar la contraseña",
+    "forgotLead": "Escribe el correo de tu cuenta y te enviamos un enlace para elegir otra.",
+    "forgotSubmit": "Enviar el enlace",
+    "forgotSent": "Si hay una cuenta con este correo, te hemos enviado un enlace para elegir una contraseña nueva. Caduca en una hora.",
+    "resetTitle": "Contraseña nueva",
+    "resetLead": "Al guardarla se cierran las sesiones abiertas en otros dispositivos.",
+    "resetSubmit": "Guardar la contraseña",
+    "newPassword": "Contraseña nueva",
+    "resetDoneTitle": "Contraseña cambiada",
+    "resetDone": "Ya puedes entrar con la contraseña nueva.",
+    "invalidTitle": "El enlace ya no vale",
+    "invalidText": "Los enlaces caducan en una hora y solo sirven una vez. Pide otro.",
+    "askAgain": "Pedir otro enlace",
+    "backToSignIn": "Volver a entrar",
+    "unverified": "Falta confirmar tu dirección. Te hemos enviado un enlace nuevo.",
+    "tooMany": "Demasiados intentos seguidos. Espera un minuto y vuelve a probar.",
+    "offline": "No hemos podido conectar. Comprueba tu conexión e inténtalo de nuevo.",
+    "badLink": "El enlace del correo ya no vale: ha caducado o ya se ha usado. Entra o pide otro."
   },
   "notFound": {
     "title": "Página no encontrada",

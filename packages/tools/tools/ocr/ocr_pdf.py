@@ -1,6 +1,7 @@
 """ocr-pdf (A.5): OCRmyPDF 17 con rasterizador pypdfium2 y `--pdfa-backend internal` (nunca Ghostscript)."""
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 from functools import lru_cache
@@ -41,8 +42,6 @@ def _ocr_one(ctx: ToolContext, src: Path, dst: Path, sidecar: Path | None, force
         language=o.idiomas,
         deskew=o.enderezar,
         rotate_pages=o.autorrotar,
-        remove_background=o.quitar_fondo,
-        clean=o.limpiar,
         mode="force" if (force or o.texto_existente == "forzar") else "skip",
         output_type="pdfa-2" if o.salida == "pdfa" else "pdf",
         pdfa_backend="internal",
@@ -54,18 +53,57 @@ def _ocr_one(ctx: ToolContext, src: Path, dst: Path, sidecar: Path | None, force
     for key, value in (("title", o.titulo), ("author", o.autor), ("subject", o.asunto), ("keywords", o.palabras_clave)):
         if value:
             kwargs[key] = value
+    if o.limpiar:
+        kwargs["plugins"] = ["tools.ocr.limpieza"]
     if sidecar is not None:
         kwargs["sidecar"] = str(sidecar)
     try:
         ocrmypdf.ocr(str(src), str(dst), **kwargs)
     except ocr_exc.EncryptedPdfError as exc:
         raise ToolError(ErrorCode.PASSWORD_REQUIRED) from exc
+    except ocr_exc.DigitalSignatureError as exc:
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "pdf_signed") from exc
     except ocr_exc.InputFileError as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE) from exc
     except ocr_exc.ExitCodeException as exc:
         if getattr(exc, "exit_code", None) == 10 or "pdf/a" in str(exc).lower():
             raise ToolError(ErrorCode.PDFA_NEEDS_GHOSTSCRIPT) from exc
         raise ToolError(ErrorCode.ENGINE_FAILED, type(exc).__name__) from exc
+
+
+SKIPPED = re.compile(r"\s*\[OCR skipped on page\(s\) (\d+)(?:-(\d+))?\]\s*")
+
+
+def full_text(sidecar: Path, pdf: Path) -> str:
+    """El texto de Tesseract y, en las páginas que ya tenían texto y no se han reconocido, el del propio PDF (D-277)."""
+    import pypdfium2 as pdfium
+
+    pages: dict[int, str | None] = {}
+    current = 1
+    for chunk in sidecar.read_text(encoding="utf-8").removesuffix("\f").split("\f"):
+        m = SKIPPED.fullmatch(chunk)
+        if m:
+            first, last = int(m.group(1)), int(m.group(2) or m.group(1))
+            pages.update(dict.fromkeys(range(first, last + 1)))
+            current = last + 1
+        else:
+            pages[current] = chunk
+            current += 1
+    doc = pdfium.PdfDocument(str(pdf))
+    try:
+        out = []
+        for i in range(len(doc)):
+            text = pages.get(i + 1)
+            if text is None:
+                page = doc[i]
+                tp = page.get_textpage()
+                text = tp.get_text_range().replace("\r\n", "\n")
+                tp.close()
+                page.close()
+            out.append(text)
+        return "\f".join(out)
+    finally:
+        doc.close()
 
 
 def run(ctx: ToolContext) -> list[dict]:
@@ -86,6 +124,12 @@ def run(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(sources), None)
         with open_pdf(src, None, ctx.plan.pdf_pages):
             pass
+        if o.quitar_fondo:
+            from tools.ocr.limpieza import remove_background
+
+            white = ctx.work / f"sin-fondo-{n}.pdf"
+            remove_background(src, white, ctx.settings.RENDER_MAX_PIXELS)
+            src = white
         pdf_out = ctx.work / f"ocr-{n}.pdf"
         sidecar = ctx.work / f"ocr-{n}.txt" if o.salida == "txt" else None
         try:
@@ -97,7 +141,7 @@ def run(ctx: ToolContext) -> list[dict]:
                 raise
         if o.salida == "txt":
             final = ctx.output(derived_name(name, "", "txt"))
-            shutil.copyfile(sidecar, final)
+            final.write_text(full_text(sidecar, pdf_out), encoding="utf-8")
             outputs.append({"path": str(final), "name": derived_name(name, "", "txt")})
         else:
             final = ctx.output(derived_name(name, "-ocr", "pdf"))

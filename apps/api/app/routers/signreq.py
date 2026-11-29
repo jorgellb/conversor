@@ -327,7 +327,6 @@ def remind(request_id: uuid.UUID, owner: Owner = Depends(current_user), session:
     req = _mine(session, owner, request_id)
     if req.status != "pending":
         raise AppError(ErrorCode.INVALID_OPTIONS, status=409, detail="request_closed")
-    effects = signreq.Effects()
     limit = datetime.now(timezone.utc) - timedelta(minutes=signreq.REMIND_MINUTES)
     count = 0
     for s in signreq.signers_of(session, req):
@@ -337,10 +336,18 @@ def remind(request_id: uuid.UUID, owner: Owner = Depends(current_user), session:
             continue
         if not _take(r, _recipient_key(s.email), signreq.INVITES_PER_RECIPIENT_DAY):
             continue
+        # El enlace anterior deja de valer solo si el correo con el nuevo ha salido (D-277): uno a uno y antes de confirmar.
+        effects = signreq.Effects()
         signreq.invite(effects, session, settings, req, s, kind="remind")
+        try:
+            _send_now(effects, settings)
+        except AppError:
+            session.rollback()
+            if not count:
+                raise
+            break
+        session.commit()
         count += 1
-    session.commit()
-    signreq.deliver(effects, settings)
     return {"reminded": count}
 
 

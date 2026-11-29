@@ -24,12 +24,11 @@ def _pages_text(pages: list[int]) -> str:
 
 def detect_turns(ctx: ToolContext, path, pages: list[int]) -> dict[int, int]:
     """Grados en sentido horario que hay que girar cada página (solo las que no están derechas)."""
-    import pypdfium2 as pdfium
-
+    from tools.pdf import raster
     from tools.ocr.imagen import osd_rotation
 
     turns: dict[int, int] = {}
-    doc = pdfium.PdfDocument(str(path))
+    doc = raster.open_doc(path)
     try:
         for k, idx in enumerate(pages):
             page = doc[idx]

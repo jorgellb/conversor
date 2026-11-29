@@ -1,9 +1,12 @@
 // unir-pdf (A.4): rangos por archivo, marcadores, páginas en blanco, portada, índice y nombre impreso.
-import { PDFDocument, PDFName, PDFNull, PDFNumber, rgb, type PDFFont, type PDFPage } from "@cantoo/pdf-lib";
+import { PDFDocument, PDFName, PDFNull, PDFNumber, degrees, rgb, type PDFFont, type PDFPage } from "@cantoo/pdf-lib";
 
 import { MM_TO_PT, ToolError, anchor, loadPdf, pdfOut, savePdf, stem, type InFile, type Progress, type ToolResult } from "./common";
-import { addOutline, embedFont, encodable, visibleBox, type FontLoader } from "./pdfutil";
+import { addOutline, embedFont, encodable, type FontLoader } from "./pdfutil";
+import { addPages } from "./copypages";
+import type { Locale } from "./notes";
 import { parsePageRanges } from "./ranges";
+import { displayedBox, toUserSpace } from "./stamp";
 
 export interface UnirOptions {
   ordenar_por_nombre: boolean;
@@ -55,7 +58,7 @@ function addLink(out: PDFDocument, page: PDFPage, rect: [number, number, number,
   page.node.addAnnot(ref);
 }
 
-export async function unir(files: InFile[], o: UnirOptions, fonts?: FontLoader, progress?: Progress): Promise<ToolResult> {
+export async function unir(files: InFile[], o: UnirOptions, fonts?: FontLoader, progress?: Progress, locale?: Locale): Promise<ToolResult> {
   if (files.length < 1) throw new ToolError("TOO_MANY_FILES", "Hacen falta archivos");
   const ordered = files.map((file, i) => ({ file, range: o.rangos?.[i] ?? "" }));
   if (o.ordenar_por_nombre) {
@@ -84,16 +87,16 @@ export async function unir(files: InFile[], o: UnirOptions, fonts?: FontLoader, 
     const firstSource = part.doc.getPage(part.indices[0]);
     starts.push(out.getPageCount());
     if (o.portada && font) drawCover(out, part.title, font, firstSource);
-    const copied = await out.copyPages(part.doc, part.indices);
-    for (const page of copied) {
-      out.addPage(page);
+    for (const page of await addPages(out, part.doc, part.indices)) {
       if (o.nombre_en_paginas && font) {
         const size = o.tamano_nombre || 10;
         const text = encodable(font, part.title);
         const w = font.widthOfTextAtSize(text, size);
         const h = font.heightAtSize(size);
-        const pos = anchor(o.posicion_nombre, visibleBox(page), w, h, 5 * MM_TO_PT, 5 * MM_TO_PT);
-        page.drawText(text, { x: pos.x, y: pos.y, size, font, color: rgb(0.2, 0.2, 0.2) });
+        // Sobre la página tal como se ve: con /Rotate, el nombre salía de lado y en otro borde (D-277).
+        const pos = anchor(o.posicion_nombre, displayedBox(page), w, h, 5 * MM_TO_PT, 5 * MM_TO_PT);
+        const user = toUserSpace(page, pos.x, pos.y);
+        page.drawText(text, { x: user.x, y: user.y, size, font, color: rgb(0.2, 0.2, 0.2), rotate: degrees(user.rotate) });
       }
     }
     const isLast = i === parts.length - 1;
@@ -110,7 +113,7 @@ export async function unir(files: InFile[], o: UnirOptions, fonts?: FontLoader, 
       const page = tocPages[Math.floor(i / TOC_LINES)];
       const line = i % TOC_LINES;
       const { width, height } = page.getSize();
-      if (line === 0 && i === 0) page.drawText("Índice", { x: 56, y: height - 72, size: 18, font });
+      if (line === 0 && i === 0) page.drawText(locale === "en" ? "Contents" : "Índice", { x: 56, y: height - 72, size: 18, font });
       const y = height - 110 - line * 20;
       const title = encodable(font, part.title);
       const label = `${title}  ·  ${starts[i] + 1}`;

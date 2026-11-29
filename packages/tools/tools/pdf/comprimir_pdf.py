@@ -147,11 +147,14 @@ def _dedupe_fonts(pdf: pikepdf.Pdf) -> int:
     return replaced
 
 
-def _rasterize_heavy_vector_pages(src: Path, pdf: pikepdf.Pdf, dpi: int, quality: int) -> int:
+MAX_PAGE_PIXELS = 60_000_000
+
+
+def _rasterize_heavy_vector_pages(src: Path, pdf: pikepdf.Pdf, dpi: int, quality: int, password: str | None = None) -> int:
     """Rasteriza solo páginas sin texto con un número enorme de operadores de dibujo."""
     import pypdfium2 as pdfium
 
-    doc = pdfium.PdfDocument(str(src))
+    doc = pdfium.PdfDocument(str(src), password=password or None)
     done = 0
     try:
         for i, page in enumerate(pdf.pages):
@@ -165,7 +168,9 @@ def _rasterize_heavy_vector_pages(src: Path, pdf: pikepdf.Pdf, dpi: int, quality
             if ppage.get_textpage().count_chars() > 0:
                 continue
             # Imagen de la página tal como se ve, colocada sobre la CropBox deshaciendo /Rotate (tools/pdf/raster.py).
-            img = ppage.render(scale=dpi / 72, draw_annots=False).to_pil().convert("RGB")
+            w, h = ppage.get_size()
+            scale = min(dpi / 72, (MAX_PAGE_PIXELS / max(1.0, w * h)) ** 0.5)
+            img = ppage.render(scale=scale, draw_annots=False).to_pil().convert("RGB")
             raster.replace_with_image(pdf, page, img, quality)
             done += 1
     finally:
@@ -182,6 +187,8 @@ def compress_one(src: Path, dst: Path, o, password: str | None, max_pages: int) 
                 if "/Thumb" in page.obj:
                     del page.obj["/Thumb"]
         if o.aplanar_formularios:
+            if "/AcroForm" in pdf.Root:
+                pdf.generate_appearance_streams()  # sin apariencia propia el campo no se aplana y quedaba suelto
             pdf.flatten_annotations(mode="all")
             if "/AcroForm" in pdf.Root:
                 del pdf.Root["/AcroForm"]
@@ -216,7 +223,7 @@ def compress_one(src: Path, dst: Path, o, password: str | None, max_pages: int) 
                 if "/StructParents" in page.obj:
                     del page.obj["/StructParents"]
         if dpi and o.rasterizar_vectoriales:
-            stats["raster_pages"] = _rasterize_heavy_vector_pages(src, pdf, dpi, quality or 75)
+            stats["raster_pages"] = _rasterize_heavy_vector_pages(src, pdf, dpi, quality or 75, password)
         if quality:
             max_side = int(_max_page_inches(pdf) * dpi) if dpi else None
             for xobj in list(_iter_image_objects(pdf)):

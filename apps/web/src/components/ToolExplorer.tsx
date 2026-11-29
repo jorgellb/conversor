@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { PageLink } from "@/components/PageLink";
 import { useEffect, useMemo, useState } from "react";
 
+import { matchScore } from "@/lib/search";
 import { favorites, frequent, recent, toggleFavorite } from "@/lib/prefs";
 
 export interface ToolLink {
@@ -14,10 +15,6 @@ export interface ToolLink {
   category: string;
   /** Dónde se ejecuta (D-271: las tarjetas de los apartados marcan las que trabajan en el navegador). */
   where?: string;
-}
-
-function norm(s: string): string {
-  return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
 export function FavoriteStar({ slug, name }: { slug: string; name: string }) {
@@ -67,16 +64,8 @@ export function ToolExplorer({ tools }: { tools: ToolLink[] }) {
   const bySlug = useMemo(() => new Map(tools.map((tool) => [tool.slug, tool])), [tools]);
   const pick = (slugs: string[]) => slugs.map((s) => bySlug.get(s)).filter((x): x is ToolLink => Boolean(x));
   const results = useMemo(() => {
-    const q = norm(query.trim());
-    if (!q) return [];
-    // Primero las que empiezan por la búsqueda, después las que la contienen en el nombre y por último en la descripción.
-    const score = (tool: ToolLink) => {
-      const name = norm(tool.name);
-      if (name.startsWith(q) || tool.slug.startsWith(q)) return 0;
-      if (name.includes(q) || tool.slug.includes(q)) return 1;
-      return norm(tool.summary).includes(q) ? 2 : 3;
-    };
-    return tools.map((tool) => ({ tool, s: score(tool) })).filter((x) => x.s < 3).sort((a, b) => a.s - b.s).map((x) => x.tool).slice(0, 12);
+    if (!query.trim()) return [];
+    return tools.map((tool) => ({ tool, s: matchScore(query, tool) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.tool).slice(0, 12);
   }, [query, tools]);
   return (
     <div>

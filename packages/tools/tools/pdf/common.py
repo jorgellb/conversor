@@ -10,10 +10,24 @@ from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, zip_files
 
 
+def _open(path: Path, password: str | None) -> pikepdf.Pdf:
+    """RC4 y AES-128 codifican la contraseña en Latin-1 y AES-256 en UTF-8: con «ñ» o acentos se prueban las dos (D-277)."""
+    try:
+        return pikepdf.open(path, password=password or "")
+    except pikepdf.PasswordError:
+        if not password or password.isascii():
+            raise
+        try:
+            latin = password.encode("latin-1")
+        except UnicodeEncodeError:
+            raise
+        return pikepdf.open(path, password=latin)
+
+
 @contextmanager
 def open_pdf(path: Path, password: str | None, max_pages: int | None = None):
     try:
-        pdf = pikepdf.open(path, password=password or "")
+        pdf = _open(path, password)
     except pikepdf.PasswordError as exc:
         raise ToolError(ErrorCode.WRONG_PASSWORD if password else ErrorCode.PASSWORD_REQUIRED) from exc
     except pikepdf.PdfError as exc:

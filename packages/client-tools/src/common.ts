@@ -103,6 +103,16 @@ export async function loadPdf(file: InFile, password?: string, opts: { preserveX
     return doc;
   } catch (err) {
     const text = String((err as Error)?.message);
+    if (!password && (err instanceof EncryptedPDFError || /encrypt|password/i.test(text))) {
+      // Solo con contraseña de permisos se abre sin ninguna, como en cualquier lector (y como en el servidor, D-198).
+      try {
+        const doc = await PDFDocument.load(file.bytes, { password: "", updateMetadata: false, preserveXFA: opts.preserveXFA });
+        dropStaleXrefStreams(doc);
+        return doc;
+      } catch {
+        throw new ToolError("PASSWORD_REQUIRED", file.name);
+      }
+    }
     if (err instanceof EncryptedPDFError || /encrypt|password/i.test(text)) {
       throw new ToolError(password ? "WRONG_PASSWORD" : "PASSWORD_REQUIRED", file.name);
     }

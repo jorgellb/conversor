@@ -40,6 +40,8 @@ office = [
   "mdit-py-plugins==0.6.1",
   "pygments==2.21.0",
   "charset-normalizer==3.5.2",
+  # csv-a-pdf: el CSV se pasa antes a una hoja (D-277); la misma versión que en `utils`.
+  "openpyxl==3.1.5",
 ]
 # imagen-a-texto (F3, lote C): img2pdf (LGPL, ya lo trae OCRmyPDF) pasa las imágenes a PDF y python-docx escribe el DOCX.
 # factur-x: pdf-a-factura-electronica (F4-E3) incrusta el XML con los metadatos de Factur-X tras pasar el PDF a PDF/A-3.

@@ -41,11 +41,14 @@ function useDrawer() {
 
 const DESKTOP = "(min-width: 1024px)";
 
-let panelsPromise: Promise<MegaMenuPanel[]> | null = null;
+const panelsPromise = new Map<string, Promise<MegaMenuPanel[]>>();
 function loadPanels(locale: string): Promise<MegaMenuPanel[]> {
-  panelsPromise ??= fetch(`/api/menu/${locale}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
-  panelsPromise.catch(() => { panelsPromise = null; });
-  return panelsPromise;
+  const pending = panelsPromise.get(locale);
+  if (pending) return pending;
+  const next: Promise<MegaMenuPanel[]> = fetch(`/api/menu/${locale}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+  panelsPromise.set(locale, next);
+  next.catch(() => panelsPromise.delete(locale));
+  return next;
 }
 
 export function MenuToggle({ label }: { label: string }) {
@@ -84,6 +87,8 @@ export function MegaMenu({ locale, items, labels, children }: {
   const drawer = useDrawer();
   const [open, setOpen] = useState<string | null>(null);
   const [panels, setPanels] = useState<Record<string, MegaMenuPanel> | null>(null);
+  // Al cambiar de idioma sin recargar, los paneles del anterior no valen.
+  useEffect(() => setPanels(null), [locale]);
   const load = useCallback(() => {
     loadPanels(locale).then((list) => setPanels(Object.fromEntries(list.map((p) => [p.id, p])))).catch(() => {});
   }, [locale]);
@@ -150,11 +155,22 @@ export function MegaMenu({ locale, items, labels, children }: {
     const previous = root.style.overflow;
     root.style.overflow = "hidden";
     closeRef.current?.focus();
+    // Lo que queda detrás no se puede enfocar ni leer mientras la hoja está abierta.
+    const inert: HTMLElement[] = [];
+    for (let el: HTMLElement | null = navRef.current; el && el !== document.body; el = el.parentElement) {
+      for (const other of Array.from(el.parentElement?.children ?? [])) {
+        if (other !== el && other instanceof HTMLElement && !other.inert) {
+          other.inert = true;
+          inert.push(other);
+        }
+      }
+    }
     const mq = window.matchMedia(DESKTOP);
     const onChange = () => mq.matches && setDrawer(false);
     mq.addEventListener("change", onChange);
     return () => {
       root.style.overflow = previous;
+      inert.forEach((el) => { el.inert = false; });
       mq.removeEventListener("change", onChange);
     };
   }, [drawer]);

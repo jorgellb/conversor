@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
+import os
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -71,9 +73,44 @@ def canonical_options(options: dict) -> str:
     return json.dumps(options, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
 
 
-def idempotency_key(owner: Owner, tool: str, options: dict, input_hashes: list[str]) -> str:
-    material = "|".join([owner.key, tool, canonical_options(options), *sorted(input_hashes)])
-    return hashlib.sha256(material.encode()).hexdigest()
+def idempotency_key(owner: Owner, tool: str, options: dict, input_hashes: list[str], secrets: dict | None = None,
+                    secret_key: str = "") -> str:
+    """Los secretos entran con un HMAC: con otra contraseña es otro trabajo (si no, se devolvía el archivo cifrado con la
+    anterior, D-277) y la clave guardada no sirve para adivinarlos."""
+    parts = [owner.key, tool, canonical_options(options), *sorted(input_hashes)]
+    if secrets:
+        parts.append(hmac.new(f"idempotencia|{secret_key}".encode(), canonical_options(secrets).encode(), hashlib.sha256).hexdigest())
+    return hashlib.sha256("|".join(parts).encode()).hexdigest()
+
+
+def scrub(session: Session, job: Job) -> None:
+    """Al caducar, del trabajo solo quedan metadatos: herramienta, fecha, tamaño y estado (política de privacidad, D-277)."""
+    job.options = {}
+    job.message = None
+    job.outputs.clear()
+    for item in job.inputs:
+        item.name = item.path = ""
+        item.sha256 = ""
+
+
+def expire(session: Session, r, settings: Settings, job: Job) -> None:
+    """Caduca un trabajo: borra sus archivos, suelta el disco reservado y, si no llegó a empezar, su reserva de IA."""
+    Store(settings.FILESTORE_PATH).remove_job(str(job.id))
+    disk.release(r, f"job:{job.id}")
+    settle_unstarted(session, r, settings, job)
+    scrub(session, job)
+    job.status = "expired"
+
+
+def settle_unstarted(session: Session, r, settings: Settings, job: Job) -> None:
+    """Lo que tenía pendiente un trabajo en cola que no se va a ejecutar. De los que están en marcha se ocupa el worker."""
+    if job.status != "queued":
+        return
+    queueguard.on_start(r, job.queue)
+    if (job.ai_reserved or 0) > (job.ai_used or 0):
+        from core.ai.client import settle_job
+
+        settle_job(session, r, settings, job)
 
 
 def validate_options(spec: ToolSpec, raw: dict | None) -> tuple[dict, dict]:
@@ -124,6 +161,8 @@ def create_job(
     if len(upload_ids) > max_files:
         raise AppError(ErrorCode.TOO_MANY_FILES, status=400, extra={"max": max_files})
 
+    if len(set(upload_ids)) != len(upload_ids):
+        raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="Subida repetida")
     uploads = session.scalars(select(Upload).where(Upload.id.in_(upload_ids)).with_for_update()).all()
     by_id = {u.id: u for u in uploads}
     ordered: list[Upload] = []
@@ -145,7 +184,9 @@ def create_job(
     if sum(u.size for u in ordered) > plan.max_task_bytes:
         raise AppError(ErrorCode.FILE_TOO_LARGE, status=413, detail="Tamaño total por tarea")
 
-    key = idempotency_key(owner, spec.slug_es, options, [u.sha256 or "" for u in ordered])
+    key = idempotency_key(owner, spec.slug_es, options, [u.sha256 or "" for u in ordered], secrets, settings.JOB_SECRETS_KEY)
+    # Dos envíos iguales a la vez (doble clic): el segundo espera al primero y reutiliza su trabajo.
+    session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": key})
     existing = session.scalars(
         select(Job).where(Job.idempotency_key == key, Job.status.in_(LIVE_STATUSES), Job.expires_at > utcnow())
     ).first()
@@ -158,6 +199,7 @@ def create_job(
         return existing, "", True
     if existing is not None:
         # Resultado borrado del disco: el trabajo antiguo deja de ocupar la clave de idempotencia.
+        scrub(session, existing)
         existing.status = "expired"
         session.flush()
 
@@ -181,10 +223,32 @@ def create_job(
         # Lo último antes de crear el trabajo: la reserva en Valkey no se deshace con la transacción (6.3).
         ai_reserved = prepare(session, r, settings, spec, owner.type, owner.id, plan, options, ai_consent, files=len(ordered))
 
+    moved: list[tuple[Path, Path]] = []
+    try:
+        job = _insert_job(session, r, store, settings, owner, spec, plan, options, secrets, locale, key, group, queue,
+                          cost_class, ai_reserved, ordered, moved)
+    except Exception:
+        # La transacción se deshace, pero los archivos movidos y la reserva de IA en Valkey no: se devuelven.
+        for src, dst in moved:
+            if dst.exists():
+                os.replace(dst, src)
+        if ai_reserved:
+            from core.ai.budget import release
+
+            release(r, settings, ai_reserved)
+        raise
+    sealed = seal(settings.JOB_SECRETS_KEY, secrets) if secrets else ""
+    return job, sealed, False
+
+
+def _insert_job(session, r, store: Store, settings: Settings, owner: Owner, spec: ToolSpec, plan: PlanLimits, options: dict,
+                secrets: dict, locale: str, key: str, group: str, queue: str, cost_class: str, ai_reserved: int,
+                ordered: list[Upload], moved: list[tuple[Path, Path]]) -> Job:
     job = Job(
         id=uuid.uuid4(),
         owner_type=owner.type,
         owner_id=owner.id,
+        plan_id=plan.id,
         tool=spec.slug_es,
         options=options,
         status="queued",
@@ -204,13 +268,14 @@ def create_job(
     session.flush()
     for i, up in enumerate(ordered):
         dst = store.move_upload_to_job(up.id, str(job.id), i, up.original_name)
+        moved.append((store.upload_path(up.id), dst))
         session.add(JobInput(job_id=job.id, position=i, name=up.original_name, path=str(dst), size=up.size,
                              mime=up.detected_mime or "application/octet-stream", ext=up.detected_ext or "",
                              sha256=up.sha256 or ""))
         up.state = "consumed"
+    session.flush()
     job.reserved_bytes = disk.transfer(r, [u.id for u in ordered], f"job:{job.id}")
-    sealed = seal(settings.JOB_SECRETS_KEY, secrets) if secrets else ""
-    return job, sealed, False
+    return job
 
 
 def enqueue(celery_app, r, job: Job, sealed: str, spec: ToolSpec) -> None:
@@ -249,20 +314,32 @@ def heartbeat(session: Session, job_id: str, progress: float | None = None, mess
     session.execute(update(Job).where(Job.id == job_id, Job.status == "running").values(**values))
 
 
-def complete(session: Session, job_id: str, outputs: list[dict]) -> None:
+def _mine(job_id: str, attempt: int):
+    """El trabajo sigue en marcha y en este intento: ni cancelado, ni caducado, ni reencolado con otro intento (D-277)."""
+    return (Job.id == job_id, Job.status == "running", Job.attempts == attempt)
+
+
+def complete(session: Session, job_id: str, attempt: int, outputs: list[dict]) -> bool:
+    """Termina el intento. Devuelve False, sin tocar nada, si el trabajo ya no es suyo."""
+    done = session.execute(update(Job).where(*_mine(job_id, attempt)).values(status="succeeded", progress=1.0, finished_at=utcnow()))
+    if done.rowcount != 1:
+        return False
     job = session.get(Job, job_id)
     for i, o in enumerate(outputs):
         session.add(JobOutput(job_id=job.id, position=i, name=o["name"], filename=Path(o["path"]).name, path=str(o["path"]),
                               size=o["size"], mime=o["mime"], sha256=o["sha256"], note=o.get("note")))
-    job.status = "succeeded"
-    job.progress = 1.0
-    job.finished_at = utcnow()
+    return True
 
 
-def fail(session: Session, job_id: str, code: str, message: str | None = None) -> None:
-    session.execute(
-        update(Job).where(Job.id == job_id).values(status="failed", error_code=code, finished_at=utcnow(), message=(message or "")[:300] or None)
-    )
+def requeue(session: Session, job_id: str, attempt: int, **values) -> bool:
+    """Vuelve a la cola (reintento o etapa siguiente) si el trabajo sigue siendo de este intento."""
+    return session.execute(update(Job).where(*_mine(job_id, attempt)).values(status="queued", **values)).rowcount == 1
+
+
+def fail(session: Session, job_id: str, attempt: int, code: str, message: str | None = None) -> bool:
+    return session.execute(
+        update(Job).where(*_mine(job_id, attempt)).values(status="failed", error_code=code, finished_at=utcnow(), message=(message or "")[:300] or None)
+    ).rowcount == 1
 
 
 def _reset(code: str | None, settings: Settings) -> str | None:

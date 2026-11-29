@@ -4,6 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { admin, jwt, magicLink } from "better-auth/plugins";
 import { Pool } from "pg";
 
+import { existingAccountMail, magicMail, resetMail, verifyMail } from "./auth-mails";
 import { sendMail } from "./mail";
 import { SITE_NAME } from "./site";
 
@@ -23,15 +24,25 @@ function build() {
       enabled: true,
       requireEmailVerification: true,
       minPasswordLength: 10,
-      sendResetPassword: async ({ user, url }) => {
-        await sendMail(user.email, `${SITE_NAME}: cambiar la contraseña`, `Para elegir una contraseña nueva, abre este enlace:\n${url}\n\nSi no lo has pedido tú, ignora este correo.`);
+      // Cambiar la contraseña cierra las sesiones abiertas: es lo que se espera si alguien más la sabía.
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url, token }) => {
+        const mail = resetMail(url, token);
+        await sendMail(user.email, mail.subject, mail.text);
+      },
+      onExistingUserSignUp: async ({ user }, request) => {
+        const mail = existingAccountMail(/\/en(\/|$)/.test(request?.headers.get("referer") ?? "") ? "en" : "es");
+        await sendMail(user.email, mail.subject, mail.text);
       },
     },
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
+      // Con la contraseña correcta y el correo sin confirmar, otro enlace (el primero caduca en una hora).
+      sendOnSignIn: true,
       sendVerificationEmail: async ({ user, url }) => {
-        await sendMail(user.email, `${SITE_NAME}: confirma tu correo`, `Confirma tu dirección abriendo este enlace:\n${url}`);
+        const mail = verifyMail(url);
+        await sendMail(user.email, mail.subject, mail.text);
       },
     },
     socialProviders: google,
@@ -43,7 +54,11 @@ function build() {
       enabled: true, window: 60, max: 30,
       customRules: { "/get-session": { window: 60, max: 600 }, "/token": { window: 60, max: 300 } },
     },
-    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] } },
+    advanced: {
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] },
+      // Los correos salen sin que la respuesta los espere: el tiempo del SMTP no revela si el correo tiene cuenta (D-277).
+      backgroundTasks: { handler: (task) => { void task; } },
+    },
     plugins: [
       jwt({
         jwks: { keyPairConfig: { alg: "EdDSA", crv: "Ed25519" } },
@@ -57,7 +72,8 @@ function build() {
       admin(),
       magicLink({
         sendMagicLink: async ({ email, url }) => {
-          await sendMail(email, `${SITE_NAME}: tu enlace para entrar`, `Abre este enlace para entrar (caduca en 5 minutos):\n${url}`);
+          const mail = magicMail(url);
+          await sendMail(email, mail.subject, mail.text);
         },
       }),
       nextCookies(),

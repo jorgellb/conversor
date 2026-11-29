@@ -34,6 +34,18 @@ def on_start(r, queue: str) -> None:
         r.set(_pending_key(queue), 0)
 
 
+def sync(r, queued: dict[str, int]) -> None:
+    """Corrige los contadores con los trabajos que de verdad están en cola: un mensaje perdido o duplicado no puede dejar
+    una cola cerrada para todos (D-277)."""
+    for key in r.scan_iter(match="q:*:pending"):
+        name = key.decode() if isinstance(key, bytes) else key
+        queue = name[len("q:"):-len(":pending")]
+        if queue not in queued:
+            r.delete(key)
+    for queue, n in queued.items():
+        r.set(_pending_key(queue), n)
+
+
 def on_finish(r, queue: str, seconds: float) -> None:
     old = r.get(_avg_key(queue))
     new = seconds if old is None else float(old) * 0.8 + seconds * 0.2

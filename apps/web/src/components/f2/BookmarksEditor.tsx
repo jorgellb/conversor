@@ -154,7 +154,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
         <label className="btn cursor-pointer">{tt("choose")}
           <input type="file" accept=".pdf" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setFile(f); e.target.value = ""; }} />
         </label>
-        <p className="text-sm font-medium" style={{ color: "var(--color-brand-700)" }}>{tt("clientNotice")}</p>
+        <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
       </div>
     );
   }

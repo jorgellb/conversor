@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy.orm import Session
 
@@ -157,7 +158,7 @@ def post_terminate(event: dict, session: Session, r, settings: Settings) -> dict
     return {}
 
 
-def authorize_uri(uri: str, method: str, session: Session, settings: Settings) -> bool:
+def authorize_uri(uri: str, method: str, session: Session, settings: Settings, range_header: str | None = None) -> bool:
     if method not in ("GET", "HEAD"):
         return False
     parts = urlsplit(uri)
@@ -173,7 +174,9 @@ def authorize_uri(uri: str, method: str, session: Session, settings: Settings) -
             return False
         if share.token_hash != hash_token(token):
             return False
-        share.downloads += 1
+        # Una descarga, no cada comprobación (HEAD) ni cada trozo de un reproductor o un gestor de descargas.
+        if method == "GET" and (not range_header or range_header.startswith("bytes=0-")):
+            share.downloads += 1
         return True
     m = REQUEST_RE.match(parts.path)
     if m and token:
@@ -223,18 +226,19 @@ def create_internal_app() -> FastAPI:
         kind = body.get("Type")
         event = body.get("Event", {})
         if kind == "pre-create":
-            return JSONResponse(pre_create(event, session, r, settings, registry))
+            return JSONResponse(await run_in_threadpool(pre_create, event, session, r, settings, registry))
         if kind == "pre-finish":
-            return JSONResponse(pre_finish(event, session, settings, registry))
+            # Detecta el tipo y calcula el hash de hasta 1 GiB: fuera del bucle, que también autoriza las descargas.
+            return JSONResponse(await run_in_threadpool(pre_finish, event, session, settings, registry))
         if kind == "post-terminate":
-            return JSONResponse(post_terminate(event, session, r, settings))
+            return JSONResponse(await run_in_threadpool(post_terminate, event, session, r, settings))
         return JSONResponse({})
 
     @app.get("/files/authorize")
     def files_authorize(request: Request, session: Session = Depends(db, scope="function"), settings: Settings = Depends(settings_dep)):
         uri = request.headers.get("x-forwarded-uri", "")
         method = request.headers.get("x-forwarded-method", "GET").upper()
-        return Response(status_code=200 if authorize_uri(uri, method, session, settings) else 403)
+        return Response(status_code=200 if authorize_uri(uri, method, session, settings, request.headers.get("range")) else 403)
 
     @app.get("/ops/metrics")
     def metrics(session: Session = Depends(db, scope="function"), r=Depends(valkey_dep), settings: Settings = Depends(settings_dep),

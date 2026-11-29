@@ -21,7 +21,7 @@ from core.errors import ErrorCode, ToolError
 from core.filetype import detect, normalize_ext
 from core.options import check_web_url
 from core.zipguard import check_zip
-from tools.base import ToolContext, open_image
+from tools.base import ToolContext
 from tools.office import gotenberg
 from tools.office.office_a_pdf import lo_fields, select_pages
 from tools.office.specs import OfficeOptions
@@ -153,23 +153,9 @@ def _document_to_pdf(ctx: ToolContext, path: Path, ext: str, dst: Path) -> None:
         shutil.copyfile(path, dst)
         return
     if real in IMAGES:
-        import img2pdf
+        from tools.pdf.imagen import a4_layout, image_blob, images_pdf
 
-        with open_image(path, ctx.settings.IMAGE_MAX_PIXELS):
-            pass
-        a4 = (img2pdf.mm_to_pt(210), img2pdf.mm_to_pt(297))
-        layout = img2pdf.get_layout_fun(pagesize=a4, fit=img2pdf.FitMode.into, auto_orient=True)
-        if real in ("jpg", "png", "tiff", "gif"):
-            dst.write_bytes(img2pdf.convert(path.read_bytes(), layout_fun=layout))
-        else:
-            from io import BytesIO
-
-            from PIL import Image
-
-            buf = BytesIO()
-            with Image.open(path) as img:
-                img.convert("RGB").save(buf, format="PNG")
-            dst.write_bytes(img2pdf.convert(buf.getvalue(), layout_fun=layout))
+        dst.write_bytes(images_pdf(image_blob(path, ctx.settings.IMAGE_MAX_PIXELS), a4_layout()))
         return
     if zipfile.is_zipfile(path):
         check_zip(path)

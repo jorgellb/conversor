@@ -17,7 +17,7 @@ from core.celeryapp import celery_app
 from core.db import session_scope
 from core.envguard import harden_process
 from core.errors import AppError, ErrorCode, ToolError
-from core.jobs import MAX_ATTEMPTS, complete, fail, heartbeat, load_plan, start_attempt
+from core.jobs import MAX_ATTEMPTS, complete, fail, heartbeat, load_plan, requeue, start_attempt
 from core.models import Job
 from core.registry import load_impl, load_registry
 from core.secretbox import open_sealed
@@ -108,42 +108,51 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
         outputs = load_impl(spec)(ctx)
         described = [describe_output(Path(o["path"]), o.get("name"), o.get("note")) for o in outputs]
         with session_scope() as s:
-            complete(s, job_id, described)
+            if not complete(s, job_id, attempt, described):
+                result = "descartado"
     except Handoff as step:
         # Sigue en otra cola con un intento nuevo: el intento no se pierde por cambiar de etapa.
         with session_scope() as s:
-            s.query(Job).filter(Job.id == job_id, Job.status == "running").update({
-                "status": "queued", "attempts": 0, "queue": step.queue, "worker_group": step.group, "stage": step.stage,
-                "message": step.message}, synchronize_session=False)
-        celery_app.send_task("tools.tasks.run_job", args=[job_id, 1, sealed if step.keep_secrets else ""], queue=step.queue,
-                             priority=priority,
-                             soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
-        queueguard.on_enqueue(r, step.queue)
-        result = "etapa"
+            moved = requeue(s, job_id, attempt, attempts=0, queue=step.queue, worker_group=step.group, stage=step.stage,
+                            message=step.message)
+        if moved:
+            celery_app.send_task("tools.tasks.run_job", args=[job_id, 1, sealed if step.keep_secrets else ""], queue=step.queue,
+                                 priority=priority,
+                                 soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
+            queueguard.on_enqueue(r, step.queue)
+        result = "etapa" if moved else "descartado"
     except SoftTimeLimitExceeded:
         with session_scope() as s:
-            fail(s, job_id, ErrorCode.TIMEOUT)
+            fail(s, job_id, attempt, ErrorCode.TIMEOUT)
         result = "timeout"
     except ToolError as exc:
         if exc.transient and attempt < MAX_ATTEMPTS:
             with session_scope() as s:
-                s.query(Job).filter(Job.id == job_id).update({"status": "queued"})
-            # El sobre cifrado viaja igual que en el primer envío: nunca hay secretos en claro en Valkey.
-            celery_app.send_task("tools.tasks.run_job", args=[job_id, attempt + 1, sealed], queue=queue,
-                                 countdown=10 * attempt, soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
-            result = "reintento"
+                again = requeue(s, job_id, attempt)
+            if again:
+                # El sobre cifrado viaja igual que en el primer envío: nunca hay secretos en claro en Valkey.
+                celery_app.send_task("tools.tasks.run_job", args=[job_id, attempt + 1, sealed], queue=queue,
+                                     countdown=10 * attempt, soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
+                queueguard.on_enqueue(r, queue)
+            result = "reintento" if again else "descartado"
         else:
             with session_scope() as s:
-                fail(s, job_id, exc.code, exc.detail)
+                fail(s, job_id, attempt, exc.code, exc.detail)
             result = exc.code
     except Exception:  # noqa: BLE001
-        log.exception("fallo inesperado", extra={"job_id": job_id, "tool": spec.slug_es})
         with session_scope() as s:
-            fail(s, job_id, ErrorCode.INTERNAL)
-        result = "error"
+            ours = fail(s, job_id, attempt, ErrorCode.INTERNAL)
+        if ours:
+            log.exception("fallo inesperado", extra={"job_id": job_id, "tool": spec.slug_es})
+        else:
+            # Cancelado o caducado a mitad: le han borrado la carpeta, no es un fallo de la herramienta.
+            log.info("trabajo abandonado", extra={"job_id": job_id, "tool": spec.slug_es})
+        result = "error" if ours else "descartado"
     finally:
         hb.stop_event.set()
         shutil.rmtree(work, ignore_errors=True)
+        if result == "descartado" and _abandoned(job_id):
+            store.remove_job(job_id)
         if result != "etapa":
             disk.release(r, f"job:{job_id}")
         if ai_budget is not None and result not in ("etapa", "reintento"):
@@ -167,11 +176,21 @@ def _ai_client(settings, r, spec, owner, plan, job_id: str, state):
     return budget, AIClient(settings=settings, r=r, tool=spec.slug_es, category=spec.category, budget=budget)
 
 
+def _abandoned(job_id: str) -> bool:
+    """Cancelado, caducado o borrado: nadie quiere ya sus archivos. Si lo lleva otro intento, la carpeta es suya."""
+    with session_scope() as s:
+        status = s.query(Job.status).filter(Job.id == job_id).scalar()
+    return status in (None, "cancelled", "expired")
+
+
 def _plan_of(session, job: Job) -> str:
     from core.models import Profile
 
     from core.plans import effective_plan_id
 
+    # Se aceptó con el pase activo: vale aunque acabe mientras espera o entre etapas (D-277).
+    if job.plan_id == "pro":
+        return "pro"
     return effective_plan_id(session.get(Profile, job.owner_id))
 
 

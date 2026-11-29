@@ -166,7 +166,7 @@ export async function runClientTool(slug: string, inputs: InFile[], options: Any
     case "comprimir-glb":
       return (await import("./glb")).comprimirGlb(files, options, { wasm: env.wasm, codec, progress: p, locale: env.locale });
     case "unir-pdf":
-      return unir(files, options, env.fonts, p);
+      return unir(files, options, env.fonts, p, env.locale);
     case "dividir-pdf":
       return dividir(files, options, p, env.locale);
     case "girar-pdf":

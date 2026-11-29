@@ -16,6 +16,18 @@ from PIL import Image
 from core.errors import ErrorCode, ToolError
 
 
+def open_doc(path, password: str | None = None):
+    """`PdfDocument` listo para renderizar: sin `init_forms()` los campos rellenos salen en blanco (D-277)."""
+    import pypdfium2 as pdfium
+
+    doc = pdfium.PdfDocument(str(path), password=password)
+    try:
+        doc.init_forms()
+    except pdfium.PdfiumError:  # formulario ilegible: la página se ve igualmente
+        pass
+    return doc
+
+
 def render(doc, index: int, dpi: float, max_pixels: int, draw_annots: bool = True) -> Image.Image:
     """Página `index` de un `pypdfium2.PdfDocument` a `dpi`, tal como se ve, con el límite de píxeles (12.3)."""
     page = doc[index]

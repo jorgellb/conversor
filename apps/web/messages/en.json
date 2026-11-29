@@ -176,7 +176,10 @@
     "badgeServer": "On our EU server",
     "badgeHybrid": "In your browser or on the server",
     "passChip": "24-hour pass",
-    "passNote": "Advanced tool: it uses a lot of server power and is included in the 24-hour pass (€1)."
+    "passNote": "Advanced tool: it uses a lot of server power and is included in the 24-hour pass (€1).",
+    "rejectedType": "Not supported: {names}. Supported formats: {formats}.",
+    "rejectedMax": "This tool takes at most {max, plural, one {# file} other {# files}}; the rest were not added.",
+    "sendFailed": "It could not be sent. Check your connection and try again."
   },
   "faq": {
     "privacyQ": "Where are my files processed?",
@@ -298,7 +301,8 @@
         "q": "What is free?",
         "a": "Every light tool: merge, split, compress, rotate, protect, sign, convert images, short audio and much more, with or without an account."
       }
-    }
+    },
+    "metaTitle": "Pricing: almost everything free, 24-hour pass for €1"
   },
   "account": {
     "eyebrow": "Your account",
@@ -383,7 +387,14 @@
       "failed": "Failed",
       "cancelled": "Cancelled",
       "expired": "Expired"
-    }
+    },
+    "loadError": "We could not load all your account data.",
+    "retry": "Try again",
+    "changePassword": "Change password",
+    "deleteStale": "For security, you must have signed in within the last 24 hours to delete your account.",
+    "signInAgain": "Sign in again",
+    "deleteError": "The deletion could not be completed. Please try again; if it keeps failing, write to us.",
+    "exportError": "Your data could not be downloaded. Please try again."
   },
   "admin": {
     "title": "Admin",
@@ -419,7 +430,70 @@
     "haveAccount": "Already have an account?",
     "checkEmail": "We have sent you an email to confirm your address.",
     "error": "That did not work. Check your details and try again.",
-    "passwordHint": "At least 10 characters."
+    "passwordHint": "At least 10 characters.",
+    "signInEyebrow": "Your account",
+    "signUpEyebrow": "Free account",
+    "signInLead": "With your email and password, or with a link we send you.",
+    "signUpLead": "All you need is an email. No card, no ads.",
+    "optional": "(optional)",
+    "emailPlaceholder": "name@example.com",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "or": "or",
+    "sentTitle": "Check your email",
+    "sentHint": "It can take a minute. If you cannot see it, look in your spam folder.",
+    "otherEmail": "Use another email",
+    "asideSignIn": "What is inside",
+    "asideSignUp": "What an account changes",
+    "items": {
+      "pass": {
+        "title": "24-hour pass",
+        "text": "How long it stays active and the button to add more."
+      },
+      "invoices": {
+        "title": "Invoices and orders",
+        "text": "Every purchase, with its PDF invoice."
+      },
+      "usage": {
+        "title": "Today's usage",
+        "text": "How much of each limit you have used."
+      },
+      "history": {
+        "title": "History",
+        "text": "Only details of each task, not the contents of your files."
+      }
+    },
+    "limit": "Limit",
+    "without": "No account",
+    "with": "With account",
+    "limits": {
+      "light": "Light tasks per day",
+      "maxFile": "Size per file",
+      "files": "Files per task",
+      "pdfPages": "PDF pages",
+      "retention": "Results kept for"
+    },
+    "noteSignIn": "You can download your data or delete your account at any time.",
+    "noteSignUp": "It is free. The 24-hour pass for €1 is separate and does not renew.",
+    "forgot": "Forgot your password?",
+    "forgotTitle": "Reset your password",
+    "forgotLead": "Enter your account email and we will send you a link to choose a new one.",
+    "forgotSubmit": "Send the link",
+    "forgotSent": "If there is an account with this email, we have sent you a link to choose a new password. It expires in one hour.",
+    "resetTitle": "New password",
+    "resetLead": "Saving it signs you out of any other device.",
+    "resetSubmit": "Save password",
+    "newPassword": "New password",
+    "resetDoneTitle": "Password changed",
+    "resetDone": "You can now sign in with your new password.",
+    "invalidTitle": "This link no longer works",
+    "invalidText": "Links expire after one hour and work only once. Ask for another one.",
+    "askAgain": "Ask for another link",
+    "backToSignIn": "Back to sign in",
+    "unverified": "Your address is not confirmed yet. We have sent you a new link.",
+    "tooMany": "Too many attempts in a row. Wait a minute and try again.",
+    "offline": "We could not connect. Check your connection and try again.",
+    "badLink": "The link in the email no longer works: it has expired or was already used. Sign in or ask for another one."
   },
   "notFound": {
     "title": "Page not found",

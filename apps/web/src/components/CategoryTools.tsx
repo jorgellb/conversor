@@ -4,14 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 
 import { CategoryIcon, categoryColor } from "./art/CategoryIcon";
 import { PageLink } from "./PageLink";
+import { matchScore } from "@/lib/search";
+
 import { FavoriteStar } from "./ToolExplorer";
 
 export type CategoryCard = { slug: string; href: string; name: string; summary: string; where: string; paid: boolean; from: string; to: string };
 export type CategorySection = { id: string; label: string; tools: CategoryCard[] };
-
-function norm(s: string): string {
-  return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-}
 
 /**
  * Herramientas de un apartado (D-271), por secciones (D-272): todas las tarjetas vienen ya en el HTML del servidor
@@ -26,10 +24,9 @@ export function CategoryTools({ category, sections, labels }: {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(sections[0]?.id);
   const shown = useMemo(() => {
-    const q = norm(query.trim());
-    if (!q) return null;
+    if (!query.trim()) return null;
     const all = sections.flatMap((s) => s.tools);
-    return new Set(all.filter((tool) => norm(`${tool.name} ${tool.summary} ${tool.slug} ${tool.from} ${tool.to}`).includes(q)).map((t) => t.slug));
+    return new Set(all.filter((tool) => matchScore(query, { ...tool, extra: `${tool.from} ${tool.to}` }) > 0).map((t) => t.slug));
   }, [query, sections]);
 
   // Índice: la sección activa es la última cuyo título ya ha pasado por debajo de la barra fija.

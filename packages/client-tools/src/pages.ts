@@ -14,6 +14,7 @@ import {
   type Progress,
   type ToolResult,
 } from "./common";
+import { addPages } from "./copypages";
 import { isBlankPage, readTopLevelOutline } from "./pdfutil";
 import { parsePageRanges } from "./ranges";
 import { notesFor, type Locale } from "./notes";
@@ -49,8 +50,7 @@ export interface DividirOptions {
 
 async function subset(src: PDFDocument, indices: number[]): Promise<PDFDocument> {
   const out = await PDFDocument.create({ updateMetadata: false });
-  const pages = await out.copyPages(src, indices);
-  pages.forEach((p) => out.addPage(p));
+  await addPages(out, src, indices);
   return out;
 }
 
@@ -203,7 +203,12 @@ export async function dividir(files: InFile[], o: DividirOptions, progress?: Pro
       }
       case "tamano":
         groups = await groupsBySize(doc, o.tamano_mb * 1024 * 1024);
-        if (groups.some((g) => g.length === 1)) notes.push(notesFor(locale).pageOverSize);
+        for (const group of groups) {
+          if (group.length === 1 && (await savePdf(await subset(doc, group))).length > o.tamano_mb * 1024 * 1024) {
+            notes.push(notesFor(locale).pageOverSize);
+            break;
+          }
+        }
         break;
       case "en_blanco": {
         let current: number[] = [];

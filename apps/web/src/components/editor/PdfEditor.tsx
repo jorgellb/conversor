@@ -569,7 +569,7 @@ export function PdfEditor({ mode, spec, nextTools }: { mode: "editar" | "rellena
             {tt("choose")}
             <input type="file" accept=".pdf" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void open(f); e.target.value = ""; }} />
           </label>
-          <p className="text-sm font-medium" style={{ color: "var(--color-brand-700)" }}>{tt("clientNotice")}</p>
+          <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
         </div>
         {askPassword && file && (
           <form className="card flex flex-wrap items-end gap-2 p-4" onSubmit={(e) => {

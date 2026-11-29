@@ -55,6 +55,8 @@ def _convert(ctx: ToolContext, src: Path, dst: Path, part: str, force: bool) -> 
                      progress_bar=False, max_image_mpixels=ctx.settings.IMAGE_MAX_PIXELS / 1_000_000)
     except ocr_exc.EncryptedPdfError as exc:
         raise ToolError(ErrorCode.PASSWORD_REQUIRED) from exc
+    except ocr_exc.DigitalSignatureError as exc:
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "pdf_signed") from exc
     except ocr_exc.InputFileError as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE) from exc
     except ocr_exc.ExitCodeException as exc:

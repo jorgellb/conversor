@@ -1,5 +1,5 @@
 // Service worker (8.3): las herramientas de navegador siguen funcionando sin conexión una vez visitadas.
-const CACHE = "conversor-v3";
+const CACHE = "conversor-v4";
 // El WebAssembly (/codecs/, con el resumen del contenido en el nombre) se guarda la primera vez que se usa.
 const PRECACHE = ["/fonts/NotoSans-Regular.ttf", "/icon.svg"];
 
@@ -22,8 +22,11 @@ self.addEventListener("fetch", (event) => {
     // Recursos versionados: primero la caché.
     event.respondWith(
       caches.match(event.request).then((hit) => hit || fetch(event.request).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(event.request, copy));
+        // Un 404 o un 502 durante un despliegue no se guarda: se serviría para siempre.
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(event.request, copy));
+        }
         return res;
       })),
     );
@@ -34,8 +37,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(event.request, copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(event.request, copy));
+          }
           return res;
         })
         .catch(() => caches.match(event.request).then((hit) => hit || caches.match("/es"))),

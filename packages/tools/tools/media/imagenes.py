@@ -12,8 +12,9 @@ import pikepdf
 
 from core.errors import ErrorCode, ToolError
 from core.zipguard import MAX_MEMBERS, MAX_UNCOMPRESSED
-from tools.base import InputFile, ToolContext, derived_name, open_image, run_engine, sha256_file
+from tools.base import InputFile, ToolContext, derived_name, run_engine, sha256_file
 from tools.pdf.common import with_batch_zip
+from tools.pdf.imagen import image_blob, images_pdf
 
 COMIC_IMAGES = {"jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff"}
 PAPERS_MM = {"A4": (210, 297), "A5": (148, 210), "Letter": (215.9, 279.4)}
@@ -99,14 +100,7 @@ def run_comic(ctx: ToolContext) -> list[dict]:
         work.mkdir(parents=True, exist_ok=True)
         blobs = []
         for page in comic_pages(inp.path, work):
-            ext = page.suffix.lstrip(".")
-            with open_image(page, ctx.settings.IMAGE_MAX_PIXELS) as img:
-                if ext in ("jpg", "jpeg", "png", "gif", "tif", "tiff"):
-                    blobs.append(page.read_bytes())
-                else:
-                    conv = page.with_suffix(".png")
-                    img.convert("RGB").save(conv, format="PNG")
-                    blobs.append(conv.read_bytes())
+            blobs.append(image_blob(page, ctx.settings.IMAGE_MAX_PIXELS))
         if len(blobs) > ctx.plan.pdf_pages:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(blobs)} páginas")
         if o.tamano == "segun_imagen":
@@ -116,7 +110,7 @@ def run_comic(ctx: ToolContext) -> list[dict]:
             layout = img2pdf.get_layout_fun(pagesize=(img2pdf.mm_to_pt(w), img2pdf.mm_to_pt(h)), fit=img2pdf.FitMode.into, auto_orient=True)
         name = derived_name(inp.name, "", "pdf")
         dst = ctx.output(name)
-        dst.write_bytes(img2pdf.convert(blobs, layout_fun=layout) if layout else img2pdf.convert(blobs))
+        dst.write_bytes(images_pdf(blobs, layout))
         outputs.append({"path": str(dst), "name": name})
     return with_batch_zip(ctx, outputs, "comics-pdf.zip")
 

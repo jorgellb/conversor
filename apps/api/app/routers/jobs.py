@@ -3,26 +3,29 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import uuid
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.deps import current_owner, db, locale_of, registry_dep, settings_dep, valkey_dep
-from core import disk
+from core import disk, quotas
 from core.db import get_sessionmaker
 from core.errors import AppError, ErrorCode
-from core.jobs import Owner, create_job, enqueue, public_view
+from core.jobs import Owner, create_job, enqueue, public_view, scrub, settle_unstarted, utcnow
 from core.models import Job, Upload
 from core.registry import Registry
 from core.settings import Settings
 from core.storage import Store
 
 router = APIRouter(prefix="/v1", tags=["trabajos"])
+log = logging.getLogger("api")
+MAX_OPTIONS_BYTES = 1024 * 1024
 FINAL = {"succeeded", "failed", "cancelled", "expired"}
 
 # Sustituible en pruebas para ejecutar los trabajos de forma síncrona.
@@ -41,6 +44,13 @@ class JobIn(BaseModel):
     upload_ids: list[str] = Field(default_factory=list, max_length=200)
     options: dict = Field(default_factory=dict)
     ai_consent: bool | None = None
+
+    @field_validator("options")
+    @classmethod
+    def _size(cls, value: dict) -> dict:
+        if len(json.dumps(value, ensure_ascii=False).encode()) > MAX_OPTIONS_BYTES:
+            raise ValueError("opciones demasiado grandes")
+        return value
 
 
 def _get_job(session: Session, job_id: str, owner: Owner) -> Job:
@@ -80,9 +90,28 @@ def post_job(body: JobIn, request: Request, owner: Owner = Depends(current_owner
         if ENQUEUE["fn"] is not None:
             ENQUEUE["fn"](job, sealed, spec)
         else:
-            enqueue(_celery(), r, job, sealed, spec)
+            try:
+                enqueue(_celery(), r, job, sealed, spec)
+            except Exception as exc:  # noqa: BLE001 - Valkey caído: el trabajo no puede quedarse «en cola» para siempre
+                log.exception("no se ha podido encolar", extra={"job_id": str(job.id)})
+                _undo(session, r, settings, owner, job)
+                raise AppError(ErrorCode.QUEUE_FULL, status=503, detail="enqueue") from exc
     session.refresh(job)
     return public_view(job, settings, locale_of(request))
+
+
+def _undo(session: Session, r, settings: Settings, owner: Owner, job: Job) -> None:
+    """Deshace un trabajo que no se ha podido encolar: ni ocupa la clave de idempotencia ni gasta cuota (D-277)."""
+    owners = [(owner.type, owner.id)] + ([("ip", owner.ip_hash)] if owner.type == "anon" and owner.ip_hash else [])
+    quotas.refund_task(session, owners, job.cost_class)
+    Store(settings.FILESTORE_PATH).remove_job(str(job.id))
+    try:
+        disk.release(r, f"job:{job.id}")
+        settle_unstarted(session, r, settings, job)
+    except Exception:  # noqa: BLE001 - sin Valkey no se puede soltar; caduca solo
+        log.warning("reservas sin soltar", extra={"job_id": str(job.id)})
+    job.status, job.error_code, job.finished_at = "failed", ErrorCode.WORKER_LOST, utcnow()
+    session.commit()
 
 
 @router.get("/jobs/{job_id}")
@@ -135,12 +164,17 @@ def delete_job(job_id: str, owner: Owner = Depends(current_owner), session: Sess
     job = _get_job(session, job_id, owner)
     Store(settings.FILESTORE_PATH).remove_job(str(job.id))
     disk.release(r, f"job:{job.id}")
-    job.status = "cancelled" if job.status in ("queued", "running") else "expired"
+    settle_unstarted(session, r, settings, job)
+    live = job.status in ("queued", "running")
+    if not live:
+        scrub(session, job)
+    job.status = "cancelled" if live else "expired"
     return {"ok": True}
 
 
 @router.get("/me/jobs")
 def my_jobs(request: Request, owner: Owner = Depends(current_owner), session: Session = Depends(db, scope="function"), settings: Settings = Depends(settings_dep)):
-    jobs = session.scalars(select(Job).where(Job.owner_type == owner.type, Job.owner_id == owner.id)
+    jobs = session.scalars(select(Job).options(selectinload(Job.inputs), selectinload(Job.outputs))
+                           .where(Job.owner_type == owner.type, Job.owner_id == owner.id)
                            .order_by(Job.created_at.desc()).limit(50)).all()
     return {"jobs": [public_view(j, settings, locale_of(request)) for j in jobs]}

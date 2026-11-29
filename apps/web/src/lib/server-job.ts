@@ -102,19 +102,29 @@ export async function runServerJob(
 ): Promise<JobView> {
   // Las herramientas sin archivos (web-a-pdf) crean el trabajo directamente.
   const uploadIds = files.length ? await uploadFiles(files, tool, token, (percent) => onPhase({ kind: "upload", percent }), signal) : [];
+  if (signal.aborted) throw new ApiError("CANCELLED", "", 0);
   let job = await api<JobView>("/v1/jobs", { method: "POST", token, body: { tool, upload_ids: uploadIds, options, ...extra } });
+  // Cancelar también en el servidor: si no, el trabajo seguía y la cola se llenaba de tareas que nadie espera (D-277).
+  const id = job.id;
+  const cancel = () => void api(`/v1/jobs/${id}`, { method: "DELETE", token }).catch(() => undefined);
+  if (signal.aborted) {
+    cancel();
+    throw new ApiError("CANCELLED", "", 0);
+  }
+  signal.addEventListener("abort", cancel, { once: true });
   if (!["succeeded", "failed"].includes(job.status)) {
     onPhase({ kind: "queued" });
     const final = await followEvents(job.id, token, onPhase, signal).catch(() => null);
     job = final && ["succeeded", "failed", "cancelled", "expired"].includes(final.status) ? final : job;
     // Si el flujo se corta (proxy, red), se consulta el estado hasta que termine.
     while (!["succeeded", "failed", "cancelled", "expired"].includes(job.status)) {
-      if (signal.aborted) throw new ApiError("INTERNAL", "", 0);
+      if (signal.aborted) throw new ApiError("CANCELLED", "", 0);
       await new Promise((r) => setTimeout(r, 2000));
       job = await api<JobView>(`/v1/jobs/${job.id}`, { token });
       onPhase(job.status === "queued" ? { kind: "queued" } : { kind: "running", progress: job.progress ?? 0 });
     }
   }
+  signal.removeEventListener("abort", cancel);
   if (job.status === "succeeded" && !job.outputs.length) job = await api<JobView>(`/v1/jobs/${job.id}`, { token });
   return job;
 }

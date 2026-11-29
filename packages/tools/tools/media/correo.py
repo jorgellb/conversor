@@ -72,6 +72,48 @@ def _fmt_date(dt: datetime | None) -> str:
     return f"{text} (UTC{sign}{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d})"
 
 
+def _content(part) -> str:
+    """Texto de una parte. Sin juego de caracteres declarado, `get_content` supone ASCII y rompe las tildes (D-277)."""
+    if part.get_content_charset() is not None:
+        try:
+            return part.get_content()
+        except (LookupError, UnicodeError):
+            pass
+    data = part.get_payload(decode=True) or b""
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", "replace")
+
+
+def _extra_parts(msg, body) -> list[str]:
+    """Los demás textos del mensaje, en HTML: Apple Mail lo parte alrededor de los adjuntos, y un mensaje reenviado va
+    dentro como message/rfc822. `get_body` solo da el primero."""
+    out: list[str] = []
+    inside = set(map(id, body.walk())) if body is not None else set()
+
+    def visit(part) -> None:
+        kind = part.get_content_type()
+        if id(part) in inside:
+            return
+        if kind == "message/rfc822":
+            inner = part.get_payload(0) if part.is_multipart() else None
+            if inner is not None:
+                sub = parse_eml(inner.as_bytes())
+                head = " · ".join(html.escape(x) for x in (sub.subject, sub.sender, sub.date) if x)
+                out.append(f"<hr><p><b>{head}</b></p>" + (sub.html if sub.html is not None else f"<pre>{html.escape(sub.text or '')}</pre>"))
+        elif kind == "multipart/mixed":
+            for child in part.iter_parts():
+                visit(child)
+        elif kind in ("text/plain", "text/html") and body is not None and not part.get_filename() and part.get_content_disposition() != "attachment":
+            text = _content(part)
+            if text.strip():
+                out.append(text if kind == "text/html" else f"<pre>{html.escape(text)}</pre>")
+
+    visit(msg)
+    return out
+
+
 def parse_eml(data: bytes) -> Mail:
     msg = email.message_from_bytes(data, policy=email.policy.default)
     mail = Mail(subject=str(msg.get("Subject", "") or ""), sender=str(msg.get("From", "") or ""), to=str(msg.get("To", "") or ""),
@@ -82,14 +124,14 @@ def parse_eml(data: bytes) -> Mail:
         mail.date = str(msg.get("Date", ""))
     body = msg.get_body(preferencelist=("html", "plain"))
     if body is not None:
-        try:
-            content = body.get_content()
-        except (LookupError, UnicodeError):
-            content = (body.get_payload(decode=True) or b"").decode("utf-8", "replace")
+        content = _content(body)
         if body.get_content_type() == "text/html":
             mail.html = content
         else:
             mail.text = content
+    extra = _extra_parts(msg, body)
+    if extra:
+        mail.html = (mail.html if mail.html is not None else f"<pre>{html.escape(mail.text or '')}</pre>") + "".join(extra)
     for part in msg.walk():
         if part.is_multipart() or part is body:
             continue

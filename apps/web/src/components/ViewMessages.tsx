@@ -12,6 +12,8 @@ export const VIEW_NAMESPACES = [
   "categoryPage",
   // Pago del pase y ventas (D-273).
   "pass", "adminBilling",
+  // Entrar y crear cuenta (D-276).
+  "auth",
 ] as const;
 
 export type ViewNamespace = (typeof VIEW_NAMESPACES)[number];

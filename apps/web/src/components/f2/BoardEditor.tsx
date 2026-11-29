@@ -112,7 +112,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
         <button type="button" className="btn-secondary btn" onClick={() => setColumns((c) => [...c, { id: uid("c"), name: t("newName", { n: c.length + 1 }), cards: [] }])}>
           {t("newDoc")}
         </button>
-        <p className="text-sm font-medium" style={{ color: "var(--color-brand-700)" }}>{tt("clientNotice")}</p>
+        <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
         <p className="muted w-full text-sm">{t("hint")}</p>
       </div>
       <div className="flex gap-3 overflow-x-auto pb-2" data-board>

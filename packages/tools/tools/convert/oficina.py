@@ -16,7 +16,7 @@ from pathlib import Path
 import pikepdf
 
 from core.errors import ErrorCode, ToolError
-from tools.base import ToolContext, derived_name
+from tools.base import ToolContext, derived_name, xml_text
 from tools.convert.docling_util import convert, libreoffice, page_of, subset_pdf, table_rows
 from tools.numeros import parse_number
 from tools.convert.pdf_a_word import docx_from_document
@@ -105,12 +105,16 @@ def _sheet_title(text: str, used: set[str]) -> str:
 
 
 def _write_rows(ws, rows: list[list[str]], start: int, numbers: bool, locale: str, header: bool) -> int:
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
     from openpyxl.styles import Font
 
     for r, row in enumerate(rows):
         for c, value in enumerate(row):
+            value = ILLEGAL_CHARACTERS_RE.sub("", value)
             parsed = parse_number(value, locale) if numbers and not (header and r == 0) else None
             cell = ws.cell(row=start + r, column=c + 1, value=parsed if parsed is not None else value)
+            if parsed is None and value.startswith("="):
+                cell.data_type = "s"  # texto del PDF, nunca una fórmula (12.3, D-277)
             if header and r == 0:
                 cell.font = Font(bold=True)
     return start + len(rows)
@@ -406,7 +410,7 @@ def presentation_from_document(doc, src: Path, dst: Path, mode: str, work: Path)
             for r, row in enumerate(rows):
                 for c in range(cols):
                     frame = table.cell(r, c).text_frame
-                    frame.text = row[c] if c < len(row) else ""
+                    frame.text = xml_text(row[c]) if c < len(row) else ""
                     for paragraph in frame.paragraphs:
                         for run in paragraph.runs:
                             run.font.size = Pt(round(cell_size, 1))

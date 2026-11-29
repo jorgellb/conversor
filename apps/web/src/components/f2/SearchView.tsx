@@ -93,7 +93,7 @@ export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: strin
         <label className="btn cursor-pointer">{tt("choose")}
           <input type="file" accept=".pdf" multiple className="sr-only" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} />
         </label>
-        <p className="text-sm font-medium" style={{ color: "var(--color-brand-700)" }}>{tt("clientNotice")}</p>
+        <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
         {files.length > 0 && <p className="muted text-sm">{t("files", { count: files.length })}: {files.map((f) => f.name).join(", ")}</p>}
       </div>
       <form className="flex flex-wrap items-center gap-3" role="search" onSubmit={(e) => { e.preventDefault(); void run(); }}>

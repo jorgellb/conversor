@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 
 import { BoardEditor, BookmarksEditor, ChatPdfView, CardView, CollageView, CompareView, MermaidView, WriterView, CopyView, FormDesigner, PdfEditor, PdfViewer, QrGeneratorView, ScannerView,
   InvoiceDesigner, SearchView, SignatureRequestView, Viewer3D, GcodeViewer, RenderModelView } from "@/components/LazyViews";
+import { LEGAL } from "@/components/legal";
 import { Feedback } from "@/components/Feedback";
 import { CategoryPage } from "@/components/CategoryPage";
 import { StaticPage } from "@/components/StaticPage";
@@ -19,7 +20,7 @@ import { contentReady, toolContent } from "@/lib/content";
 import { disabledByEnv } from "@/lib/flags";
 import { HeicHelp, HEVC_TOOLS } from "@/components/HeicHelp";
 import { CATEGORIES, clientSpec, findTool, nameOf, PLANS, slugOf, summaryOf, TOOLS, toolBySlugEs, type ToolSpec } from "@/lib/registry";
-import { alternatePaths, CATEGORY_PAGES, categoryOfSlug, categoryPath, PRIVATE_PAGES, SITE_NAME, staticKeyOf, toolPath, webUrl } from "@/lib/site";
+import { alternatePaths, CATEGORY_PAGES, categoryOfSlug, categoryPath, PRIVATE_PAGES, SITE_NAME, staticKeyOf, toolPath, webUrl, type StaticKey } from "@/lib/site";
 import { converterRoute } from "@/lib/converter-route";
 import { formatName } from "@/lib/conversions";
 
@@ -66,6 +67,12 @@ function alternates(locale: Locale, slug: string) {
   return { canonical: `${base}${alt[locale]}`, languages: { es: `${base}${alt.es}`, en: `${base}${alt.en}`, "x-default": `${base}${alt.es}` } };
 }
 
+/** Título (y descripción) de las demás páginas fijas, de sus propios mensajes; las legales, de legal.ts (D-277). */
+const PAGE_TITLES: Partial<Record<StaticKey, [namespace: string, title: string, description?: string]>> = {
+  precios: ["pricing", "metaTitle", "intro"], pase: ["pass", "eyebrow"], cuenta: ["account", "title"], admin: ["admin", "title"],
+  entrar: ["auth", "signInTitle"], registro: ["auth", "signUpTitle"], recuperar: ["auth", "forgotTitle"], nuevaContrasena: ["auth", "resetTitle"],
+};
+
 export async function generateMetadata({ params, searchParams }: Params): Promise<Metadata> {
   const { locale: raw, slug } = await params;
   const locale = raw as Locale;
@@ -110,8 +117,13 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
   }
   const namespace = key === "crearPdf" ? "createPdf" : key === "conversorPdf" ? "converter" : key === "firmarDocumento" ? "signerPage" : null;
   const titled = namespace ? await getTranslations({ locale, namespace }) : null;
+  const [space, titleKey, descriptionKey] = PAGE_TITLES[key] ?? [];
+  const own = space && titleKey ? await getTranslations({ locale, namespace: space }) : null;
+  const legal = LEGAL[key]?.[locale];
   return {
     ...(titled ? { title: titled("title"), description: titled("description") } : {}),
+    ...(own && titleKey ? { title: own(titleKey), ...(descriptionKey ? { description: own(descriptionKey) } : {}) } : {}),
+    ...(legal ? { title: legal.title } : {}),
     alternates: alternates(locale, slug),
     robots: PRIVATE_PAGES.includes(key) ? { index: false, follow: false } : undefined,
   };

@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import hashlib
 import mimetypes
 import os
+import re
 import resource
 import selectors
 import signal
@@ -158,6 +159,14 @@ def open_image(src, max_pixels: int):
         yield img
     finally:
         img.close()
+
+
+_XML_ILLEGAL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+
+
+def xml_text(text: str) -> str:
+    """Texto sin los caracteres que XML no admite: un PDF con mala tabla de caracteres los trae y Word u Office fallan."""
+    return _XML_ILLEGAL.sub("", text or "")
 
 
 def regular_output(path: Path, root: Path) -> Path:

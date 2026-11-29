@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import pikepdf
-import pypdfium2 as pdfium
 
 from tools.base import ToolContext, derived_name
 from tools.pdf import raster
@@ -61,7 +60,7 @@ def run_gray(ctx: ToolContext) -> list[dict]:
             else:
                 raster_pages = list(range(len(pdf.pages)))
             if raster_pages:
-                doc = pdfium.PdfDocument(str(inp.path))
+                doc = raster.open_doc(inp.path)
                 try:
                     for i in raster_pages:
                         img = raster.render(doc, i, GRAY_DPI, ctx.settings.RENDER_MAX_PIXELS, draw_annots=False).convert("L")
@@ -89,7 +88,7 @@ def run_dark(ctx: ToolContext) -> list[dict]:
         skipped: list[int] = []
         partial: list[int] = []
         with open_pdf(inp.path, None, ctx.plan.pdf_pages) as pdf:
-            doc = pdfium.PdfDocument(str(inp.path)) if o.saltar_oscuras else None
+            doc = raster.open_doc(inp.path) if o.saltar_oscuras else None
             try:
                 rw = Rewriter(pdf, fn, images="igual" if o.modo == "conservar" else "invertir", inline_images_safe=True)
                 for i, page in enumerate(pdf.pages):

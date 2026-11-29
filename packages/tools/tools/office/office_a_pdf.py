@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 
 import pikepdf
@@ -115,6 +116,36 @@ def page_count(pdf_path: Path, max_pages: int) -> int:
     return total
 
 
+@dataclass
+class _CsvOptions:
+    tipos: bool = False
+    decimal: str = "auto"
+    encabezado: bool = False
+
+
+def _readable(ctx: ToolContext, path: Path, ext: str) -> tuple[Path, str]:
+    """LibreOffice lee un CSV o un TXT como UTF-8 con comas: perdía los acentos de Windows-1252, partía por la coma decimal
+    y quitaba los ceros de los códigos postales (D-277). Se le da una hoja ya leída, con cada celda como texto."""
+    if ext == "csv":
+        from openpyxl import Workbook
+
+        from tools.utils.datos import _fill_sheet, read_csv
+
+        rows, _, _ = read_csv(ctx, path)
+        wb = Workbook(write_only=True)
+        _fill_sheet(wb.create_sheet(), rows, _CsvOptions())
+        out = ctx.work / f"{path.stem}-csv.xlsx"
+        wb.save(out)
+        return out, "xlsx"
+    if ext == "txt":
+        from tools.office.chromium_a_pdf import decode_text
+
+        out = ctx.work / f"{path.stem}-utf8.txt"
+        out.write_bytes(b"\xef\xbb\xbf" + decode_text(path.read_bytes()).encode("utf-8", "replace"))
+        return out, "txt"
+    return path, ext
+
+
 def libreoffice_pdf(ctx: ToolContext, path: Path, ext: str, fields: dict[str, str], spec: str, dst: Path,
                     keep_structure: bool) -> Path:
     """Convierte con Gotenberg y aplica el rango. Con `keep_structure` (PDF/A y PDF/UA), el rango lo aplica LibreOffice
@@ -123,6 +154,7 @@ def libreoffice_pdf(ctx: ToolContext, path: Path, ext: str, fields: dict[str, st
         check_native_spec(spec)
     if zipfile.is_zipfile(path):
         check_zip(path)
+    path, ext = _readable(ctx, path, ext)
     upload_name = f"documento.{ext}"
     dst.write_bytes(gotenberg.libreoffice(ctx.settings.GOTENBERG_URL, path, upload_name, fields))
     if not keep_structure:

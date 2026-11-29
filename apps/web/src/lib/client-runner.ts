@@ -10,6 +10,24 @@ function getWorker(): Worker {
   return worker;
 }
 
+/** Un worker que se ha caído (sin memoria) o que se cancela se cambia por otro. */
+function dropWorker(w: Worker): void {
+  w.terminate();
+  if (worker === w) worker = null;
+}
+
+/** Trabajos en marcha, para poder terminarlos al cancelar. */
+const pending = new Set<() => void>();
+// Páginas con una vista previa abierta en el mismo worker: terminarlo la cerraría. Allí solo se descarta el resultado.
+const WITH_PREVIEW = new Set(["recortar-pdf", "folleto-pdf", "imprimir-pdf"]);
+
+export function cancelBrowser(slug: string): void {
+  if (!worker || !pending.size || WITH_PREVIEW.has(slug)) return;
+  dropWorker(worker);
+  pending.forEach((stop) => stop());
+  pending.clear();
+}
+
 export class ClientToolError extends Error {
   constructor(readonly code: string, detail: string) {
     super(detail);
@@ -23,18 +41,25 @@ export async function runInBrowser(slug: string, files: File[], options: Record<
   const w = getWorker();
   const id = ++seq;
   return new Promise((resolve, reject) => {
+    const stop = () => reject(new ClientToolError("CANCELLED", ""));
+    pending.add(stop);
     const onMessage = (event: MessageEvent) => {
       const msg = event.data as { id: number; type: string; fraction?: number; result?: ToolResult; code?: string; detail?: string };
       if (msg.id !== id) return;
       if (msg.type === "progress") onProgress(msg.fraction ?? 0);
       else {
+        pending.delete(stop);
         w.removeEventListener("message", onMessage);
         if (msg.type === "done" && msg.result) resolve(msg.result);
         else reject(new ClientToolError(msg.code ?? "INTERNAL", msg.detail ?? ""));
       }
     };
     w.addEventListener("message", onMessage);
-    w.addEventListener("error", () => reject(new ClientToolError("INTERNAL", "worker")), { once: true });
+    w.addEventListener("error", () => {
+      pending.delete(stop);
+      dropWorker(w);
+      reject(new ClientToolError("INTERNAL", "worker"));
+    }, { once: true });
     w.postMessage({ id, slug, files: inputs, options, passwords, locale }, inputs.map((i) => i.bytes.buffer as ArrayBuffer));
   });
 }
@@ -60,6 +85,7 @@ export async function askWorker<T>(kind: "__render" | "__inspect" | "__text" | "
     // Si el worker se cae (sin memoria), la página no se queda «abriendo» para siempre (D-260).
     w.addEventListener("error", () => {
       w.removeEventListener("message", onMessage);
+      dropWorker(w);
       reject(new ClientToolError("INTERNAL", "worker"));
     }, { once: true });
     w.postMessage({ id, slug: kind, files: [input], options, passwords }, [input.bytes.buffer as ArrayBuffer]);

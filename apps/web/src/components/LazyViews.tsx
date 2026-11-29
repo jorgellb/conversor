@@ -35,6 +35,7 @@ export const ChatPdfView = dynamic(() => import("./f3/ChatPdfView").then((m) => 
 export const AccountPage = dynamic(() => import("./AccountPage").then((m) => m.AccountPage));
 export const AdminPage = dynamic(() => import("./AdminPage").then((m) => m.AdminPage));
 export const AuthPage = dynamic(() => import("./AuthPage").then((m) => m.AuthPage));
+export const PasswordPage = dynamic(() => import("./PasswordPage").then((m) => m.PasswordPage));
 export const ConverterPage = dynamic(() => import("./ConverterPage").then((m) => m.ConverterPage));
 export const FileConverter = dynamic(() => import("./FileConverter").then((m) => m.FileConverter));
 export const PassCheckout = dynamic(() => import("./billing/PassCheckout").then((m) => m.PassCheckout));

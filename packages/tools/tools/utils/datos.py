@@ -271,7 +271,10 @@ def sniff_separator(text: str) -> str:
 
 def read_csv(ctx: ToolContext, path: Path, separador: str = "auto") -> tuple[list[list[str]], str, str]:
     text, codec = decode(_read(path))
-    sep = SEPARATOR.get(separador) or sniff_separator(text)
+    declared = re.match(r"\ufeff?sep=(.)\r?\n", text)  # primera línea que escribe y entiende Excel: no son datos
+    if declared:
+        text = text[declared.end():]
+    sep = SEPARATOR.get(separador) or (declared.group(1) if declared else sniff_separator(text))
     rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=sep))
     while rows and not any(cell.strip() for cell in rows[-1]):
         rows.pop()
@@ -403,6 +406,10 @@ def sheet_rows(path: Path, which: str) -> tuple[list[tuple[str, list[list]]], in
         out, missing, cells = [], 0, 0
         for name in names:
             ws_v, ws_f = values[name], formulas[name]
+            for ws in (ws_v, ws_f):
+                # Algunos programas escriben una dimensión falsa («A1») y openpyxl solo leería esa celda (D-277).
+                if hasattr(ws, "reset_dimensions"):
+                    ws.reset_dimensions()
             # Las hojas ocultas también se exportan con «todas»: son datos del libro. Las filas vacías se cuentan y solo
             # se guardan si después viene una con datos (un formato aplicado hasta la fila 1 048 576 no llena la memoria).
             rows: list[list] = []
@@ -835,6 +842,14 @@ def _yaml_loader():
             if self.merged > MAX_MERGED:
                 raise ToolError(ErrorCode.LIMIT_EXCEEDED, "data_too_big")
 
+    # YAML 1.2, como json-a-yaml: en 1.1 «12:30» era 750, «NO» era false y «01234» (un código postal) 668 (D-277).
+    tags = ("tag:yaml.org,2002:bool", "tag:yaml.org,2002:int", "tag:yaml.org,2002:float")
+    Loader.yaml_implicit_resolvers = {first: [(tag, rx) for tag, rx in items if tag not in tags]
+                                      for first, items in base.yaml_implicit_resolvers.items()}
+    Loader.add_implicit_resolver(tags[0], re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"), list("tTfF"))
+    Loader.add_implicit_resolver(tags[1], re.compile(r"^(?:[-+]?(?:0|[1-9][0-9]*)|0x[0-9a-fA-F]+)$"), list("-+0123456789"))
+    Loader.add_implicit_resolver(tags[2], re.compile(r"^(?:[-+]?(?:(?:0|[1-9][0-9]*)\.[0-9]*|\.[0-9]+|(?:0|[1-9][0-9]*)(?=[eE]))"
+                                                     r"(?:[eE][-+]?[0-9]+)?|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$"), list("-+0123456789."))
     return Loader
 
 

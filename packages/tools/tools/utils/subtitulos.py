@@ -17,6 +17,8 @@ from tools.subs import parse, read, vtt_extras
 
 TARGET = {"srt-a-vtt": ("srt", "vtt"), "vtt-a-srt": ("vtt", "srt"), "ass-a-srt": ("ass", "srt")}
 OVERRIDE = re.compile(r"\{([^}]*)\}")
+# En SRT y WebVTT las llaves son texto («{risas}»); solo se quitan las órdenes de ASS que algunos programas dejan ({\an8}).
+ORDER = re.compile(r"\{(\\[^}]*)\}")
 # Las etiquetas de un bloque en su orden: \b, \i, \u, \s y \p con su número, y \r (con o sin estilo).
 TAG = re.compile(r"\\(?:([biusp])(\d+)|r([^\\}]*))")
 TAG_FOR = {"b": "b", "i": "i", "u": "u", "s": "s"}
@@ -42,7 +44,8 @@ def _stamp(ms: int, sep: str) -> str:
     return f"{h:02d}:{m:02d}:{s:02d}{sep}{ms:03d}"
 
 
-def cue_text(event, style, keep_tags: bool, escape: bool = False, styles: dict | None = None, unescape: bool = False) -> str:
+def cue_text(event, style, keep_tags: bool, escape: bool = False, styles: dict | None = None, unescape: bool = False,
+             braces: bool = False) -> str:
     """El texto de un evento de pysubs2 con las etiquetas de estilo pasadas a HTML (o quitadas) y sus saltos de línea."""
     def base(st) -> dict:
         return {k: bool(getattr(st, attr, False)) for k, attr in (("b", "bold"), ("i", "italic"), ("u", "underline"), ("s", "strikeout"))}
@@ -66,7 +69,7 @@ def cue_text(event, style, keep_tags: bool, escape: bool = False, styles: dict |
     styles = styles or {}
     pos = 0
     text = html.unescape(event.text) if unescape else event.text  # las entidades de WebVTT («&amp;») vuelven a ser su carácter
-    for m in OVERRIDE.finditer(text):
+    for m in (ORDER if braces else OVERRIDE).finditer(text):
         if not drawing:
             out.append(_plain(text[pos:m.start()], escape))
         pos = m.end()
@@ -110,7 +113,7 @@ def write(subs, target: str, keep_tags: bool, source: str = "") -> tuple[str, in
     sep = "," if target == "srt" else "."
     for event in events:
         text = cue_text(event, subs.styles.get(event.style), keep_tags, escape=target == "vtt", styles=subs.styles,
-                        unescape=source == "vtt")
+                        unescape=source == "vtt", braces=source in ("srt", "vtt"))
         if not text:
             skipped += bool(re.search(r"\\p[1-9]", event.text))  # un dibujo sin texto
             continue

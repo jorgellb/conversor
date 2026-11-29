@@ -18,6 +18,9 @@ export const STATIC_PAGES = {
   admin: { es: "admin", en: "admin" },
   entrar: { es: "entrar", en: "sign-in" },
   registro: { es: "registro", en: "sign-up" },
+  // Recuperar la contraseña (D-277): pedir el enlace y elegir la nueva (el token, en el fragmento).
+  recuperar: { es: "recuperar-contrasena", en: "forgot-password" },
+  nuevaContrasena: { es: "nueva-contrasena", en: "new-password" },
   conversorPdf: { es: "conversor-pdf", en: "pdf-converter" },
   convertirArchivo: { es: "convertir-archivo", en: "file-converter" },
   // Página del firmante de solicitar-firmas (D-202): privada, con el token en el fragmento.
@@ -51,7 +54,7 @@ export function categoryOfSlug(slug: string, locale: Locale): string | undefined
 }
 
 /** Páginas privadas o de servicio: nunca indexables. */
-export const PRIVATE_PAGES: StaticKey[] = ["cuenta", "admin", "entrar", "registro", "firmarDocumento", "pase"];
+export const PRIVATE_PAGES: StaticKey[] = ["cuenta", "admin", "entrar", "registro", "recuperar", "nuevaContrasena", "firmarDocumento", "pase"];
 
 export function staticKeyOf(slug: string, locale: Locale): StaticKey | undefined {
   return (Object.keys(STATIC_PAGES) as StaticKey[]).find((k) => STATIC_PAGES[k][locale] === slug);

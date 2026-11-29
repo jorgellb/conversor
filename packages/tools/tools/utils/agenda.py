@@ -93,7 +93,7 @@ def _unescape(text: str) -> str:
 
 
 def _split(text: str, sep: str) -> list[str]:
-    """Parte por `sep` sin escapar (`\;` o `\,` no parten) y quita los escapes de cada trozo."""
+    r"""Parte por `sep` sin escapar (`\;` o `\,` no parten) y quita los escapes de cada trozo."""
     parts, cur, i = [], [], 0
     while i < len(text):
         ch = text[i]
@@ -661,6 +661,8 @@ def events_from_csv(ctx: ToolContext, path: Path) -> tuple[bytes, int, int]:
         else:
             start = datetime.combine(start_d, start_t, tz)
             end = datetime.combine(end_d or start_d, end_t, tz) if end_t else start + timedelta(hours=1)
+            if end_d is None and end < start:
+                end += timedelta(days=1)  # «de 22:00 a 02:00» sin fecha de fin: acaba al día siguiente
             ev.add("dtstart", start)
             ev.add("dtend", end if end > start else start + timedelta(hours=1))
         for key, prop in (("location", "location"), ("description", "description")):

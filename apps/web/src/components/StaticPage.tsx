@@ -6,10 +6,11 @@ import type { Locale } from "@/i18n/routing";
 import { formatName } from "@/lib/conversions";
 import { converterRoute, converterRoutes } from "@/lib/converter-route";
 import { disabledByEnv } from "@/lib/flags";
-import { PLANS, TOOLS, clientSpec, nameOf, toolBySlugEs } from "@/lib/registry";
+import { PLANS, TOOLS, clientSpec, nameOf, toolBySlugEs, type PlanLimits } from "@/lib/registry";
 import { SITE_NAME, pagePath, toolPath, type StaticKey } from "@/lib/site";
 
-import { AccountPage, AdminPage, AuthPage, ConverterPage, FileConverter, PassCheckout, SignerPage } from "./LazyViews";
+import type { AuthLimits } from "./AuthPage";
+import { AccountPage, AdminPage, AuthPage, ConverterPage, FileConverter, PassCheckout, PasswordPage, SignerPage } from "./LazyViews";
 import { ToolRunner } from "./ToolRunner";
 import { CreatePdfPage } from "./CreatePdfPage";
 import { LEGAL } from "./legal";
@@ -22,25 +23,42 @@ const ADMIN_EMAIL = process.env.ADMIN_EMAILS?.split(",")[0]?.trim() || "admin@ej
 /** Dónde se hace la conversión elegida en convertir-archivo (las híbridas pasan al servidor con archivos grandes). */
 const ROUTE_WHERE = { client: "routeClient", hybrid: "routeHybrid", server: "routeServer" } as const;
 
+/** Lo que cambia al tener cuenta gratuita, con los límites reales de los planes (la página de registro los compara). */
+function accountLimits(): AuthLimits {
+  const rows: [AuthLimits[number]["key"], (p: PlanLimits) => string][] = [
+    ["light", (p) => String(p.light_tasks_day)],
+    ["maxFile", (p) => `${p.max_file_mb} MB`],
+    ["files", (p) => String(p.files_per_task)],
+    ["pdfPages", (p) => String(p.pdf_pages)],
+    ["retention", (p) => `${p.retention_hours} h`],
+  ];
+  return rows.map(([key, value]) => ({ key, anon: value(PLANS.anon), free: value(PLANS.free) }));
+}
+
 export async function StaticPage({ pageKey, locale, search = {} }: {
   pageKey: StaticKey; locale: Locale; search?: Record<string, string | string[] | undefined>;
 }) {
   const wrap = (children: React.ReactNode) => <div className="mx-auto max-w-4xl px-4 py-8">{children}</div>;
+  const authWrap = (children: React.ReactNode) => <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12"><ViewMessages namespaces={["auth"]}>{children}</ViewMessages></div>;
   switch (pageKey) {
     case "precios":
       return <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12"><PricingPage locale={locale} plans={PLANS} /></div>;
     case "pase":
       return <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12"><ViewMessages namespaces={["pass"]}><PassCheckout /></ViewMessages></div>;
     case "cuenta":
-      return <div className="mx-auto max-w-6xl px-4 py-8"><ViewMessages namespaces={["account"]}><AccountPage /></ViewMessages></div>;
+      return <div className="mx-auto max-w-6xl px-4 py-8"><ViewMessages namespaces={["account"]}><AccountPage tools={Object.fromEntries(TOOLS.map((x) => [x.slug_es, { name: nameOf(x, locale), href: toolPath(locale, x) }]))} /></ViewMessages></div>;
     case "admin":
       return wrap(<ViewMessages namespaces={["admin", "adminAi", "adminBilling"]}><AdminPage tools={TOOLS.map((t) => ({ slug: t.slug_es, name: nameOf(t, locale) }))} /></ViewMessages>);
     case "entrar":
-      return wrap(<AuthPage mode="signIn" />);
+      return authWrap(<AuthPage mode="signIn" />);
     case "firmarDocumento":
       return <div className="mx-auto max-w-3xl px-4 py-8"><ViewMessages namespaces={["signerPage", "editor"]}><SignerPage /></ViewMessages></div>;
     case "registro":
-      return wrap(<AuthPage mode="signUp" />);
+      return authWrap(<AuthPage mode="signUp" limits={accountLimits()} />);
+    case "recuperar":
+      return authWrap(<PasswordPage mode="forgot" />);
+    case "nuevaContrasena":
+      return authWrap(<PasswordPage mode="reset" />);
     case "crearPdf":
       return wrap(<CreatePdfPage locale={locale} />);
     case "conversorPdf": {

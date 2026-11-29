@@ -68,14 +68,14 @@ interface Box {
 }
 
 /** Caja tal y como se ve la página (con /Rotate aplicado). */
-function displayedBox(page: PDFPage): Box {
+export function displayedBox(page: PDFPage): Box {
   const box = visibleBox(page);
   const r = (((page.getRotation().angle % 360) + 360) % 360) as 0 | 90 | 180 | 270;
   return r === 90 || r === 270 ? { x: 0, y: 0, width: box.height, height: box.width } : { x: 0, y: 0, width: box.width, height: box.height };
 }
 
 /** Pasa un punto de la página vista a coordenadas del PDF y devuelve el giro para que el texto se vea derecho. */
-function toUserSpace(page: PDFPage, dx: number, dy: number): { x: number; y: number; rotate: number } {
+export function toUserSpace(page: PDFPage, dx: number, dy: number): { x: number; y: number; rotate: number } {
   const box = visibleBox(page);
   const r = (((page.getRotation().angle % 360) + 360) % 360) as 0 | 90 | 180 | 270;
   const { x: x0, y: y0, width: W, height: H } = box;

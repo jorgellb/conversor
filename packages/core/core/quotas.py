@@ -39,6 +39,15 @@ def count_task(session: Session, owners: list[tuple[str, str]], plan: PlanLimits
             raise AppError(ErrorCode.QUOTA_EXCEEDED, status=429, extra={"limit": limit, "cost_class": cost_class})
 
 
+def refund_task(session: Session, owners: list[tuple[str, str]], cost_class: str, day: date | None = None) -> None:
+    """Devuelve una tarea que no ha llegado a encolarse."""
+    for owner_type, owner_id in owners:
+        session.execute(
+            text("UPDATE usage_daily SET tasks = GREATEST(0, tasks - 1) WHERE owner_type=:t AND owner_id=:o AND date=:d AND cost_class=:c"),
+            {"t": owner_type, "o": owner_id, "d": day or today(), "c": cost_class},
+        )
+
+
 def usage(session: Session, owner_type: str, owner_id: str, day: date | None = None) -> dict[str, int]:
     day = day or today()
     rows = session.execute(

@@ -97,6 +97,7 @@ class Rewriter:
         self.images = images
         self.inline_images_safe = inline_images_safe
         self.done: set[tuple[int, int]] = set()
+        self.why: dict[tuple[int, int], list[str]] = {}
         self.reasons: list[str] = []
 
     # --- valores de color ------------------------------------------------------------------------------------
@@ -128,6 +129,17 @@ class Rewriter:
         return re.sub(rf"(?<![\d.])({n})(\s+g\b)", lambda m: sub(m, "gray"), da)
 
     # --- objetos ---------------------------------------------------------------------------------------------
+    def _again(self, obj) -> bool:
+        """Ya reescrito en otra página: sus motivos valen también para esta (si no, se quedaba en color, D-277)."""
+        if obj.objgen == (0, 0) or obj.objgen not in self.done:
+            return False
+        self.reasons.extend(self.why.get(obj.objgen, ()))
+        return True
+
+    def _remember(self, obj, start: int) -> None:
+        if obj.objgen != (0, 0):
+            self.why[obj.objgen] = list(self.reasons[start:])
+
     def _first(self, obj) -> bool:
         key = obj.objgen
         if key != (0, 0) and key in self.done:
@@ -174,12 +186,14 @@ class Rewriter:
         return True
 
     def image(self, xobj: pikepdf.Stream) -> bool:
-        if self.images == "igual" or xobj.get("/ImageMask") or not self._first(xobj):
+        if self.images == "igual" or xobj.get("/ImageMask") or self._again(xobj) or not self._first(xobj):
             return True
+        start = len(self.reasons)
         try:
             pil = pikepdf.PdfImage(xobj).as_pil_image()
         except Exception:  # noqa: BLE001 - JBIG2, JPX sin códec, espacios exóticos
             self.reasons.append("imagen que no se puede decodificar")
+            self._remember(xobj, start)
             return False
         if self.images == "gris":
             out = pil.convert("L")
@@ -200,14 +214,17 @@ class Rewriter:
         return True
 
     def form(self, xobj: pikepdf.Stream, inherited) -> bool:
-        if not self._first(xobj):
+        if self._again(xobj) or not self._first(xobj):
             return True
+        start = len(self.reasons)
         res = xobj.get("/Resources") or inherited
         try:
             data = self.rewrite(xobj, res)
         except pikepdf.PdfError:
             self.reasons.append("formulario XObject ilegible")
+            self._remember(xobj, start)
             return False
+        self._remember(xobj, start)
         xobj.write(data)
         return True
 
@@ -218,9 +235,12 @@ class Rewriter:
                 return False
             return self.form(pat, resources)
         if isinstance(pat, (pikepdf.Dictionary, pikepdf.Stream)) and int(pat.get("/PatternType", 0)) == 2:
-            if not self._first(pat):
+            if self._again(pat) or not self._first(pat):
                 return True
-            return self.shading(pat.get("/Shading"), resources)
+            start = len(self.reasons)
+            ok = self.shading(pat.get("/Shading"), resources)
+            self._remember(pat, start)
+            return ok
         return False
 
     def annotation(self, annot) -> None:

@@ -28,6 +28,9 @@ NOTES = {
 }
 
 
+PNG_MODES = ("1", "L", "LA", "P", "RGB", "RGBA", "I;16")
+
+
 def _note(ctx: ToolContext, key: str, **kw) -> str:
     return NOTES.get(ctx.locale, NOTES["es"])[key].format(**kw)
 
@@ -266,6 +269,8 @@ def run_psd(ctx: ToolContext) -> list[dict]:
             merged = flat
         name = derived_name(inp.name, "", "png")
         dst = ctx.output(name)
+        if merged.mode not in PNG_MODES:
+            merged = merged.convert("RGB")  # un PSD en CMYK sin perfil ICC
         buf = io.BytesIO()
         merged.save(buf, format="PNG")
         dst.write_bytes(buf.getvalue())

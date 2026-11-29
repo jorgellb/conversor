@@ -6,37 +6,27 @@ Lo usan los adjuntos de eml-a-pdf y msg-a-pdf y solicitud-de-empleo-pdf (F2). Of
 from __future__ import annotations
 
 import contextlib
-import io
 import zipfile
 from pathlib import Path
 
-import img2pdf
 import pikepdf
 
 from core.errors import ErrorCode, ToolError
 from core.filetype import detect, normalize_ext
 from core.zipguard import check_zip
-from tools.base import ToolContext, open_image
+from tools.base import ToolContext
+from tools.pdf.imagen import a4_layout, image_blob, images_pdf
 from tools.office import gotenberg
 from tools.office.office_a_pdf import lo_fields
 from tools.office.specs import OfficeOptions
 
 IMAGES = {"jpg", "png", "gif", "bmp", "tiff", "webp"}
-NATIVE = {"jpg", "png", "tiff", "gif"}
 OFFICE = {"doc", "docx", "odt", "rtf", "txt", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "pps", "odp", "odg"}
 
 
 def image_to_pdf(src: Path, ext: str, dst: Path, max_pixels: int) -> Path:
     """Imagen en una página A4 (encajada); los JPEG, PNG, TIFF y GIF entran sin recomprimir."""
-    with open_image(src, max_pixels) as img:
-        if ext in NATIVE:
-            blob = src.read_bytes()
-        else:
-            buf = io.BytesIO()
-            img.convert("RGB").save(buf, format="PNG")
-            blob = buf.getvalue()
-    a4 = (img2pdf.mm_to_pt(210), img2pdf.mm_to_pt(297))
-    dst.write_bytes(img2pdf.convert(blob, layout_fun=img2pdf.get_layout_fun(pagesize=a4, fit=img2pdf.FitMode.into, auto_orient=True)))
+    dst.write_bytes(images_pdf(image_blob(src, max_pixels), a4_layout()))
     return dst
 
 

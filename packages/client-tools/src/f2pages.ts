@@ -1,4 +1,5 @@
 // F2 en el navegador (A.4): cortar-paginas-por-la-mitad, imprimir-pdf y montar-pdf.
+import { addPages } from "./copypages";
 import { PDFDocument, PDFName, PDFNumber, degrees, type PDFPage } from "@cantoo/pdf-lib";
 
 import { bookletOrder } from "./booklet-order";
@@ -93,11 +94,10 @@ export async function cortarMitad(files: InFile[], o: CortarMitadOptions, progre
       });
       order = reading;
     }
-    const copies = await out.copyPages(src, order.map((p) => p.index));
+    const copies = await addPages(out, src, order.map((p) => p.index));
     copies.forEach((page, k) => {
       const box = order[k].box;
       if (box) setBoxes(page, box);
-      out.addPage(page);
     });
     outputs.push(pdfOut(derivedName(file.name, "-mitades", "pdf"), await savePdf(out)));
     progress?.((n + 1) / files.length);
@@ -186,7 +186,7 @@ export async function imprimir(files: InFile[], o: ImprimirOptions, env: { rende
   }
   const flat = await PDFDocument.load(base);
   const picked = await PDFDocument.create();
-  for (const page of await picked.copyPages(flat, selectPages(flat.getPageCount(), o))) picked.addPage(page);
+  await addPages(picked, flat, selectPages(flat.getPageCount(), o));
   const tmp: InFile = { name: file.name, bytes: await savePdf(picked) };
   progress?.(0.3);
   const sheets = o.por_hoja > 1
@@ -209,10 +209,10 @@ export async function imprimir(files: InFile[], o: ImprimirOptions, env: { rende
   const frontIdx = Array.from({ length: count }, (_, i) => i).filter((i) => i % 2 === 0);
   let backIdx = Array.from({ length: count }, (_, i) => i).filter((i) => i % 2 === 1);
   if (o.reversos_invertidos) backIdx = backIdx.reverse();
-  for (const p of await fronts.copyPages(all, frontIdx)) fronts.addPage(p);
+  await addPages(fronts, all, frontIdx);
   // Con un número impar de hojas y el montón invertido, el primer reverso corresponde a la última hoja: va en blanco.
   if (count % 2 && o.reversos_invertidos) backs.addPage([all.getPage(0).getWidth(), all.getPage(0).getHeight()]);
-  for (const p of await backs.copyPages(all, backIdx)) backs.addPage(p);
+  await addPages(backs, all, backIdx);
   const parts = [pdfOut(`${stem(file.name)}-anversos.pdf`, await savePdf(fronts)), pdfOut(`${stem(file.name)}-reversos.pdf`, await savePdf(backs))];
   return { outputs: [...parts, zipOutputs(parts, `${stem(file.name)}-doble-cara.zip`)],
     notes: [notesFor(env.locale).printManualDuplex] };
@@ -249,8 +249,7 @@ export async function montar(files: InFile[], o: MontarOptions, toPng?: (f: InFi
         if (!sources.has(ref.file)) sources.set(ref.file, await loadPdf(file));
         const src = sources.get(ref.file)!;
         if (ref.page < 0 || ref.page >= src.getPageCount()) throw new ToolError("INVALID_OPTIONS", "Página fuera de rango");
-        [page] = await out.copyPages(src, [ref.page]);
-        out.addPage(page);
+        [page] = await addPages(out, src, [ref.page]);
       } else {
         const bytes = ext === "jpg" || ext === "jpeg" || ext === "png" ? file.bytes : await (toPng ?? (() => { throw new ToolError("UNSUPPORTED_FORMAT", file.name); }))(file);
         const image = ext === "jpg" || ext === "jpeg" ? await out.embedJpg(bytes) : await out.embedPng(bytes);

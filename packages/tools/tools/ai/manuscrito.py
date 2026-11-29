@@ -43,8 +43,10 @@ def pages_of(ctx: ToolContext, path: Path, ext: str) -> list[str]:
     if ext == "pdf":
         import pypdfium2 as pdfium
 
+        from tools.pdf import raster
+
         try:
-            doc = pdfium.PdfDocument(str(path))
+            doc = raster.open_doc(path)
         except pdfium.PdfiumError as exc:
             raise ToolError(ErrorCode.CORRUPT_FILE, "PDF ilegible") from exc
         try:

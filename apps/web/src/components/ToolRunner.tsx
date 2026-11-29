@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
 import { billingConfig, needsPass, passState } from "@/lib/billing";
-import { ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { cancelBrowser, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { identityToken } from "@/lib/identity";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
@@ -106,7 +106,11 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
   const router = useRouter();
   const properties = spec.schema.properties;
   const [files, setFiles] = useState<File[]>([]);
-  const [ranges, setRanges] = useState<string[]>([]);
+  const filesRef = useRef<File[]>([]);
+  filesRef.current = files;
+  // Rangos de unir-pdf, con su archivo: al reordenar o quitar, cada uno sigue con el suyo (D-277).
+  const [ranges, setRanges] = useState<Map<File, string>>(new Map());
+  const [fileNote, setFileNote] = useState("");
   const [values, setValues] = useState<Record<string, unknown>>(() => defaultsOf(properties));
   const [state, setState] = useState<State>({ kind: "idle" });
   // Contraseñas de PDF escritas por el usuario: solo en memoria y solo para las herramientas de navegador (D-17).
@@ -117,6 +121,9 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
   const [copied, setCopied] = useState<number | null>(null);
   const turnstileBox = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // Cada ejecución tiene su número: lo que llegue de una cancelada o anterior no toca la página.
+  const runRef = useRef(0);
+  const resultRef = useRef<HTMLHeadingElement>(null);
   const noFiles = spec.inputs.length === 0;
   // Herramientas de IA (6.6): cuenta, modelo disponible, peticiones y consentimiento antes de poder empezar. Si la IA es
   // una opción (imagen-a-excel, D-161) y está apagada, la herramienta funciona como cualquier otra.
@@ -140,11 +147,21 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
 
   const addFiles = useCallback(
     (list: FileList | File[]) => {
-      const accepted = Array.from(list).filter((f) => spec.inputs.includes(extOf(f.name)));
-      setFiles((prev) => [...prev, ...accepted].slice(0, Math.max(1, spec.maxFiles || 20)));
-      setState({ kind: "idle" });
+      const all = Array.from(list);
+      const accepted = all.filter((f) => spec.inputs.includes(extOf(f.name)));
+      const rejected = all.filter((f) => !accepted.includes(f));
+      const max = Math.max(1, spec.maxFiles || 20);
+      const notes = rejected.length ? [t("rejectedType", { names: rejected.map((f) => f.name).join(", "), formats: spec.inputs.map((e) => e.toUpperCase()).join(", ") })] : [];
+      if (accepted.length) {
+        // Las que reciben un solo archivo lo cambian por el nuevo; antes se quedaba el primero sin decir nada.
+        const next = max === 1 ? accepted.slice(0, 1) : [...filesRef.current, ...accepted];
+        if (next.length > max || (max === 1 && accepted.length > 1)) notes.push(t("rejectedMax", { max }));
+        setFiles(next.slice(0, max));
+        setState({ kind: "idle" });
+      }
+      setFileNote(notes.join(" "));
     },
-    [spec.inputs, spec.maxFiles],
+    [spec.inputs, spec.maxFiles, t],
   );
 
   useEffect(() => {
@@ -155,65 +172,84 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
     return () => window.removeEventListener("paste", onPaste);
   }, [addFiles]);
 
-  const move = (i: number, d: number) =>
-    setFiles((prev) => {
-      const next = [...prev];
-      const j = i + d;
-      if (j < 0 || j >= next.length) return prev;
-      [next[i], next[j]] = [next[j], next[i]];
-      return next;
-    });
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= files.length) return;
+    const next = [...files];
+    [next[i], next[j]] = [next[j], next[i]];
+    setFiles(next);
+    setState({ kind: "idle" });
+  };
+  const removeFile = (i: number) => {
+    setFiles(files.filter((_, j) => j !== i));
+    setState({ kind: "idle" });
+  };
 
   const cleanOptions = useMemo(() => {
     const out: Record<string, unknown> = {};
     // Las opciones ocultas por «x-show-if» viajan con su valor por defecto.
     for (const [k, p] of Object.entries(properties)) out[k] = visible(p, values) ? values[k] : (p.default ?? null);
-    if ("rangos" in properties) out.rangos = files.map((_, i) => ranges[i] ?? "");
+    if ("rangos" in properties) out.rangos = files.map((f) => ranges.get(f) ?? "");
     return out;
   }, [properties, values, files, ranges]);
 
+  function cancel() {
+    runRef.current += 1;
+    abortRef.current?.abort();
+    cancelBrowser(spec.slug);
+    setState({ kind: "idle" });
+  }
+
   async function start(pw: Record<string, string> = passwords) {
     abortRef.current?.abort();
+    const run = ++runRef.current;
+    const show = (next: State) => {
+      if (runRef.current === run) setState(next);
+    };
     setAskPassword(null);
+    // Desde ya, antes de la primera espera: un doble clic no lanza dos tareas.
+    show({ kind: "running", phase: { kind: "local", progress: 0 } });
     const controller = new AbortController();
     abortRef.current = controller;
     const inputSize = files.reduce((n, f) => n + f.size, 0);
     rememberOptions(spec.slug, values, [...spec.secretFields, ...Object.keys(preset ?? {})]);
     try {
-      const config = await getConfig();
-      if (noFiles ? spec.where === "client" : runsInBrowser(spec, files, config.clientMaxMb, cleanOptions)) {
-        setState({ kind: "running", phase: { kind: "local", progress: 0 } });
-        const result = await runInBrowser(spec.slug, files, cleanOptions, (progress) => setState({ kind: "running", phase: { kind: "local", progress } }), pw, locale);
+      // Las de navegador no necesitan al servidor para nada: funcionan sin conexión (8.3).
+      const config = spec.where === "client" ? null : await getConfig();
+      if (!config || (!noFiles && runsInBrowser(spec, files, config.clientMaxMb, cleanOptions))) {
+        const result = await runInBrowser(spec.slug, files, cleanOptions, (progress) => show({ kind: "running", phase: { kind: "local", progress } }), pw, locale);
+        if (runRef.current !== run) return;
         const out = result.outputs.map((o) => ({
           name: o.name, size: o.bytes.length, mime: o.mime, note: o.note, local: true,
           url: URL.createObjectURL(new Blob([new Uint8Array(o.bytes)], { type: o.mime })),
         }));
-        setState({ kind: "done", files: out, notes: result.notes, display: result.display, inputSize });
+        show({ kind: "done", files: out, notes: result.notes, display: result.display, inputSize });
       } else {
         // Lo que usa mucho servidor pide el pase (D-273): se comprueba antes de subir nada.
         if (needsPass(spec, cleanOptions)) {
           const cfg = await billingConfig().catch(() => null);
           if (cfg?.required && !(await passState().catch(() => null))?.active) {
-            setState({ kind: "error", code: "PASS_REQUIRED" });
+            show({ kind: "error", code: "PASS_REQUIRED" });
             return;
           }
         }
-        setState({ kind: "running", phase: { kind: "upload", percent: 0 } });
+        show({ kind: "running", phase: { kind: "upload", percent: 0 } });
         const token = await identityToken(async () => {
           if (!turnstileBox.current) throw new ApiError("TURNSTILE_FAILED", "", 403);
           return solveTurnstile(turnstileBox.current, config.turnstileSiteKey, locale);
         });
-        const job = await runServerJob(spec.slug, files, cleanOptions, token, (phase) => setState({ kind: "running", phase }), controller.signal,
+        const job = await runServerJob(spec.slug, files, cleanOptions, token, (phase) => show({ kind: "running", phase }), controller.signal,
           isAi ? { ai_consent: true } : undefined);
         if (job.status !== "succeeded") {
-          setState({ kind: "error", code: job.error?.code ?? "INTERNAL", message: job.error?.message });
+          show({ kind: "error", code: job.error?.code ?? "INTERNAL", message: job.error?.message });
           return;
         }
         const out = job.outputs.map((o, position) => ({ name: o.name, size: o.size, mime: o.mime, note: o.note, url: o.url, local: false, position }));
-        setState({ kind: "done", files: out, notes: [], inputSize, expiresAt: job.expires_at, jobId: job.id });
+        show({ kind: "done", files: out, notes: [], inputSize, expiresAt: job.expires_at, jobId: job.id });
       }
       recordUse(spec.slug);
     } catch (err) {
+      if (runRef.current !== run) return; // cancelada
       const code = err instanceof ClientToolError || err instanceof ApiError ? err.code : "INTERNAL";
       const message = err instanceof ApiError && err.message ? err.message : undefined;
       if (err instanceof ClientToolError && (code === "PASSWORD_REQUIRED" || code === "WRONG_PASSWORD") && files.some((f) => f.name === err.message)) {
@@ -222,9 +258,23 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
         setState({ kind: "idle" });
         return;
       }
-      setState({ kind: "error", code, message });
+      show({ kind: "error", code, message });
     }
   }
+
+  // El resultado recibe el foco: el botón «Empezar» lo pierde al desactivarse y un lector de pantalla no se enteraba.
+  useEffect(() => {
+    if (state.kind === "done") resultRef.current?.focus();
+  }, [state.kind]);
+
+  // Las direcciones locales de los resultados ocupan memoria mientras no se sueltan (con margen para una descarga en curso).
+  useEffect(() => {
+    if (state.kind !== "done") return;
+    const urls = state.files.filter((f) => f.local).map((f) => f.url);
+    return () => {
+      window.setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 60_000);
+    };
+  }, [state]);
 
   async function continueWith(tool: NextTool, file: ResultFile) {
     const blob = await (await fetch(file.url)).blob();
@@ -273,9 +323,10 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
           {spec.where !== "client" && needsPass(spec, {}) && (
             <p className="pass-note" role="note"><span className="pass-chip">{t("passChip")}</span>{t("passNote")}</p>
           )}
-          <p className="text-sm font-medium" style={{ color: "var(--color-brand-700)" }}>
+          <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>
             {spec.where === "client" ? t("clientNotice") : t("serverNotice", { hours: retentionHours })}
           </p>
+          {fileNote && <p role="alert" className="checkout-error text-sm">{fileNote}</p>}
           <p className="muted text-xs">{t("accepted", { formats: spec.inputs.map((e) => e.toUpperCase()).join(", ") })}</p>
         </div>
       )}
@@ -296,15 +347,15 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
                     {t(applicationRole(i, files.length, values.primera_es_carta !== false))}
                   </span>
                 )}
-                <span className="flex-1 truncate">{f.name}</span>
+                <span className="min-w-0 basis-full truncate sm:flex-1 sm:basis-0" title={f.name}>{f.name}</span>
                 <span className="muted text-sm">{formatSize(f.size, locale)}</span>
                 {"rangos" in properties && (
                   <input className="field w-32" aria-label={`${properties.rangos["x-title"]?.[locale] ?? "rangos"} ${f.name}`} placeholder="1-3, 5"
-                    value={ranges[i] ?? ""} onChange={(e) => setRanges((r) => { const n = [...r]; n[i] = e.target.value; return n; })} />
+                    value={ranges.get(f) ?? ""} onChange={(e) => { const value = e.target.value; setRanges((r) => new Map(r).set(f, value)); }} />
                 )}
-                <button type="button" className="btn-secondary btn px-2 py-1" onClick={() => move(i, -1)} aria-label={t("moveUp")}>↑</button>
-                <button type="button" className="btn-secondary btn px-2 py-1" onClick={() => move(i, 1)} aria-label={t("moveDown")}>↓</button>
-                <button type="button" className="btn-secondary btn px-2 py-1" onClick={() => setFiles((p) => p.filter((_, j) => j !== i))} aria-label={`${t("remove")} ${f.name}`}>✕</button>
+                <button type="button" className="btn-secondary btn px-2 py-1" disabled={running || i === 0} onClick={() => move(i, -1)} aria-label={t("moveUp")}>↑</button>
+                <button type="button" className="btn-secondary btn px-2 py-1" disabled={running || i === files.length - 1} onClick={() => move(i, 1)} aria-label={t("moveDown")}>↓</button>
+                <button type="button" className="btn-secondary btn px-2 py-1" disabled={running} onClick={() => removeFile(i)} aria-label={`${t("remove")} ${f.name}`}>✕</button>
               </li>
             ))}
           </ol>
@@ -338,7 +389,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
           {running ? t("running") : noFiles && spec.where === "client" ? tp("generate") : t("run")}
         </button>
         {running && (
-          <button type="button" className="btn-secondary btn" onClick={() => { abortRef.current?.abort(); setState({ kind: "idle" }); }}>
+          <button type="button" className="btn-secondary btn" onClick={cancel}>
             {t("cancel")}
           </button>
         )}
@@ -376,7 +427,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
 
       {state.kind === "done" && (
         <section aria-label={t("result")} className="card flex flex-col gap-4 p-4">
-          <h2 className="text-lg font-semibold">{t("result")}</h2>
+          <h2 ref={resultRef} tabIndex={-1} className="text-lg font-semibold outline-none">{t("result")}</h2>
           {state.display && (
             <ul className="flex flex-col gap-2">
               {state.display.map((value, i) => (
@@ -440,7 +491,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
               {t("convertToPdfa")}
             </button>
           )}
-          <button type="button" className="btn-secondary btn self-start" onClick={() => { setFiles([]); setState({ kind: "idle" }); }}>
+          <button type="button" className="btn-secondary btn self-start" onClick={() => { setFiles([]); setRanges(new Map()); setFileNote(""); setState({ kind: "idle" }); }}>
             {t("startOver")}
           </button>
         </section>

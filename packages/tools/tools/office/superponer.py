@@ -7,17 +7,17 @@ from __future__ import annotations
 import zipfile
 from pathlib import Path
 
-import img2pdf
 import pikepdf
 
 from core.errors import ErrorCode, ToolError
 from core.options import parse_page_ranges
 from core.zipguard import check_zip
-from tools.base import ToolContext, derived_name, open_image
+from tools.base import ToolContext, derived_name
 from tools.office import gotenberg
 from tools.office.office_a_pdf import lo_fields
 from tools.office.specs import OfficeOptions
 from tools.pdf.common import open_pdf, with_batch_zip
+from tools.pdf.imagen import image_blob, images_pdf
 
 IMAGES = {"jpg", "png", "gif", "bmp", "tiff", "webp"}
 
@@ -27,16 +27,7 @@ def overlay_pdf(ctx: ToolContext, path: Path, name: str, ext: str) -> Path:
         return path
     dst = ctx.work / "superposicion.pdf"
     if ext in IMAGES:
-        with open_image(path, ctx.settings.IMAGE_MAX_PIXELS) as img:
-            if ext in ("jpg", "png", "tiff", "gif"):
-                blob = path.read_bytes()
-            else:
-                import io
-
-                buf = io.BytesIO()
-                img.convert("RGBA").save(buf, format="PNG")
-                blob = buf.getvalue()
-        dst.write_bytes(img2pdf.convert(blob))
+        dst.write_bytes(images_pdf(image_blob(path, ctx.settings.IMAGE_MAX_PIXELS)))
         return dst
     if zipfile.is_zipfile(path):
         check_zip(path)

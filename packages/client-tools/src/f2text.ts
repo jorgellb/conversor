@@ -160,7 +160,8 @@ export async function marcadores(files: InFile[], o: { items: Bookmark[] }): Pro
 }
 
 /** Informe PDF descargable con la lista de cambios (A.7, Extra). */
-export async function compareReport(changes: Change[], nameA: string, nameB: string, fonts?: FontLoader): Promise<Uint8Array> {
+export async function compareReport(changes: Change[], nameA: string, nameB: string, fonts?: FontLoader, locale?: Locale): Promise<Uint8Array> {
+  const en = locale === "en";
   const doc = await PDFDocument.create();
   const font = fonts ? await embedFont(doc, "sans", fonts) : await doc.embedFont(StandardFonts.Helvetica);
   const bold = fonts ? await embedFont(doc, "sans", fonts, "bold") : await doc.embedFont(StandardFonts.HelveticaBold);
@@ -189,22 +190,23 @@ export async function compareReport(changes: Change[], nameA: string, nameB: str
       y -= size * 1.4;
     }
   };
-  line("Informe de comparación", bold, 16);
+  line(en ? "Comparison report" : "Informe de comparación", bold, 16);
   line(`A: ${nameA}`);
   line(`B: ${nameB}`);
   const counts = { added: 0, removed: 0, changed: 0 };
   changes.forEach((c) => { counts[c.kind] += 1; });
-  line(`${changes.length} cambios: ${counts.changed} cambiados, ${counts.added} añadidos y ${counts.removed} borrados.`);
+  line(en ? `${changes.length} changes: ${counts.changed} changed, ${counts.added} added and ${counts.removed} removed.`
+    : `${changes.length} cambios: ${counts.changed} cambiados, ${counts.added} añadidos y ${counts.removed} borrados.`);
   y -= 8;
   changes.forEach((c, i) => {
     const where = [c.a ? `A p. ${c.a.page + 1}` : null, c.b ? `B p. ${c.b.page + 1}` : null].filter(Boolean).join(" · ");
-    const label = c.kind === "changed" ? "Cambiado" : c.kind === "added" ? "Añadido" : "Borrado";
+    const label = { changed: en ? "Changed" : "Cambiado", added: en ? "Added" : "Añadido", removed: en ? "Removed" : "Borrado" }[c.kind];
     line(`${i + 1}. ${label} (${where})`, bold, 10);
     if (c.a) line(`− ${c.a.text}`, font, 10, rgb(0.75, 0.1, 0.1));
     if (c.b) line(`+ ${c.b.text}`, font, 10, rgb(0.05, 0.5, 0.15));
     y -= 4;
   });
-  if (!changes.length) line("Los textos de los dos documentos son iguales.");
+  if (!changes.length) line(en ? "The texts of the two documents are the same." : "Los textos de los dos documentos son iguales.");
   return savePdf(doc);
 }
 
@@ -213,7 +215,7 @@ export async function comparar(files: InFile[], o: CompareOptions & { textos?: [
   if (files.length !== 2) throw new ToolError("INVALID_OPTIONS", "Hacen falta dos archivos: A y B");
   const [pa, pb] = await Promise.all(files.map(textOf));
   const changes = compareTexts(pa, pb, o);
-  const report = await compareReport(changes, files[0].name, files[1].name, fonts);
+  const report = await compareReport(changes, files[0].name, files[1].name, fonts, locale);
   return { outputs: [pdfOut(`comparacion-${stem(files[0].name)}-${stem(files[1].name)}.pdf`, report)],
     notes: [notesFor(locale).changes(changes.length)] };
 }

@@ -9,6 +9,7 @@ from PIL import Image
 from core.errors import ErrorCode, ToolError
 from core.options import parse_page_ranges
 from tools.base import ToolContext, zip_files
+from tools.pdf import raster
 
 FORCED = {"pdf-a-jpg": "jpg", "pdf-a-png": "png", "pdf-a-webp": "webp"}
 
@@ -20,6 +21,23 @@ def _scale_for(page, dpi: int, max_pixels: int) -> float:
     if pixels > max_pixels:
         scale *= (max_pixels / pixels) ** 0.5
     return scale
+
+
+# Lado máximo que admite cada formato.
+MAX_SIDE = {"jpg": 65_500, "webp": 16_383, "png": 1_000_000}
+
+
+def _check_sheet(doc, pages: list[int], dpi: int, fmt: str, max_pixels: int) -> None:
+    """«Una sola imagen»: se comprueba antes de renderizar que cabe, y no con todas las páginas ya en memoria (D-277)."""
+    width = height = 0
+    for idx in pages:
+        page = doc[idx]
+        scale = _scale_for(page, dpi, max_pixels)
+        w, h = page.get_size()
+        page.close()
+        width, height = max(width, int(w * scale) + 1), height + int(h * scale) + 1
+    if width * height > max_pixels * 2 or max(width, height) > MAX_SIDE[fmt]:
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "La imagen única sería demasiado grande")
 
 
 def _convert(img: Image.Image, color: str, fmt: str, profile: str) -> tuple[Image.Image, bytes | None]:
@@ -50,9 +68,10 @@ def run(ctx: ToolContext) -> list[dict]:
     total_inputs = len(ctx.inputs)
     for n, inp in enumerate(ctx.inputs):
         try:
-            doc = pdfium.PdfDocument(str(inp.path), password=ctx.secrets.get("contrasena"))
+            doc = raster.open_doc(inp.path, ctx.secrets.get("contrasena"))
         except pdfium.PdfiumError as exc:
-            raise ToolError(ErrorCode.PASSWORD_REQUIRED if "password" in str(exc).lower() else ErrorCode.CORRUPT_FILE) from exc
+            wrong = ErrorCode.WRONG_PASSWORD if ctx.secrets.get("contrasena") else ErrorCode.PASSWORD_REQUIRED
+            raise ToolError(wrong if "password" in str(exc).lower() else ErrorCode.CORRUPT_FILE) from exc
         try:
             if len(doc) > ctx.plan.pdf_pages:
                 raise ToolError(ErrorCode.LIMIT_EXCEEDED)
@@ -62,6 +81,8 @@ def run(ctx: ToolContext) -> list[dict]:
                 raise ToolError(ErrorCode.INVALID_OPTIONS, str(exc)) from exc
             stem = Path(inp.name).stem or "documento"
             rendered: list[Image.Image] = []
+            if o.salida == "una_sola":
+                _check_sheet(doc, pages, o.dpi, fmt, ctx.settings.RENDER_MAX_PIXELS)
             for k, idx in enumerate(pages):
                 page = doc[idx]
                 bitmap = page.render(scale=_scale_for(page, o.dpi, ctx.settings.RENDER_MAX_PIXELS))

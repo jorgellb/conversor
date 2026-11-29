@@ -37,12 +37,14 @@ TEXTS = {
                   "Android y en los Mac y iPhone recientes.",
            "h264": "Recodificado a H.264 y AAC.", "vp9": "Recodificado a VP9 y Opus.",
            "audio": "La imagen va sin recodificar; solo se ha recodificado el sonido, que no cabe en el nuevo formato.",
+           "tracks": "Solo va la primera pista de sonido; las demás y los subtítulos no se incluyen.",
            "noaudio": "El vídeo no tiene sonido.", "cut": "El vídeo se acaba antes: el GIF dura {s} s desde el inicio elegido."},
     "en": {"copy": "Remuxed without re-encoding: picture and sound are the same as the original.",
            "av1": "Re-encoded to AV1: MP4 with H.264 is not available. It plays in browsers, on Windows 10 and 11, Android and recent "
                   "Macs and iPhones.",
            "h264": "Re-encoded to H.264 and AAC.", "vp9": "Re-encoded to VP9 and Opus.",
            "audio": "The picture is not re-encoded; only the sound was, because it does not fit the new format.",
+           "tracks": "Only the first audio track is kept; the others and the subtitles are not included.",
            "noaudio": "The video has no sound.", "cut": "The video ends sooner: the GIF lasts {s} s from the chosen start."},
 }
 
@@ -218,7 +220,9 @@ def run(ctx: ToolContext) -> list[dict]:
         name = derived_name(inp.name, "", target)
         dst = ctx.output(name)
         shutil.move(tmp, dst)
-        notes = [t[note]] + ([t["noaudio"]] if audio is None else [])
+        kinds = [s.get("codec_type") for s in _info.get("streams", [])]
+        lost = kinds.count("audio") > 1 or "subtitle" in kinds
+        notes = [t[note]] + ([t["noaudio"]] if audio is None else []) + ([t["tracks"]] if lost else [])
         outputs.append({"path": str(dst), "name": name, "note": " ".join(notes)})
     return with_batch_zip(ctx, outputs, f"videos-{target}.zip")
 

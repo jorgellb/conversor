@@ -34,9 +34,12 @@ async function signUp(page: Page, prefix: string): Promise<string> {
   const email = `${prefix}-${Date.now()}@ejemplo.test`;
   await page.goto("/es/registro");
   await page.getByLabel("Correo electrónico").fill(email);
-  await page.getByLabel("Contraseña").fill("contrasena-de-prueba");
-  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
-  await expect(page.getByText("Te hemos enviado un correo")).toBeVisible();
+  await page.getByLabel("Contraseña", { exact: true }).fill("contrasena-de-prueba");
+  // Better Auth admite 3 altas cada 10 s por IP y las pruebas van seguidas: si se pasa, se espera y se repite.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Crear cuenta", exact: true }).click({ timeout: 2000 });
+    await expect(page.getByText("Te hemos enviado un correo")).toBeVisible({ timeout: 4000 });
+  }).toPass({ intervals: [11_000], timeout: 60_000 });
   await page.goto(await verificationLink(page, email));
   return email;
 }
@@ -117,6 +120,67 @@ test("web-a-pdf con una página pública por gotenbergweb y egressweb", async ({
   expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
 });
 
+test("recuperar la contraseña: enlace por correo, contraseña nueva y el enlace solo sirve una vez (D-277)", async ({ page }) => {
+  const email = await signUp(page, "e2e-recupera");
+  await page.context().clearCookies();
+  await page.goto("/es/entrar");
+  await page.getByRole("link", { name: "¿Has olvidado la contraseña?" }).click();
+  await expect(page).toHaveTitle(/Recuperar la contraseña/);
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByRole("button", { name: "Enviar el enlace" }).click();
+  await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeFocused();
+  const mail = await mailText(page, email, "cambiar la contraseña");
+  const link = /https?:\/\/\S+#\S+/.exec(mail)![0];
+  expect(new URL(link).search).toBe("");
+  await page.goto(link);
+  await page.getByLabel("Contraseña nueva", { exact: true }).fill("otra-contrasena-larga");
+  await page.getByRole("button", { name: "Guardar la contraseña" }).click();
+  await expect(page.getByRole("heading", { name: "Contraseña cambiada" })).toBeVisible();
+
+  // La antigua ya no vale y la nueva sí.
+  await page.getByRole("link", { name: "Entrar", exact: true }).last().click();
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña", { exact: true }).fill("contrasena-de-prueba");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByText("No ha sido posible.")).toBeVisible();
+  await page.getByLabel("Contraseña", { exact: true }).fill("otra-contrasena-larga");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL(/\/es\/cuenta$/);
+
+  await page.goto("/es");
+  await page.goto(link);
+  await page.getByLabel("Contraseña nueva", { exact: true }).fill("una-tercera-distinta");
+  await page.getByRole("button", { name: "Guardar la contraseña" }).click();
+  await expect(page.getByRole("heading", { name: "El enlace ya no vale" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pedir otro enlace" })).toHaveAttribute("href", "/es/recuperar-contrasena");
+});
+
+test("borrar la cuenta: se borra del todo y, con la sesión vieja, pide entrar otra vez (D-277)", async ({ page }) => {
+  const email = await signUp(page, "e2e-borra");
+  await page.goto("/es/cuenta");
+  // Sesión de hace dos días: Better Auth no dejaría borrarla, así que no se toca nada.
+  await page.route("**/api/auth/get-session**", async (route) => {
+    const res = await route.fetch();
+    const body = await res.json();
+    body.session.createdAt = new Date(Date.now() - 48 * 3_600_000).toISOString();
+    await route.fulfill({ response: res, json: body });
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
+  await expect(page.getByText("tienes que haber entrado hace menos de 24 horas")).toBeVisible();
+
+  await page.unroute("**/api/auth/get-session**");
+  await page.reload();
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
+  await expect(page).toHaveURL(/\/es$/);
+  await page.goto("/es/entrar");
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña", { exact: true }).fill("contrasena-de-prueba");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page.getByText("No ha sido posible.")).toBeVisible();
+});
+
 test("descarga con token manipulado: 403", async ({ page }) => {
   await page.goto("/es/comprimir-pdf");
   await page.locator('input[type="file"]').setInputFiles(path.join(FIXTURES, "texto.pdf"));
@@ -170,14 +234,8 @@ async function mailText(page: Page, email: string, subject: string): Promise<str
 // TSA de certomancer: invitación, código, firma, sello final B-LT, certificado de auditoría y descarga.
 test("solicitar-firmas: invitación, código por correo, firma y documento sellado", async ({ page, browser }) => {
   test.setTimeout(300_000);
-  const owner = `e2e-pide-${Date.now()}@ejemplo.test`;
   const signer = `e2e-firma-${Date.now()}@ejemplo.test`;
-  await page.goto("/es/registro");
-  await page.getByLabel("Correo electrónico").fill(owner);
-  await page.getByLabel("Contraseña").fill("contrasena-de-prueba");
-  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
-  await expect(page.getByText("Te hemos enviado un correo")).toBeVisible();
-  await page.goto(await verificationLink(page, owner));
+  const owner = await signUp(page, "e2e-pide");
   await page.goto("/es/solicitar-firmas");
   await page.getByLabel("Documento PDF").setInputFiles(path.join(FIXTURES, "texto.pdf"));
   const row = page.locator("[data-signer='0']");

@@ -14,7 +14,7 @@ export class ApiError extends Error {
 
 /** Llamada a la API pública: autenticación solo por la cabecera Authorization (5.1). */
 export async function api<T>(path: string, init: { method?: string; body?: unknown; token?: string | null; locale?: string } = {}): Promise<T> {
-  const { apiUrl } = await getConfig();
+  const { apiUrl } = await getConfig().catch(() => { throw new ApiError("NETWORK", "", 0); });
   const headers: Record<string, string> = { Accept: "application/json", "Accept-Language": init.locale ?? document.documentElement.lang ?? "es" };
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
   if (init.body !== undefined) headers["Content-Type"] = "application/json";

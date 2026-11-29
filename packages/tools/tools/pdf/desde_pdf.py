@@ -9,12 +9,12 @@ import shutil
 from functools import lru_cache
 from pathlib import Path
 
-import pypdfium2 as pdfium
 from PIL import Image
 
 from core.errors import ErrorCode, ToolError
 from core.options import parse_page_ranges
 from tools.base import ToolContext, derived_name, run_engine, zip_files
+from tools.pdf import raster
 from tools.pdf.common import open_pdf, with_batch_zip
 
 BW_THRESHOLD = 160
@@ -62,10 +62,10 @@ def convert_color(img: Image.Image, color: str, profile_path: str) -> tuple[Imag
     return img.convert("RGB"), None
 
 
-def _open(ctx: ToolContext, path: Path) -> pdfium.PdfDocument:
+def _open(ctx: ToolContext, path: Path) :
     with open_pdf(path, None, ctx.plan.pdf_pages):
         pass  # contraseña, daño y límite de páginas con los mismos errores que el resto
-    return pdfium.PdfDocument(str(path))
+    return raster.open_doc(path)
 
 
 def _pages(spec: str, total: int) -> list[int]:

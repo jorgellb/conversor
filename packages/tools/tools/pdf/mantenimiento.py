@@ -62,7 +62,7 @@ def _repair_one(ctx: ToolContext, src: Path, dst: Path) -> str:
     except Exception:  # noqa: BLE001 - se prueba el siguiente método
         pass
     try:
-        doc = pdfium.PdfDocument(str(src))
+        doc = raster.open_doc(src)
     except Exception as exc:  # noqa: BLE001
         raise ToolError(ErrorCode.CORRUPT_FILE, "Ningún método puede leer el archivo") from exc
     try:
@@ -224,7 +224,7 @@ def run_rasterize(ctx: ToolContext) -> list[dict]:
         dst = ctx.output(name)
         with open_pdf(inp.path, None, ctx.plan.pdf_pages):
             pass  # contraseña y límite de páginas
-        doc = pdfium.PdfDocument(str(inp.path))
+        doc = raster.open_doc(inp.path)
         try:
             images = []
             for i in range(len(doc)):

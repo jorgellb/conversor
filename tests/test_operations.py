@@ -216,7 +216,7 @@ def test_giant_png_is_rejected_before_decoding(tmp_path):
 
     from core.errors import ToolError
     from core.settings import get_settings
-    from tools.pdf.imagenes_a_pdf import _image_bytes
+    from tools.pdf.imagen import image_blob
 
     def chunk(kind: bytes, data: bytes) -> bytes:
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
@@ -226,7 +226,7 @@ def test_giant_png_is_rejected_before_decoding(tmp_path):
     path = tmp_path / "gigante.png"
     path.write_bytes(png)
     with pytest.raises(ToolError) as err:
-        _image_bytes(path, "png", get_settings().IMAGE_MAX_PIXELS)
+        image_blob(path, get_settings().IMAGE_MAX_PIXELS)
     assert err.value.code == "LIMIT_EXCEEDED"
 
 

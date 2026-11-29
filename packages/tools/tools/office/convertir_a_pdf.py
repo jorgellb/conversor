@@ -1,33 +1,20 @@
 """convertir-a-pdf (7.3): elige el motor según el tipo real de cada archivo."""
 from __future__ import annotations
 
-import io
 from pathlib import Path
 
-import img2pdf
-from PIL import Image
-
-from core.errors import ErrorCode, ToolError
-from tools.base import ToolContext, derived_name, open_image
+from tools.base import ToolContext, derived_name
 from tools.office import gotenberg
 from tools.office.office_a_pdf import check_native_spec, convert_office, native_range, page_count, select_pages
 from tools.pdf.common import with_batch_zip
+from tools.pdf.imagen import a4_layout, image_blob, images_pdf
 
 IMAGES = {"jpg", "png", "gif", "bmp", "tiff", "webp"}
-NATIVE = {"jpg", "png", "tiff", "gif"}
 
 
 def _image(ctx: ToolContext, path: Path, name: str, ext: str) -> Path:
-    with open_image(path, ctx.settings.IMAGE_MAX_PIXELS) as img:
-        if ext in NATIVE:
-            blob = path.read_bytes()
-        else:
-            buf = io.BytesIO()
-            img.convert("RGB").save(buf, format="PNG")
-            blob = buf.getvalue()
     dst = ctx.output(derived_name(name, "", "pdf"))
-    a4 = (img2pdf.mm_to_pt(210), img2pdf.mm_to_pt(297))
-    dst.write_bytes(img2pdf.convert(blob, layout_fun=img2pdf.get_layout_fun(pagesize=a4, fit=img2pdf.FitMode.into, auto_orient=True)))
+    dst.write_bytes(images_pdf(image_blob(path, ctx.settings.IMAGE_MAX_PIXELS), a4_layout()))
     select_pages(dst, ctx.options.paginas, ctx.plan.pdf_pages)
     return dst
 

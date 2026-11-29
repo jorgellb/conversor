@@ -410,13 +410,15 @@ export function CardView({ spec }: { spec: ClientSpec }) {
     <div className="flex flex-col gap-4" onKeyDown={onRootKey}>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-3">
-          <div role="tablist" aria-label={t("faces.label")} className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
+            <div role="tablist" aria-label={t("faces.label")} className="flex flex-wrap gap-2">
             {faces.map((_, i) => (
               <button key={i} type="button" role="tab" aria-selected={i === current} data-card-face={i}
                 className={i === current ? "btn" : "btn-secondary btn"} onClick={() => { setFace(i); setSelection(null); }}>
                 {faceLabel(i)}
               </button>
             ))}
+            </div>
             <span className="flex-1" />
             <button type="button" className="btn-secondary btn" disabled={!card.canUndo} onClick={card.undo}>{t("undo")}</button>
             <button type="button" className="btn-secondary btn" disabled={!card.canRedo} onClick={card.redo}>{t("redo")}</button>

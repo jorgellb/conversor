@@ -6,21 +6,28 @@ import time
 from datetime import timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, select, text
 
-from core import disk
+from core import disk, queueguard
 from core.celeryapp import celery_app
 from core.db import session_scope
 from core.errors import ErrorCode
 from core.external import send_mail
-from core.jobs import MAX_ATTEMPTS, utcnow
-from core.models import Job, Share, Upload
+from core.jobs import MAX_ATTEMPTS, expire, scrub, utcnow
+from core.models import AnonClient, Job, Share, Upload, UsageDaily
 from core.settings import get_settings
 from core.storage import Store
 from core.valkey import get_valkey
 
 log = logging.getLogger("maintenance")
 STALE_SECONDS = 180
+# Un trabajo en cola tanto tiempo ha perdido su mensaje (caída de Valkey o fallo al encolar): se manda otra vez, como mucho
+# cada media hora. Los que llevan secretos no se pueden reenviar y tardan más en darse por perdidos.
+QUEUED_LOST = timedelta(minutes=15)
+QUEUED_LOST_SECRETS = timedelta(hours=2)
+# Registro de uso y de visitantes sin cuenta (política de privacidad).
+KEEP_DAYS = 90
+BATCH = 500
 
 
 @celery_app.task(name="core.maintenance.cleanup_expired")
@@ -30,12 +37,21 @@ def cleanup_expired() -> dict:
     r = get_valkey()
     now = utcnow()
     counts = {"jobs": 0, "uploads": 0, "shares": 0}
+    while True:
+        # Por tandas: un atasco de miles no deja una transacción abierta durante minutos.
+        with session_scope() as s:
+            jobs = s.scalars(select(Job).where(Job.expires_at < now, Job.status != "expired").limit(BATCH)).all()
+            for job in jobs:
+                expire(s, r, settings, job)
+        counts["jobs"] += len(jobs)
+        if len(jobs) < BATCH:
+            break
     with session_scope() as s:
-        for job in s.scalars(select(Job).where(Job.expires_at < now, Job.status != "expired")).all():
-            store.remove_job(str(job.id))
-            disk.release(r, f"job:{job.id}")
-            job.status = "expired"
-            counts["jobs"] += 1
+        old = now - timedelta(days=KEEP_DAYS)
+        counts["old"] = (
+            s.execute(delete(UsageDaily).where(UsageDaily.date < old.date())).rowcount
+            + s.execute(delete(AnonClient).where(AnonClient.created_at < old, AnonClient.expires_at < now)).rowcount
+            + s.execute(delete(Job).where(Job.owner_type == "anon", Job.status == "expired", Job.created_at < old)).rowcount)
         stale_uploads = s.scalars(
             select(Upload).where(
                 (Upload.expires_at < now)
@@ -106,6 +122,7 @@ def requeue_stale() -> int:
                 job.status = "failed"
                 job.error_code = ErrorCode.WORKER_LOST
                 job.finished_at = utcnow()
+                disk.release(r, f"job:{job.id}")
                 _settle_ai(s, r, job)
                 continue
             celery_app.send_task(
@@ -117,6 +134,34 @@ def requeue_stale() -> int:
                 time_limit=spec.time_limit + 60,
             )
             n += 1
+        n += _requeue_lost(s, r, registry)
+    with session_scope() as s:
+        queueguard.sync(r, dict(s.execute(select(Job.queue, func.count()).where(Job.status == "queued").group_by(Job.queue)).all()))
+    return n
+
+
+def _requeue_lost(s, r, registry) -> int:
+    """Trabajos en cola cuyo mensaje se perdió: sin esto se quedaban así hasta caducar y la idempotencia impedía repetirlos
+    (D-277). Un duplicado no hace daño: `start_attempt` lo descarta. Los de solicitar-firmas los reenvía `signreq`."""
+    n = 0
+    since = func.coalesce(Job.heartbeat_at, Job.created_at)
+    now = utcnow()
+    for job in s.scalars(select(Job).where(Job.status == "queued", since < now - QUEUED_LOST, Job.expires_at > now,
+                                           Job.owner_type != "request").with_for_update(skip_locked=True).limit(BATCH)).all():
+        spec = registry.get(job.tool)
+        if spec is None:
+            continue
+        if job.has_secrets:
+            if (job.heartbeat_at or job.created_at) < now - QUEUED_LOST_SECRETS:
+                _settle_ai(s, r, job)
+                job.status, job.error_code, job.finished_at = "failed", ErrorCode.WORKER_LOST, now
+                disk.release(r, f"job:{job.id}")
+            continue
+        if not r.set(f"requeue:{job.id}:{job.attempts}", "1", nx=True, ex=1800):
+            continue
+        celery_app.send_task("tools.tasks.run_job", args=[str(job.id), job.attempts + 1, ""], queue=job.queue,
+                             priority=job.priority, soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
+        n += 1
     return n
 
 
@@ -149,6 +194,7 @@ def find_orphans() -> dict:
         missing = 0
         for job in s.scalars(select(Job).where(Job.status == "succeeded")).all():
             if not store.job_dir(str(job.id)).exists():
+                scrub(s, job)
                 job.status = "expired"
                 missing += 1
     return {"removed_dirs": removed_dirs, "expired_without_files": missing}

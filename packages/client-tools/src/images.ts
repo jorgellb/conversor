@@ -86,10 +86,16 @@ export function placement(o: ImagenesAPdfOptions, page: [number, number], w: num
   return { x: m + (areaW - dw) / 2, y: m + (areaH - dh) / 2, width: dw, height: dh, clip: { x: m, y: m, width: areaW, height: areaH } };
 }
 
+const MIRRORED = new Set([2, 4, 5, 7]);
+
 async function embed(doc: PDFDocument, file: InFile, toPng?: ToPng): Promise<{ image: PDFImage; orientation: number }> {
   const ext = extOf(file.name);
   try {
-    if (ext === "jpg") return { image: await doc.embedJpg(file.bytes), orientation: exifOrientation(extractExif(file.bytes)) };
+    if (ext === "jpg") {
+      const orientation = exifOrientation(extractExif(file.bytes));
+      if (toPng && MIRRORED.has(orientation)) return { image: await doc.embedPng(await toPng(file)), orientation: 1 };
+      return { image: await doc.embedJpg(file.bytes), orientation };
+    }
     if (ext === "png") return { image: await doc.embedPng(file.bytes), orientation: 1 };
   } catch {
     throw new ToolError("CORRUPT_FILE", file.name);
@@ -100,7 +106,7 @@ async function embed(doc: PDFDocument, file: InFile, toPng?: ToPng): Promise<{ i
 
 async function addImagePage(doc: PDFDocument, file: InFile, o: ImagenesAPdfOptions, toPng?: ToPng): Promise<void> {
   const { image, orientation } = await embed(doc, file, toPng);
-  // Orientación EXIF 6 y 8: la foto se ve girada 90°; 3: 180°. Las variantes con espejo pasan por el lienzo.
+  // Orientación EXIF 6 y 8: la foto se ve girada 90°; 3: 180°. Las variantes con espejo (2, 4, 5 y 7) pasan por el lienzo.
   const quarter = orientation === 6 || orientation === 8;
   const w = quarter ? image.height : image.width;
   const h = quarter ? image.width : image.height;

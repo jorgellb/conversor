@@ -62,12 +62,31 @@ def _deliver(ctx: ToolContext, tmp: Path, name: str, notes: list[str]) -> dict:
     return {"path": str(dst), "name": name, "note": " ".join(notes) or None}
 
 
+# En estos formatos, sin cabecera con la duración, ffprobe la estima por la tasa de bits del principio (D-277).
+ESTIMATED = {"mp3", "aac", "amr"}
+
+
+def real_duration(ctx: ToolContext, demuxer: str, path: Path, estimated: float) -> float:
+    """La duración de verdad: en los formatos que solo la estiman, decodificando el audio entero."""
+    if demuxer not in ESTIMATED:
+        return estimated
+    res = run_engine([ffmpeg(), "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,pipe", "-f", demuxer,
+                      "-i", str(path), "-map", "0:a:0", "-progress", "pipe:1", "-f", "null", "-"],
+                     cwd=ctx.work, timeout=int(max(120, ctx.plan.audio_minutes * 60)), mem_mb=1024)
+    found = re.findall(r"out_time_us=(\d+)", (res.stdout or b"").decode("ascii", "replace"))
+    seconds = int(found[-1]) / 1_000_000 if found else estimated
+    if seconds > ctx.plan.audio_minutes * 60:
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{seconds:.0f} s")
+    return seconds
+
+
 def run_cut(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
         demuxer, duration, _ = checked_input(ctx, inp)
+        duration = real_duration(ctx, demuxer, inp.path, duration)
         start = parse_time(o.inicio) or 0.0
         end = parse_time(o.fin) if o.fin.strip() else duration
         end = min(end, duration)
@@ -93,9 +112,12 @@ def run_join(ctx: ToolContext) -> list[dict]:
     if len(ctx.inputs) < 2:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "Hacen falta al menos dos audios")
     args: list[str] = []
+    durations: list[float] = []
     total = 0.0
     for inp in ctx.inputs:
         demuxer, duration, _ = checked_input(ctx, inp)
+        duration = real_duration(ctx, demuxer, inp.path, duration) if o.fundido_cruzado > 0 else duration
+        durations.append(duration)
         total += duration
         args += ["-f", demuxer, "-i", str(inp.path)]
     if total > ctx.plan.audio_minutes * 60:
@@ -105,7 +127,9 @@ def run_join(ctx: ToolContext) -> list[dict]:
     if o.fundido_cruzado > 0:
         last = "a0"
         for i in range(1, n):
-            graph.append(f"[{last}][a{i}]acrossfade=d={o.fundido_cruzado:.3f}[x{i}]")
+            # Más largo que una de las dos pistas, acrossfade no saca nada: como mucho, la mitad de la más corta.
+            fade = max(0.01, min(o.fundido_cruzado, durations[i - 1] / 2, durations[i] / 2))
+            graph.append(f"[{last}][a{i}]acrossfade=d={fade:.3f}[x{i}]")
             last = f"x{i}"
         final = last
     else:
@@ -146,6 +170,8 @@ def run_normalize(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(ctx.inputs), None)
         demuxer, duration, stream = checked_input(ctx, inp)
         m = _measure(ctx, demuxer, inp.path, o.objetivo, duration)
+        if "inf" in str(m["input_i"]):
+            raise ToolError(ErrorCode.INVALID_OPTIONS, "audio_silence")
         rate = str(stream.get("sample_rate") or "48000")
         loudnorm = (f"loudnorm=I={o.objetivo}:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}"
                     f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")

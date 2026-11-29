@@ -10,7 +10,7 @@ import io
 import shutil
 from pathlib import Path
 
-from tools.base import ToolContext, derived_name
+from tools.base import ToolContext, derived_name, xml_text
 from tools.convert.docling_util import convert, libreoffice, subset_pdf, table_rows
 from tools.pdf.common import with_batch_zip
 
@@ -40,7 +40,7 @@ def docx_from_document(doc, dst: Path) -> Path:
             table.style = "Table Grid"
             for r_i, row in enumerate(rows):
                 for c, value in enumerate(row):
-                    table.cell(r_i, c).text = value
+                    table.cell(r_i, c).text = xml_text(value)
         elif isinstance(item, PictureItem):
             image = item.get_image(doc)
             if image is not None:
@@ -49,7 +49,7 @@ def docx_from_document(doc, dst: Path) -> Path:
                 buf.seek(0)
                 out.add_picture(buf, width=Inches(min(6.0, image.width / 96)))
         elif isinstance(item, TextItem):
-            text = item.text.strip()
+            text = xml_text(item.text).strip()
             if not text:
                 continue
             if item.label == DocItemLabel.TITLE:
@@ -57,7 +57,12 @@ def docx_from_document(doc, dst: Path) -> Path:
             elif item.label == DocItemLabel.SECTION_HEADER:
                 out.add_heading(text, level=min(max(level, 1), 6))
             elif item.label == DocItemLabel.LIST_ITEM:
-                out.add_paragraph(text, style="List Bullet")
+                if getattr(item, "enumerated", False):
+                    # El número del original («3.», «b)»): la numeración de Word empezaría otra vez o seguiría de otra lista.
+                    marker = xml_text(getattr(item, "marker", "") or "").strip()
+                    out.add_paragraph(f"{marker} {text}" if marker else text, style="List Paragraph" if marker else "List Number")
+                else:
+                    out.add_paragraph(text, style="List Bullet")
             elif item.label in (DocItemLabel.PAGE_HEADER, DocItemLabel.PAGE_FOOTER):
                 continue
             else:

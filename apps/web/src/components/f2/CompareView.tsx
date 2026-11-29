@@ -149,7 +149,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
         <FilePick label={t("fileA")} file={fa} onFile={setFa} />
         <FilePick label={t("fileB")} file={fb} onFile={setFb} />
       </div>
-      <p className="text-sm font-medium" style={{ color: "var(--color-brand-700)" }}>{tt("clientNotice")}</p>
+      <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
       {fa && fb && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <div className="flex gap-1" role="tablist" aria-label={t("view")}>

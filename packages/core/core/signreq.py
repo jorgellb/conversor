@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from core.models import AuditEvent, Job, JobInput, SignatureRequest, Signer
@@ -183,6 +183,7 @@ class Effects:
 
     mails: list[tuple[list[str], str, str]] = field(default_factory=list)
     jobs: list[tuple[str, str, int, int]] = field(default_factory=list)  # (id, cola, prioridad, límite de tiempo)
+    invited: dict[int, uuid.UUID] = field(default_factory=dict)  # posición en `mails` → firmante al que se invita
 
 
 def _texts(req: SignatureRequest) -> dict:
@@ -229,11 +230,17 @@ def deliver(effects: Effects, settings: Settings) -> None:
     from core import external
 
     send = SEND["fn"] or external.send_mail
-    for to, subject, body in effects.mails:
+    for i, (to, subject, body) in enumerate(effects.mails):
         try:
             send(settings.SMTP_URL, settings.MAIL_FROM, to, subject, body)
         except Exception as exc:  # noqa: BLE001 - SMTP caído o mal configurado
             log.warning("correo de solicitud de firmas fallido", extra={"error": type(exc).__name__})
+            if i in effects.invited:
+                # La invitación no ha salido: el propietario puede mandar el recordatorio ya, sin esperar 24 h (D-277).
+                from core.db import session_scope
+
+                with session_scope() as s:
+                    s.execute(update(Signer).where(Signer.id == effects.invited[i]).values(invited_at=None))
     for job_id, queue, priority, time_limit in effects.jobs:
         if ENQUEUE["fn"] is not None:
             ENQUEUE["fn"](job_id)
@@ -246,6 +253,7 @@ def deliver(effects: Effects, settings: Settings) -> None:
                              soft_time_limit=time_limit, time_limit=time_limit + 60)
         queueguard.on_enqueue(get_valkey(), queue)
     effects.mails.clear()
+    effects.invited.clear()
     effects.jobs.clear()
 
 
@@ -292,6 +300,7 @@ def invite(effects: Effects, session: Session, settings: Settings, req: Signatur
         signer.status = "invited"
     signer.invited_at = utcnow()
     audit(session, req, "invited" if kind == "invite" else "reminded", signer.email)
+    effects.invited[len(effects.mails)] = signer.id
     mail(effects, settings, req, kind, [signer.email], footer=True, name=signer.name, url=signer_url(settings, req, token),
          expires=_fmt(req.expires_at), message=message_block(req))
 
