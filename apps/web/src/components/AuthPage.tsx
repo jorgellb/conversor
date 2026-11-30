@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import { safeReturn } from "@/lib/billing";
+import { useEarlyInput } from "@/lib/early-input";
 import { getConfig } from "@/lib/runtime";
 
 import { AccountAside, MailMark, Notice, PasswordField, SubmitButton, authErrorKey } from "./AuthParts";
@@ -44,6 +45,7 @@ export function AuthPage({ mode, limits = [] }: { mode: "signIn" | "signUp"; lim
   const signIn = mode === "signIn";
   const notice = NOTICES[status];
   const busy = status === "busy";
+  useEarlyInput();
 
   useEffect(() => {
     void getConfig().then((c) => setGoogle(c.googleLogin));

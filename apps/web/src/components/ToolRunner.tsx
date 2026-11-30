@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import { billingConfig, needsPass, passState } from "@/lib/billing";
 import { cancelBrowser, ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { useEarlyInput } from "@/lib/early-input";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { existingToken, identityToken } from "@/lib/identity";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
@@ -145,9 +146,14 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
   });
   const accept = spec.inputs.map((e) => `.${e}`).join(",");
 
+  useEarlyInput();
   const presetKey = JSON.stringify(preset ?? {});
   useEffect(() => {
-    setValues((v) => ({ ...v, ...rememberedOptions(spec.slug), ...JSON.parse(presetKey) }));
+    // Lo que ya se haya cambiado a mano mientras cargaba la página manda sobre las opciones recordadas.
+    setValues((v) => {
+      const remembered = Object.entries(rememberedOptions(spec.slug)).filter(([k]) => (v[k] ?? null) === (properties[k]?.default ?? null));
+      return { ...v, ...Object.fromEntries(remembered), ...JSON.parse(presetKey) };
+    });
     const incoming = takeHandOff();
     if (incoming.length) setFiles(incoming);
   }, [spec.slug, presetKey]);

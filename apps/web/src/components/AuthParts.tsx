@@ -4,6 +4,8 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { useHydrated } from "@/lib/early-input";
+
 /** El mismo mínimo que exige Better Auth (lib/auth.ts). */
 export const MIN_PASSWORD = 10;
 
@@ -64,8 +66,10 @@ export function PasswordField({ label, value, onChange, isNew, id = "auth-passwo
 }
 
 export function SubmitButton({ busy, children }: { busy: boolean; children: React.ReactNode }) {
+  // Sin JavaScript todavía, enviar el formulario solo recargaría la página y borraría lo escrito (D-283).
+  const ready = useHydrated();
   return (
-    <button className="btn btn-lg auth-submit" type="submit" disabled={busy} aria-busy={busy}>
+    <button className="btn btn-lg auth-submit" type="submit" disabled={busy || !ready} aria-busy={busy} data-waiting={!ready || undefined}>
       {busy && <span className="auth-spinner" aria-hidden="true" />}
       {children}
     </button>

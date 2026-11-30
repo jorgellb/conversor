@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { PageLink } from "@/components/PageLink";
 import { useEffect, useMemo, useState } from "react";
 
+import { useEarlyInput } from "@/lib/early-input";
 import { matchScore } from "@/lib/search";
 import { favorites, frequent, recent, toggleFavorite } from "@/lib/prefs";
 
@@ -54,6 +55,7 @@ function List({ title, items }: { title: string; items: ToolLink[] }) {
 export function ToolExplorer({ tools }: { tools: ToolLink[] }) {
   const t = useTranslations("home");
   const [query, setQuery] = useState("");
+  useEarlyInput();
   const [prefs, setPrefs] = useState<{ fav: string[]; rec: string[]; freq: string[] }>({ fav: [], rec: [], freq: [] });
   useEffect(() => {
     const sync = () => setPrefs({ fav: favorites(), rec: recent(), freq: frequent() });

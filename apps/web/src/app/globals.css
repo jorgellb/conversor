@@ -2073,6 +2073,11 @@ label.btn:has(input:focus-visible) {
   margin-top: 0.2rem;
 }
 
+/* Aún sin activar, mientras carga la página: no se atenúa para que no parpadee. */
+.auth-submit[data-waiting] {
+  opacity: 1;
+}
+
 .auth-spinner {
   width: 1rem;
   height: 1rem;

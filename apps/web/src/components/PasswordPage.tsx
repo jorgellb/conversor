@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { useEarlyInput } from "@/lib/early-input";
 
 import { AccountAside, Notice, PasswordField, SubmitButton, authErrorKey } from "./AuthParts";
 
@@ -25,6 +26,7 @@ export function PasswordPage({ mode }: { mode: "forgot" | "reset" }) {
   const signInHref = `/${locale}/${locale === "en" ? "sign-in" : "entrar"}`;
   const forgotHref = `/${locale}/${locale === "en" ? "forgot-password" : "recuperar-contrasena"}`;
 
+  useEarlyInput();
   useEffect(() => {
     if (forgot) return;
     const value = window.location.hash.slice(1);

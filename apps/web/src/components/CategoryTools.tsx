@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { CategoryIcon, categoryColor } from "./art/CategoryIcon";
 import { PageLink } from "./PageLink";
+import { useEarlyInput } from "@/lib/early-input";
 import { matchScore } from "@/lib/search";
 
 import { FavoriteStar } from "./ToolExplorer";
@@ -22,6 +23,7 @@ export function CategoryTools({ category, sections, labels }: {
   labels: { search: string; placeholder: string; noResults: string; inBrowser: string; paid: string; sections: string };
 }) {
   const [query, setQuery] = useState("");
+  useEarlyInput();
   const [active, setActive] = useState(sections[0]?.id);
   const shown = useMemo(() => {
     if (!query.trim()) return null;
