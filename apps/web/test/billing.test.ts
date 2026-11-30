@@ -13,6 +13,21 @@ describe("billing", () => {
     expect(needsPass({ costClass: "light", needsVideo: false, aiOption: "usar_ia" }, { usar_ia: true })).toBe(true);
   });
 
+  // D-281: la misma regla que ToolSpec.needs_pass en la API.
+  it("sigue las opciones: formatos ligeros, IA optativa y valores por defecto", () => {
+    const hub = { costClass: "light", taskClass: "heavy", needsVideo: false, aiOption: null,
+      lightWhen: [{ formato: ["jpg", "png"] }, { formato: ["txt"], ocr_si_no_hay_texto: [false] }] as Record<string, unknown[]>[],
+      schema: { properties: { formato: { default: "docx" }, ocr_si_no_hay_texto: { default: true } } } };
+    expect(needsPass(hub, {})).toBe(true);
+    expect(needsPass(hub, { formato: "jpg" })).toBe(false);
+    expect(needsPass(hub, { formato: "txt" })).toBe(true);
+    expect(needsPass(hub, { formato: "txt", ocr_si_no_hay_texto: false })).toBe(false);
+    const invoice = { costClass: "ai", taskClass: "light", needsVideo: false, aiOption: "ia", schema: { properties: { ia: { default: false } } } };
+    expect(needsPass(invoice, {})).toBe(false);
+    expect(needsPass(invoice, { ia: true })).toBe(true);
+    expect(needsPass({ ...invoice, taskClass: "heavy" }, { ia: false })).toBe(true);
+  });
+
   it("formatea el precio", () => {
     expect(formatEuros(100, "es").replace(/\s/g, " ")).toBe("1 €");
     expect(formatEuros(83, "es").replace(/\s/g, " ")).toBe("0,83 €");

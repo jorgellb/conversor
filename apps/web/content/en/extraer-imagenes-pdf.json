@@ -22,7 +22,7 @@
     },
     {
       "q": "Where is it processed and what are the limits?",
-      "a": "On our server in the EU, with your plan's page limit: 100 per PDF without an account, 300 with a free account and 2,000 on Pro. The ZIP is deleted after one hour without an account or after 24 hours with one."
+      "a": "On our server in the EU, with your plan's page limit: 100 per PDF without an account, 300 with a free account and 2,000 with the 24-hour pass. The ZIP is deleted after one hour without an account or after 24 hours with one."
     }
   ]
 }

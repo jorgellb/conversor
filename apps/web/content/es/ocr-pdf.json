@@ -19,7 +19,7 @@
     },
     {
       "q": "¿Cuántos OCR puedo hacer al día?",
-      "a": "El OCR cuenta como tarea pesada: 2 al día sin cuenta, 10 con cuenta gratuita y 200 en Pro. Las páginas por PDF también dependen del plan: 100, 300 y 2.000."
+      "a": "El OCR usa mucho servidor, así que necesita el pase de 24 horas (1 €). Con él puedes hacer hasta 200 tareas pesadas al día, con un máximo de 2.000 páginas por PDF."
     },
     {
       "q": "¿Reconoce letra manuscrita?",
@@ -27,7 +27,7 @@
     },
     {
       "q": "¿Dónde se procesa?",
-      "a": "En nuestro servidor de la Unión Europea, sin enviar nada a servicios de terceros. El archivo y el resultado se borran a la hora sin cuenta o a las 24 horas con cuenta."
+      "a": "En nuestro servidor de la Unión Europea, sin enviar nada a servicios de terceros. El archivo y el resultado se borran como mucho a las 24 horas."
     }
   ]
 }

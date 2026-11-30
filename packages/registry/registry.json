@@ -129,6 +129,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -325,6 +326,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -470,6 +472,7 @@
       "worker_group": "ocr",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -569,6 +572,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -619,6 +623,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -690,6 +695,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -760,6 +766,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -1061,6 +1068,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf",
         "png",
@@ -1381,6 +1389,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -1503,6 +1512,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -1565,6 +1575,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -1823,6 +1834,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -2047,6 +2059,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -2328,6 +2341,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -2474,6 +2488,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -2542,6 +2557,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -2673,6 +2689,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -2804,6 +2821,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [],
       "outputs": [
         "pdf"
@@ -2995,6 +3013,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -3069,6 +3088,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf",
         "doc",
@@ -3276,6 +3296,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -3387,6 +3408,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -3646,6 +3668,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf",
         "jpg",
@@ -3705,6 +3728,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -3758,6 +3782,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -3807,6 +3832,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -3883,6 +3909,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -3965,6 +3992,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "webp"
       ],
@@ -4284,6 +4312,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "gif"
       ],
@@ -4603,6 +4632,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "bmp"
       ],
@@ -4922,6 +4952,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "tiff"
       ],
@@ -5241,6 +5272,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -5566,6 +5598,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg"
       ],
@@ -5886,6 +5919,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "png"
       ],
@@ -6206,6 +6240,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -6392,6 +6427,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -6578,6 +6614,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -6764,6 +6801,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -6948,6 +6986,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -7062,6 +7101,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [],
       "outputs": [],
       "phase": "F1",
@@ -7165,6 +7205,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "png"
       ],
@@ -7235,6 +7276,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "webp"
       ],
@@ -7305,6 +7347,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -7415,6 +7458,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -7586,6 +7630,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg"
       ],
@@ -7636,6 +7681,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "webp"
       ],
@@ -7686,6 +7732,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "gif"
       ],
@@ -7725,6 +7772,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg"
       ],
@@ -7801,6 +7849,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "png"
       ],
@@ -7876,6 +7925,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "avif"
       ],
@@ -7937,6 +7987,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg"
       ],
@@ -8017,6 +8068,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "bmp"
       ],
@@ -8077,6 +8129,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "tiff"
       ],
@@ -8161,6 +8214,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "png"
       ],
@@ -8296,6 +8350,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -8633,6 +8688,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "svg"
       ],
@@ -8729,6 +8785,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "svg"
       ],
@@ -8844,6 +8901,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "png",
         "jpg",
@@ -8954,6 +9012,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -9035,6 +9094,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -9114,6 +9174,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -9183,6 +9244,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [],
       "outputs": [
         "png",
@@ -10693,6 +10755,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -10842,6 +10905,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mmd"
       ],
@@ -10949,6 +11013,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl",
         "obj",
@@ -10996,6 +11061,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "gcode",
         "bgcode"
@@ -11037,6 +11103,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "glb",
         "gltf"
@@ -11231,6 +11298,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl",
         "obj",
@@ -11451,6 +11519,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mmd"
       ],
@@ -11591,6 +11660,7 @@
       "worker_group": null,
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -11748,6 +11818,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -12015,6 +12086,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -12201,6 +12273,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -12261,6 +12334,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -12300,6 +12374,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -12349,6 +12424,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -12413,6 +12489,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -12507,6 +12584,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -12595,6 +12673,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -12719,6 +12798,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -12759,6 +12839,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -12786,11 +12867,11 @@
             "default": 144,
             "maximum": 600,
             "minimum": 10,
-            "title": "Resolución (ppp; más de 300 solo en Pro)",
+            "title": "Resolución (ppp; más de 300, con el pase de 24 h)",
             "type": "integer",
             "x-title": {
-              "en": "Resolution (dpi; over 300 Pro only)",
-              "es": "Resolución (ppp; más de 300 solo en Pro)"
+              "en": "Resolution (dpi; over 300 with the 24-hour pass)",
+              "es": "Resolución (ppp; más de 300, con el pase de 24 h)"
             }
           },
           "calidad": {
@@ -12849,6 +12930,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -13540,6 +13622,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -13715,6 +13798,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -13764,6 +13848,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -13896,6 +13981,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "doc",
         "docx",
@@ -14104,6 +14190,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "doc",
         "docx"
@@ -14293,6 +14380,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "xls",
         "xlsx"
@@ -14480,6 +14568,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "ppt",
         "pptx",
@@ -14668,6 +14757,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "odt"
       ],
@@ -14854,6 +14944,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "ods"
       ],
@@ -15040,6 +15131,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "odp"
       ],
@@ -15226,6 +15318,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "odg"
       ],
@@ -15412,6 +15505,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "rtf"
       ],
@@ -15598,6 +15692,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "txt"
       ],
@@ -15711,6 +15806,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "html",
         "zip"
@@ -15879,6 +15975,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "md"
       ],
@@ -15981,6 +16078,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf",
         "doc",
@@ -16129,6 +16227,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "svg"
       ],
@@ -16193,6 +16292,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pages"
       ],
@@ -16379,6 +16479,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "key"
       ],
@@ -16565,6 +16666,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "numbers"
       ],
@@ -16751,6 +16853,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "vsd",
         "vsdx"
@@ -16938,6 +17041,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pub"
       ],
@@ -17124,6 +17228,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pub"
       ],
@@ -17310,6 +17415,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "epub"
       ],
@@ -17410,6 +17516,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mobi"
       ],
@@ -17510,6 +17617,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "azw3"
       ],
@@ -17610,6 +17718,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "fb2"
       ],
@@ -17710,6 +17819,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf",
         "doc",
@@ -17826,6 +17936,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [],
       "outputs": [
         "pdf"
@@ -18031,6 +18142,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "epub"
       ],
@@ -18104,6 +18216,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "epub"
       ],
@@ -18177,6 +18290,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mobi"
       ],
@@ -18250,6 +18364,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "azw3"
       ],
@@ -18323,6 +18438,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pptx",
         "ppt",
@@ -18434,6 +18550,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "html",
         "pdf"
@@ -18786,6 +18903,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [],
       "outputs": [
         "png",
@@ -18967,6 +19085,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "udf"
       ],
@@ -19007,6 +19126,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "doc",
         "docx",
@@ -19220,6 +19340,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "csv"
       ],
@@ -19406,6 +19527,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "musicxml",
         "mxl",
@@ -19591,6 +19713,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mid"
       ],
@@ -19774,6 +19897,7 @@
       "worker_group": "ocr",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -19991,6 +20115,7 @@
       "worker_group": "ocr",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -20102,6 +20227,7 @@
       "worker_group": "ocr",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -20226,6 +20352,7 @@
       "worker_group": "ocr",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -20349,6 +20476,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -20458,6 +20586,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -20568,6 +20697,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -20678,6 +20808,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -20821,6 +20952,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -20964,6 +21096,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -21074,6 +21207,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -21183,6 +21317,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -21296,6 +21431,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -21406,6 +21542,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -21516,6 +21653,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -21649,6 +21787,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -21752,6 +21891,7 @@
       "worker_group": "convert",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -21827,6 +21967,25 @@
       "worker_group": "convert",
       "cost_class": "light",
       "task_class": "heavy",
+      "light_when": [
+        {
+          "formato": [
+            "jpg",
+            "png",
+            "svg",
+            "tiff",
+            "webp"
+          ]
+        },
+        {
+          "formato": [
+            "txt"
+          ],
+          "ocr_si_no_hay_texto": [
+            false
+          ]
+        }
+      ],
       "inputs": [
         "pdf"
       ],
@@ -22642,6 +22801,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "ogg",
         "opus",
@@ -22755,6 +22915,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "opus",
         "ogg"
@@ -22867,6 +23028,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "m4a"
       ],
@@ -22978,6 +23140,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mp4",
         "m4a"
@@ -23090,6 +23253,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "aac",
         "m4a"
@@ -23202,6 +23366,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "flac"
       ],
@@ -23313,6 +23478,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "mp4"
       ],
@@ -23353,6 +23519,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "webm"
       ],
@@ -23393,6 +23560,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "mov",
         "m4v"
@@ -23434,6 +23602,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "mkv"
       ],
@@ -23474,6 +23643,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "avi"
       ],
@@ -23514,6 +23684,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "mp4",
         "mov",
@@ -23660,6 +23831,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "gif"
       ],
@@ -23700,6 +23872,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "mp4",
         "mov",
@@ -23830,6 +24003,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "mp4",
         "mov",
@@ -23922,6 +24096,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "mp4",
         "mov",
@@ -24056,6 +24231,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "mp4",
         "mov",
@@ -24104,6 +24280,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pptx",
         "ppt",
@@ -24224,6 +24401,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mid"
       ],
@@ -24298,6 +24476,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mid"
       ],
@@ -24362,6 +24541,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "wav"
       ],
@@ -24473,6 +24653,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "wma"
       ],
@@ -24584,6 +24765,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "amr"
       ],
@@ -24695,6 +24877,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "aiff",
         "aif"
@@ -24807,6 +24990,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "ogg",
         "opus",
@@ -24910,6 +25094,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mp3"
       ],
@@ -25011,6 +25196,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mp3",
         "wav",
@@ -25142,6 +25328,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mp3",
         "wav",
@@ -25259,6 +25446,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mp3",
         "wav",
@@ -25374,6 +25562,7 @@
       "worker_group": "av",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mp3",
         "wav",
@@ -25480,6 +25669,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -25653,6 +25843,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "mp3",
         "wav",
@@ -25897,6 +26088,7 @@
       "worker_group": "av",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "mp4",
         "mov",
@@ -26124,6 +26316,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "heic"
       ],
@@ -26445,6 +26638,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "cbz"
       ],
@@ -26518,6 +26712,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "cbr"
       ],
@@ -26590,6 +26785,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "djvu"
       ],
@@ -26666,6 +26862,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "eml"
       ],
@@ -26737,6 +26934,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mbox"
       ],
@@ -26776,6 +26974,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "mbox"
       ],
@@ -26871,6 +27070,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pst",
         "ost"
@@ -26911,6 +27111,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pst",
         "ost"
@@ -27007,6 +27208,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "msg"
       ],
@@ -27078,6 +27280,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "dxf"
       ],
@@ -27204,6 +27407,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "heic"
       ],
@@ -27279,6 +27483,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "heic"
       ],
@@ -27342,6 +27547,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "cr2",
         "nef",
@@ -27479,6 +27685,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "psd",
         "psb"
@@ -27556,6 +27763,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "png"
       ],
@@ -27677,6 +27885,7 @@
       "worker_group": "media",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "jpg"
       ],
@@ -27798,6 +28007,7 @@
       "worker_group": "media",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -27928,6 +28138,7 @@
       "worker_group": "ai",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -28180,6 +28391,7 @@
       "worker_group": "ai",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -28297,6 +28509,7 @@
       "worker_group": "ai",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -28620,6 +28833,7 @@
       "worker_group": "ai",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -28855,6 +29069,7 @@
       "worker_group": "ai",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -29074,6 +29289,7 @@
       "worker_group": "ai",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -29385,6 +29601,7 @@
       "worker_group": "ai",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "docx"
       ],
@@ -29589,6 +29806,7 @@
       "worker_group": "ai",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "xlsx"
       ],
@@ -29793,6 +30011,7 @@
       "worker_group": "ai",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "pptx"
       ],
@@ -29997,6 +30216,7 @@
       "worker_group": "ai",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -30161,6 +30381,7 @@
       "worker_group": "convert",
       "cost_class": "ai",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -30335,6 +30556,7 @@
       "worker_group": "ocr",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "jpg",
         "png",
@@ -30520,6 +30742,7 @@
       "worker_group": "ai",
       "cost_class": "ai",
       "task_class": "ai",
+      "light_when": [],
       "inputs": [
         "srt",
         "vtt",
@@ -30839,6 +31062,7 @@
       "worker_group": "av",
       "cost_class": "ai",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "mp3",
         "wav",
@@ -31214,6 +31438,7 @@
       "worker_group": "sign",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -31550,6 +31775,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -31589,6 +31815,7 @@
       "worker_group": "pdf",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -31946,6 +32173,7 @@
       "worker_group": "sign",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -31996,6 +32224,7 @@
       "worker_group": "sign",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "csig",
         "p7m",
@@ -32062,6 +32291,7 @@
       "worker_group": "utils",
       "cost_class": "ai",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "pdf"
       ],
@@ -32804,6 +33034,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [],
       "outputs": [
         "pdf",
@@ -33575,6 +33806,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "xml",
         "pdf",
@@ -33618,6 +33850,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "xml"
       ],
@@ -33710,6 +33943,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "xml"
       ],
@@ -33802,6 +34036,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "xml"
       ],
@@ -33894,6 +34129,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "xml"
       ],
@@ -33986,6 +34222,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "docx"
       ],
@@ -34026,6 +34263,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "odt"
       ],
@@ -34066,6 +34304,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "docx"
       ],
@@ -34163,6 +34402,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "md",
         "zip"
@@ -34251,6 +34491,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "docx"
       ],
@@ -34301,6 +34542,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "html",
         "zip"
@@ -34352,6 +34594,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "xlsx"
       ],
@@ -34495,6 +34738,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "csv",
         "txt"
@@ -34644,6 +34888,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "ods"
       ],
@@ -34684,6 +34929,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "xlsx",
         "xls"
@@ -34725,6 +34971,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "xlsx"
       ],
@@ -34812,6 +35059,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "csv",
         "txt"
@@ -34940,6 +35188,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "csv",
         "txt"
@@ -35052,6 +35301,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "json"
       ],
@@ -35144,6 +35394,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "json"
       ],
@@ -35207,6 +35458,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "xml"
       ],
@@ -35257,6 +35509,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "yaml"
       ],
@@ -35297,6 +35550,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "json"
       ],
@@ -35337,6 +35591,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "ttf"
       ],
@@ -35377,6 +35632,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "otf"
       ],
@@ -35417,6 +35673,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "woff2"
       ],
@@ -35457,6 +35714,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "woff"
       ],
@@ -35497,6 +35755,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "ttf"
       ],
@@ -35537,6 +35796,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "otf"
       ],
@@ -35577,6 +35837,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "rar"
       ],
@@ -35616,6 +35877,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "7z"
       ],
@@ -35655,6 +35917,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "tar",
         "gz",
@@ -35697,6 +35960,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "zip",
         "rar",
@@ -35765,6 +36029,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "srt"
       ],
@@ -35829,6 +36094,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "vtt"
       ],
@@ -35893,6 +36159,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "ass"
       ],
@@ -35957,6 +36224,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "csig",
         "p7m",
@@ -35999,6 +36267,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "p7m",
         "p7s",
@@ -36041,6 +36310,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "xsig",
         "xml"
@@ -36082,6 +36352,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "gpx"
       ],
@@ -36122,6 +36393,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "kml"
       ],
@@ -36162,6 +36434,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "kmz"
       ],
@@ -36202,6 +36475,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "gpx"
       ],
@@ -36242,6 +36516,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "geojson",
         "json"
@@ -36283,6 +36558,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "zip"
       ],
@@ -36323,6 +36599,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "zip"
       ],
@@ -36363,6 +36640,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "csv",
         "txt"
@@ -36427,6 +36705,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "tcx"
       ],
@@ -36467,6 +36746,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "fit"
       ],
@@ -36507,6 +36787,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "fit"
       ],
@@ -36547,6 +36828,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "vcf"
       ],
@@ -36616,6 +36898,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "csv",
         "txt"
@@ -36657,6 +36940,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "vcf"
       ],
@@ -36726,6 +37010,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "ics"
       ],
@@ -36894,6 +37179,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "csv",
         "txt"
@@ -37052,6 +37338,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "ics"
       ],
@@ -37220,6 +37507,7 @@
       "worker_group": "utils",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "tex",
         "zip"
@@ -37261,6 +37549,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "drawio"
       ],
@@ -37367,6 +37656,7 @@
       "worker_group": "office",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "drawio"
       ],
@@ -37445,6 +37735,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl"
       ],
@@ -37598,6 +37889,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "obj"
       ],
@@ -37775,6 +38067,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl"
       ],
@@ -37928,6 +38221,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "3mf"
       ],
@@ -38105,6 +38399,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "obj"
       ],
@@ -38258,6 +38553,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "3mf"
       ],
@@ -38411,6 +38707,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl"
       ],
@@ -38564,6 +38861,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "ply"
       ],
@@ -38741,6 +39039,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl"
       ],
@@ -38894,6 +39193,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "amf"
       ],
@@ -39071,6 +39371,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl"
       ],
@@ -39224,6 +39525,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "amf"
       ],
@@ -39377,6 +39679,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "glb"
       ],
@@ -39563,6 +39866,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl"
       ],
@@ -39693,6 +39997,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "gltf"
       ],
@@ -39879,6 +40184,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "fbx"
       ],
@@ -40065,6 +40371,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "fbx"
       ],
@@ -40228,6 +40535,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "dae"
       ],
@@ -40414,6 +40722,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "3ds"
       ],
@@ -40600,6 +40909,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "wrl"
       ],
@@ -40786,6 +41096,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl"
       ],
@@ -40939,6 +41250,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "x3d"
       ],
@@ -41125,6 +41437,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl"
       ],
@@ -41278,6 +41591,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl"
       ],
@@ -41431,6 +41745,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "obj"
       ],
@@ -41584,6 +41899,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl",
         "obj",
@@ -41859,6 +42175,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl",
         "obj",
@@ -42003,6 +42320,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl",
         "obj",
@@ -42153,6 +42471,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl",
         "obj",
@@ -42393,6 +42712,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl"
       ],
@@ -42499,6 +42819,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl",
         "obj",
@@ -42715,6 +43036,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl",
         "obj",
@@ -42852,6 +43174,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl",
         "obj",
@@ -43013,6 +43336,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "stl",
         "obj",
@@ -43204,6 +43528,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "svg"
       ],
@@ -43322,6 +43647,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "dxf"
       ],
@@ -43440,6 +43766,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "png",
         "jpg",
@@ -43571,6 +43898,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "png",
         "jpg",
@@ -43715,6 +44043,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [],
       "outputs": [
         "stl",
@@ -43913,6 +44242,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "png",
         "jpg",
@@ -44085,6 +44415,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "png",
         "jpg",
@@ -44217,6 +44548,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "gcode"
       ],
@@ -44267,6 +44599,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "bgcode"
       ],
@@ -44307,6 +44640,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "gcode",
         "bgcode"
@@ -44372,6 +44706,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "gcode",
         "bgcode"
@@ -44461,6 +44796,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "gcode",
         "bgcode"
@@ -44503,6 +44839,7 @@
       "worker_group": "mesh",
       "cost_class": "light",
       "task_class": "light",
+      "light_when": [],
       "inputs": [
         "3mf"
       ],
@@ -44555,6 +44892,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "step"
       ],
@@ -44760,6 +45098,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "stp"
       ],
@@ -44965,6 +45304,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "step"
       ],
@@ -45145,6 +45485,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "step"
       ],
@@ -45325,6 +45666,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "step"
       ],
@@ -45482,6 +45824,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "iges"
       ],
@@ -45687,6 +46030,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "igs"
       ],
@@ -45727,6 +46071,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "brep"
       ],
@@ -45932,6 +46277,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "stl"
       ],
@@ -46023,6 +46369,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "obj"
       ],
@@ -46114,6 +46461,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "scad",
         "zip"
@@ -46336,6 +46684,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "scad",
         "zip"
@@ -46535,6 +46884,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "dwg"
       ],
@@ -46575,6 +46925,7 @@
       "worker_group": "cad",
       "cost_class": "heavy",
       "task_class": "heavy",
+      "light_when": [],
       "inputs": [
         "dwg"
       ],

@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "Image to text recognises the letters in a photo, a screenshot or a scan and gives you the text to copy, edit or search. It works with JPG, PNG, WebP, BMP, GIF and TIFF, including multi-page TIFF files from a fax or a scanner, and it keeps accents and other special letters.",
-    "Recognition is done by Tesseract on our servers, the same engine behind OCR PDF. Nothing is sent to an external AI provider and no AI requests are used, so you need neither an account nor to accept any notice. Files are deleted automatically when the job expires: after one hour without an account and after 24 hours with one.",
+    "Recognition is done by Tesseract on our servers, the same engine behind OCR PDF. Nothing is sent to an external AI provider and no AI requests are used, so there is no notice to accept. Files are deleted automatically when the job expires, after 24 hours at the latest.",
     "Before reading, the tool straightens the image if it is slightly tilted and, if you turn it on, rotates images that are sideways or upside down. By default it reads Spanish and English; you can choose up to three languages at once with their Tesseract codes, such as eng, spa, fra, deu, ita, por, cat, glg or eus.",
     "The result can be a TXT file, a Word document or a PDF with a text layer that looks just like the image but can be searched and selected. If you upload several images, you get one file for each plus a ZIP with all of them, or a single file with every image if you tick that option."
   ],
@@ -23,7 +23,7 @@
     },
     {
       "q": "How many images can I upload?",
-      "a": "Each task counts as a heavy one. Without an account you can run 2 a day with up to 5 files of 50 MB; with a free account, 10 a day with up to 20 files of 100 MB; and with Pro, 200 a day. In a multi-page TIFF, every page counts towards the plan's page limit."
+      "a": "It is a heavy task and needs the 24-hour pass (€1): up to 200 a day, with 100 files per task of up to 1 GB each. In a multi-page TIFF, every page counts towards the 2,000-page limit."
     },
     {
       "q": "What if the image has no text?",

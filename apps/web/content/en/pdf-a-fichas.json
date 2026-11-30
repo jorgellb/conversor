@@ -19,7 +19,7 @@
     },
     {
       "q": "How many AI requests does it use?",
-      "a": "One if the document fits into the model; if it is long or you ask for many cards, several, which are reserved before starting. With a free account you get 3 requests a day, up to 5 per task and 30 pages; with Pro, 30 a day, 20 per task and 150 pages."
+      "a": "One if the document fits into the model; if it is long or you ask for many cards, several, which are reserved before starting. You need the 24-hour pass (€1), with up to 30 requests a day, 20 per task and 150 pages."
     },
     {
       "q": "Does it work with scanned notes?",

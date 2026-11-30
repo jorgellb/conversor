@@ -58,6 +58,10 @@ def test_heavy_tool_needs_pass_but_light_is_free(api, pase, user_token):
     assert body["error"]["code"] == "PASS_REQUIRED" and body["error"]["price_cents"] == 100
     light = api.post("/v1/jobs", json={"tool": "comprimir-pdf", "upload_ids": []}, headers=headers)
     assert light.status_code == 400  # pasa el pase y se queja de que faltan archivos
+    # D-281: convertir-desde-pdf depende del formato, y la web avisa antes de subir con la misma regla.
+    for fmt, status in (("docx", 402), ("jpg", 400)):
+        hub = api.post("/v1/jobs", json={"tool": "convertir-desde-pdf", "upload_ids": [], "options": {"formato": fmt}}, headers=headers)
+        assert hub.status_code == status, fmt
 
 
 def test_order_needs_withdrawal_waiver_and_account(api, pase, user_token):

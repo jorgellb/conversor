@@ -276,4 +276,5 @@ SPECS.append(ToolSpec(
     summary_es="Convierte un PDF a Word, Excel, PowerPoint, ODT, imágenes, HTML, EPUB, Markdown, CSV, JSON o PDF/A desde una sola página.",
     summary_en="Convert a PDF to Word, Excel, PowerPoint, ODT, images, HTML, EPUB, Markdown, CSV, JSON or PDF/A from one page.",
     related=("pdf-a-word", "pdf-a-excel", "pdf-a-imagenes"), route=_hub_route, cost=_hub_cost,
+    light_when=({"formato": tuple(sorted(LIGHT_FORMATS))}, {"formato": ("txt",), "ocr_si_no_hay_texto": (False,)}),
 ))

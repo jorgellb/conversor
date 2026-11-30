@@ -18,7 +18,7 @@
     },
     {
       "q": "How many documents can I process at once?",
-      "a": "As many as your plan's files per task, counting the overlay: 5 without an account, 20 with a free account and 100 on Pro. Each PDF can have up to 100, 300 or 2,000 pages depending on the plan."
+      "a": "As many as your plan's files per task, counting the overlay: 5 without an account, 20 with a free account and 100 with the 24-hour pass. Each PDF can have up to 100, 300 or 2,000 pages depending on the plan."
     }
   ]
 }

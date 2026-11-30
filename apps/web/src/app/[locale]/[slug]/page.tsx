@@ -17,6 +17,7 @@ import { ViewMessages, type ViewNamespace } from "@/components/ViewMessages";
 import { ToolRunner, type NextTool } from "@/components/ToolRunner";
 import type { Locale } from "@/i18n/routing";
 import { contentReady, toolContent } from "@/lib/content";
+import { needsPass } from "@/lib/pass";
 import { disabledByEnv } from "@/lib/flags";
 import { HeicHelp, HEVC_TOOLS } from "@/components/HeicHelp";
 import { CATEGORIES, clientSpec, findTool, nameOf, PLANS, slugOf, summaryOf, TOOLS, toolBySlugEs, type ToolSpec } from "@/lib/registry";
@@ -134,17 +135,27 @@ const TOOL_LIMITS: Record<string, "ttsChars"> = { "pdf-a-audio": "ttsChars" };
 
 function LimitsTable({ tool, locale, t }: { tool: ToolSpec; locale: Locale; t: Awaited<ReturnType<typeof getTranslations>> }) {
   const number = new Intl.NumberFormat(locale === "es" ? "es-ES" : "en-GB");
+  const paid = needsPass(clientSpec(tool, locale), {});
   type Row = readonly [string, (p: Record<string, unknown>) => string];
+  // Con IA, lo que se agota antes son las peticiones del día, que solo da el pase (D-281).
+  const aiRow: Row = ["aiRequests", (p) => (p.id === "pro" ? String(p.ai_requests_day) : t("needsPass"))];
   const rows: Row[] = [
     ["maxFile", (p) => t("mb", { value: Number(p.max_file_mb) })],
-    ["filesPerTask", (p) => String(p.files_per_task)],
-    ["dailyTasks", (p) => String((tool.task_class ?? tool.cost_class) === "heavy" ? p.heavy_tasks_day : p.light_tasks_day)],
+    ["filesPerTask", (p) => String(Math.min(Number(p.files_per_task), tool.max_files ?? Infinity))],
+    ["dailyTasks", (p) => {
+      // Sin pase, de una herramienta con formatos ligeros y pesados solo se pueden usar los ligeros (D-281).
+      if (paid && p.id !== "pro") return t("lightOnly", { n: Number(p.light_tasks_day) });
+      return String((tool.task_class ?? tool.cost_class) === "heavy" ? p.heavy_tasks_day : p.light_tasks_day);
+    }],
+    ...(tool.cost_class === "ai" ? [aiRow] : []),
     ["retention", (p) => t("hours", { value: Number(p.retention_hours) })],
   ];
+  if (tool.task_class === "ai") rows.splice(rows.findIndex(([key]) => key === "dailyTasks"), 1);
   if (TOOL_LIMITS[tool.slug_es] === "ttsChars") {
     rows.push(["ttsChars", (p) => (Number(p.tts_chars_task) > 0 ? number.format(Number(p.tts_chars_task)) : t("noAccess"))]);
   }
-  const plans = ["anon", "free", "pro"] as const;
+  // Lo que pide el pase de 24 h no tiene límites gratis que enseñar (D-273 y D-281).
+  const plans = paid && !tool.light_when?.length ? (["pro"] as const) : (["anon", "free", "pro"] as const);
   return (
     <table className="w-full text-left text-sm">
       <thead>

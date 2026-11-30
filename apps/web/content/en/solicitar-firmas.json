@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "Do signers need an account?",
-      "a": "No. Only the person requesting the signatures needs an account, free or Pro. Signers sign from the link in their email."
+      "a": "No. Only the person requesting the signatures needs an account, with or without the pass. Signers sign from the link in their email."
     },
     {
       "q": "How valid is this signature?",
@@ -18,7 +18,7 @@
     },
     {
       "q": "How many signers can I add?",
-      "a": "Up to 3 per request and 3 requests a day with a free account, and up to 10 signers with Pro."
+      "a": "Up to 3 per request and 3 requests a day with a free account, and up to 10 signers with the 24-hour pass."
     },
     {
       "q": "What if someone does not sign?",

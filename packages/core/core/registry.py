@@ -82,6 +82,9 @@ class ToolSpec:
     route: Callable[[dict], tuple[str, str]] | None = None
     # Clase de coste según las opciones (convertir-desde-pdf: una imagen es ligera y un DOCX con Docling, pesado).
     cost: Callable[[dict], CostClass] | None = None
+    # Combinaciones de opciones que hacen ligera una herramienta con `cost` (D-281): lo lee la web, que no puede llamar a
+    # `cost`. Cada una es {opción: valores}; tests/test_pagos.py comprueba que coinciden.
+    light_when: tuple[dict[str, tuple], ...] = ()
     # Herramientas de IA (F3): requisitos del modelo y estimación de peticiones.
     ai: AiSpec | None = None
     # Apagada por defecto (D-134): solo se enciende con `TOOL_<SLUG>_ENABLED=true` en el entorno, que leen la API y la
@@ -92,7 +95,7 @@ class ToolSpec:
     # «módulo:función». Recibe (settings, plan, owner_type, opciones, rutas de los archivos, locale=«es»|«en», el de la
     # página) y lanza AppError. Se importa solo al crear el trabajo, así que el registro sigue sin cargar motores.
     precheck: str | None = None
-    # Vídeo (9.3): solo en planes con `video` (Pro). La API lo rechaza antes de encolar y la página lo avisa (D-241).
+    # Vídeo (9.3): solo en planes con `video` (el pase). La API lo rechaza antes de encolar y la página lo avisa (D-241).
     needs_video: bool = False
 
     @property
@@ -110,6 +113,10 @@ class ToolSpec:
 
     def cost_for(self, options: dict) -> CostClass:
         return self.cost(options) if self.cost is not None else self.cost_class
+
+    def needs_pass(self, options: dict) -> bool:
+        """D-273 y D-281: el vídeo, lo pesado y lo que llama a la IA piden el pase de 24 h. `needsPass` de la web es igual."""
+        return self.needs_video or self.cost_for(options) != "light" or (self.ai is not None and self.ai.used_by(options))
 
     @property
     def queue(self) -> str | None:
@@ -139,6 +146,7 @@ class ToolSpec:
             "cost_class": self.cost_class,
             # Límite diario de tareas que gasta con sus opciones por defecto (puede no coincidir con la clase: D-161).
             "task_class": self.cost_for({}),
+            "light_when": [{k: list(v) for k, v in rule.items()} for rule in self.light_when],
             "inputs": list(self.inputs),
             "outputs": list(self.outputs),
             "phase": self.phase,

@@ -23,10 +23,7 @@ export async function passState(): Promise<PassState> {
   return { signedIn: true, active: res.active, expiresAt: res.expires_at };
 }
 
-/** Lo que la API cobra con el pase: herramientas pesadas, de IA o de vídeo, o la opción de IA encendida. */
-export function needsPass(spec: { costClass: string; needsVideo: boolean; aiOption: string | null }, options: Record<string, unknown>): boolean {
-  return spec.costClass !== "light" || spec.needsVideo || Boolean(spec.aiOption && options[spec.aiOption] === true);
-}
+export { needsPass } from "./pass";
 
 export function formatEuros(cents: number, locale: string): string {
   return new Intl.NumberFormat(locale === "en" ? "en-IE" : "es-ES", { style: "currency", currency: "EUR", minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);

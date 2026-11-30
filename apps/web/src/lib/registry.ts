@@ -41,6 +41,8 @@ export interface ToolSpec {
   cost_class: "light" | "heavy" | "ai";
   /** Clase de las tareas diarias que gasta con sus opciones por defecto (imagen-a-excel: heavy aunque sea de IA, D-161). */
   task_class?: "light" | "heavy" | "ai";
+  /** Opciones con las que es ligera (D-281). */
+  light_when?: Record<string, unknown[]>[];
   inputs: string[];
   outputs: string[];
   phase: string;
@@ -49,7 +51,7 @@ export interface ToolSpec {
   default_enabled: boolean;
   indexable: boolean;
   max_files: number;
-  /** Vídeo (9.3, D-241): solo en planes con vídeo (Pro); la API lo rechaza antes de encolar. */
+  /** Vídeo (9.3, D-241): solo en planes con vídeo (el pase); la API lo rechaza antes de encolar. */
   needs_video?: boolean;
   secret_fields: string[];
   related: string[];
@@ -104,6 +106,8 @@ export function clientSpec(tool: ToolSpec, locale: Locale) {
     name: nameOf(tool, locale),
     where: tool.where,
     costClass: tool.cost_class,
+    taskClass: tool.task_class ?? tool.cost_class,
+    lightWhen: tool.light_when ?? [],
     aiOption: tool.ai_option ?? null,
     inputs: tool.inputs,
     outputs: tool.outputs,

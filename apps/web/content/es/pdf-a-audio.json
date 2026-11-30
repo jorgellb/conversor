@@ -8,14 +8,14 @@
     "El idioma se detecta solo entre español e inglés, o lo puedes fijar tú. El resultado te dice en qué idioma se ha leído, con qué voz, cuánto dura el audio y cuántos caracteres se han leído. Si eliges un rango de páginas, solo se leen esas."
   ],
   "steps": [
-    "Sube el PDF que quieres escuchar (con cuenta, gratuita o Pro).",
+    "Sube el PDF que quieres escuchar (hace falta el pase de 24 horas).",
     "Elige las páginas, el idioma, la voz, la velocidad y la calidad del MP3, o deja los valores recomendados.",
     "Espera a que se genere la voz y descarga el MP3."
   ],
   "faq": [
     {
       "q": "¿Cuánto texto puedo convertir en audio?",
-      "a": "Hace falta una cuenta. Con la cuenta gratuita se leen hasta 20.000 caracteres por tarea, y con Pro, hasta 300.000. Si el documento tiene más, la página te lo dice antes de empezar, sin gastar la tarea, y puedes elegir un rango de páginas más corto. Cada lectura cuenta como tarea pesada: 10 al día con la cuenta gratuita y 200 con Pro."
+      "a": "Hace falta el pase de 24 horas (1 €), con el que se leen hasta 300.000 caracteres por tarea. Si el documento tiene más, la página te lo dice antes de empezar, sin gastar la tarea, y puedes elegir un rango de páginas más corto. Cada lectura cuenta como tarea pesada, y hay hasta 200 al día."
     },
     {
       "q": "¿Se puede escuchar en español?",

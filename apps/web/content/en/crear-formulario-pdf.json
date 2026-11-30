@@ -22,7 +22,7 @@
     },
     {
       "q": "Does it count towards my limits?",
-      "a": "Only if the form has signature fields, which are added on the server as a light task (20 a day without an account, 50 with a free account and 1,000 on Pro). Without them, everything stays in your browser."
+      "a": "Only if the form has signature fields, which are added on the server as a light task (20 a day without an account, 50 with a free account and 1,000 with the 24-hour pass). Without them, everything stays in your browser."
     }
   ]
 }

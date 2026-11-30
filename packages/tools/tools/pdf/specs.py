@@ -112,7 +112,7 @@ class MetadatosOptions(BaseModel):
 
 
 class RasterizarOptions(BaseModel):
-    dpi: int = opt(144, "Resolución (ppp; más de 300 solo en Pro)", "Resolution (dpi; over 300 Pro only)", ge=10, le=600)
+    dpi: int = opt(144, "Resolución (ppp; más de 300, con el pase de 24 h)", "Resolution (dpi; over 300 with the 24-hour pass)", ge=10, le=600)
     calidad: int = opt(75, "Calidad (%)", "Quality (%)", ge=1, le=100)
     color: Literal["sin_cambios", "gris", "bn"] = opt(
         "sin_cambios", "Color", "Colour",

@@ -15,11 +15,11 @@
   "faq": [
     {
       "q": "¿Cuándo se usa la IA?",
-      "a": "Solo cuando Docling no encuentra ninguna tabla en la imagen y tienes activada la opción. Si la tabla se reconoce sin IA, el resultado lo indica y la petición reservada vuelve a tu cupo del día. Con la cuenta gratuita tienes 3 peticiones de IA al día y con Pro, 30."
+      "a": "Solo cuando Docling no encuentra ninguna tabla en la imagen y tienes activada la opción. Si la tabla se reconoce sin IA, el resultado lo indica y la petición reservada vuelve a tu cupo del día. El pase de 24 horas incluye hasta 30 peticiones de IA al día."
     },
     {
-      "q": "¿Puedo usarla sin cuenta?",
-      "a": "Sí, si desactivas la opción de usar IA. En ese caso funciona como una tarea pesada más: 2 al día sin cuenta, 10 con la cuenta gratuita y 200 con Pro. Si no aparece ninguna tabla, el Excel trae las líneas de texto de la imagen, una por fila, y el CSV avisa de que no hay tablas."
+      "q": "¿Puedo usarla sin IA?",
+      "a": "Sí, si desactivas la opción de usar IA. En ese caso es una tarea pesada más: también necesita el pase de 24 horas (1 €), pero no gasta peticiones de IA. Si no aparece ninguna tabla, el Excel trae las líneas de texto de la imagen, una por fila, y el CSV avisa de que no hay tablas."
     },
     {
       "q": "¿Los datos de la tabla son siempre exactos?",

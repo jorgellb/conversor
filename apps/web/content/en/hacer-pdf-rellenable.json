@@ -22,7 +22,7 @@
     },
     {
       "q": "Does it count towards my limits?",
-      "a": "Without signature fields it does not count: everything runs in your browser. With signature fields it is a light server task: 20 a day without an account, 50 with a free account and 1,000 on Pro."
+      "a": "Without signature fields it does not count: everything runs in your browser. With signature fields it is a light server task: 20 a day without an account, 50 with a free account and 1,000 with the 24-hour pass."
     }
   ]
 }

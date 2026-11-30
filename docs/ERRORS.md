@@ -10,7 +10,7 @@ Códigos estables que devuelven la API (`error.code`) y las herramientas de nave
 | `PASSWORD_REQUIRED` | El PDF está protegido: escribe su contraseña. | The PDF is protected: enter its password. |
 | `WRONG_PASSWORD` | La contraseña no es correcta. | The password is not correct. |
 | `INVALID_OPTIONS` | Alguna opción no es válida. | Some option is not valid. |
-| `QUOTA_EXCEEDED` | Has llegado al límite diario de tu plan. Vuelve mañana o pásate a Pro. | You reached your plan's daily limit. Come back tomorrow or upgrade to Pro. |
+| `QUOTA_EXCEEDED` | Has llegado al límite diario. Vuelve mañana o usa el pase de 24 horas, que lo amplía. | You reached the daily limit. Come back tomorrow or use the 24-hour pass, which raises it. |
 | `QUEUE_FULL` | Ahora mismo hay mucha cola. Inténtalo en unos minutos o usa la versión del navegador si existe. | The queue is very long right now. Try again in a few minutes or use the browser version if available. |
 | `DISK_FULL` | Servicio saturado, inténtalo en unos minutos. | Service busy, please try again in a few minutes. |
 | `TIMEOUT` | El proceso ha tardado demasiado y se ha detenido. | Processing took too long and was stopped. |

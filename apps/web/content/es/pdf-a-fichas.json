@@ -19,7 +19,7 @@
     },
     {
       "q": "¿Cuántas peticiones de IA usa?",
-      "a": "Una si el documento cabe en el modelo; si es largo o pides muchas fichas, varias, que se reservan antes de empezar. Con cuenta gratuita tienes 3 peticiones al día, hasta 5 por tarea y 30 páginas; con Pro, 30 al día, 20 por tarea y 150 páginas."
+      "a": "Una si el documento cabe en el modelo; si es largo o pides muchas fichas, varias, que se reservan antes de empezar. Hace falta el pase de 24 horas (1 €), con hasta 30 peticiones al día, 20 por tarea y 150 páginas."
     },
     {
       "q": "¿Funciona con apuntes escaneados?",

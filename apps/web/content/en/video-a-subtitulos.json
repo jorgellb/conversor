@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "What duration does it accept?",
-      "a": "Since only the audio is processed, the limit is your plan's audio duration: 10 minutes without an account, 30 with a free account and 4 hours on Pro. It counts as a heavy task: 2 a day without an account, 10 with one and 200 on Pro."
+      "a": "Since only the audio is processed, the limit is the audio duration: up to 4 hours with the 24-hour pass (€1), which you need to use it. It counts as a heavy task, with up to 200 a day."
     },
     {
       "q": "Does it translate the subtitles?",
@@ -23,11 +23,11 @@
     },
     {
       "q": "Can I upload several videos?",
-      "a": "Yes, up to your plan's number of files per task: 5 without an account, 20 with a free account and 100 on Pro. Each file can be up to 50 MB without an account, 100 MB with one and 1 GB on Pro. When several files come out, you can also download them together as a ZIP."
+      "a": "Yes, up to 100 files per task, of up to 1 GB each. When several files come out, you can also download them together as a ZIP."
     },
     {
       "q": "Where is the video processed?",
-      "a": "On our server in the European Union, without sending it to third parties. The video and the subtitles are deleted after one hour without an account or after 24 hours with one."
+      "a": "On our server in the European Union, without sending it to third parties. The video and the subtitles are deleted after 24 hours at the latest."
     }
   ]
 }

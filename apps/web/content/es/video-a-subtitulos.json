@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "¿Qué duración admite?",
-      "a": "Como solo se procesa el audio, el límite es el de duración de audio de tu plan: 10 minutos sin cuenta, 30 con cuenta gratuita y 4 horas en Pro. Cuenta como tarea pesada: 2 al día sin cuenta, 10 con cuenta y 200 en Pro."
+      "a": "Como solo se procesa el audio, el límite es el de duración de audio: hasta 4 horas con el pase de 24 horas (1 €), que hace falta para usarla. Cuenta como tarea pesada, con hasta 200 al día."
     },
     {
       "q": "¿Traduce los subtítulos?",
@@ -23,11 +23,11 @@
     },
     {
       "q": "¿Puedo subir varios vídeos?",
-      "a": "Sí, hasta el número de archivos por tarea de tu plan: 5 sin cuenta, 20 con cuenta gratuita y 100 en Pro. Cada archivo puede pesar hasta 50 MB sin cuenta, 100 MB con cuenta y 1 GB en Pro. Si salen varios archivos, también puedes bajarlos juntos en un ZIP."
+      "a": "Sí, hasta 100 archivos por tarea, de hasta 1 GB cada uno. Si salen varios archivos, también puedes bajarlos juntos en un ZIP."
     },
     {
       "q": "¿Dónde se procesa el vídeo?",
-      "a": "En nuestro servidor de la Unión Europea, sin enviarlo a terceros. El vídeo y los subtítulos se borran a la hora sin cuenta o a las 24 horas con cuenta."
+      "a": "En nuestro servidor de la Unión Europea, sin enviarlo a terceros. El vídeo y los subtítulos se borran como mucho a las 24 horas."
     }
   ]
 }

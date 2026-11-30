@@ -15,11 +15,11 @@
   "faq": [
     {
       "q": "How many questions can I ask?",
-      "a": "Each question is one AI request. With a free account you get 3 a day and with Pro, 30; it cannot be used without an account. The allowance also depends on overall availability that day, and the page tells you how many you have left."
+      "a": "Each question is one AI request. You need the 24-hour pass (€1), which includes up to 30 a day. The allowance also depends on overall availability that day, and the page tells you how many you have left."
     },
     {
       "q": "How many pages does it accept?",
-      "a": "Up to 30 pages per document with a free account and 150 with Pro. If your PDF is longer, choose the range you want under “Pages” and prepare another range when you need it."
+      "a": "Up to 150 pages per document. If your PDF is longer, choose the range you want under “Pages” and prepare another range when you need it."
     },
     {
       "q": "Can I trust the answers?",

@@ -22,7 +22,7 @@
     },
     {
       "q": "Does it count towards my limits?",
-      "a": "Inserting the signature does not count: it runs in your browser. The digital signature is a light server task (with your own certificate, two tasks: prepare and complete), within the 20 a day without an account, 50 with a free account or 1,000 on Pro; the platform seal also needs an account."
+      "a": "Inserting the signature does not count: it runs in your browser. The digital signature is a light server task (with your own certificate, two tasks: prepare and complete), within the 20 a day without an account, 50 with a free account or 1,000 with the 24-hour pass; the platform seal also needs an account."
     }
   ]
 }

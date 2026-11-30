@@ -15,11 +15,11 @@
   "faq": [
     {
       "q": "¿Cuántas preguntas puedo hacer?",
-      "a": "Cada pregunta es una petición de IA. Con una cuenta gratuita tienes 3 al día y con Pro, 30; sin cuenta no se puede usar. El cupo depende además de la disponibilidad global del día, y la página te dice cuántas te quedan."
+      "a": "Cada pregunta es una petición de IA. Hace falta el pase de 24 horas (1 €), que incluye hasta 30 al día. El cupo depende además de la disponibilidad global del día, y la página te dice cuántas te quedan."
     },
     {
       "q": "¿Cuántas páginas admite?",
-      "a": "Hasta 30 páginas por documento con la cuenta gratuita y 150 con Pro. Si tu PDF es más largo, elige en «Páginas» el rango que te interese y prepara otro rango cuando lo necesites."
+      "a": "Hasta 150 páginas por documento. Si tu PDF es más largo, elige en «Páginas» el rango que te interese y prepara otro rango cuando lo necesites."
     },
     {
       "q": "¿Puedo fiarme de las respuestas?",

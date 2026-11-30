@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "Imagen a texto reconoce las letras de una foto, una captura de pantalla o un escaneo y te devuelve el texto para copiarlo, editarlo o buscar en él. Funciona con JPG, PNG, WebP, BMP, GIF y TIFF, también con los TIFF de varias páginas que salen de un fax o de un escáner, y respeta tildes, eñes y diéresis.",
-    "El reconocimiento lo hace Tesseract en nuestros servidores, el mismo motor que usa OCR de PDF. No se envía nada a un proveedor de IA externo ni se gasta ninguna petición de IA, así que no hace falta cuenta ni aceptar ningún aviso. Los archivos se borran solos al caducar el trabajo: a la hora sin cuenta y a las 24 horas con ella.",
+    "El reconocimiento lo hace Tesseract en nuestros servidores, el mismo motor que usa OCR de PDF. No se envía nada a un proveedor de IA externo ni se gasta ninguna petición de IA, así que no hay que aceptar ningún aviso. Los archivos se borran solos al caducar el trabajo, como mucho a las 24 horas.",
     "Antes de leer, la herramienta endereza la imagen si está algo torcida y, si lo activas, gira las que estén de lado o del revés. Por defecto lee español e inglés; puedes elegir hasta tres idiomas a la vez con sus códigos de Tesseract, como spa, eng, fra, deu, ita, por, cat, glg o eus.",
     "El resultado puede ser un TXT, un Word o un PDF con capa de texto que se ve igual que la imagen pero en el que se puede buscar y seleccionar. Si subes varias imágenes, recibes un archivo por cada una y un ZIP con todos, o un solo archivo con todas si marcas esa opción."
   ],
@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Cuántas imágenes puedo subir?",
-      "a": "Cada tarea cuenta como pesada. Sin cuenta puedes hacer 2 al día con hasta 5 archivos de 50 MB; con la cuenta gratuita, 10 al día con hasta 20 archivos de 100 MB, y con Pro, 200 al día. En un TIFF de varias páginas, cada página cuenta para el límite de páginas del plan."
+      "a": "Es una tarea pesada y necesita el pase de 24 horas (1 €): hasta 200 al día, con 100 archivos por tarea de hasta 1 GB cada uno. En un TIFF de varias páginas, cada página cuenta para el límite de 2.000 páginas."
     },
     {
       "q": "¿Y si la imagen no tiene texto?",

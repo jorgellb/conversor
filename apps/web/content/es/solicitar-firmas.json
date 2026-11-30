@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "¿Los firmantes necesitan una cuenta?",
-      "a": "No. Solo quien pide las firmas necesita una cuenta, gratuita o Pro. Los firmantes firman desde el enlace de su correo."
+      "a": "No. Solo quien pide las firmas necesita una cuenta, gratuita o con pase. Los firmantes firman desde el enlace de su correo."
     },
     {
       "q": "¿Qué validez tiene esta firma?",
@@ -18,7 +18,7 @@
     },
     {
       "q": "¿Cuántos firmantes puedo añadir?",
-      "a": "Hasta 3 por solicitud y 3 solicitudes al día con la cuenta gratuita, y hasta 10 firmantes con Pro."
+      "a": "Hasta 3 por solicitud y 3 solicitudes al día con la cuenta gratuita, y hasta 10 firmantes con el pase de 24 horas."
     },
     {
       "q": "¿Qué pasa si alguien no firma?",

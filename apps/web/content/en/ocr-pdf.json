@@ -19,7 +19,7 @@
     },
     {
       "q": "How many OCR tasks can I run a day?",
-      "a": "OCR counts as a heavy task: 2 a day without an account, 10 with a free account and 200 on Pro. Pages per PDF also depend on the plan: 100, 300 and 2,000."
+      "a": "OCR uses a lot of server time, so it needs the 24-hour pass (€1). With it you can run up to 200 heavy tasks a day, with a maximum of 2,000 pages per PDF."
     },
     {
       "q": "Does it read handwriting?",
@@ -27,7 +27,7 @@
     },
     {
       "q": "Where is it processed?",
-      "a": "On our server in the European Union, without sending anything to third-party services. The file and the result are deleted after one hour without an account or after 24 hours with one."
+      "a": "On our server in the European Union, without sending anything to third-party services. The file and the result are deleted after 24 hours at the latest."
     }
   ]
 }

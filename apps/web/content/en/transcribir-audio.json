@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "How much audio can I transcribe?",
-      "a": "Each file can be up to 10 minutes long without an account, 30 minutes with a free account and 4 hours on Pro. Transcription counts as a heavy task: 2 a day without an account, 10 with a free account and 200 on Pro."
+      "a": "Transcription needs the 24-hour pass (€1). Each file can be up to 4 hours long, and you can run up to 200 heavy tasks a day."
     },
     {
       "q": "How long does it take?",
@@ -27,7 +27,7 @@
     },
     {
       "q": "Where is it transcribed and how long is it kept?",
-      "a": "On our server in the European Union, without sending the audio anywhere else. Files and transcripts are deleted after one hour without an account or after 24 hours with one."
+      "a": "On our server in the European Union, without sending the audio anywhere else. Files and transcripts are deleted after 24 hours at the latest."
     }
   ]
 }

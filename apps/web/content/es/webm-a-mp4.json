@@ -5,7 +5,7 @@
     "WebM a MP4 convierte tus vídeos WebM en MP4. MP4 es el formato de vídeo que abre casi todo: televisores, móviles, editores de vídeo, redes sociales y presentaciones. Si un WebM descargado de la web no se abre en tu programa, pasarlo a MP4 suele resolverlo.",
     "Primero se mira qué códecs lleva el vídeo. Un WebM con AV1 y Opus cabe en MP4 y se remultiplexa sin recodificar. Con VP9 o VP8, la imagen se recodifica; el sonido Opus se conserva y Vorbis pasa a AAC. Cuando no hace falta recodificar, la conversión tarda segundos aunque el vídeo dure una hora, y la imagen y el sonido son idénticos a los del original.",
     "Cuando un WebM hay que recodificarlo a MP4 se usa H.264 si el servidor lo tiene activado; si no, AV1, un códec moderno y libre que reproducen los navegadores, Windows 10 y 11, Android y los Mac y iPhone recientes. La nota del resultado dice cuál se ha usado. Los metadatos globales del archivo, como la fecha, la ubicación GPS o la aplicación que lo grabó, se quitan para que no compartas más de lo que quieres.",
-    "Pasar WebM a MP4 está en el plan Pro: vídeos de hasta una hora y 1 GB, hasta cinco a la vez, con un ZIP con todos al final. Se procesan en nuestro servidor de la Unión Europea y se borran automáticamente cuando caducan."
+    "Pasar WebM a MP4 necesita el pase de 24 horas (1 €): vídeos de hasta una hora y 1 GB, hasta cinco a la vez, con un ZIP con todos al final. Se procesan en nuestro servidor de la Unión Europea y se borran automáticamente cuando caducan."
   ],
   "steps": [
     "Sube uno o varios vídeos WebM.",
@@ -18,8 +18,8 @@
       "a": "Si el WebM se remultiplexa, no: el MP4 tiene la misma imagen y el mismo sonido. Si se recodifica, la diferencia no suele notarse a simple vista."
     },
     {
-      "q": "¿Por qué solo en Pro?",
-      "a": "Porque convertir vídeo WebM exige mucho tiempo de procesador. Los planes gratuitos tienen audio, imágenes y documentos."
+      "q": "¿Por qué hace falta el pase?",
+      "a": "Porque convertir vídeo WebM exige mucho tiempo de procesador. Las herramientas ligeras, como las de audio, imágenes y documentos, siguen siendo gratis."
     },
     {
       "q": "¿Se conservan los subtítulos?",

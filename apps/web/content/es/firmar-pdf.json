@@ -22,7 +22,7 @@
     },
     {
       "q": "¿Cuenta en mis límites?",
-      "a": "Insertar la firma no cuenta: se hace en tu navegador. La firma digital es una tarea ligera del servidor (con certificado propio, dos tareas: preparar y completar), dentro de las 20 diarias sin cuenta, 50 con cuenta gratuita o 1.000 en Pro; el sello de la plataforma, además, solo con cuenta."
+      "a": "Insertar la firma no cuenta: se hace en tu navegador. La firma digital es una tarea ligera del servidor (con certificado propio, dos tareas: preparar y completar), dentro de las 20 diarias sin cuenta, 50 con cuenta gratuita o 1.000 con el pase de 24 horas; el sello de la plataforma, además, solo con cuenta."
     }
   ]
 }

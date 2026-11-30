@@ -202,6 +202,9 @@
     "mb": "{value} MB",
     "hours": "{value} h",
     "ttsChars": "Characters read per task",
+    "aiRequests": "AI requests per day",
+    "needsPass": "Needs the pass",
+    "lightOnly": "{n} (light formats)",
     "noAccess": "Needs an account"
   },
   "result": {

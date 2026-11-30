@@ -15,11 +15,11 @@
   "faq": [
     {
       "q": "When is AI used?",
-      "a": "Only when Docling finds no table in the image and the option is on. If the table is recognised without AI, the result says so and the reserved request goes back to your daily allowance. A free account has 3 AI requests a day and Pro has 30."
+      "a": "Only when Docling finds no table in the image and the option is on. If the table is recognised without AI, the result says so and the reserved request goes back to your daily allowance. The 24-hour pass includes up to 30 AI requests a day."
     },
     {
-      "q": "Can I use it without an account?",
-      "a": "Yes, if you switch off the AI option. It then works like any other heavy task: 2 a day without an account, 10 with a free account and 200 with Pro. If no table appears, the Excel file lists the image's lines of text, one per row, and the CSV tells you there are no tables."
+      "q": "Can I use it without AI?",
+      "a": "Yes, if you switch off the AI option. It is then one more heavy task: it also needs the 24-hour pass (€1), but uses no AI requests. If no table appears, the Excel file lists the image's lines of text, one per row, and the CSV tells you there are no tables."
     },
     {
       "q": "Is the table data always accurate?",

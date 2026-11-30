@@ -359,7 +359,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
           </label>
           <p className="muted text-sm">{t("paste")}</p>
           <CloudOpen accept={spec.inputs} multiple={spec.maxFiles !== 1} onFiles={addFiles} />
-          {spec.where !== "client" && needsPass(spec, {}) && (
+          {spec.where !== "client" && needsPass(spec, values) && (
             <p className="pass-note" role="note"><span className="pass-chip">{t("passChip")}</span>{t("passNote")}</p>
           )}
           <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>
