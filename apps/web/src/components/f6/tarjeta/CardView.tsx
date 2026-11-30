@@ -10,7 +10,7 @@ import { curveHeight } from "@conversor/client-tools/collage/textcurve";
 import { CARD_SIZES, FACES, faceSize, type CardDoc, type CardFormat, type CardSize, type Recipients } from "@conversor/client-tools/tarjeta/model";
 import { QR_MAX_BYTES, qrBytes } from "@conversor/client-tools/collage/qr";
 import { parseRecipients } from "@conversor/client-tools/tarjeta/recipients";
-import { sheetGrid, validateCard } from "@conversor/client-tools/tarjeta/tool";
+import { sheetGrid, validateCard } from "@conversor/client-tools/tarjeta/check";
 import { OCCASIONS, templateDoc, type Occasion } from "@conversor/client-tools/tarjeta/templates";
 import { useLocale, useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
@@ -466,7 +466,7 @@ export function CardView({ spec }: { spec: ClientSpec }) {
                 ))}
               </ul>
             )}
-            {problem && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{problem}</p>}
+            {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
           </Section>
 
           {selectedCell && selection?.kind === "cell" && (
@@ -515,7 +515,7 @@ export function CardView({ spec }: { spec: ClientSpec }) {
               {selectedItem.kind === "qr" && (
                 <>
                   <TextArea label={t("qrData")} value={selectedItem.data} maxLength={900} onChange={(data) => updateItem(selectedItem.id, { data }, "qr")} />
-                  {qrBytes(selectedItem.data) > QR_MAX_BYTES && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{t("qrTooLong")}</p>}
+                  {qrBytes(selectedItem.data) > QR_MAX_BYTES && <p role="alert" className="text-sm text-danger">{t("qrTooLong")}</p>}
                   <ColorInput label={t("color")} value={selectedItem.color} onChange={(color) => updateItem(selectedItem.id, { color }, "color")} />
                   <Check label={t("qrBackground")} checked={Boolean(selectedItem.background)} onChange={(on) => updateItem(selectedItem.id, { background: on ? "#FFFFFF" : null })} />
                   <p className="muted text-xs">{t("qrHelp")}</p>
@@ -605,7 +605,7 @@ export function CardView({ spec }: { spec: ClientSpec }) {
 
           <Section title={t("output")}>
             <OptionsForm properties={properties} values={values} onChange={setValues} locale={locale} secretFields={spec.secretFields} moreLabel={t("moreOptions")} />
-            {!homeFits && <p role="note" data-card-nofit className="text-sm text-amber-700 dark:text-amber-300">{t("homeNoFit")}</p>}
+            {!homeFits && <p role="note" data-card-nofit className="text-sm text-warn">{t("homeNoFit")}</p>}
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn" data-card-create disabled={running || (!homeFits && (values.salida ?? "casa") === "casa")} onClick={() => void create(false)}>
                 {running ? t("creating", { p: Math.round(((result as { progress: number }).progress ?? 0) * 100) }) : t("create")}
@@ -622,7 +622,7 @@ export function CardView({ spec }: { spec: ClientSpec }) {
             <p className="muted text-xs">{t("privacy")}</p>
           </Section>
           <div aria-live="polite" className="sr-only">{status}</div>
-          {result.kind === "error" && <p role="alert" className="card border-red-500 p-3 text-sm text-red-700 dark:text-red-300">{result.message}</p>}
+          {result.kind === "error" && <p role="alert" className="card border-danger p-3 text-sm text-danger">{result.message}</p>}
           {result.kind === "done" && (
             <section className="card flex flex-col gap-2 p-4" aria-label={t("result")}>
               <h2 className="font-semibold">{t("result")}</h2>

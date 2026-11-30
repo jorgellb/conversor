@@ -120,3 +120,24 @@ def test_repeated_upload_is_rejected(api, tus_upload, user_token, queued):
     upload, _ = tus_upload(token, "comprimir-pdf", path)
     res = api.post("/v1/jobs", json={"tool": "comprimir-pdf", "upload_ids": [upload, upload]}, headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 400
+
+
+def test_worker_tells_damaged_files_from_its_own_bugs_and_never_delivers_nothing(queued, user_token, monkeypatch):
+    """D-282: lo que lanza un lector con un archivo roto no es un error interno, y «terminado» lleva siempre algo."""
+    from core.db import session_scope
+    from core.models import Job
+    from tools import tasks
+
+    def broken(ctx):
+        raise pikepdf.PdfError("roto")
+
+    def bug(ctx):
+        raise KeyError("fallo nuestro")
+
+    for impl, code in ((broken, "CORRUPT_FILE"), (bug, "INTERNAL"), (lambda ctx: [], "CORRUPT_FILE")):
+        monkeypatch.setattr(tasks, "load_impl", lambda spec, impl=impl: impl)
+        job, _ = queued(user_token())
+        tasks.execute(job, 1)
+        with session_scope() as s:
+            row = s.get(Job, job)
+            assert (row.status, row.error_code) == ("failed", code)

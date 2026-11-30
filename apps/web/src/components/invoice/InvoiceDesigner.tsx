@@ -398,7 +398,7 @@ export function InvoiceDesigner({ spec, einvoiceHref, electronic = false, fromPd
             <input className="field" value={p.taxId} onChange={(e) => setParty(who, { taxId: e.target.value })}
                    aria-invalid={bad(taxKey)} aria-describedby={described(taxKey, `${who}-taxid-error`)} />
           </label>
-          {bad(taxKey) && <span id={`${who}-taxid-error`} className="text-red-700">{t(taxKey === "customerTaxIdRequired" ? "needCustomerTaxId" : "badTaxId")}</span>}
+          {bad(taxKey) && <span id={`${who}-taxid-error`} className="text-danger">{t(taxKey === "customerTaxIdRequired" ? "needCustomerTaxId" : "badTaxId")}</span>}
         </div>
         <label className="flex flex-col gap-1 text-sm">{t("address")}
           <input className="field" maxLength={200} value={p.address} onChange={(e) => setParty(who, { address: e.target.value })} aria-invalid={who === "issuer" && bad("issuerAddress")} />
@@ -462,9 +462,9 @@ export function InvoiceDesigner({ spec, einvoiceHref, electronic = false, fromPd
               {useAi && <AiPanel slug={spec.slug} refresh={aiRefresh} onChange={onAi} />}
               <div><button type="button" className="btn" disabled={busy || !pdf || (useAi && !ai.ready)} onClick={() => void extract()}>{t("fromPdf.read")}</button></div>
               {extracted && <p role="status" className="text-sm">{extracted.note}</p>}
-              {extracted?.warnings.map((w) => t.has(`fromPdf.warnings.${w}`) && <p key={w} className="text-sm text-amber-800" role="note">{t(`fromPdf.warnings.${w}`)}</p>)}
+              {extracted?.warnings.map((w) => t.has(`fromPdf.warnings.${w}`) && <p key={w} className="text-sm text-warn" role="note">{t(`fromPdf.warnings.${w}`)}</p>)}
               {extracted?.total !== null && extracted?.total !== undefined && Math.abs(extracted.total - totals.payable) > 0.01 && (
-                <p className="text-sm font-semibold text-amber-800" role="alert" data-total-mismatch>
+                <p className="text-sm font-semibold text-warn" role="alert" data-total-mismatch>
                   {t("fromPdf.totalMismatch", { computed: money(totals.payable), pdf: money(extracted.total) })}
                 </p>
               )}
@@ -491,7 +491,7 @@ export function InvoiceDesigner({ spec, einvoiceHref, electronic = false, fromPd
                   </select>
                 </label>
               )}
-              {!fromPdf && format === "facturx" && (profile === "minimum" || profile === "basicwl") && <p className="text-sm text-amber-800" role="note">{t("partialProfile")}</p>}
+              {!fromPdf && format === "facturx" && (profile === "minimum" || profile === "basicwl") && <p className="text-sm text-warn" role="note">{t("partialProfile")}</p>}
               {format !== "facturae" && <p className="muted text-sm">{t("euOnly")}</p>}
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex flex-col gap-1 text-sm">{t("buyerReference")}
@@ -523,7 +523,7 @@ export function InvoiceDesigner({ spec, einvoiceHref, electronic = false, fromPd
                 <input className="field" maxLength={60} value={inv.number} onChange={(e) => set({ number: e.target.value })} aria-invalid={bad("number")}
                        aria-describedby={reused ? "number-reused" : undefined} />
               </label>
-              {reused && <span id="number-reused" className="text-amber-800">{t("numberUsed")}</span>}
+              {reused && <span id="number-reused" className="text-warn">{t("numberUsed")}</span>}
             </div>
             <label className="flex flex-col gap-1 text-sm">{t("template")}
               <select className="field" value={inv.template} onChange={(e) => set({ template: e.target.value as Invoice["template"] })}>
@@ -627,7 +627,7 @@ export function InvoiceDesigner({ spec, einvoiceHref, electronic = false, fromPd
               <input className="field" value={inv.iban ?? ""} onChange={(e) => set({ iban: e.target.value })} aria-invalid={bad("iban")}
                      aria-describedby={described("iban", "iban-error")} />
             </label>
-            {bad("iban") && <span id="iban-error" className="text-red-700">{t("badIban")}</span>}
+            {bad("iban") && <span id="iban-error" className="text-danger">{t("badIban")}</span>}
           </div>
           <label className="flex flex-col gap-1 text-sm">{t("notes")}
             <textarea className="field" rows={3} maxLength={2000} value={inv.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} />
@@ -686,15 +686,15 @@ export function InvoiceDesigner({ spec, einvoiceHref, electronic = false, fromPd
             </label>
             <button type="button" className="btn" disabled={busy || !p12} onClick={() => void signXml(f)}>{t("sign.button")}</button>
           </div>
-          {signError && <p role="alert" className="text-red-700">{signError}</p>}
+          {signError && <p role="alert" className="text-danger">{signError}</p>}
           {signed && <a className="btn-secondary btn self-start" href={signed.url} download={signed.name} data-facturae-signed>{t("download", { name: signed.name })}</a>}
         </section>
       ))}
       {files.map((f) => f.note && <p key={`n-${f.url}`} className="text-sm" role="status">{f.note}</p>)}
       <div aria-live="polite" className="flex flex-col gap-2">
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-danger">{error}</p>}
         {touched && problems.length > 0 && (
-          <ul className="list-disc pl-6 text-sm text-red-700">{problems.map((p) => {
+          <ul className="list-disc pl-6 text-sm text-danger">{problems.map((p) => {
             const key = `problems.${p.replace(/^line\d+\./, "line.")}`;
             return <li key={p}>{t.has(key) ? t(key, { n: Number(/^line(\d+)/.exec(p)?.[1] ?? 0) + 1 }) : p}</li>;
           })}</ul>

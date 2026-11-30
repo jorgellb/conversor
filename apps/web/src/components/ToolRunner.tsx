@@ -459,7 +459,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
 
       {state.kind === "error" && state.code === "PASS_REQUIRED" && <PassOffer />}
       {state.kind === "error" && state.code !== "PASS_REQUIRED" && (
-        <p role="alert" className="card border-red-500 p-4 text-red-700 dark:text-red-300">
+        <p role="alert" className="card border-danger p-4 text-danger">
           {state.message || (te.has(state.code) ? te(state.code) : te("INTERNAL"))}
         </p>
       )}

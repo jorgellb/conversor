@@ -215,7 +215,7 @@ export function MermaidView({ spec }: { spec: ClientSpec }) {
             {preview && <img src={preview.url} alt={t("previewAlt")} data-mermaid-preview className={`max-h-[36rem] max-w-full ${problem ? "opacity-40" : ""}`} />}
           </div>
           {problem && (
-            <p id="mermaid-problem" role="alert" data-mermaid-problem className="whitespace-pre-wrap text-sm text-red-700 dark:text-red-300">
+            <p id="mermaid-problem" role="alert" data-mermaid-problem className="whitespace-pre-wrap text-sm text-danger">
               {problem.line ? `${t("line", { line: problem.line })} ` : ""}{problem.message}
             </p>
           )}
@@ -225,7 +225,7 @@ export function MermaidView({ spec }: { spec: ClientSpec }) {
           {result.kind === "running" ? t("exporting") : t(format === "svg" ? "exportSvg" : "exportPng")}
         </button>
         <div aria-live="polite" className="sr-only">{status}</div>
-        {result.kind === "error" && <p role="alert" className="card border-red-500 p-3 text-sm text-red-700 dark:text-red-300">{result.message}</p>}
+        {result.kind === "error" && <p role="alert" className="card border-danger p-3 text-sm text-danger">{result.message}</p>}
         {result.kind === "done" && (
           <section aria-label={tt("result")} className="card flex flex-col gap-3 p-4">
             <h2 className="font-semibold">{tt("result")}</h2>

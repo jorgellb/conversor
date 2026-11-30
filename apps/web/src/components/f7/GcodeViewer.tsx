@@ -278,7 +278,7 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
               <p>{t("filament")}: {(model.stats.filamentMm / 1000).toLocaleString(locale, { maximumFractionDigits: 2 })} m</p>
               {model.stats.slicer && <p>{t("slicer")}: {model.stats.slicer}</p>}
               <p className="muted text-xs">{t("segments", { n: model.stats.segments.toLocaleString(locale) })}</p>
-              {model.stats.truncated && <p className="text-amber-700 dark:text-amber-300">{t("truncated")}</p>}
+              {model.stats.truncated && <p className="text-warn">{t("truncated")}</p>}
             </section>
           )}
           <section className="card flex flex-col gap-3 p-4 text-sm">
@@ -322,7 +322,7 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
         </aside>
       </div>
       <div aria-live="polite" className="sr-only">{status}</div>
-      {error && <p role="alert" className="card border-red-500 p-3 text-sm text-red-700 dark:text-red-300" data-gcode-error>{error}</p>}
+      {error && <p role="alert" className="card border-danger p-3 text-sm text-danger" data-gcode-error>{error}</p>}
     </div>
   );
 }

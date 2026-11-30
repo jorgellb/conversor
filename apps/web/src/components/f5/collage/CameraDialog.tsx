@@ -72,7 +72,7 @@ export function CameraDialog({ onCapture, onClose }: { onCapture: (file: File) =
       <div className="card flex w-full max-w-2xl flex-col gap-3 p-4">
         <h2 id="collage-camera-title" className="font-semibold">{t("title")}</h2>
         {error ? (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          <p role="alert" className="text-sm text-danger">{error}</p>
         ) : (
           <video ref={video} playsInline muted data-collage-camera className={`max-h-[60vh] w-full rounded bg-black ${facing === "user" ? "-scale-x-100" : ""}`} />
         )}

@@ -163,7 +163,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
           {report && <a className="btn-secondary btn" href={report.url} download={report.name}>{tt("download")} · {report.name}</a>}
         </div>
       )}
-      {error && <p role="alert" className="card p-4 text-red-700">{te.has(error) ? te(error) : te("INTERNAL")}</p>}
+      {error && <p role="alert" className="card p-4 text-danger">{te.has(error) ? te(error) : te("INTERNAL")}</p>}
       {texts && view === "text" && (
         <div className="flex flex-col gap-4 lg:flex-row">
           <aside className="card flex max-h-[80vh] flex-col gap-1 overflow-auto p-3 text-sm lg:w-72" aria-label={t("changes")}>
@@ -176,8 +176,8 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
                     <span className="font-medium">{t(`kind_${c.kind}`)}</span>{" "}
                     <span className="muted">· {c.a ? `A ${c.a.page + 1}` : ""}{c.a && c.b ? " / " : ""}{c.b ? `B ${c.b.page + 1}` : ""}</span>
                     <br />
-                    {c.a && <del className="text-red-700">{c.a.text.slice(0, 80)}</del>}{c.a && c.b ? " → " : ""}
-                    {c.b && <ins className="text-green-700">{c.b.text.slice(0, 80)}</ins>}
+                    {c.a && <del className="text-danger">{c.a.text.slice(0, 80)}</del>}{c.a && c.b ? " → " : ""}
+                    {c.b && <ins className="text-ok">{c.b.text.slice(0, 80)}</ins>}
                   </button>
                 </li>
               ))}

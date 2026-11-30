@@ -27,6 +27,7 @@ NOTES = {
     "es": {"contacts": "{n} contacto(s).", "events": "{n} evento(s).", "photos": "{n} foto(s) de contacto no caben en una tabla y no se han incluido.",
            "recurring": "{n} evento(s) que se repiten salen una sola vez: las plantillas de Google y Outlook no admiten repeticiones (usa «Completa»).",
            "skipped_rows": "{n} fila(s) sin nombre ni datos de contacto se han saltado.", "bad_dates": "{n} fila(s) sin una fecha de inicio válida se han saltado.",
+           "bad_events": "{n} evento(s) sin una fecha de inicio válida se han saltado.",
            "template": "Columnas reconocidas como plantilla de {name}.",
            "capped": "{n} dato(s) de contacto se han quitado: como mucho {max} correos, teléfonos, direcciones o webs por contacto.",
            "dropped": "{n} dato(s) (teléfonos, direcciones, correos o webs de más) no caben en la plantilla de Outlook: usa la de Google o la propia para conservarlos.",
@@ -34,6 +35,7 @@ NOTES = {
     "en": {"contacts": "{n} contact(s).", "events": "{n} event(s).", "photos": "{n} contact photo(s) do not fit in a table and were not included.",
            "recurring": "{n} recurring event(s) come out once: the Google and Outlook templates do not support recurrence (use “Full”).",
            "skipped_rows": "{n} row(s) without a name or contact details were skipped.", "bad_dates": "{n} row(s) without a valid start date were skipped.",
+           "bad_events": "{n} event(s) without a valid start date were skipped.",
            "template": "Columns recognised as the {name} template.",
            "capped": "{n} contact detail(s) were removed: at most {max} emails, phones, addresses or websites per contact.",
            "dropped": "{n} detail(s) (extra phones, addresses, emails or websites) do not fit the Outlook template: use the Google or own template to keep them.",
@@ -499,7 +501,26 @@ def read_ics(raw: bytes) -> list:
 
 def _value(ev, key: str):
     prop = ev.get(key)
-    return getattr(prop, "dt", prop) if prop is not None else None
+    if isinstance(prop, list):  # repetida: vale la primera
+        prop = prop[0] if prop else None
+    try:
+        return getattr(prop, "dt", None)
+    except ValueError:  # BrokenCalendarProperty: una fecha que no existe (D-282)
+        return None
+
+
+def _span(ev) -> tuple[date, date] | None:
+    """Principio y fin del evento, o None si su principio falta o no es una fecha. Un fin ilegible o anterior se ignora."""
+    start, end = _value(ev, "DTSTART"), _value(ev, "DTEND")
+    if not isinstance(start, date):
+        return None
+    all_day = not isinstance(start, datetime)
+    if all_day and isinstance(end, datetime):
+        end = end.date()
+    if not isinstance(end, date) or isinstance(end, datetime) == all_day:
+        length = _value(ev, "DURATION")
+        end = start + (length if isinstance(length, timedelta) else timedelta(days=1) if all_day else timedelta(0))
+    return start, end
 
 
 def _text(ev, key: str) -> str:
@@ -523,14 +544,14 @@ def event_rows(events: list, template: str, locale: str, zone=None) -> tuple[lis
                   ["Subject", "Start Date", "Start Time", "End Date", "End Time", "All day event", "Description", "Location", "Categories", "Private"])
         rows = [header]
         for ev in events:
-            start, end = _value(ev, "DTSTART"), _value(ev, "DTEND")
-            if start is None:
+            span = _span(ev)
+            if span is None:
                 continue
+            start, end = span
             all_day = not isinstance(start, datetime)
-            if end is None:
-                end = start + (_value(ev, "DURATION") or (timedelta(days=1) if all_day else timedelta(0)))
-            if all_day and isinstance(end, date):
-                end = end - timedelta(days=1)  # en iCalendar el fin de un día completo es el día siguiente
+            if all_day:
+                # En iCalendar el fin de un día completo es el día siguiente; algunos programas repiten el mismo día.
+                end = max(start, end - timedelta(days=1))
             if zone is not None and not all_day:
                 start, end = (v.astimezone(zone) if isinstance(v, datetime) and v.tzinfo else v for v in (start, end))
             def d(v):
@@ -551,12 +572,11 @@ def event_rows(events: list, template: str, locale: str, zone=None) -> tuple[lis
                "Categories", "Recurrence", "UID"])
     rows = [header]
     for ev in events:
-        start, end = _value(ev, "DTSTART"), _value(ev, "DTEND")
-        if start is None:
+        span = _span(ev)
+        if span is None:
             continue
+        start, end = span
         all_day = not isinstance(start, datetime)
-        if end is None:
-            end = start + (_value(ev, "DURATION") or (timedelta(days=1) if all_day else timedelta(0)))
         tz = str(start.tzinfo) if isinstance(start, datetime) and start.tzinfo else ""
         def iso(v):
             if isinstance(v, datetime):
@@ -737,10 +757,16 @@ def run(ctx: ToolContext) -> list[dict]:
             zone = calendar_zone(raw, o.zona) if o.plantilla in ("google", "outlook") else None
             rows, recurring = event_rows(events, o.plantilla, ctx.locale, zone)
             notes.append(t["events"].format(n=len(rows) - 1))
+            if len(rows) == 1:
+                raise ToolError(ErrorCode.CORRUPT_FILE, "agenda_empty")
+            if len(events) > len(rows) - 1:
+                notes.append(t["bad_events"].format(n=len(events) - len(rows) + 1))
             if recurring:
                 notes.append(t["recurring"].format(n=recurring))
         elif ctx.tool == "csv-a-vcf":
             contacts, template, skipped = contacts_from_csv(ctx, inp.path)
+            if not contacts:
+                raise ToolError(ErrorCode.CORRUPT_FILE, "agenda_empty")
             data = write_vcf(contacts)
             notes = [t["contacts"].format(n=len(contacts)), t["template"].format(name=TEMPLATE_NAMES[template])]
             if skipped:

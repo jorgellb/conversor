@@ -146,6 +146,29 @@ def test_ics_to_csv_full_and_google(make_ctx, tmp_path):
     assert rows[2][1:6] == ["12/08/2026", "", "12/08/2026", "", "True"] and "1 evento(s) que se repiten" in out[0]["note"]
 
 
+def test_ics_with_broken_dates_skips_only_those_events(make_ctx, tmp_path):
+    """Una fecha imposible tiraba la conversión entera (D-282)."""
+    events = [
+        "UID:1\r\nSUMMARY:Imposible\r\nDTSTART:20250-9-95T090000Z",
+        "UID:2\r\nSUMMARY:Mismo día\r\nDTSTART;VALUE=DATE:20261208\r\nDTEND;VALUE=DATE:20261208",
+        "UID:3\r\nSUMMARY:Fin ilegible\r\nDTSTART:20261209T100000\r\nDTEND:ayer\r\nDURATION:PT30M",
+        "UID:4\r\nSUMMARY:Repetida\r\nDTSTART:20261210T100000\r\nDTSTART:20261211T100000",
+    ]
+    body = "".join(f"BEGIN:VEVENT\r\n{e}\r\nEND:VEVENT\r\n" for e in events)
+    src = _write(tmp_path, "roto.ics", f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\n{body}END:VCALENDAR\r\n")
+    for template in ("completo", "google"):
+        out = run("ics-a-csv", make_ctx("ics-a-csv", [src], {"plantilla": template}))
+        rows = list(csv.reader(io.StringIO(Path(out[0]["path"]).read_bytes().decode("utf-8-sig"))))
+        assert [r[0] for r in rows[1:]] == ["Mismo día", "Fin ilegible", "Repetida"]
+        assert "1 evento(s) sin una fecha de inicio válida" in out[0]["note"]
+        if template == "google":
+            assert rows[1][1:4] == ["12/08/2026", "", "12/08/2026"] and rows[2][1:5] == ["12/09/2026", "10:00 AM", "12/09/2026", "10:30 AM"]
+    only = _write(tmp_path, "nada.ics", f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n{events[0]}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+    with pytest.raises(ToolError) as err:
+        run("ics-a-csv", make_ctx("ics-a-csv", [only]))
+    assert err.value.code == "CORRUPT_FILE"
+
+
 def test_csv_to_ics_and_back(make_ctx, tmp_path):
     import icalendar
 

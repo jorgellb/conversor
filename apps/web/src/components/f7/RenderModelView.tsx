@@ -158,7 +158,7 @@ export function RenderModelView({ spec }: { spec: ClientSpec }) {
       </div>
       <aside className="flex flex-col gap-4" aria-label={tt("result")}>
         <div aria-live="polite" className="sr-only">{status}</div>
-        {errors.map((e) => <p key={e} role="alert" className="card border-red-500 p-3 text-sm text-red-700 dark:text-red-300">{e}</p>)}
+        {errors.map((e) => <p key={e} role="alert" className="card border-danger p-3 text-sm text-danger">{e}</p>)}
         {results.length > 0 && (
           <section className="card flex flex-col gap-3 p-4">
             <h2 className="font-semibold">{tt("result")}</h2>

@@ -175,7 +175,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
           </button>
         </div>
       )}
-      {error && <p role="alert" className="card p-4 text-red-700">{te.has(error) ? te(error) : te("INTERNAL")}</p>}
+      {error && <p role="alert" className="card p-4 text-danger">{te.has(error) ? te(error) : te("INTERNAL")}</p>}
       {result && (
         <section className="card flex flex-col gap-2 p-4" aria-label={tt("result")}>
           {result.map((r) => (

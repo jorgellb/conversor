@@ -17,7 +17,7 @@ import { OCCASIONS, templateDoc } from "../src/tarjeta/templates";
 import { parseCsv, parseRecipients, parseXlsx } from "../src/tarjeta/recipients";
 import { zipSync } from "fflate";
 import { qrModules } from "../src/collage/qr";
-import { sheetGrid, validateCard } from "../src/tarjeta/tool";
+import { sheetGrid, validateCard } from "../src/tarjeta/check";
 import { rgba, type Rgba } from "../src/rasters";
 import { nodeCodec, readImage } from "./image-node";
 import { nodeRenderer } from "./pdfium-node";

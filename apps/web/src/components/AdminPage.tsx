@@ -58,7 +58,7 @@ export function AdminPage({ tools }: { tools: { slug: string; name: string }[] }
       <section className="card p-4">
         <h2 className="font-semibold">{t("disk")}</h2>
         <p>{t("used")}: {data.disk.usage_percent} % · {t("free")}: {data.disk.free_gb} GB · {t("reserved")}: {data.disk.reserved_gb} GB</p>
-        {data.disk.guard_active && <p className="font-semibold text-red-600">{t("guard")}</p>}
+        {data.disk.guard_active && <p className="font-semibold text-danger">{t("guard")}</p>}
         <button type="button" className="btn-secondary btn mt-3" onClick={() => void purge()}>{t("purge")}</button>
         {message && <p role="status" className="mt-2">{message}</p>}
       </section>

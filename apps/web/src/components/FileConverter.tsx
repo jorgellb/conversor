@@ -79,7 +79,7 @@ export function FileConverter({ routes, basePath }: { routes: Record<string, Opt
                 {t("detected", { count: found.length, kind: formatName(kind) })}
               </p>
               {mismatched.map((f) => (
-                <p key={f.name} className="text-sm text-amber-700 dark:text-amber-300">
+                <p key={f.name} className="text-sm text-warn">
                   {t("mismatch", { name: f.name, declared: formatName(f.declared), real: formatName(f.kind!) })}
                 </p>
               ))}

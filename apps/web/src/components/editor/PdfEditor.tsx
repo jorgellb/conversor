@@ -603,7 +603,7 @@ export function PdfEditor({ mode, spec, nextTools }: { mode: "editar" | "rellena
             <button type="button" className="btn-secondary btn" onClick={startBlank}>{t("startBlank")}</button>
           </div>
         )}
-        {status.kind === "error" && <p role="alert" className="card p-4 text-red-700">{status.message ?? (te.has(status.code) ? te(status.code) : te("INTERNAL"))}</p>}
+        {status.kind === "error" && <p role="alert" className="card p-4 text-danger">{status.message ?? (te.has(status.code) ? te(status.code) : te("INTERNAL"))}</p>}
       </div>
     );
   }
@@ -797,7 +797,7 @@ export function PdfEditor({ mode, spec, nextTools }: { mode: "editar" | "rellena
               <input ref={xfdfInput} type="file" accept=".xfdf,.xml" className="sr-only" aria-hidden tabIndex={-1}
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importXfdf(f); }} />
             </div>
-            {xfdfError && <p role="alert" className="text-sm text-red-700">{t("xfdfError")}</p>}
+            {xfdfError && <p role="alert" className="text-sm text-danger">{t("xfdfError")}</p>}
           </aside>
         )}
 
@@ -941,7 +941,7 @@ export function PdfEditor({ mode, spec, nextTools }: { mode: "editar" | "rellena
       </div>
 
       {status.kind === "saving" && <progress className="w-full" max={1} value={status.progress} aria-label={tt("progress")} />}
-      {status.kind === "error" && <p role="alert" className="card p-4 text-red-700">{status.message ?? (te.has(status.code) ? te(status.code) : te("INTERNAL"))}</p>}
+      {status.kind === "error" && <p role="alert" className="card p-4 text-danger">{status.message ?? (te.has(status.code) ? te(status.code) : te("INTERNAL"))}</p>}
       {status.kind === "done" && (
         <section className="card flex flex-col gap-3 p-4" aria-label={tt("result")}>
           <a className="btn self-start" href={status.url} download={status.name}>{tt("download")} · {status.name}</a>

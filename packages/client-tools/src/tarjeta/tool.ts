@@ -15,13 +15,14 @@ import { withFrames } from "../imageconvert";
 import { coverPlacement, MM_PT, type CollageDoc, type FontKind } from "../collage/model";
 import { applyFilter } from "../collage/shapes";
 import { collageSvgParts, photoRect, type PhotoAsset } from "../collage/svg";
-import { FONT_SET, PhotoStore, rawSize, usedPhotos, validateDoc, type CollageEnv } from "../collage/tool";
+import { FONT_SET, PhotoStore, rawSize, usedPhotos, type CollageEnv } from "../collage/tool";
 import type { FontStyle } from "../pdfutil";
 import { sniffImage } from "../sniff";
 import { addSvgPage } from "../svgpdf";
 import { renderSvg } from "../wasmcodecs";
 import { QR_MAX_BYTES, qrBytes } from "../collage/qr";
-import { CARD_LIMITS, FACES, cardFor, type CardDoc } from "./model";
+import { GAP, sheetGrid, validateCard } from "./check";
+import { cardFor, type CardDoc } from "./model";
 
 export interface CrearTarjetaOptions {
   doc: CardDoc;
@@ -31,10 +32,6 @@ export interface CrearTarjetaOptions {
   formato_imagen: "jpg" | "png";
 }
 
-const SHEETS = { A4: [210, 297], Letter: [215.9, 279.4] } as const;
-// Lo que no imprimen la mayoría de las impresoras de casa; las marcas de corte caben en la separación entre tarjetas.
-export const SHEET_MARGIN = 6;
-const GAP = 8;
 const SLUG = 10;
 const MARK = { offset: 1.5, length: 4, width: 0.25 };
 const IMAGE_DPI = 200;
@@ -62,26 +59,6 @@ const TEXTS = {
 };
 
 const n = (v: number) => (Math.round(v * 1000) / 1000).toString();
-const finite = (v: unknown) => typeof v === "number" && Number.isFinite(v);
-
-export function validateCard(doc: CardDoc, files: Map<string, InFile>): void {
-  const bad = (why: string) => {
-    throw new ToolError("INVALID_OPTIONS", why);
-  };
-  if (!doc || doc.version !== 1 || !Object.hasOwn(FACES, doc.format) || !doc.collage) bad("Tarjeta no válida");
-  const { width, height } = doc.size ?? {};
-  if (!finite(width) || !finite(height) || width < 50 || height < 50 || width > 320 || height > 320) bad("Tamaño no válido");
-  const c = doc.collage;
-  if (!c.paper || Math.abs(c.paper.width - width) > 0.01 || Math.abs(c.paper.height - height) > 0.01) bad("Tamaño no válido");
-  if (!Array.isArray(c.pages) || c.pages.length !== FACES[doc.format].length) bad("Caras no válidas");
-  validateDoc(c, files);
-  const r = doc.recipients;
-  if (r !== undefined) {
-    if (!Array.isArray(r.headers) || !Array.isArray(r.rows) || r.headers.length > CARD_LIMITS.headers || r.rows.length > CARD_LIMITS.recipients) bad("Destinatarios no válidos");
-    for (const v of [...r.headers, ...r.rows.flat()]) if (typeof v !== "string" || v.length > CARD_LIMITS.cell) bad("Destinatarios no válidos");
-  }
-}
-
 /** Avance de cada carácter con las métricas de la fuente (fontkit), para el texto en curva. */
 async function measurer(env: CollageEnv): Promise<(font: FontKind, bold: boolean, italic: boolean, ch: string, size: number) => number> {
   const fonts = new Map<string, { unitsPerEm: number; glyphsForString(s: string): { advanceWidth: number }[] }>();
@@ -259,17 +236,6 @@ function pieceSvg(c: Compose, doc: CollageDoc, list: Placement[], ox: number, oy
 function svgDoc(width: number, height: number, defs: string, body: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${n(width)}mm" height="${n(height)}mm" viewBox="0 0 ${n(width)} ${n(height)}">`
     + `<defs>${defs}</defs>${body}</svg>`;
-}
-
-/** Cuántas piezas caben por hoja y en qué orientación de la hoja (la que más admite). */
-export function sheetGrid(piece: { width: number; height: number }, papel: "A4" | "Letter") {
-  let best = { cols: 0, rows: 0, width: 0, height: 0 };
-  for (const [sw, sh] of [SHEETS[papel], [SHEETS[papel][1], SHEETS[papel][0]]] as const) {
-    const cols = Math.floor((sw - 2 * SHEET_MARGIN + GAP) / (piece.width + GAP));
-    const rows = Math.floor((sh - 2 * SHEET_MARGIN + GAP) / (piece.height + GAP));
-    if (cols * rows > best.cols * best.rows) best = { cols, rows, width: sw, height: sh };
-  }
-  return best;
 }
 
 export async function crearTarjeta(files: InFile[], o: CrearTarjetaOptions, env: CollageEnv): Promise<ToolResult> {

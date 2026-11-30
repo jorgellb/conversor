@@ -156,12 +156,9 @@ def rules(text: str) -> tuple[dict, list[str]]:
 
 
 def page_text(path: Path, limit_pages: int) -> str:
-    import pypdfium2 as pdfium
+    from tools.pdf.abrir import pdfium_doc
 
-    try:
-        doc = pdfium.PdfDocument(str(path))
-    except pdfium.PdfiumError as exc:
-        raise ToolError(ErrorCode.CORRUPT_FILE, "pdf") from exc
+    doc = pdfium_doc(path)
     try:
         if len(doc) > limit_pages:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(doc)} páginas")

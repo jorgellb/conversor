@@ -24,7 +24,7 @@ from core.secretbox import open_sealed
 from core.settings import get_settings
 from core.storage import Store
 from core.valkey import get_valkey
-from tools.base import Handoff, InputFile, ToolContext, describe_output
+from tools.base import Handoff, InputFile, ToolContext, describe_output, is_damaged_input
 
 log = logging.getLogger("worker")
 HEARTBEAT_SECONDS = 30
@@ -106,6 +106,9 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
     result = "ok"
     try:
         outputs = load_impl(spec)(ctx)
+        # Solo chat-pdf acaba sin archivos; en las demás, un «terminado» sin nada que descargar es un archivo sin contenido.
+        if not outputs and spec.ai is None:
+            raise ToolError(ErrorCode.CORRUPT_FILE, "sin resultado")
         described = [describe_output(Path(o["path"]), o.get("name"), o.get("note")) for o in outputs]
         with session_scope() as s:
             if not complete(s, job_id, attempt, described):
@@ -139,11 +142,13 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
             with session_scope() as s:
                 fail(s, job_id, attempt, exc.code, exc.detail)
             result = exc.code
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        # Un archivo roto que la herramienta no esperaba: la persona lo sabe y la traza queda en el registro (D-282).
+        code = ErrorCode.CORRUPT_FILE if is_damaged_input(exc) else ErrorCode.INTERNAL
         with session_scope() as s:
-            ours = fail(s, job_id, attempt, ErrorCode.INTERNAL)
+            ours = fail(s, job_id, attempt, code)
         if ours:
-            log.exception("fallo inesperado", extra={"job_id": job_id, "tool": spec.slug_es})
+            log.exception("archivo dañado" if code == ErrorCode.CORRUPT_FILE else "fallo inesperado", extra={"job_id": job_id, "tool": spec.slug_es})
         else:
             # Cancelado o caducado a mitad: le han borrado la carpeta, no es un fallo de la herramienta.
             log.info("trabajo abandonado", extra={"job_id": job_id, "tool": spec.slug_es})

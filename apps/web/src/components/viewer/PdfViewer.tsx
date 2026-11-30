@@ -499,7 +499,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
           </div>
         )}
         <div ref={turnstileBox} />
-        {status.kind === "error" && <p role="alert" className="card p-4 text-red-700">{te.has(status.code) ? te(status.code) : te("INTERNAL")}</p>}
+        {status.kind === "error" && <p role="alert" className="card p-4 text-danger">{te.has(status.code) ? te(status.code) : te("INTERNAL")}</p>}
       </div>
     );
   }
@@ -577,7 +577,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
         ))}
       </div>
       </div>
-      {status.kind === "error" && <p role="alert" className="card p-4 text-red-700">{te.has(status.code) ? te(status.code) : te("INTERNAL")}</p>}
+      {status.kind === "error" && <p role="alert" className="card p-4 text-danger">{te.has(status.code) ? te(status.code) : te("INTERNAL")}</p>}
       {nextTools.length > 0 && (
         <details>
           <summary className="cursor-pointer font-medium">{tt("continueWith")}</summary>

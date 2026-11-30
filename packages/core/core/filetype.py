@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import zipfile
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -112,7 +113,8 @@ def _zip_kind(path: Path) -> str:
         with zipfile.ZipFile(path) as zf:
             names = set(zf.namelist())
             if "mimetype" in names:
-                mt = zf.read("mimetype")[:100].decode("ascii", "ignore").strip()
+                with zf.open("mimetype") as f:  # solo el principio: un miembro puede descomprimirse a gigas
+                    mt = f.read(100).decode("ascii", "ignore").strip()
                 return {
                     "application/vnd.oasis.opendocument.text": "odt",
                     "application/vnd.oasis.opendocument.spreadsheet": "ods",
@@ -141,8 +143,8 @@ def _zip_kind(path: Path) -> str:
                 if any(n.startswith("ppt/") for n in names):
                     return "pptx"
             return "zip"
-    except zipfile.BadZipFile:
-        return "zip"
+    except (zipfile.BadZipFile, NotImplementedError, OSError, EOFError, RuntimeError, ValueError, zlib.error):
+        return "zip"  # directorio roto, versión o método desconocidos, cifrado…: lo dirá la herramienta
 
 
 def _ogg_kind(head: bytes) -> str:

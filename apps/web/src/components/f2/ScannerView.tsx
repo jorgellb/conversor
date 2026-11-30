@@ -317,7 +317,7 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
       )}
 
       <p aria-live="polite" className="text-sm" data-scanner-status>{busy ?? message}</p>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
       {pages.length > 0 && (
         <section aria-label={t("pages")} className="flex flex-col gap-2">

@@ -14,13 +14,14 @@ from pikepdf import Name
 from PIL import Image
 
 from core.errors import ErrorCode, ToolError
+from tools.pdf.abrir import pdfium_doc
 
 
 def open_doc(path, password: str | None = None):
     """`PdfDocument` listo para renderizar: sin `init_forms()` los campos rellenos salen en blanco (D-277)."""
     import pypdfium2 as pdfium
 
-    doc = pdfium.PdfDocument(str(path), password=password)
+    doc = pdfium_doc(path, password)
     try:
         doc.init_forms()
     except pdfium.PdfiumError:  # formulario ilegible: la página se ve igualmente

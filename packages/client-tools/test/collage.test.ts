@@ -13,7 +13,8 @@ import { MAX_PHOTOS, SHAPES, gridDims, layoutCells, usableArea, type LayoutPhoto
 import { LIMITS, coverPlacement, emptyDoc, orientationMatrix, panBy, paperSize, type Cell, type CollageDoc, type Item, type TextItem } from "../src/collage/model";
 import { STICKERS } from "../src/collage/stickers";
 import { collageSvg, photoRect, type PhotoAsset } from "../src/collage/svg";
-import { rawSize, validateDoc } from "../src/collage/tool";
+import { validateDoc } from "../src/collage/check";
+import { rawSize } from "../src/collage/tool";
 import { orient, rgba, type Rgba } from "../src/rasters";
 import { parsePathData, parseSvg } from "../src/svgpdf";
 import { open } from "./helpers";

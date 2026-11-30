@@ -1,0 +1,67 @@
+// Lo que se importa de forma estática en la página viaja con ella: pdf-lib y compañía solo van en los workers (D-282).
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { expect, test } from "vitest";
+
+const SRC = resolve(__dirname, "../src");
+const TOOLS = resolve(__dirname, "../../../packages/client-tools/src");
+const HEAVY = ["@cantoo/pdf-lib", "@cantoo/fontkit", "zxing-wasm", "utif2", "gifenc", "@gltf-transform", "@jsquash", "@resvg"];
+const IMPORT = /^\s*(?:import|export)\s+(?!type\b)([^;]*?)\s+from\s+["']([^"']+)["']|^\s*import\s+["']([^"']+)["']/gm;
+
+function file(path: string): string | null {
+  return ["", ".ts", ".tsx", "/index.ts"].map((ext) => path + ext).find((p) => existsSync(p) && statSync(p).isFile()) ?? null;
+}
+
+function resolveImport(from: string, spec: string): string | null {
+  if (spec.startsWith(".")) return file(resolve(dirname(from), spec));
+  if (spec.startsWith("@/")) return file(join(SRC, spec.slice(2)));
+  if (spec === "@conversor/client-tools") return file(join(TOOLS, "index"));
+  return spec.startsWith("@conversor/client-tools/") ? file(join(TOOLS, spec.slice("@conversor/client-tools/".length))) : null;
+}
+
+function imports(path: string): string[] {
+  const found: string[] = [];
+  for (const [, what, spec, side] of readFileSync(path, "utf8").matchAll(IMPORT)) {
+    const names = what?.trim().startsWith("{") ? what.replace(/[{}]/g, "").split(",").map((n) => n.trim()).filter(Boolean) : [];
+    if (names.length && names.every((n) => n.startsWith("type "))) continue;
+    found.push(spec ?? side);
+  }
+  return found;
+}
+
+function heavyPath(start: string): string | null {
+  const queue: [string, string][] = [[start, start]];
+  const seen = new Set([start]);
+  while (queue.length) {
+    const [path, trail] = queue.shift()!;
+    for (const spec of imports(path)) {
+      const heavy = HEAVY.find((h) => spec === h || spec.startsWith(`${h}/`));
+      if (heavy) return `${trail} > ${heavy}`;
+      const next = resolveImport(path, spec);
+      if (next && !seen.has(next)) {
+        seen.add(next);
+        queue.push([next, `${trail} > ${next}`]);
+      }
+    }
+  }
+  return null;
+}
+
+function walk(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const path = join(dir, e.name);
+    if (e.isDirectory()) return e.name === "workers" ? [] : walk(path);
+    return /\.tsx?$/.test(e.name) ? [path] : [];
+  });
+}
+
+test("ninguna página carga las librerías pesadas de los workers", () => {
+  expect(walk(join(SRC, "components")).map(heavyPath).filter(Boolean)).toEqual([]);
+  // La prueba ve de verdad el grafo: el worker sí las carga.
+  expect(heavyPath(join(SRC, "workers/client-tool.worker.ts"))).toContain("@cantoo/pdf-lib");
+});
+
+test("los colores de estado son los que cambian en modo oscuro", () => {
+  const fixed = /\b(?:text|border)-(?:red|amber|green|yellow|emerald|orange)-\d+/;
+  expect(walk(SRC).filter((p) => p.endsWith(".tsx") && fixed.test(readFileSync(p, "utf8")))).toEqual([]);
+});

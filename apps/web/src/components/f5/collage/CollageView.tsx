@@ -471,7 +471,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                 onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
             </div>
             {loading && <p className="muted text-sm">{t("loading")}</p>}
-            {problem && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{problem}</p>}
+            {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
             <p className="muted text-sm">{photos.length ? t("photosHint") : t("photosEmpty")}</p>
             {photos.length > 0 && (
               <ul className="grid grid-cols-3 gap-2" aria-label={t("photosCount", { n: photos.length })}>
@@ -517,7 +517,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                     <button type="button" className="btn-secondary btn" disabled={meta.count >= capacity} onClick={() => setMeta({ count: capacity })}>{t("fillPage")}</button>
                   </>
                 ) : (
-                  <p role="alert" className="text-sm text-red-700 dark:text-red-300">{t("noFit")}</p>
+                  <p role="alert" className="text-sm text-danger">{t("noFit")}</p>
                 )}
                 <Check label={t("rotateCopies")} checked={Boolean(meta.rotate)} onChange={(rotate) => setRealSize((m) => ({ ...m, rotate }))} />
                 <Check label={t("cutMarks")} checked={Boolean(page.realSize?.cutMarks)}
@@ -597,7 +597,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
             {running && <progress className="w-full" value={result.progress} max={1} aria-label={t("creating")} />}
             {doc.pages.some((p) => p.realSize) && <p className="text-sm font-medium" data-collage-print-note>{t("printReal")}</p>}
             <p className="muted text-xs">{t("privacy")}</p>
-            {result.kind === "error" && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{result.message}</p>}
+            {result.kind === "error" && <p role="alert" className="text-sm text-danger">{result.message}</p>}
             {result.kind === "done" && (
               <div className="flex flex-wrap items-center gap-2" data-collage-result>
                 {result.notes.map((n, i) => <p key={i} className="w-full text-sm">{n}</p>)}

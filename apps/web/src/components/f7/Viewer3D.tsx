@@ -288,7 +288,7 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
                 : <p>{t("triangles", { n: model.triangles.toLocaleString(locale) })}</p>}
               <p>{t("parts", { n: model.meshes })}</p>
               {distance !== null && <p className="font-semibold" data-visor-distance>{t("distance", { value: formatMm(distance, locale) })}</p>}
-              {model.warnings.map((w) => <p key={w} className="text-amber-700 dark:text-amber-300">{w}</p>)}
+              {model.warnings.map((w) => <p key={w} className="text-warn">{w}</p>)}
             </section>
           )}
           <section className="card flex flex-col gap-3 p-4 text-sm">
@@ -338,7 +338,7 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
         </aside>
       </div>
       <div aria-live="polite" className="sr-only">{status}</div>
-      {error && <p role="alert" className="card border-red-500 p-3 text-sm text-red-700 dark:text-red-300" data-visor-error>{error}</p>}
+      {error && <p role="alert" className="card border-danger p-3 text-sm text-danger" data-visor-error>{error}</p>}
     </div>
   );
 }

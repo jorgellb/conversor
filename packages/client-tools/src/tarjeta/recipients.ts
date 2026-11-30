@@ -3,7 +3,7 @@
 // fflate (un ZIP de XML): cadenas compartidas, en línea y números; sin fórmulas ni formatos. Con límites (12.3).
 import { unzipSync } from "fflate";
 
-import { ToolError } from "../common";
+import { ToolError } from "../tool-error";
 import { CARD_LIMITS, type Recipients } from "./model";
 
 const MAX_BYTES = 5 * 1024 * 1024;

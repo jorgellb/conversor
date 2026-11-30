@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import shutil
 import zipfile
+import zlib
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
@@ -50,6 +51,8 @@ def _rootfile(zf: zipfile.ZipFile) -> str | None:
         raw = zf.read("META-INF/container.xml")
     except KeyError:
         return None
+    except (zipfile.BadZipFile, OSError, zlib.error) as exc:
+        raise ToolError(ErrorCode.CORRUPT_FILE, "MusicXML no válido") from exc
     try:
         root = DET.fromstring(raw, forbid_dtd=True, forbid_entities=True, forbid_external=True)
     except Exception as exc:  # noqa: BLE001 - DefusedXmlException, ParseError o ValueError

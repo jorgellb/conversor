@@ -16,6 +16,7 @@ from pikepdf import Name, PdfImage
 from core.errors import ErrorCode
 from tools.base import ToolContext, derived_name
 from tools.pdf import raster
+from tools.pdf.abrir import pdfium_doc
 from tools.pdf.common import open_pdf, with_batch_zip
 
 PRESETS = {"equilibrado": (144, 75), "fuerte": (96, 60), "sin_perdida": (None, None)}
@@ -201,9 +202,7 @@ MAX_PAGE_PIXELS = 60_000_000
 
 def _rasterize_heavy_vector_pages(src: Path, pdf: pikepdf.Pdf, dpi: int, quality: int, password: str | None = None) -> int:
     """Rasteriza solo páginas sin texto con un número enorme de operadores de dibujo."""
-    import pypdfium2 as pdfium
-
-    doc = pdfium.PdfDocument(str(src), password=password or None)
+    doc = pdfium_doc(src, password)
     done = 0
     try:
         for i, page in enumerate(pdf.pages):

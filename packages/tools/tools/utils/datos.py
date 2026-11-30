@@ -411,6 +411,8 @@ def sheet_rows(path: Path, which: str) -> tuple[list[tuple[str, list[list]]], in
         active = values.active.title if values.active is not None and hasattr(values.active, "iter_rows") else None
         names = sheets if which == "todas" else [active or (sheets[0] if sheets else None)]
         names = [n for n in names if n]
+        if not names:
+            raise ToolError(ErrorCode.CORRUPT_FILE, "Sin hojas")
         out, missing, cells = [], 0, 0
         for name in names:
             ws_v, ws_f = values[name], formulas[name]

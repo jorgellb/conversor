@@ -225,14 +225,14 @@ export function SignatureRequestView({ spec }: { spec: ClientSpec }) {
         </fieldset>
         <p className="muted text-sm">{t("how")}</p>
         <div ref={box} aria-live="polite" />
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+        {error && <p role="alert" className="text-danger">{error}</p>}
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className="btn" disabled={busy || !file} onClick={() => void submit()}>
             {phase === "preparing" ? t("preparing", { pct: progress?.kind === "upload" ? Math.round(progress.percent) : 100 })
               : phase === "creating" ? t("sending") : t("send")}
           </button>
         </div>
-        {created && <p role="status" className="text-green-800">{t("created", { n: created.signers.length, doc: created.document_name })}</p>}
+        {created && <p role="status" className="text-ok">{t("created", { n: created.signers.length, doc: created.document_name })}</p>}
       </section>
 
       <section className="flex flex-col gap-3" aria-label={t("mine")}>

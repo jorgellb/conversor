@@ -19,17 +19,17 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def main(argv: list[str]) -> dict:
     sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "core")]
-    import pypdfium2 as pdfium
-
     from core.options import parse_page_ranges
+    from core.errors import ErrorCode, ToolError
     from tools.av import lectura
+    from tools.pdf.abrir import pdfium_doc
 
     path, ranges, skip, max_pages = argv[0], argv[1], argv[2] == "1", int(argv[3])
     fallback = argv[4] if len(argv) > 4 and argv[4] in ("es", "en") else None
     try:
-        doc = pdfium.PdfDocument(path)
-    except pdfium.PdfiumError as exc:
-        return {"error": "password" if "password" in str(exc).lower() else "corrupt"}
+        doc = pdfium_doc(path)
+    except ToolError as exc:
+        return {"error": "corrupt" if exc.code == ErrorCode.CORRUPT_FILE else "password"}
     try:
         total = len(doc)
         if total > max_pages:

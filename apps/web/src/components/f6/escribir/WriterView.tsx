@@ -747,7 +747,7 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
             <button type="button" className="btn-secondary btn" disabled={running} data-exportar="odt" onClick={() => void exportOdt()}>{busy.kind === "running" && busy.what === "odt" ? t("working") : t("exportOdt")}</button>
             <div ref={turnstileBox} aria-live="polite" />
             {busy.kind === "running" && busy.phase?.kind === "upload" && <p className="muted text-sm">{t("uploading", { p: Math.round(busy.phase.percent) })}</p>}
-            {busy.kind === "error" && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{busy.message}</p>}
+            {busy.kind === "error" && <p role="alert" className="text-sm text-danger">{busy.message}</p>}
             <p className="muted text-xs">{t("privacy")}</p>
           </section>
           <section className="card flex flex-col gap-2 p-4" aria-label={t("merge")}>

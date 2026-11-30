@@ -19,7 +19,7 @@ test("pdf-a-audio: solo PDF, opciones de la voz, adicionales y límite de caract
   await expect(page.getByLabel("Saltar cabeceras, pies y números de página")).toBeChecked();
   await expect(page.getByLabel(/^Leer las páginas escaneadas/)).toBeChecked();
   const row = page.getByRole("row", { name: /Caracteres leídos por tarea/ });
-  await expect(row.getByRole("cell")).toHaveText(["Necesita cuenta", "20.000", "300.000"]);
+  await expect(row.getByRole("cell")).toHaveText(["300.000"]);
   // Contenido sin revisar (8.2.5): la página no se indexa todavía.
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
@@ -31,5 +31,5 @@ test("pdf-to-audio en inglés: etiquetas, voces y límite con separador inglés"
   await expect(page.getByLabel("Voice", { exact: true }).locator("option")).toHaveText(["The recommended one", "Female voice", "Male voice"]);
   await expect(page.getByLabel("MP3 quality").locator("option")).toHaveText(["128 kbps", "192 kbps"]);
   const row = page.getByRole("row", { name: /Characters read per task/ });
-  await expect(row.getByRole("cell")).toHaveText(["Needs an account", "20,000", "300,000"]);
+  await expect(row.getByRole("cell")).toHaveText(["300,000"]);
 });

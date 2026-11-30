@@ -33,7 +33,7 @@ export function CloudOpen({ accept, multiple, onFiles }: { accept: string[]; mul
     <div className="flex flex-wrap items-center justify-center gap-2">
       {gdrive && <button type="button" className="btn-secondary btn" onClick={() => void run("Google Drive", () => pickFromDrive(gdrive, multiple))}>{t("openDrive")}</button>}
       {dropbox && <button type="button" className="btn-secondary btn" onClick={() => void run("Dropbox", () => chooseFromDropbox(dropbox.appKey, accept, multiple))}>{t("openDropbox")}</button>}
-      {error && <p role="alert" className="w-full text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="w-full text-sm text-danger">{error}</p>}
     </div>
   );
 }
@@ -62,7 +62,7 @@ export function CloudSave({ url, name, local }: { url: string; name: string; loc
       {dropbox && !local && (
         <button type="button" className="btn-secondary btn" onClick={() => void run("Dropbox", () => saveToDropbox(dropbox.appKey, url, name))}>{t("saveDropbox")}</button>
       )}
-      {message && <span role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm" : "text-sm text-red-700"}>{message.text}</span>}
+      {message && <span role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm" : "text-sm text-danger"}>{message.text}</span>}
     </span>
   );
 }

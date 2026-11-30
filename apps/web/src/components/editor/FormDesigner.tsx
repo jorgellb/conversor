@@ -526,7 +526,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
           </form>
         )}
         {!startBlank && blankCard}
-        {status.kind === "error" && <p role="alert" className="card p-4 text-red-700">{errorText(status)}</p>}
+        {status.kind === "error" && <p role="alert" className="card p-4 text-danger">{errorText(status)}</p>}
       </div>
     );
   }
@@ -642,7 +642,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
         <span className="muted text-sm">{t("count", { n: items.filter((i) => !i.suggested).length })}</span>
       </div>
       <div ref={turnstileBox} aria-live="polite" />
-      {status.kind === "error" && <p role="alert" className="card p-4 text-red-700">{errorText(status)}</p>}
+      {status.kind === "error" && <p role="alert" className="card p-4 text-danger">{errorText(status)}</p>}
       {status.kind === "done" && (
         <section className="card flex flex-col gap-3 p-4" aria-label={tt("result")}>
           <a className="btn self-start" href={status.url} download={status.name}>{tt("download")} · {status.name}</a>

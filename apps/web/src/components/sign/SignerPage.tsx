@@ -204,7 +204,7 @@ export function SignerPage() {
         </section>
       )}
 
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
 
       {drawing && (
         <SignatureDialog onCancel={() => setDrawing(false)} onDone={(img) => {

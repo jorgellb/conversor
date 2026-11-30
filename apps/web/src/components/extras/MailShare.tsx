@@ -76,7 +76,7 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
           {state.kind === "sending" ? t("sending") : t("send")}
         </button>
         {state.kind === "sent" && <p role="status" className="text-sm">{t("sent")}</p>}
-        {state.kind === "error" && <p role="alert" className="text-sm text-red-700">{te.has(state.code) ? te(state.code) : te("INTERNAL")}</p>}
+        {state.kind === "error" && <p role="alert" className="text-sm text-danger">{te.has(state.code) ? te(state.code) : te("INTERNAL")}</p>}
       </form>
     </details>
   );

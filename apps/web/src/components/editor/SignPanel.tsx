@@ -3,7 +3,8 @@
 // firmar-pdf (A.6, F4-B2a): panel del editor. «Insertar firma» se queda en el navegador; «Firmar digitalmente» sube el
 // PDF (con la firma insertada, si la hay) a la ruta de servidor, donde `workersign` pone el sello de la plataforma
 // (PAdES, D-188), dentro de un campo de firma vacío del PDF si se elige uno (hacer-pdf-rellenable, D-196).
-import { parsePageRanges, type FormInfo } from "@conversor/client-tools";
+import type { FormInfo } from "@conversor/client-tools";
+import { parsePageRanges } from "@conversor/client-tools/ranges";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -151,7 +152,7 @@ export function SignPanel({ form, pageCount, selected, onRepeat, onDigital }: {
         <button type="button" className="btn-secondary btn self-start" disabled={!selected || !targets.length} onClick={() => onRepeat(targets)}>
           {t("repeatButton")}
         </button>
-        {repeatError && <p role="alert" className="text-red-700">{t("repeatInvalid", { n: pageCount })}</p>}
+        {repeatError && <p role="alert" className="text-danger">{t("repeatInvalid", { n: pageCount })}</p>}
         {!selected && <p className="muted">{t("repeatHint")}</p>}
       </div>
 
@@ -181,7 +182,7 @@ export function SignPanel({ form, pageCount, selected, onRepeat, onDigital }: {
                   <button type="button" className="btn-secondary btn self-start" disabled={!p12 || opening} onClick={() => void openCertificate()}>
                     {opening ? t("ownOpening") : t("ownOpen")}
                   </button>
-                  {p12Error && <p role="alert" className="text-red-700">{p12Error}</p>}
+                  {p12Error && <p role="alert" className="text-danger">{p12Error}</p>}
                 </>
               )}
               <p className="muted">{t("ownPrivacy")}</p>

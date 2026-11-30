@@ -262,7 +262,7 @@ export function SignatureDialog({ onDone, onCancel, initials = false, camera = f
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={clean} onChange={(e) => setClean(e.target.checked)} />{t("sig_removeBackground")}
             </label>
-            {uploadError && <p role="alert" className="text-sm text-red-700">{t("sig_uploadError")}</p>}
+            {uploadError && <p role="alert" className="text-sm text-danger">{t("sig_uploadError")}</p>}
             <input type="file" accept=".png,.jpg,.jpeg,.webp" aria-label={t("sig_upload")} className="field" onChange={async (e) => {
               setUploadError(false);
               const file = e.target.files?.[0];
@@ -279,7 +279,7 @@ export function SignatureDialog({ onDone, onCancel, initials = false, camera = f
         {mode === "camera" && (
           <div className="flex flex-col gap-2">
             {cameraError
-              ? <p role="alert" className="text-sm text-red-700">{t("sig_cameraError")}</p>
+              ? <p role="alert" className="text-sm text-danger">{t("sig_cameraError")}</p>
               : <video ref={video} playsInline muted className="w-full rounded border bg-black" aria-label={t("sig_camera")} />}
             <p className="muted text-sm">{t("sig_cameraHint")}</p>
           </div>

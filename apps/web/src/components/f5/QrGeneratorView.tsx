@@ -207,18 +207,18 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
             {preview && !problem && <img src={preview} alt={t("previewAlt")} data-qr-preview className="h-full w-full object-contain" />}
           </div>
           {problem && missing && <p data-qr-hint className="muted text-sm">{problem}</p>}
-          {problem && !missing && <p role="alert" data-qr-problem className="text-sm text-red-700 dark:text-red-300">{problem}</p>}
+          {problem && !missing && <p role="alert" data-qr-problem className="text-sm text-danger">{problem}</p>}
           <p className="muted text-xs">{t("privacy")}</p>
         </section>
         <button type="button" className="btn" disabled={Boolean(problem) || result.kind === "running"} onClick={() => void generate()}>
           {result.kind === "running" ? t("generating") : t("generate")}
         </button>
         <div aria-live="polite" className="sr-only">{status}</div>
-        {result.kind === "error" && <p role="alert" className="card border-red-500 p-3 text-sm text-red-700 dark:text-red-300">{result.message}</p>}
+        {result.kind === "error" && <p role="alert" className="card border-danger p-3 text-sm text-danger">{result.message}</p>}
         {result.kind === "done" && (
           <section aria-label={tt("result")} className="card flex flex-col gap-3 p-4">
             <h2 className="font-semibold">{tt("result")}</h2>
-            <p data-qr-check={result.ok ? "ok" : "fail"} className={`text-sm ${result.ok ? "" : "font-medium text-amber-700 dark:text-amber-300"}`}>
+            <p data-qr-check={result.ok ? "ok" : "fail"} className={`text-sm ${result.ok ? "" : "font-medium text-warn"}`}>
               {result.notes.join(" ")}
             </p>
             <a className="btn" href={result.url} download={result.name}>{t("download", { name: result.name })}</a>

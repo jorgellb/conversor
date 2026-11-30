@@ -71,6 +71,7 @@ def _ocr_one(ctx: ToolContext, src: Path, dst: Path, sidecar: Path | None, force
         raise ToolError(ErrorCode.ENGINE_FAILED, type(exc).__name__) from exc
 
 
+NO_TEXT = {"es": "No se ha reconocido texto: el archivo está vacío.", "en": "No text was recognised: the file is empty."}
 SKIPPED = re.compile(r"\s*\[OCR skipped on page\(s\) (\d+)(?:-(\d+))?\]\s*")
 
 
@@ -141,8 +142,10 @@ def run(ctx: ToolContext) -> list[dict]:
                 raise
         if o.salida == "txt":
             final = ctx.output(derived_name(name, "", "txt"))
-            final.write_text(full_text(sidecar, pdf_out), encoding="utf-8")
-            outputs.append({"path": str(final), "name": derived_name(name, "", "txt")})
+            text = full_text(sidecar, pdf_out)
+            final.write_text(text, encoding="utf-8")
+            note = None if text.strip() else NO_TEXT.get(ctx.locale, NO_TEXT["es"])
+            outputs.append({"path": str(final), "name": derived_name(name, "", "txt"), "note": note})
         else:
             final = ctx.output(derived_name(name, "-ocr", "pdf"))
             shutil.copyfile(pdf_out, final)

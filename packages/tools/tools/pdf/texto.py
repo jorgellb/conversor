@@ -8,11 +8,11 @@ from __future__ import annotations
 from pathlib import Path
 
 import pikepdf
-import pypdfium2 as pdfium
 
 from core.errors import ErrorCode, ToolError
 from core.options import parse_page_ranges
 from tools.base import ToolContext, derived_name
+from tools.pdf.abrir import pdfium_doc
 from tools.pdf.common import open_pdf, with_batch_zip
 
 MIN_CHARS = 3  # menos caracteres visibles que esto: la página se trata como escaneada
@@ -60,7 +60,7 @@ def run(ctx: ToolContext) -> list[dict]:
     for n, inp in enumerate(ctx.inputs):
         with open_pdf(inp.path, None, ctx.plan.pdf_pages):
             pass
-        doc = pdfium.PdfDocument(str(inp.path))
+        doc = pdfium_doc(inp.path)
         try:
             try:
                 pages = parse_page_ranges(o.paginas, len(doc))

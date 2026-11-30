@@ -96,7 +96,7 @@ export function LinkShare({ jobId, position }: { jobId: string; position: number
         <button type="button" className="btn" disabled={busy} onClick={() => void create()}>{busy ? t("creating") : t("create")}</button>
       </div>
       <div ref={box} aria-live="polite" />
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       {created?.url && (
         <div className="flex flex-col gap-1">
           <label className="flex flex-col gap-1">{t("link")}

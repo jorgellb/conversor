@@ -104,7 +104,7 @@ export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: strin
         <button type="submit" className="btn" disabled={busy || !files.length || !query.trim()}>{busy ? tt("running") : t("search")}</button>
         {results && results.length > 0 && <button type="button" className="btn-secondary btn" onClick={exportCsv}>{t("csv")}</button>}
       </form>
-      {error && <p role="alert" className="card p-4 text-red-700">{te.has(error) ? te(error) : te("INTERNAL")}</p>}
+      {error && <p role="alert" className="card p-4 text-danger">{te.has(error) ? te(error) : te("INTERNAL")}</p>}
       {noText.length > 0 && (
         <p className="card p-3 text-sm" role="status">
           {t("noText", { files: noText.join(", ") })} <a className="underline" href={ocrHref}>{t("ocr")}</a>

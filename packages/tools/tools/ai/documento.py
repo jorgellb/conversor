@@ -9,6 +9,7 @@ from core.errors import ErrorCode, ToolError
 from core.options import parse_page_ranges
 from tools.av import lectura
 from tools.base import InputFile, ToolContext
+from tools.pdf.abrir import pdfium_doc
 from tools.pdf.common import open_pdf
 
 MIN_CHARS = 3  # menos caracteres visibles que esto: página escaneada (como en pdf-a-txt)
@@ -18,11 +19,9 @@ MESSAGES = {"es": "Leyendo con OCR las páginas escaneadas…", "en": "Reading s
 
 
 def _extract(ctx: ToolContext, inp: InputFile) -> list[str | None]:
-    import pypdfium2 as pdfium
-
     with open_pdf(inp.path, None, ctx.plan.pdf_pages):
         pass
-    doc = pdfium.PdfDocument(str(inp.path))
+    doc = pdfium_doc(inp.path)
     pages: list[str | None] = []
     try:
         for i in range(len(doc)):

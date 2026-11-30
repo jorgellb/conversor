@@ -142,6 +142,29 @@ def zip_files(files: list[tuple[Path, str]], zip_path: Path) -> Path:
     return zip_path
 
 
+# Lo que lanzan los lectores cuando el archivo está roto, por módulo y nombre: cada worker solo tiene algunos instalados.
+_DAMAGED = {
+    ("pypdfium2", "PdfiumError"), ("pikepdf", "PikepdfError"), ("pikepdf", "QpdfRuntimeError"),
+    ("PIL", "UnidentifiedImageError"), ("zipfile", "BadZipFile"), ("tarfile", "ReadError"), ("gzip", "BadGzipFile"),
+    ("lzma", "LZMAError"), ("_lzma", "LZMAError"), ("zlib", "error"), ("struct", "error"), ("lxml", "XMLSyntaxError"),
+    ("xml", "ParseError"), ("xml", "ExpatError"), ("pyexpat", "ExpatError"), ("builtins", "EOFError"),
+}
+
+
+def is_damaged_input(exc: BaseException) -> bool:
+    """Si el fallo es de un lector ante un archivo roto (D-282). Los OSError de Pillow por datos rotos no llevan `errno`;
+    los del sistema (sin sitio, sin permiso) sí, y esos no son culpa del archivo."""
+    if any((cls.__module__.split(".")[0], cls.__name__) in _DAMAGED for cls in type(exc).__mro__):
+        return True
+    if not isinstance(exc, (OSError, SyntaxError, TypeError, ValueError)) or getattr(exc, "errno", None) is not None:
+        return False
+    last = exc.__traceback__
+    while last is not None and last.tb_next is not None:
+        last = last.tb_next
+    module = last.tb_frame.f_globals.get("__name__", "") if last is not None else ""
+    return module.startswith("psd_tools.") or module.startswith("PIL.") and module.endswith(("ImageFile", "Plugin"))
+
+
 @contextmanager
 def open_image(src, max_pixels: int):
     """Abre una imagen sin descomprimirla y corta las bombas de píxeles (12.3)."""
@@ -151,12 +174,16 @@ def open_image(src, max_pixels: int):
         img = Image.open(src)
     except Image.DecompressionBombError as exc:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Imagen demasiado grande") from exc
-    except (UnidentifiedImageError, OSError) as exc:
+    except (UnidentifiedImageError, OSError, SyntaxError, TypeError, ValueError) as exc:  # cabeceras sin medidas o imposibles
         raise ToolError(ErrorCode.CORRUPT_FILE, "Imagen no válida") from exc
     try:
         if img.width * img.height > max_pixels:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Imagen demasiado grande")
         yield img
+    except OSError as exc:
+        if not is_damaged_input(exc):
+            raise
+        raise ToolError(ErrorCode.CORRUPT_FILE, "Imagen no válida") from exc
     finally:
         img.close()
 

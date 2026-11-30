@@ -21,6 +21,7 @@ from tools.convert.docling_util import convert, libreoffice, page_of, subset_pdf
 from tools.numeros import parse_number
 from tools.convert.pdf_a_word import NOTES as WORD_NOTES
 from tools.convert.pdf_a_word import docx_from_document, has_headers
+from tools.pdf.abrir import pdfium_doc
 from tools.pdf.common import with_batch_zip
 
 TARGET = {"pdf-a-odt": "odt", "pdf-a-rtf": "rtf", "pdf-a-excel": "xlsx", "pdf-a-ods": "ods", "pdf-a-ppt": "pptx", "pdf-a-odp": "odp"}
@@ -172,7 +173,6 @@ def workbook_from_document(doc, dst: Path, pages: list[int], one_sheet: bool, nu
 
 def workbook_faithful(src: Path, dst: Path, pages: list[int], numbers: bool, locale: str, labels: dict) -> str:
     """Fiel al diseño (D-261): una hoja por página, cada trozo de texto en la celda de su línea y de su columna."""
-    import pypdfium2 as pdfium
     from openpyxl import Workbook
 
     from tools.pdf.disposicion import layout_grid, page_layout
@@ -180,7 +180,7 @@ def workbook_faithful(src: Path, dst: Path, pages: list[int], numbers: bool, loc
     wb = Workbook()
     wb.remove(wb.active)
     used: set[str] = set()
-    doc = pdfium.PdfDocument(str(src))
+    doc = pdfium_doc(src)
     empty = 0
     try:
         for k in range(len(doc)):
@@ -306,11 +306,10 @@ def textless_backgrounds(src: Path, dpi: int, work: Path) -> list[bytes]:
 
 def char_sizes(src: Path) -> dict[int, list[tuple[float, float, float]]]:
     """Centro (origen arriba a la izquierda) y tamaño de letra de cada carácter, por página (desde 1)."""
-    import pypdfium2 as pdfium
     import pypdfium2.raw as pdfium_c
 
     sizes: dict[int, list[tuple[float, float, float]]] = {}
-    doc = pdfium.PdfDocument(str(src))
+    doc = pdfium_doc(src)
     try:
         for i in range(len(doc)):
             page = doc[i]

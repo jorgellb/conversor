@@ -320,7 +320,7 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
                 : t(status.step === "ocr" ? "ocrRunning" : "analyzing", { percent: Math.round(status.phase.progress * 100) })}
             </p>
           )}
-          {status.kind === "error" && <p role="alert" className="text-sm text-red-700">{status.message}</p>}
+          {status.kind === "error" && <p role="alert" className="text-sm text-danger">{status.message}</p>}
           {openError && <p role="alert" className="text-sm">{te.has(openError) ? te(openError) : te("INTERNAL")}</p>}
           <div ref={turnstileBox} aria-live="polite" />
           <p className="muted text-sm">{t(blocks && mode === "bloques" ? "hintBlocks" : "hintFree")}</p>

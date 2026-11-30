@@ -1,5 +1,5 @@
 // Rangos de páginas (A.0), con la misma semántica que core/options.py en el servidor.
-import { ToolError } from "./common";
+import { ToolError } from "./tool-error";
 
 const RANGE_RE = /^\s*(\d+)?\s*(-)?\s*(\d+)?\s*$/;
 

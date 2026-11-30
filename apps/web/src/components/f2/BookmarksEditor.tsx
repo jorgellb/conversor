@@ -224,7 +224,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
         </label>
         {result && <a className="btn-secondary btn" href={result.url} download={result.name}>{tt("download")} · {result.name}</a>}
       </div>
-      {error && <p role="alert" className="card p-4 text-red-700">{te.has(error) ? te(error) : te("INTERNAL")}</p>}
+      {error && <p role="alert" className="card p-4 text-danger">{te.has(error) ? te(error) : te("INTERNAL")}</p>}
     </div>
   );
 }

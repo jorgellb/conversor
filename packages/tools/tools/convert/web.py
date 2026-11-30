@@ -17,11 +17,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-import pypdfium2 as pdfium
 
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name, run_engine, zip_files
 from tools.convert.docling_util import convert, subset_pdf
+from tools.pdf.abrir import pdfium_doc
 from tools.pdf.common import with_batch_zip
 
 MIN_CHARS = 3
@@ -29,7 +29,7 @@ TITLES = {"es": {"page": "Página {n}", "toc": "Índice"}, "en": {"page": "Page 
 
 
 def text_ratio(src: Path) -> float:
-    doc = pdfium.PdfDocument(str(src))
+    doc = pdfium_doc(src)
     try:
         with_text = 0
         for i in range(len(doc)):
@@ -96,7 +96,7 @@ def fixed_pages(ctx: ToolContext, src: Path, work: Path) -> list[FixedPage]:
     exe = shutil.which("pdftocairo") or "pdftocairo"
     local = work / "fijo.pdf"
     shutil.copyfile(src, local)
-    doc = pdfium.PdfDocument(str(local))
+    doc = pdfium_doc(local)
     pages = []
     try:
         for i in range(len(doc)):
