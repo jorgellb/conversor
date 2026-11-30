@@ -5,7 +5,7 @@
     "Compress PDF makes a document lighter so you can email it, upload it to a portal with a size limit or simply store it using less space. Most of the weight of a PDF usually comes from photos and scans, so the tool saves those images again at the resolution and quality you pick while leaving the text untouched: it stays selectable and searchable.",
     "The balanced level brings images down to 144 dpi at 75% quality, which is plenty for reading on screen and printing at home. The strong level goes to 96 dpi and 60%, meant for very large attachments. Lossless leaves images alone and removes duplicated objects, thumbnails and unused resources. Custom lets you set the maximum resolution and JPEG quality yourself.",
     "Under more options you can strip metadata, attachments, annotations, bookmarks or the accessibility structure, turn images grey or flatten forms. Some of those boxes have side effects: removing tags breaks accessibility and removing output intents means the file is no longer PDF/A, and the result tells you when that happens.",
-    "If the file was already optimised and the compressed copy would be the same size or larger, you get the original back with a note. That way you never download a PDF bigger than the one you uploaded."
+    "If the file was already optimised and the compressed copy would be the same size or larger, you get the original back with a note. The exception is when you asked to remove or change something, such as metadata, attachments or the colour of the images: you then get the result with those changes even if it is not smaller, and the note says so."
   ],
   "faq": [
     {

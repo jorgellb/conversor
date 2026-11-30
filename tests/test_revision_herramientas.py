@@ -346,6 +346,86 @@ def test_gray_images_with_lossless_compression(make_ctx, tmp_path):
     assert spaces == ["/DeviceGray"]
 
 
+def _images(path):
+    with pikepdf.open(path) as pdf:
+        return [(str(x.ColorSpace), x.get("/Filter"), pikepdf.PdfImage(x).as_pil_image().convert("L"))
+                for x in pdf.objects if isinstance(x, pikepdf.Stream) and x.get("/Subtype") == "/Image"]
+
+
+@pytest.mark.parametrize("quality", [30, 60, 95])
+def test_gray_lossless_jpeg_never_grows(make_ctx, tmp_path, quality):
+    """D-280: se guarda la luminancia con las tablas del original; antes, un JPEG de calidad baja se quedaba en color."""
+    from PIL import ImageChops, ImageStat
+
+    img = Image.effect_mandelbrot((400, 300), (-2, -1.2, 1, 1.2), 60).convert("L")
+    img = Image.merge("RGB", (img, img.rotate(90), ImageChops.invert(img)))
+    src = tmp_path / "foto.pdf"
+    img.save(src, "PDF", quality=quality)
+    out = run("comprimir-pdf", make_ctx("comprimir-pdf", [src], {"nivel": "sin_perdida", "imagenes_gris": True}))
+    ((space, _, gray),) = _images(out[0]["path"])
+    ((_, _, original),) = _images(src)
+    assert space == "/DeviceGray" and Path(out[0]["path"]).stat().st_size < src.stat().st_size
+    assert ImageStat.Stat(ImageChops.difference(gray, original)).mean[0] < 3
+
+
+def test_gray_lossless_flate_is_exact(make_ctx, tmp_path):
+    img = Image.merge("RGB", [Image.linear_gradient("L").rotate(a) for a in (0, 90, 180)])
+    src = tmp_path / "flate.pdf"
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page(page_size=(256, 256))
+        x = pdf.make_stream(img.tobytes(), Type=pikepdf.Name.XObject, Subtype=pikepdf.Name.Image, Width=256, Height=256,
+                            BitsPerComponent=8, ColorSpace=pikepdf.Name.DeviceRGB)
+        pdf.pages[0].Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=x))
+        pdf.pages[0].Contents = pdf.make_stream(b"q 256 0 0 256 0 0 cm /Im0 Do Q")
+        pdf.save(src, recompress_flate=True)
+    out = run("comprimir-pdf", make_ctx("comprimir-pdf", [src], {"nivel": "sin_perdida", "imagenes_gris": True}))
+    ((space, _, gray),) = _images(out[0]["path"])
+    assert space == "/DeviceGray" and gray.tobytes() == img.convert("L").tobytes()
+
+
+def _tiny(path, **info):
+    """Un PDF mínimo que al volver a guardarse no puede ocupar menos."""
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page()
+        if info:
+            pdf.docinfo["/Author"] = info["author"]
+        pdf.save(path)
+    return path
+
+
+def test_what_was_asked_for_is_kept_even_if_larger(make_ctx, tmp_path, monkeypatch):
+    """D-280: antes se devolvía el original, con los metadatos que se había pedido quitar."""
+    from tools.pdf import comprimir_pdf
+
+    real = comprimir_pdf.compress_one
+
+    def padded(src, dst, *args):
+        stats = real(src, dst, *args)
+        dst.write_bytes(dst.read_bytes() + b"\n%" + b"x" * 5000)
+        return stats
+
+    monkeypatch.setattr(comprimir_pdf, "compress_one", padded)
+    src = _tiny(tmp_path / "a.pdf", author="Secreto")
+    out = run("comprimir-pdf", make_ctx("comprimir-pdf", [src], {"quitar_metadatos": True}))
+    with pikepdf.open(out[0]["path"]) as pdf:
+        assert "/Author" not in pdf.docinfo
+    assert "lo que pediste" in out[0]["note"]
+    # Sin nada que quitar, vuelve el original.
+    plain = _tiny(tmp_path / "b.pdf")
+    out = run("comprimir-pdf", make_ctx("comprimir-pdf", [plain], {"quitar_marcadores": True, "quitar_adjuntos": True}))
+    assert out[0]["note"] == "NOT_SMALLER" and Path(out[0]["path"]).read_bytes() == plain.read_bytes()
+
+
+def test_the_result_warns_about_lost_accessibility(make_ctx, tmp_path):
+    src = tmp_path / "t.pdf"
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page()
+        pdf.Root.MarkInfo = pikepdf.Dictionary(Marked=True)
+        pdf.save(src)
+    out = run("comprimir-pdf", make_ctx("comprimir-pdf", [src], {"quitar_estructura": True}))
+    assert "accesible" in out[0]["note"]
+
+
 def test_cmyk_psd_layers_become_png():
     from tools.media.fotos import _cmyk_layer
 

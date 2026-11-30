@@ -213,7 +213,7 @@ export function PassCheckout() {
                 {t("payFake", { price })}
               </button>
             ) : (
-              <div ref={buttonsRef} className="pass-paypal" aria-label={t("paypalButtons")} />
+              <div ref={buttonsRef} className="pass-paypal" role="group" aria-label={t("paypalButtons")} />
             )}
             {step === "paying" && <p className="muted" role="status">{t("processing")}</p>}
             {error && <p className="checkout-error" role="alert">{error}</p>}

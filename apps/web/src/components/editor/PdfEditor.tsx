@@ -714,7 +714,7 @@ export function PdfEditor({ mode, spec, nextTools }: { mode: "editar" | "rellena
             const fields = form && page.source !== null && page.rotate === 0 ? form.fields.filter((f) => f.page === page.source && f.rect) : [];
             return (
               <div key={page.key} id={`pagina-${page.key}`} className="relative w-full max-w-[900px] overflow-hidden bg-white shadow"
-                style={{ aspectRatio: `${W} / ${H}` }} aria-label={t("page", { n: i + 1 })}>
+                style={{ aspectRatio: `${W} / ${H}` }} role="group" aria-label={t("page", { n: i + 1 })}>
                 {page.image && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={page.image} alt="" draggable={false} className="pointer-events-none absolute select-none" style={{

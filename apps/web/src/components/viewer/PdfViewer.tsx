@@ -569,7 +569,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
         </aside>
       )}
       <div ref={scroller} className="relative flex h-[78vh] min-w-0 flex-1 flex-col overflow-auto rounded-lg p-4" style={{ gap: GAP, background: "var(--line)" }}
-        aria-label={file?.name ?? ""} tabIndex={0}>
+        role="region" aria-label={file?.name ?? ""} tabIndex={0}>
         {doc.pages.map((p, i) => (
           <ViewerPage key={`${doc.id}-${i}`} docId={doc.id} index={i} width={p.width} height={p.height} zoom={zoom}
             label={t("pageLabel", { n: i + 1, total: doc.pages.length })}

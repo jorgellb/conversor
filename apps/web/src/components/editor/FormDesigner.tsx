@@ -593,7 +593,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
         <div className="flex flex-1 flex-col items-center gap-6">
           {pages.map((page, index) => (
             <div key={page.key} className="relative w-full max-w-[900px] overflow-hidden bg-white shadow" style={{ aspectRatio: `${page.width} / ${page.height}` }}
-              aria-label={t("page", { n: index + 1 })}>
+              role="group" aria-label={t("page", { n: index + 1 })}>
               {page.image && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={page.image} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none" />

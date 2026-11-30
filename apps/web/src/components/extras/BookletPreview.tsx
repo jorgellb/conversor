@@ -64,7 +64,7 @@ export function BookletPreview({ input, outputUrl, keepBackCover, manual, passwo
               const size = source.doc!.pages[index ?? 0];
               return index === null ? (
                 <div key={`b${i}`} className="bg-white shadow" style={{ width: PAGE_WIDTH, height: (PAGE_WIDTH * size.height) / size.width }}
-                  aria-label={t("blank")} />
+                  role="img" aria-label={t("blank")} />
               ) : (
                 <PageCanvas key={`p${index}`} docId={source.doc!.id} index={index} pageWidth={size.width} pageHeight={size.height} cssWidth={PAGE_WIDTH} />
               );

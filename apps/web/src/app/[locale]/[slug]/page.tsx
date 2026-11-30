@@ -149,7 +149,7 @@ function LimitsTable({ tool, locale, t }: { tool: ToolSpec; locale: Locale; t: A
     <table className="w-full text-left text-sm">
       <thead>
         <tr>
-          <th scope="col" className="py-1" />
+          <td className="py-1" />
           {plans.map((p) => <th key={p} scope="col" className="py-1">{t(p)}</th>)}
         </tr>
       </thead>
