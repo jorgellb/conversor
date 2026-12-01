@@ -61,12 +61,16 @@ IMAGENES_A_PDF = {
 }
 
 # A.8: Office con la ruta LibreOffice de Gotenberg.
-OFFICE_A_PDF = {
+DRAW_A_PDF = {
     "formato": E("pdf", "pdf", "pdfa", "pdfua"),
     "paginas": D("todas"), "marcadores": D(True), "campos_formulario": D(True),
     "calidad_imagenes": D(90), "resolucion_maxima": D(300), "contrasena": S,
-    "hoja_una_pagina": D(False), "diapositivas_ocultas": D(False), "paginas_notas": D(False), "comentarios_margen": D(False),
 }
+# Cada familia, solo con lo suyo (D-284); convertir-a-pdf admite cualquier documento y las tiene todas.
+WORD_A_PDF = {**DRAW_A_PDF, "comentarios_margen": D(False)}
+SHEET_A_PDF = {**DRAW_A_PDF, "hoja_una_pagina": D(False)}
+SLIDE_A_PDF = {**DRAW_A_PDF, "diapositivas_ocultas": D(False), "paginas_notas": D(False)}
+OFFICE_A_PDF = {**WORD_A_PDF, **SHEET_A_PDF, **SLIDE_A_PDF}
 
 LIBROS_A_PDF = {"papel": E("A5", "A5", "A4", "Letter"), "margenes_mm": D(15), "tamano_letra": D(12), "indice": D(True)}
 
@@ -274,8 +278,12 @@ MINIMOS: dict[str, dict[str, Opt]] = {
         "escalado_impresion": E("no_cambiar", "None", "AppDefault"), "direccion": E("no_cambiar", "L2R", "R2L"),
     },
     # --- A.8 Convertir a PDF ---
-    **{slug: OFFICE_A_PDF for slug in ("convertir-a-pdf", "word-a-pdf", "excel-a-pdf", "ppt-a-pdf", "odt-a-pdf", "ods-a-pdf",
-                                       "odp-a-pdf", "odg-a-pdf", "rtf-a-pdf", "csv-a-pdf", "publisher-a-pdf", "pub-a-pdf")},
+    "convertir-a-pdf": OFFICE_A_PDF,
+    **{slug: WORD_A_PDF for slug in ("word-a-pdf", "odt-a-pdf", "rtf-a-pdf")},
+    **{slug: SHEET_A_PDF for slug in ("excel-a-pdf", "ods-a-pdf")},
+    **{slug: SLIDE_A_PDF for slug in ("ppt-a-pdf", "odp-a-pdf")},
+    **{slug: DRAW_A_PDF for slug in ("odg-a-pdf", "publisher-a-pdf", "pub-a-pdf")},
+    "csv-a-pdf": {"formato": E("pdf", "pdf", "pdfa", "pdfua"), "paginas": D("todas"), "hoja_una_pagina": D(False)},
     # 7.5 (F4): A.8 Office con el formato fijado a PDF/UA y sin las opciones de Excel y PowerPoint (D-182).
     "word-a-pdf-accesible": {"paginas": D("todas"), "marcadores": D(True), "campos_formulario": D(True), "calidad_imagenes": D(90),
                              "resolucion_maxima": D(300), "contrasena": S, "comentarios_margen": D(False)},
@@ -310,8 +318,11 @@ MINIMOS: dict[str, dict[str, Opt]] = {
         "dpi": R(144, 72, 600), "multipagina": D(True), "salida": E("una_por_pagina", "una_por_pagina", "una_sola"),
         "paginas": D("todas"),
     },
-    # La página fija el formato con su preajuste; el esquema es el mismo de pdf-a-imagenes.
-    **{slug: DESDE_PDF_IMAGEN for slug in ("pdf-a-imagenes", "pdf-a-jpg", "pdf-a-png", "pdf-a-webp")},
+    "pdf-a-imagenes": DESDE_PDF_IMAGEN,
+    # El formato lo fija la herramienta y solo quedan los colores que admite (D-284).
+    **{slug: {k: v for k, v in {**DESDE_PDF_IMAGEN, "color": E("color", *colors)}.items() if k not in hidden}
+       for slug, colors, hidden in (("pdf-a-jpg", ("color", "gris", "cmyk"), ("formato",)), ("pdf-a-webp", ("color", "gris"), ("formato",)),
+                                    ("pdf-a-png", ("color", "gris", "bn"), ("formato", "calidad")))},
     # --- A.10 Imágenes ---
     "svg-a-png": {"tamano": E("original", "original", "2x", "3x", "4x", "ancho"), "ancho": R(1000, 1, 16384)},
     "svg-a-jpg": {"tamano": E("original", "original", "2x", "3x", "4x", "ancho"), "ancho": R(1000, 1, 16384),

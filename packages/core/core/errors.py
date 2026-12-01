@@ -330,6 +330,8 @@ DETAILS: dict[str, dict[str, str]] = {
     "drawio_empty": {"es": "El archivo no tiene ningún diagrama de draw.io.", "en": "The file has no draw.io diagram."},
     "mail_empty": {"es": "El buzón no tiene ningún mensaje.", "en": "The mailbox has no messages."},
     "mail_too_many": {"es": "El buzón tiene más de 20 000 mensajes: divídelo antes.", "en": "The mailbox has more than 20,000 messages: split it first."},
+    "image_page_size": {"es": "Con esa resolución la página del PDF saldría demasiado pequeña o demasiado grande: cambia los ppp.",
+                        "en": "At that resolution the PDF page would be too small or too large: change the dpi."},
     "agenda_empty": {"es": "El archivo no tiene ningún contacto o evento.", "en": "The file has no contacts or events."},
     "agenda_too_many": {"es": "El archivo tiene más de 100 000 contactos o eventos.", "en": "The file has more than 100,000 contacts or events."},
     "ics_no_columns": {"es": "El CSV necesita al menos una columna de título (Asunto, Título o Subject) y otra de fecha de inicio.",

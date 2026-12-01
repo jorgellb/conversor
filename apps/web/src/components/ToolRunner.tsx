@@ -151,7 +151,11 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
   useEffect(() => {
     // Lo que ya se haya cambiado a mano mientras cargaba la página manda sobre las opciones recordadas.
     setValues((v) => {
-      const remembered = Object.entries(rememberedOptions(spec.slug)).filter(([k]) => (v[k] ?? null) === (properties[k]?.default ?? null));
+      const remembered = Object.entries(rememberedOptions(spec.slug)).filter(([k, value]) => {
+        const p = properties[k];
+        // Una opción quitada o un valor que ya no existe haría fallar la tarea.
+        return p && (!p.enum || p.enum.includes(value as never)) && (v[k] ?? null) === (p.default ?? null);
+      });
       return { ...v, ...Object.fromEntries(remembered), ...JSON.parse(presetKey) };
     });
     const incoming = takeHandOff();

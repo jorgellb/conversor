@@ -174,7 +174,13 @@ test("lote D: pdf-a-webp en el navegador sin subir nada; CMYK se ofrece solo com
   expect(bytes.subarray(8, 12).toString("latin1")).toBe("WEBP");
   expect(sent).toEqual([]);
   await page.goto("/es/pdf-a-jpg");
-  await expect(page.getByRole("option", { name: "CMYK con perfil ICC (JPG, en el servidor)" })).toHaveCount(1);
+  await expect(page.getByRole("option", { name: "CMYK con perfil ICC (en el servidor)" })).toHaveCount(1);
+  await expect(page.getByLabel("Formato", { exact: true })).toHaveCount(0);
+  // Una opción recordada que ya no existe no hace fallar la tarea (D-284).
+  await page.evaluate(() => localStorage.setItem("conversor:opciones:pdf-a-jpg", JSON.stringify({ formato: "png", color: "bn", calidad: 60 })));
+  await page.reload();
+  await expect(page.getByLabel("Calidad (%)")).toHaveValue("60");
+  await expect(page.getByLabel("Color", { exact: true })).toHaveValue("color");
 });
 
 test("lote D: convertir-desde-pdf cambia el formulario según el formato", async ({ page }) => {

@@ -58,7 +58,8 @@ class DividirOptions(BaseModel):
 class GirarOptions(BaseModel):
     angulo: Literal[90, -90, 180] = opt(90, "Giro", "Rotation", labels={"90": ("90° horario", "90° clockwise"),
                                                                        "-90": ("90° antihorario", "90° counterclockwise"),
-                                                                       "180": ("180°", "180°")})
+                                                                       "180": ("180°", "180°")},
+                                     show_if={"autoorientar": (False,)})
     paginas: str = opt("todas", "Páginas", "Pages")
     por_pagina: dict[str, int] = opt({}, "Giro por página", "Rotation per page", advanced=True)
     # A.4 Extra (D-261): con Tesseract en el servidor; la web manda allí el trabajo cuando se marca.
@@ -359,6 +360,34 @@ class PdfAImagenesOptions(BaseModel):
     organizacion: Literal["carpeta_por_archivo", "todas_juntas"] = opt("carpeta_por_archivo", "Organización", "Organization", advanced=True,
                                                                        labels={"carpeta_por_archivo": ("Una carpeta por archivo", "One folder per file"),
                                                                                "todas_juntas": ("Todas las imágenes en una carpeta", "All images in one folder")})
+
+
+def _fixed_image(name: str, color, quality: bool) -> type[BaseModel]:
+    """pdf-a-jpg, pdf-a-png y pdf-a-webp: sin «Formato» (lo fija la herramienta) y solo con los colores que admite (D-284)."""
+    from copy import deepcopy
+
+    from pydantic import create_model
+
+    fields = {}
+    for key, info in PdfAImagenesOptions.model_fields.items():
+        if key == "formato" or (key == "calidad" and not quality):
+            continue
+        info, annotation = deepcopy(info), info.annotation
+        extra = dict(info.json_schema_extra or {})
+        extra.pop("x-show-if", None)
+        if key == "color":
+            annotation = Literal[color]
+            labels = {"color": ("Color", "Color"), "gris": ("Gris", "Grayscale"), "bn": ("Blanco y negro", "Black and white"),
+                      "cmyk": ("CMYK con perfil ICC (en el servidor)", "CMYK with ICC profile (on the server)")}
+            extra["x-labels"] = {k: {"es": labels[k][0], "en": labels[k][1]} for k in color}
+        info.json_schema_extra = extra
+        fields[key] = (annotation, info)
+    return create_model(name, **fields)
+
+
+PdfAJpgOptions = _fixed_image("PdfAJpgOptions", ("color", "gris", "cmyk"), True)
+PdfAPngOptions = _fixed_image("PdfAPngOptions", ("color", "gris", "bn"), False)
+PdfAWebpOptions = _fixed_image("PdfAWebpOptions", ("color", "gris"), True)
 
 
 class EscanerOptions(BaseModel):
@@ -869,13 +898,13 @@ SPECS: list[ToolSpec] = [
     client("png-a-pdf", "png-to-pdf", "PNG a PDF", "PNG to PDF", ImagenesAPdfOptions, ("png",), PDF,
            "Convierte imágenes PNG en un PDF.", "Convert PNG images into a PDF.",
            where="hybrid", worker_group="pdf", impl="tools.pdf.imagenes_a_pdf:run", related=("pdf-a-png", "imagenes-a-pdf")),
-    client("pdf-a-jpg", "pdf-to-jpg", "PDF a JPG", "PDF to JPG", PdfAImagenesOptions, PDF, ("jpg", "zip"),
+    client("pdf-a-jpg", "pdf-to-jpg", "PDF a JPG", "PDF to JPG", PdfAJpgOptions, PDF, ("jpg", "zip"),
            "Convierte cada página del PDF en una imagen JPG.", "Turn each PDF page into a JPG image.",
            where="hybrid", worker_group="pdf", impl="tools.pdf.pdf_a_imagenes:run", related=("jpg-a-pdf", "pdf-a-png")),
-    client("pdf-a-png", "pdf-to-png", "PDF a PNG", "PDF to PNG", PdfAImagenesOptions, PDF, ("png", "zip"),
+    client("pdf-a-png", "pdf-to-png", "PDF a PNG", "PDF to PNG", PdfAPngOptions, PDF, ("png", "zip"),
            "Convierte cada página del PDF en una imagen PNG.", "Turn each PDF page into a PNG image.",
            where="hybrid", worker_group="pdf", impl="tools.pdf.pdf_a_imagenes:run", related=("png-a-pdf", "pdf-a-jpg")),
-    client("pdf-a-webp", "pdf-to-webp", "PDF a WEBP", "PDF to WEBP", PdfAImagenesOptions, PDF, ("webp", "zip"),
+    client("pdf-a-webp", "pdf-to-webp", "PDF a WEBP", "PDF to WEBP", PdfAWebpOptions, PDF, ("webp", "zip"),
            "Convierte cada página del PDF en una imagen WEBP.", "Turn each PDF page into a WEBP image.", phase="F2",
            where="hybrid", worker_group="pdf", impl="tools.pdf.pdf_a_imagenes:run", related=("webp-a-pdf", "pdf-a-jpg")),
     client("pdf-a-imagenes", "pdf-to-images", "PDF a imágenes", "PDF to images", PdfAImagenesOptions, PDF, ("zip",),

@@ -15,7 +15,9 @@ IMAGES = ("jpg", "png", "gif", "bmp", "tiff", "webp")
 ALL_OFFICE = ("doc", "docx", "rtf", "odt", "txt", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "pps", "odp", "odg")
 
 
-class OfficeOptions(BaseModel):
+class DrawOptions(BaseModel):
+    """Lo común a todo lo que convierte LibreOffice (A.8). Cada familia añade solo lo suyo (D-284): una opción de PowerPoint
+    en Excel se ofrecía y no hacía nada. `office_a_pdf.lo_fields` da por apagado lo que la familia no tiene."""
     formato: Literal["pdf", "pdfa", "pdfua"] = opt("pdf", "Formato", "Format",
                                                  labels={"pdf": ("PDF", "PDF"), "pdfa": ("PDF/A-2b", "PDF/A-2b"), "pdfua": ("PDF/UA", "PDF/UA")})
     paginas: str = opt("todas", "Páginas", "Pages")
@@ -24,6 +26,31 @@ class OfficeOptions(BaseModel):
     calidad_imagenes: int = opt(90, "Calidad de imágenes (%)", "Image quality (%)", ge=1, le=100, advanced=True)
     resolucion_maxima: Literal[75, 150, 300, 600, 1200] = opt(300, "Resolución máxima (ppp)", "Maximum resolution (dpi)", advanced=True)
     contrasena: str | None = opt(None, "Contraseña del documento", "Document password", advanced=True)
+
+
+class WordOptions(DrawOptions):
+    comentarios_margen: bool = opt(False, "Comentarios en el margen", "Comments in margin", advanced=True)
+
+
+class SheetOptions(DrawOptions):
+    hoja_una_pagina: bool = opt(False, "Cada hoja en una sola página", "Each sheet on a single page", advanced=True)
+
+
+class SlideOptions(DrawOptions):
+    diapositivas_ocultas: bool = opt(False, "Diapositivas ocultas", "Hidden slides", advanced=True)
+    paginas_notas: bool = opt(False, "Páginas de notas", "Notes pages", advanced=True)
+
+
+class CsvOptions(BaseModel):
+    """Un CSV no tiene imágenes, formularios ni contraseña."""
+    formato: Literal["pdf", "pdfa", "pdfua"] = opt("pdf", "Formato", "Format",
+                                                 labels={"pdf": ("PDF", "PDF"), "pdfa": ("PDF/A-2b", "PDF/A-2b"), "pdfua": ("PDF/UA", "PDF/UA")})
+    paginas: str = opt("todas", "Páginas", "Pages")
+    hoja_una_pagina: bool = opt(False, "Toda la tabla en una sola página", "The whole table on a single page", advanced=True)
+
+
+class OfficeOptions(DrawOptions):
+    """convertir-a-pdf y el lector, que admiten cualquier documento."""
     hoja_una_pagina: bool = opt(False, "Excel: cada hoja en una sola página", "Excel: each sheet on a single page", advanced=True)
     diapositivas_ocultas: bool = opt(False, "PowerPoint: diapositivas ocultas", "PowerPoint: hidden slides", advanced=True)
     paginas_notas: bool = opt(False, "PowerPoint: páginas de notas", "PowerPoint: notes pages", advanced=True)
@@ -233,21 +260,21 @@ SPECS: list[ToolSpec] = [
            launch=True, impl="tools.office.convertir_a_pdf:run", related=("word-a-pdf", "imagenes-a-pdf", "comprimir-pdf")),
     office("word-a-pdf", "word-to-pdf", "Word a PDF", "Word to PDF", ("doc", "docx"),
            "Convierte documentos DOC y DOCX a PDF conservando el formato.", "Convert DOC and DOCX documents to PDF keeping the layout.",
-           launch=True, related=("pdf-a-word", "word-a-pdf-accesible", "comprimir-pdf")),
+           launch=True, options=WordOptions, related=("pdf-a-word", "word-a-pdf-accesible", "comprimir-pdf")),
     office("excel-a-pdf", "excel-to-pdf", "Excel a PDF", "Excel to PDF", ("xls", "xlsx"),
-           "Convierte hojas de cálculo XLS y XLSX a PDF.", "Convert XLS and XLSX spreadsheets to PDF.", launch=True, related=("word-a-pdf",)),
+           "Convierte hojas de cálculo XLS y XLSX a PDF.", "Convert XLS and XLSX spreadsheets to PDF.", launch=True, options=SheetOptions, related=("word-a-pdf",)),
     office("ppt-a-pdf", "powerpoint-to-pdf", "PowerPoint a PDF", "PowerPoint to PDF", ("ppt", "pptx", "pps"),
-           "Convierte presentaciones PPT y PPTX a PDF.", "Convert PPT and PPTX presentations to PDF.", launch=True, related=("word-a-pdf",)),
+           "Convierte presentaciones PPT y PPTX a PDF.", "Convert PPT and PPTX presentations to PDF.", launch=True, options=SlideOptions, related=("word-a-pdf",)),
     office("odt-a-pdf", "odt-to-pdf", "ODT a PDF", "ODT to PDF", ("odt",),
-           "Convierte documentos de OpenDocument Texto a PDF.", "Convert OpenDocument Text files to PDF.", related=("word-a-pdf",)),
+           "Convierte documentos de OpenDocument Texto a PDF.", "Convert OpenDocument Text files to PDF.", options=WordOptions, related=("word-a-pdf",)),
     office("ods-a-pdf", "ods-to-pdf", "ODS a PDF", "ODS to PDF", ("ods",),
-           "Convierte hojas de cálculo ODS a PDF.", "Convert ODS spreadsheets to PDF.", related=("excel-a-pdf",)),
+           "Convierte hojas de cálculo ODS a PDF.", "Convert ODS spreadsheets to PDF.", options=SheetOptions, related=("excel-a-pdf",)),
     office("odp-a-pdf", "odp-to-pdf", "ODP a PDF", "ODP to PDF", ("odp",),
-           "Convierte presentaciones ODP a PDF.", "Convert ODP presentations to PDF.", related=("ppt-a-pdf",)),
+           "Convierte presentaciones ODP a PDF.", "Convert ODP presentations to PDF.", options=SlideOptions, related=("ppt-a-pdf",)),
     office("odg-a-pdf", "odg-to-pdf", "ODG a PDF", "ODG to PDF", ("odg",),
-           "Convierte dibujos de OpenDocument a PDF.", "Convert OpenDocument drawings to PDF.", related=("convertir-a-pdf",)),
+           "Convierte dibujos de OpenDocument a PDF.", "Convert OpenDocument drawings to PDF.", options=DrawOptions, related=("convertir-a-pdf",)),
     office("rtf-a-pdf", "rtf-to-pdf", "RTF a PDF", "RTF to PDF", ("rtf",),
-           "Convierte documentos RTF a PDF.", "Convert RTF documents to PDF.", related=("word-a-pdf",)),
+           "Convierte documentos RTF a PDF.", "Convert RTF documents to PDF.", options=WordOptions, related=("word-a-pdf",)),
     office("txt-a-pdf", "txt-to-pdf", "TXT a PDF", "TXT to PDF", ("txt",),
            "Convierte archivos de texto a PDF, con la codificación detectada automáticamente.",
            "Convert text files to PDF, with the encoding detected automatically.",
@@ -270,23 +297,23 @@ SPECS: list[ToolSpec] = [
            options=SvgOptions, impl="tools.office.varios:run_svg", secret_fields=(), phase="F2", related=("imagenes-a-pdf", "dxf-a-pdf")),
     office("pages-a-pdf", "pages-to-pdf", "Pages a PDF", "Pages to PDF", ("pages",),
            "Convierte documentos de Apple Pages a PDF (importación parcial).", "Convert Apple Pages documents to PDF (partial import).",
-           impl="tools.office.varios:run_partial", phase="F2", related=("word-a-pdf",)),
+           impl="tools.office.varios:run_partial", phase="F2", options=WordOptions, related=("word-a-pdf",)),
     office("keynote-a-pdf", "keynote-to-pdf", "Keynote a PDF", "Keynote to PDF", ("key",),
            "Convierte presentaciones de Apple Keynote a PDF (importación parcial).", "Convert Apple Keynote presentations to PDF (partial import).",
-           impl="tools.office.varios:run_partial", phase="F2", related=("ppt-a-pdf",)),
+           impl="tools.office.varios:run_partial", phase="F2", options=SlideOptions, related=("ppt-a-pdf",)),
     office("numbers-a-pdf", "numbers-to-pdf", "Numbers a PDF", "Numbers to PDF", ("numbers",),
            "Convierte hojas de Apple Numbers a PDF (importación parcial).", "Convert Apple Numbers spreadsheets to PDF (partial import).",
-           impl="tools.office.varios:run_partial", phase="F2", related=("excel-a-pdf",)),
+           impl="tools.office.varios:run_partial", phase="F2", options=SheetOptions, related=("excel-a-pdf",)),
     office("visio-a-pdf", "visio-to-pdf", "Visio a PDF", "Visio to PDF", ("vsd", "vsdx"),
            "Convierte diagramas de Visio a PDF (importación parcial).", "Convert Visio diagrams to PDF (partial import).",
-           impl="tools.office.varios:run_partial", phase="F2", related=("convertir-a-pdf",)),
+           impl="tools.office.varios:run_partial", phase="F2", options=DrawOptions, related=("convertir-a-pdf",)),
     office("publisher-a-pdf", "publisher-to-pdf", "Publisher a PDF", "Publisher to PDF", ("pub",),
            "Convierte publicaciones de Microsoft Publisher a PDF (importación parcial).",
            "Convert Microsoft Publisher files to PDF (partial import).", impl="tools.office.varios:run_partial", phase="F2",
-           related=("word-a-pdf",)),
+           options=DrawOptions, related=("word-a-pdf",)),
     office("pub-a-pdf", "pub-to-pdf", "PUB a PDF", "PUB to PDF", ("pub",),
            "Convierte archivos PUB de Publisher a PDF.", "Convert Publisher PUB files to PDF.", impl="tools.office.varios:run_partial",
-           phase="F2", canonical_of="publisher-a-pdf", related=("publisher-a-pdf",)),
+           phase="F2", canonical_of="publisher-a-pdf", options=DrawOptions, related=("publisher-a-pdf",)),
     *[office(f"{fmt}-a-pdf", f"{fmt}-to-pdf", f"{label} a PDF", f"{label} to PDF", (fmt,),
              f"Convierte libros {label} a PDF con el papel, los márgenes y la letra que elijas.",
              f"Convert {label} books to PDF with the paper, margins and font size you choose.",
@@ -345,16 +372,16 @@ SPECS: list[ToolSpec] = [
            options=AccesibleOptions, impl="tools.office.accesible:run", outputs=("pdf", "html", "zip"), phase="F4",
            launch=True, time_limit=1800, related=("word-a-pdf", "validar-pdfa", "pdf-a-pdfa")),
     office("csv-a-pdf", "csv-to-pdf", "CSV a PDF", "CSV to PDF", ("csv",),
-           "Convierte archivos CSV a una tabla en PDF.", "Convert CSV files to a PDF table.", related=("excel-a-pdf",)),
+           "Convierte archivos CSV a una tabla en PDF.", "Convert CSV files to a PDF table.", options=CsvOptions, secret_fields=(), related=("excel-a-pdf",)),
     # 7.13 (F6-L, D-228): MuseScore 3 (GPL) como programa externo y sin interfaz, en workeroffice.
     office("musicxml-a-pdf", "musicxml-to-pdf", "MusicXML a PDF", "MusicXML to PDF", ("musicxml", "mxl", "xml"),
            "Convierte partituras MusicXML (de MuseScore, Sibelius, Finale o Dorico) en un PDF listo para imprimir.",
            "Turn MusicXML scores (from MuseScore, Sibelius, Finale or Dorico) into a print-ready PDF.",
            impl="tools.office.partitura:run", secret_fields=(), phase="F6", category="audio", time_limit=900,
-           related=("midi-a-pdf", "midi-a-mp3")),
+           options=NoOptions, related=("midi-a-pdf", "midi-a-mp3")),
     office("midi-a-pdf", "midi-to-pdf", "MIDI a PDF", "MIDI to PDF", ("mid",),
            "Convierte archivos MIDI en una partitura en PDF, con sus pentagramas, compases y figuras.",
            "Turn MIDI files into a PDF score, with staves, bars and notes.",
            impl="tools.office.partitura:run", secret_fields=(), phase="F6", category="audio", time_limit=900,
-           related=("musicxml-a-pdf", "midi-a-mp3")),
+           options=NoOptions, related=("musicxml-a-pdf", "midi-a-mp3")),
 ]

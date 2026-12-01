@@ -16,16 +16,20 @@ from tools.pdf.common import with_batch_zip
 
 
 def lo_fields(o, password: str | None) -> dict[str, str]:
+    """Campos de LibreOffice; lo que no tiene la familia del documento (D-284) va con su valor por defecto."""
+    def flag(name: str, default: bool = False) -> str:
+        return str(getattr(o, name, default)).lower()
+
     fields = {
-        "exportBookmarks": str(o.marcadores).lower(),
-        "exportFormFields": str(o.campos_formulario).lower(),
-        "quality": str(o.calidad_imagenes),
+        "exportBookmarks": flag("marcadores", True),
+        "exportFormFields": flag("campos_formulario", True),
+        "quality": str(getattr(o, "calidad_imagenes", 90)),
         "reduceImageResolution": "true",
-        "maxImageResolution": str(o.resolucion_maxima),
-        "singlePageSheets": str(o.hoja_una_pagina).lower(),
-        "exportHiddenSlides": str(o.diapositivas_ocultas).lower(),
-        "exportNotesPages": str(o.paginas_notas).lower(),
-        "exportNotesInMargin": str(o.comentarios_margen).lower(),
+        "maxImageResolution": str(getattr(o, "resolucion_maxima", 300)),
+        "singlePageSheets": flag("hoja_una_pagina"),
+        "exportHiddenSlides": flag("diapositivas_ocultas"),
+        "exportNotesPages": flag("paginas_notas"),
+        "exportNotesInMargin": flag("comentarios_margen"),
     }
     if o.formato == "pdfa":
         fields["pdfa"] = "PDF/A-2b"
@@ -170,7 +174,7 @@ def libreoffice_pdf(ctx: ToolContext, path: Path, ext: str, fields: dict[str, st
 
 def convert_office(ctx: ToolContext, path: Path, name: str, ext: str) -> Path:
     o = ctx.options
-    if o.formato != "pdf" and not _all(o.paginas) and (o.paginas_notas or o.diapositivas_ocultas):
+    if o.formato != "pdf" and not _all(o.paginas) and (getattr(o, "paginas_notas", False) or getattr(o, "diapositivas_ocultas", False)):
         # LibreOffice aplica `PageRange` a las diapositivas y no a las páginas del PDF (las notas y las ocultas cambian
         # la cuenta), y con PDF/A o PDF/UA el rango no se puede aplicar después sin perder la norma.
         raise ToolError(ErrorCode.INVALID_OPTIONS, "range_slides")

@@ -47,7 +47,11 @@ def images_pdf(blobs: list[bytes] | bytes, layout=None) -> bytes:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "El margen no deja sitio para la imagen") from exc
     except (img2pdf.ImageOpenError, OSError, SyntaxError) as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE, "Imagen no válida") from exc
-    except (img2pdf.PdfTooLargeError, img2pdf.JpegColorspaceError, img2pdf.UnsupportedColorspaceError, ValueError) as exc:
+    except ValueError as exc:
+        if "page size" in str(exc).lower():
+            raise ToolError(ErrorCode.INVALID_OPTIONS, "image_page_size") from exc
+        raise ToolError(ErrorCode.ENGINE_FAILED, type(exc).__name__) from exc
+    except (img2pdf.PdfTooLargeError, img2pdf.JpegColorspaceError, img2pdf.UnsupportedColorspaceError) as exc:
         raise ToolError(ErrorCode.ENGINE_FAILED, type(exc).__name__) from exc
 
 

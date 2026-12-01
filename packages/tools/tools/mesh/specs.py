@@ -368,7 +368,8 @@ class LitofaniaOptions(BaseModel):
     ancho_mm: float = opt(100.0, "Ancho (mm; en la cilíndrica, el perímetro)", "Width (mm; perimeter for the cylinder)", ge=20, le=500)
     grosor_min: float = opt(0.8, "Grosor mínimo (mm, lo más claro)", "Minimum thickness (mm, lightest)", ge=0.3, le=5)
     grosor_max: float = opt(3.0, "Grosor máximo (mm, lo más oscuro)", "Maximum thickness (mm, darkest)", ge=0.6, le=10)
-    angulo: float = opt(120.0, "Ángulo de la curva (grados)", "Curve angle (degrees)", ge=10, le=350, advanced=True)
+    angulo: float = opt(120.0, "Ángulo de la curva (grados)", "Curve angle (degrees)", ge=10, le=350, advanced=True,
+                       show_if={"forma": ("curva",)})
     resolucion: float = opt(5.0, "Resolución (píxeles por mm)", "Resolution (pixels per mm)", ge=1, le=10, advanced=True)
     espejo: bool = opt(False, "Espejo (para verla por la otra cara)", "Mirror (to view it from the other side)", advanced=True)
     formato_salida: Literal["stl", "3mf", "obj"] = _gen_fmt()

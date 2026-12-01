@@ -44,7 +44,7 @@ def _convert(img: Image.Image, color: str, fmt: str, profile: str) -> tuple[Imag
     if color == "gris":
         return img.convert("L"), None
     if color == "bn" and fmt == "png":
-        return img.convert("L").point(lambda v: 255 if v > 160 else 0, mode="1"), None
+        return img.convert("L").point(lambda v: 255 if v >= 128 else 0, mode="1"), None
     if color == "cmyk" and fmt == "jpg":
         from tools.pdf.desde_pdf import to_cmyk
 
@@ -63,7 +63,11 @@ def _save(img: Image.Image, path: Path, fmt: str, quality: int, icc: bytes | Non
 
 def run(ctx: ToolContext) -> list[dict]:
     o = ctx.options
-    fmt = FORCED.get(ctx.tool, o.formato)
+    fmt = FORCED.get(ctx.tool) or o.formato
+    quality = getattr(o, "calidad", 85)  # pdf-a-png no la tiene: es sin pérdida
+    if ctx.tool == "pdf-a-imagenes":
+        # Como en el navegador y como dice la opción: blanco y negro sale en PNG y CMYK en JPG (D-284).
+        fmt = {"bn": "png", "cmyk": "jpg"}.get(o.color, fmt)
     files: list[tuple[Path, str]] = []
     total_inputs = len(ctx.inputs)
     for n, inp in enumerate(ctx.inputs):
@@ -91,7 +95,7 @@ def run(ctx: ToolContext) -> list[dict]:
                     rendered.append(img)
                 else:
                     path = ctx.work / f"{n:03d}-{idx + 1:05d}.{fmt}"
-                    _save(img, path, fmt, o.calidad, icc)
+                    _save(img, path, fmt, quality, icc)
                     arc = f"{stem}/{stem}-{idx + 1}.{fmt}" if o.organizacion == "carpeta_por_archivo" and total_inputs > 1 else f"{stem}-{idx + 1}.{fmt}"
                     files.append((path, arc))
                 ctx.report((n + (k + 1) / len(pages)) / total_inputs, None)
@@ -107,7 +111,7 @@ def run(ctx: ToolContext) -> list[dict]:
                     sheet.paste(img, (0, y))
                     y += img.height
                 path = ctx.work / f"{n:03d}-todas.{fmt}"
-                _save(sheet, path, fmt, o.calidad, icc)
+                _save(sheet, path, fmt, quality, icc)
                 files.append((path, f"{stem}.{fmt}"))
         finally:
             doc.close()

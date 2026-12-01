@@ -51,6 +51,7 @@ def _ocr_one(ctx: ToolContext, src: Path, dst: Path, sidecar: Path | None, force
         max_image_mpixels=ctx.settings.IMAGE_MAX_PIXELS / 1_000_000,
     )
     for key, value in (("title", o.titulo), ("author", o.autor), ("subject", o.asunto), ("keywords", o.palabras_clave)):
+        value = metadata_text(value)
         if value:
             kwargs[key] = value
     if o.limpiar:
@@ -72,6 +73,12 @@ def _ocr_one(ctx: ToolContext, src: Path, dst: Path, sidecar: Path | None, force
 
 
 NO_TEXT = {"es": "No se ha reconocido texto: el archivo está vacío.", "en": "No text was recognised: the file is empty."}
+
+def metadata_text(value: str) -> str:
+    """OCRmyPDF no admite en los metadatos caracteres fuera del plano básico (emojis) ni de control: se quitan (D-284)."""
+    return " ".join("".join(c if 0x20 <= ord(c) <= 0xFFFF and not 0xD800 <= ord(c) <= 0xDFFF else " " for c in value or "").split())
+
+
 SKIPPED = re.compile(r"\s*\[OCR skipped on page\(s\) (\d+)(?:-(\d+))?\]\s*")
 
 

@@ -518,6 +518,11 @@
                 "es": "90° horario"
               }
             },
+            "x-show-if": {
+              "autoorientar": [
+                false
+              ]
+            },
             "x-title": {
               "en": "Rotation",
               "es": "Giro"
@@ -3133,6 +3138,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
+        "description": "convertir-a-pdf y el lector, que admiten cualquier documento.",
         "properties": {
           "formato": {
             "default": "pdf",
@@ -6264,52 +6270,19 @@
       "ai_option": null,
       "options_schema": {
         "properties": {
-          "formato": {
-            "default": "jpg",
-            "enum": [
-              "jpg",
-              "png",
-              "webp"
-            ],
-            "title": "Formato",
-            "type": "string",
-            "x-labels": {
-              "jpg": {
-                "en": "JPG",
-                "es": "JPG"
-              },
-              "png": {
-                "en": "PNG",
-                "es": "PNG"
-              },
-              "webp": {
-                "en": "WEBP",
-                "es": "WEBP"
-              }
-            },
-            "x-title": {
-              "en": "Format",
-              "es": "Formato"
-            }
-          },
           "color": {
             "default": "color",
             "enum": [
               "color",
               "gris",
-              "bn",
               "cmyk"
             ],
             "title": "Color",
             "type": "string",
             "x-labels": {
-              "bn": {
-                "en": "Black and white (PNG)",
-                "es": "Blanco y negro (PNG)"
-              },
               "cmyk": {
-                "en": "CMYK with ICC profile (JPG, on the server)",
-                "es": "CMYK con perfil ICC (JPG, en el servidor)"
+                "en": "CMYK with ICC profile (on the server)",
+                "es": "CMYK con perfil ICC (en el servidor)"
               },
               "color": {
                 "en": "Color",
@@ -6342,12 +6315,6 @@
             "minimum": 1,
             "title": "Calidad (%)",
             "type": "integer",
-            "x-show-if": {
-              "formato": [
-                "jpg",
-                "webp"
-              ]
-            },
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
@@ -6411,7 +6378,7 @@
             }
           }
         },
-        "title": "PdfAImagenesOptions",
+        "title": "PdfAJpgOptions",
         "type": "object"
       }
     },
@@ -6451,52 +6418,19 @@
       "ai_option": null,
       "options_schema": {
         "properties": {
-          "formato": {
-            "default": "jpg",
-            "enum": [
-              "jpg",
-              "png",
-              "webp"
-            ],
-            "title": "Formato",
-            "type": "string",
-            "x-labels": {
-              "jpg": {
-                "en": "JPG",
-                "es": "JPG"
-              },
-              "png": {
-                "en": "PNG",
-                "es": "PNG"
-              },
-              "webp": {
-                "en": "WEBP",
-                "es": "WEBP"
-              }
-            },
-            "x-title": {
-              "en": "Format",
-              "es": "Formato"
-            }
-          },
           "color": {
             "default": "color",
             "enum": [
               "color",
               "gris",
-              "bn",
-              "cmyk"
+              "bn"
             ],
             "title": "Color",
             "type": "string",
             "x-labels": {
               "bn": {
-                "en": "Black and white (PNG)",
-                "es": "Blanco y negro (PNG)"
-              },
-              "cmyk": {
-                "en": "CMYK with ICC profile (JPG, on the server)",
-                "es": "CMYK con perfil ICC (JPG, en el servidor)"
+                "en": "Black and white",
+                "es": "Blanco y negro"
               },
               "color": {
                 "en": "Color",
@@ -6521,23 +6455,6 @@
             "x-title": {
               "en": "Resolution (dpi)",
               "es": "Resolución (ppp)"
-            }
-          },
-          "calidad": {
-            "default": 85,
-            "maximum": 100,
-            "minimum": 1,
-            "title": "Calidad (%)",
-            "type": "integer",
-            "x-show-if": {
-              "formato": [
-                "jpg",
-                "webp"
-              ]
-            },
-            "x-title": {
-              "en": "Quality (%)",
-              "es": "Calidad (%)"
             }
           },
           "paginas": {
@@ -6598,7 +6515,7 @@
             }
           }
         },
-        "title": "PdfAImagenesOptions",
+        "title": "PdfAPngOptions",
         "type": "object"
       }
     },
@@ -6638,53 +6555,15 @@
       "ai_option": null,
       "options_schema": {
         "properties": {
-          "formato": {
-            "default": "jpg",
-            "enum": [
-              "jpg",
-              "png",
-              "webp"
-            ],
-            "title": "Formato",
-            "type": "string",
-            "x-labels": {
-              "jpg": {
-                "en": "JPG",
-                "es": "JPG"
-              },
-              "png": {
-                "en": "PNG",
-                "es": "PNG"
-              },
-              "webp": {
-                "en": "WEBP",
-                "es": "WEBP"
-              }
-            },
-            "x-title": {
-              "en": "Format",
-              "es": "Formato"
-            }
-          },
           "color": {
             "default": "color",
             "enum": [
               "color",
-              "gris",
-              "bn",
-              "cmyk"
+              "gris"
             ],
             "title": "Color",
             "type": "string",
             "x-labels": {
-              "bn": {
-                "en": "Black and white (PNG)",
-                "es": "Blanco y negro (PNG)"
-              },
-              "cmyk": {
-                "en": "CMYK with ICC profile (JPG, on the server)",
-                "es": "CMYK con perfil ICC (JPG, en el servidor)"
-              },
               "color": {
                 "en": "Color",
                 "es": "Color"
@@ -6716,12 +6595,6 @@
             "minimum": 1,
             "title": "Calidad (%)",
             "type": "integer",
-            "x-show-if": {
-              "formato": [
-                "jpg",
-                "webp"
-              ]
-            },
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
@@ -6785,7 +6658,7 @@
             }
           }
         },
-        "title": "PdfAImagenesOptions",
+        "title": "PdfAWebpOptions",
         "type": "object"
       }
     },
@@ -14027,6 +13900,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
+        "description": "convertir-a-pdf y el lector, que admiten cualquier documento.",
         "properties": {
           "formato": {
             "default": "pdf",
@@ -14323,48 +14197,18 @@
             "writeOnly": true,
             "format": "password"
           },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
           "comentarios_margen": {
             "default": false,
-            "title": "Word: comentarios en el margen",
+            "title": "Comentarios en el margen",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
+              "en": "Comments in margin",
+              "es": "Comentarios en el margen"
             }
           }
         },
-        "title": "OfficeOptions",
+        "title": "WordOptions",
         "type": "object"
       }
     },
@@ -14513,46 +14357,16 @@
           },
           "hoja_una_pagina": {
             "default": false,
-            "title": "Excel: cada hoja en una sola página",
+            "title": "Cada hoja en una sola página",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
+              "en": "Each sheet on a single page",
+              "es": "Cada hoja en una sola página"
             }
           }
         },
-        "title": "OfficeOptions",
+        "title": "SheetOptions",
         "type": "object"
       }
     },
@@ -14700,48 +14514,28 @@
             "writeOnly": true,
             "format": "password"
           },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
           "diapositivas_ocultas": {
             "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
+            "title": "Diapositivas ocultas",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
+              "en": "Hidden slides",
+              "es": "Diapositivas ocultas"
             }
           },
           "paginas_notas": {
             "default": false,
-            "title": "PowerPoint: páginas de notas",
+            "title": "Páginas de notas",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
+              "en": "Notes pages",
+              "es": "Páginas de notas"
             }
           }
         },
-        "title": "OfficeOptions",
+        "title": "SlideOptions",
         "type": "object"
       }
     },
@@ -14887,48 +14681,18 @@
             "writeOnly": true,
             "format": "password"
           },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
           "comentarios_margen": {
             "default": false,
-            "title": "Word: comentarios en el margen",
+            "title": "Comentarios en el margen",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
+              "en": "Comments in margin",
+              "es": "Comentarios en el margen"
             }
           }
         },
-        "title": "OfficeOptions",
+        "title": "WordOptions",
         "type": "object"
       }
     },
@@ -15076,46 +14840,16 @@
           },
           "hoja_una_pagina": {
             "default": false,
-            "title": "Excel: cada hoja en una sola página",
+            "title": "Cada hoja en una sola página",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
+              "en": "Each sheet on a single page",
+              "es": "Cada hoja en una sola página"
             }
           }
         },
-        "title": "OfficeOptions",
+        "title": "SheetOptions",
         "type": "object"
       }
     },
@@ -15261,48 +14995,28 @@
             "writeOnly": true,
             "format": "password"
           },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
           "diapositivas_ocultas": {
             "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
+            "title": "Diapositivas ocultas",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
+              "en": "Hidden slides",
+              "es": "Diapositivas ocultas"
             }
           },
           "paginas_notas": {
             "default": false,
-            "title": "PowerPoint: páginas de notas",
+            "title": "Páginas de notas",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
+              "en": "Notes pages",
+              "es": "Páginas de notas"
             }
           }
         },
-        "title": "OfficeOptions",
+        "title": "SlideOptions",
         "type": "object"
       }
     },
@@ -15342,6 +15056,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
+        "description": "Lo común a todo lo que convierte LibreOffice (A.8). Cada familia añade solo lo suyo (D-284): una opción de PowerPoint\nen Excel se ofrecía y no hacía nada. `office_a_pdf.lo_fields` da por apagado lo que la familia no tiene.",
         "properties": {
           "formato": {
             "default": "pdf",
@@ -15447,49 +15162,9 @@
             },
             "writeOnly": true,
             "format": "password"
-          },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
-            }
           }
         },
-        "title": "OfficeOptions",
+        "title": "DrawOptions",
         "type": "object"
       }
     },
@@ -15635,48 +15310,18 @@
             "writeOnly": true,
             "format": "password"
           },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
           "comentarios_margen": {
             "default": false,
-            "title": "Word: comentarios en el margen",
+            "title": "Comentarios en el margen",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
+              "en": "Comments in margin",
+              "es": "Comentarios en el margen"
             }
           }
         },
-        "title": "OfficeOptions",
+        "title": "WordOptions",
         "type": "object"
       }
     },
@@ -16422,48 +16067,18 @@
             "writeOnly": true,
             "format": "password"
           },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
           "comentarios_margen": {
             "default": false,
-            "title": "Word: comentarios en el margen",
+            "title": "Comentarios en el margen",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
+              "en": "Comments in margin",
+              "es": "Comentarios en el margen"
             }
           }
         },
-        "title": "OfficeOptions",
+        "title": "WordOptions",
         "type": "object"
       }
     },
@@ -16609,48 +16224,28 @@
             "writeOnly": true,
             "format": "password"
           },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
           "diapositivas_ocultas": {
             "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
+            "title": "Diapositivas ocultas",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
+              "en": "Hidden slides",
+              "es": "Diapositivas ocultas"
             }
           },
           "paginas_notas": {
             "default": false,
-            "title": "PowerPoint: páginas de notas",
+            "title": "Páginas de notas",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
+              "en": "Notes pages",
+              "es": "Páginas de notas"
             }
           }
         },
-        "title": "OfficeOptions",
+        "title": "SlideOptions",
         "type": "object"
       }
     },
@@ -16798,46 +16393,16 @@
           },
           "hoja_una_pagina": {
             "default": false,
-            "title": "Excel: cada hoja en una sola página",
+            "title": "Cada hoja en una sola página",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
+              "en": "Each sheet on a single page",
+              "es": "Cada hoja en una sola página"
             }
           }
         },
-        "title": "OfficeOptions",
+        "title": "SheetOptions",
         "type": "object"
       }
     },
@@ -16878,6 +16443,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
+        "description": "Lo común a todo lo que convierte LibreOffice (A.8). Cada familia añade solo lo suyo (D-284): una opción de PowerPoint\nen Excel se ofrecía y no hacía nada. `office_a_pdf.lo_fields` da por apagado lo que la familia no tiene.",
         "properties": {
           "formato": {
             "default": "pdf",
@@ -16983,49 +16549,9 @@
             },
             "writeOnly": true,
             "format": "password"
-          },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
-            }
           }
         },
-        "title": "OfficeOptions",
+        "title": "DrawOptions",
         "type": "object"
       }
     },
@@ -17065,6 +16591,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
+        "description": "Lo común a todo lo que convierte LibreOffice (A.8). Cada familia añade solo lo suyo (D-284): una opción de PowerPoint\nen Excel se ofrecía y no hacía nada. `office_a_pdf.lo_fields` da por apagado lo que la familia no tiene.",
         "properties": {
           "formato": {
             "default": "pdf",
@@ -17170,49 +16697,9 @@
             },
             "writeOnly": true,
             "format": "password"
-          },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
-            }
           }
         },
-        "title": "OfficeOptions",
+        "title": "DrawOptions",
         "type": "object"
       }
     },
@@ -17252,6 +16739,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
+        "description": "Lo común a todo lo que convierte LibreOffice (A.8). Cada familia añade solo lo suyo (D-284): una opción de PowerPoint\nen Excel se ofrecía y no hacía nada. `office_a_pdf.lo_fields` da por apagado lo que la familia no tiene.",
         "properties": {
           "formato": {
             "default": "pdf",
@@ -17357,49 +16845,9 @@
             },
             "writeOnly": true,
             "format": "password"
-          },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
-            }
           }
         },
-        "title": "OfficeOptions",
+        "title": "DrawOptions",
         "type": "object"
       }
     },
@@ -19354,9 +18802,7 @@
       "indexable": true,
       "max_files": null,
       "needs_video": false,
-      "secret_fields": [
-        "contrasena"
-      ],
+      "secret_fields": [],
       "related": [
         "excel-a-pdf"
       ],
@@ -19364,6 +18810,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
+        "description": "Un CSV no tiene imágenes, formularios ni contraseña.",
         "properties": {
           "formato": {
             "default": "pdf",
@@ -19402,116 +18849,18 @@
               "es": "Páginas"
             }
           },
-          "marcadores": {
-            "default": true,
-            "title": "Marcadores desde los títulos",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Bookmarks from headings",
-              "es": "Marcadores desde los títulos"
-            }
-          },
-          "campos_formulario": {
-            "default": true,
-            "title": "Exportar campos de formulario",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Export form fields",
-              "es": "Exportar campos de formulario"
-            }
-          },
-          "calidad_imagenes": {
-            "default": 90,
-            "maximum": 100,
-            "minimum": 1,
-            "title": "Calidad de imágenes (%)",
-            "type": "integer",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Image quality (%)",
-              "es": "Calidad de imágenes (%)"
-            }
-          },
-          "resolucion_maxima": {
-            "default": 300,
-            "enum": [
-              75,
-              150,
-              300,
-              600,
-              1200
-            ],
-            "title": "Resolución máxima (ppp)",
-            "type": "integer",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Maximum resolution (dpi)",
-              "es": "Resolución máxima (ppp)"
-            }
-          },
-          "contrasena": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Contraseña del documento",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Document password",
-              "es": "Contraseña del documento"
-            },
-            "writeOnly": true,
-            "format": "password"
-          },
           "hoja_una_pagina": {
             "default": false,
-            "title": "Excel: cada hoja en una sola página",
+            "title": "Toda la tabla en una sola página",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
+              "en": "The whole table on a single page",
+              "es": "Toda la tabla en una sola página"
             }
           }
         },
-        "title": "OfficeOptions",
+        "title": "CsvOptions",
         "type": "object"
       }
     },
@@ -19552,152 +18901,9 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "properties": {
-          "formato": {
-            "default": "pdf",
-            "enum": [
-              "pdf",
-              "pdfa",
-              "pdfua"
-            ],
-            "title": "Formato",
-            "type": "string",
-            "x-labels": {
-              "pdf": {
-                "en": "PDF",
-                "es": "PDF"
-              },
-              "pdfa": {
-                "en": "PDF/A-2b",
-                "es": "PDF/A-2b"
-              },
-              "pdfua": {
-                "en": "PDF/UA",
-                "es": "PDF/UA"
-              }
-            },
-            "x-title": {
-              "en": "Format",
-              "es": "Formato"
-            }
-          },
-          "paginas": {
-            "default": "todas",
-            "title": "Páginas",
-            "type": "string",
-            "x-title": {
-              "en": "Pages",
-              "es": "Páginas"
-            }
-          },
-          "marcadores": {
-            "default": true,
-            "title": "Marcadores desde los títulos",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Bookmarks from headings",
-              "es": "Marcadores desde los títulos"
-            }
-          },
-          "campos_formulario": {
-            "default": true,
-            "title": "Exportar campos de formulario",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Export form fields",
-              "es": "Exportar campos de formulario"
-            }
-          },
-          "calidad_imagenes": {
-            "default": 90,
-            "maximum": 100,
-            "minimum": 1,
-            "title": "Calidad de imágenes (%)",
-            "type": "integer",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Image quality (%)",
-              "es": "Calidad de imágenes (%)"
-            }
-          },
-          "resolucion_maxima": {
-            "default": 300,
-            "enum": [
-              75,
-              150,
-              300,
-              600,
-              1200
-            ],
-            "title": "Resolución máxima (ppp)",
-            "type": "integer",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Maximum resolution (dpi)",
-              "es": "Resolución máxima (ppp)"
-            }
-          },
-          "contrasena": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Contraseña del documento",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Document password",
-              "es": "Contraseña del documento"
-            }
-          },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
-            }
-          }
-        },
-        "title": "OfficeOptions",
+        "description": "Herramienta sin opciones propias.",
+        "properties": {},
+        "title": "NoOptions",
         "type": "object"
       }
     },
@@ -19736,152 +18942,9 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "properties": {
-          "formato": {
-            "default": "pdf",
-            "enum": [
-              "pdf",
-              "pdfa",
-              "pdfua"
-            ],
-            "title": "Formato",
-            "type": "string",
-            "x-labels": {
-              "pdf": {
-                "en": "PDF",
-                "es": "PDF"
-              },
-              "pdfa": {
-                "en": "PDF/A-2b",
-                "es": "PDF/A-2b"
-              },
-              "pdfua": {
-                "en": "PDF/UA",
-                "es": "PDF/UA"
-              }
-            },
-            "x-title": {
-              "en": "Format",
-              "es": "Formato"
-            }
-          },
-          "paginas": {
-            "default": "todas",
-            "title": "Páginas",
-            "type": "string",
-            "x-title": {
-              "en": "Pages",
-              "es": "Páginas"
-            }
-          },
-          "marcadores": {
-            "default": true,
-            "title": "Marcadores desde los títulos",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Bookmarks from headings",
-              "es": "Marcadores desde los títulos"
-            }
-          },
-          "campos_formulario": {
-            "default": true,
-            "title": "Exportar campos de formulario",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Export form fields",
-              "es": "Exportar campos de formulario"
-            }
-          },
-          "calidad_imagenes": {
-            "default": 90,
-            "maximum": 100,
-            "minimum": 1,
-            "title": "Calidad de imágenes (%)",
-            "type": "integer",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Image quality (%)",
-              "es": "Calidad de imágenes (%)"
-            }
-          },
-          "resolucion_maxima": {
-            "default": 300,
-            "enum": [
-              75,
-              150,
-              300,
-              600,
-              1200
-            ],
-            "title": "Resolución máxima (ppp)",
-            "type": "integer",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Maximum resolution (dpi)",
-              "es": "Resolución máxima (ppp)"
-            }
-          },
-          "contrasena": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Contraseña del documento",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Document password",
-              "es": "Contraseña del documento"
-            }
-          },
-          "hoja_una_pagina": {
-            "default": false,
-            "title": "Excel: cada hoja en una sola página",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Excel: each sheet on a single page",
-              "es": "Excel: cada hoja en una sola página"
-            }
-          },
-          "diapositivas_ocultas": {
-            "default": false,
-            "title": "PowerPoint: diapositivas ocultas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: hidden slides",
-              "es": "PowerPoint: diapositivas ocultas"
-            }
-          },
-          "paginas_notas": {
-            "default": false,
-            "title": "PowerPoint: páginas de notas",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "PowerPoint: notes pages",
-              "es": "PowerPoint: páginas de notas"
-            }
-          },
-          "comentarios_margen": {
-            "default": false,
-            "title": "Word: comentarios en el margen",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Word: comments in margin",
-              "es": "Word: comentarios en el margen"
-            }
-          }
-        },
-        "title": "OfficeOptions",
+        "description": "Herramienta sin opciones propias.",
+        "properties": {},
+        "title": "NoOptions",
         "type": "object"
       }
     },
@@ -44342,6 +43405,11 @@
             "title": "Ángulo de la curva (grados)",
             "type": "number",
             "x-advanced": true,
+            "x-show-if": {
+              "forma": [
+                "curva"
+              ]
+            },
             "x-title": {
               "en": "Curve angle (degrees)",
               "es": "Ángulo de la curva (grados)"
