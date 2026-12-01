@@ -65,3 +65,8 @@ test("los colores de estado son los que cambian en modo oscuro", () => {
   const fixed = /\b(?:text|border)-(?:red|amber|green|yellow|emerald|orange)-\d+/;
   expect(walk(SRC).filter((p) => p.endsWith(".tsx") && fixed.test(readFileSync(p, "utf8")))).toEqual([]);
 });
+
+test("los enlaces no precargan páginas que se generan en cada visita", () => {
+  const direct = walk(SRC).filter((p) => !p.endsWith("components/Link.tsx") && /from ["']next\/link["']/.test(readFileSync(p, "utf8")));
+  expect(direct).toEqual([]);
+});

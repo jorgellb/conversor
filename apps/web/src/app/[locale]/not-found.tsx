@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import Link from "next/link";
+import Link from "@/components/Link";
 
 // El título de una página que no existe (D-279): sin esto salía el de la portada.
 export async function generateMetadata(): Promise<Metadata> {

@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
-import Link from "next/link";
+import Link from "@/components/Link";
 
 import type { Locale } from "@/i18n/routing";
 import { disabledByEnv } from "@/lib/flags";

@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 
 import type { Locale } from "@/i18n/routing";
 import { formatName } from "@/lib/conversions";

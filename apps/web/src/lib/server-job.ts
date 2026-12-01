@@ -1,6 +1,7 @@
 "use client";
 
 import { api, ApiError } from "./api-client";
+import { renewedToken } from "./identity";
 import { getConfig } from "./runtime";
 
 export interface JobOutput {
@@ -26,6 +27,15 @@ export interface JobView {
 
 export type Phase = { kind: "upload"; percent: number } | { kind: "queued" } | { kind: "running"; progress: number };
 
+/** El motivo del servidor, si la respuesta lo trae. */
+function rejection(body: string | undefined): { code?: string; message?: string } | undefined {
+  try {
+    return (JSON.parse(body ?? "") as { error?: { code?: string; message?: string } }).error;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Subida reanudable por tus con Uppy (2): devuelve los upload_id que asigna el gancho pre-create. */
 export async function uploadFiles(files: File[], tool: string, token: string, onPercent: (p: number) => void, signal: AbortSignal): Promise<string[]> {
   // Uppy y tus-js-client (unos 30 KB comprimidos) se cargan al subir, no al abrir la página (1.3, D-189).
@@ -34,9 +44,15 @@ export async function uploadFiles(files: File[], tool: string, token: string, on
   const uppy = new Uppy({ autoProceed: false, allowMultipleUploadBatches: false });
   uppy.use(Tus, {
     endpoint: uploadUrl,
-    headers: { Authorization: `Bearer ${token}` },
     chunkSize: uploadChunkBytes,
-    retryDelays: [0, 1000, 3000, 5000],
+    retryDelays: [0, 1000, 3000, 5000, 10_000, 20_000],
+    // Solo aquí: puesta también en `headers`, la cabecera saldría dos veces.
+    onBeforeRequest: async (req) => req.setHeader("Authorization", `Bearer ${await renewedToken(token)}`),
+    // Un rechazo con su motivo (límite diario, tamaño, disco lleno) no se repite.
+    onShouldRetry: (err, _attempt, _opts, next) => {
+      const code = rejection((err as { originalResponse?: { getBody(): string } | null }).originalResponse?.getBody())?.code;
+      return code && code !== "RATE_LIMITED" ? false : next(err);
+    },
     removeFingerprintOnSuccess: true,
     allowedMetaFields: ["filename", "tool"],
   });
@@ -56,14 +72,57 @@ export async function uploadFiles(files: File[], tool: string, token: string, on
   });
   const failed = result?.failed ?? [];
   if (failed.length) {
-    const body = failed[0].response?.body as { error?: { code?: string; message?: string } } | undefined;
+    // Uppy entrega la petición entera y no el cuerpo: sin leerlo, todo rechazo se veía como «Problema de conexión» (D-287).
+    const body = failed[0].response?.body as { xhr?: XMLHttpRequest } | undefined;
+    const reason = rejection(body?.xhr?.responseText);
     uppy.destroy();
-    throw new ApiError(body?.error?.code ?? "NETWORK", body?.error?.message ?? "", failed[0].response?.status ?? 0);
+    throw new ApiError(reason?.code ?? "NETWORK", reason?.message ?? "", failed[0].response?.status ?? 0);
   }
   const ids = (result?.successful ?? []).map((f) => (f.response?.uploadURL ?? f.tus?.uploadUrl ?? "").split("/").filter(Boolean).pop() ?? "");
   uppy.destroy();
   return ids;
 }
+
+// Un corte de red no es un fallo de la tarea, que sigue en el servidor (D-287): se espera a que vuelva.
+const OUTAGE_MS = 5 * 60_000;
+// El servidor manda un latido cada 15 s: si no llega nada en este tiempo, la conexión está muerta aunque nadie lo diga.
+const SILENCE_MS = 45_000;
+
+// Al crear la tarea solo se repite si no hubo respuesta: «cola llena» o «demasiadas peticiones» son la respuesta.
+const offline = (err: unknown) => err instanceof ApiError && err.status === 0;
+const transient = (err: unknown) => err instanceof ApiError && (err.status === 0 || err.status === 429 || err.status >= 500);
+
+/** Espera, o menos si se cancela o vuelve la red. */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", done);
+      globalThis.removeEventListener?.("online", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener("abort", done);
+    globalThis.addEventListener?.("online", done);
+  });
+}
+
+/** Repite mientras el fallo sea pasajero; los demás se lanzan. */
+async function patiently<T>(call: () => Promise<T>, signal: AbortSignal, limitMs: number, retry: (err: unknown) => boolean = transient): Promise<T> {
+  const until = Date.now() + limitMs;
+  for (let wait = 1000; ; wait = Math.min(wait * 2, 10_000)) {
+    try {
+      return await call();
+    } catch (err) {
+      if (signal.aborted) throw new ApiError("CANCELLED", "", 0);
+      if (!retry(err) || Date.now() + wait > until) throw err;
+      await pause(wait, signal);
+      if (signal.aborted) throw new ApiError("CANCELLED", "", 0);
+    }
+  }
+}
+
+const readJob = async (id: string, token: string) => api<JobView>(`/v1/jobs/${id}`, { token: await renewedToken(token) });
 
 /** Progreso por Server-Sent Events con fetch (EventSource no admite la cabecera Authorization). */
 async function followEvents(jobId: string, token: string, onPhase: (p: Phase) => void, signal: AbortSignal): Promise<JobView | null> {
@@ -74,8 +133,15 @@ async function followEvents(jobId: string, token: string, onPhase: (p: Phase) =>
   let buffer = "";
   let last: JobView | null = null;
   for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const silence = new Promise<{ value: undefined; done: true }>((resolve) => {
+      timer = setTimeout(() => resolve({ value: undefined, done: true }), SILENCE_MS);
+    });
+    const { value, done } = await Promise.race([reader.read(), silence]).finally(() => clearTimeout(timer));
+    if (done) {
+      void reader.cancel().catch(() => undefined);
+      break;
+    }
     buffer += value;
     let sep: number;
     while ((sep = buffer.indexOf("\n\n")) >= 0) {
@@ -103,7 +169,10 @@ export async function runServerJob(
   // Las herramientas sin archivos (web-a-pdf) crean el trabajo directamente.
   const uploadIds = files.length ? await uploadFiles(files, tool, token, (percent) => onPhase({ kind: "upload", percent }), signal) : [];
   if (signal.aborted) throw new ApiError("CANCELLED", "", 0);
-  const job = await api<JobView>("/v1/jobs", { method: "POST", token, body: { tool, upload_ids: uploadIds, options, ...extra } });
+  // Crear la misma tarea dos veces da la misma (clave de idempotencia): si se corta la respuesta, se puede repetir.
+  const job = await patiently(async () => api<JobView>("/v1/jobs", {
+    method: "POST", token: await renewedToken(token), body: { tool, upload_ids: uploadIds, options, ...extra },
+  }), signal, 20_000, offline);
   rememberJob(tool, job.id);
   return follow(job, token, onPhase, signal);
 }
@@ -115,7 +184,7 @@ async function follow(started: JobView, token: string, onPhase: (p: Phase) => vo
   let job = started;
   // Cancelar también en el servidor: si no, el trabajo seguía y la cola se llenaba de tareas que nadie espera (D-277).
   const id = job.id;
-  const cancel = () => void api(`/v1/jobs/${id}`, { method: "DELETE", token }).catch(() => undefined);
+  const cancel = () => void renewedToken(token).then((t) => api(`/v1/jobs/${id}`, { method: "DELETE", token: t })).catch(() => undefined);
   if (signal.aborted) {
     cancel();
     throw new ApiError("CANCELLED", "", 0);
@@ -128,13 +197,13 @@ async function follow(started: JobView, token: string, onPhase: (p: Phase) => vo
     // Si el flujo se corta (proxy, red), se consulta el estado hasta que termine.
     while (!DONE.includes(job.status)) {
       if (signal.aborted) throw new ApiError("CANCELLED", "", 0);
-      await new Promise((r) => setTimeout(r, 2000));
-      job = await api<JobView>(`/v1/jobs/${job.id}`, { token });
+      await pause(2000, signal);
+      job = await patiently(() => readJob(id, token), signal, OUTAGE_MS);
       onPhase(job.status === "queued" ? { kind: "queued" } : { kind: "running", progress: job.progress ?? 0 });
     }
   }
   signal.removeEventListener("abort", cancel);
-  if (job.status === "succeeded" && !job.outputs.length) job = await api<JobView>(`/v1/jobs/${job.id}`, { token });
+  if (job.status === "succeeded" && !job.outputs.length) job = await patiently(() => readJob(id, token), signal, OUTAGE_MS);
   return job;
 }
 

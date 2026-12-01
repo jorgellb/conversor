@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
 import { billingConfig, needsPass, passState } from "@/lib/billing";
-import { cancelBrowser, ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { cancelBrowser, ClientToolError, prepareBrowser, runInBrowser } from "@/lib/client-runner";
 import { useEarlyInput } from "@/lib/early-input";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { existingToken, identityToken } from "@/lib/identity";
@@ -14,6 +14,7 @@ import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { applicationRole } from "@/lib/roles";
 import { printPdf } from "@/lib/print";
+import { optional } from "@/lib/lazy-load";
 import { getConfig } from "@/lib/runtime";
 import { finishJob, forgetJob, justReloaded, resumeServerJob, runServerJob, shouldResume, storedJob, type JobView, type Phase } from "@/lib/server-job";
 
@@ -26,16 +27,16 @@ import { solveTurnstile } from "./turnstile";
 
 // Extras de unas pocas herramientas o que solo salen con el resultado: se cargan al mostrarse, no al abrir la página,
 // para que la hidratación de ToolRunner no sea una tarea larga en móvil (Lighthouse, 1.3; D-190).
-const AiPanel = dynamic(() => import("./AiPanel").then((m) => m.AiPanel), { loading: () => null });
-const BookletPreview = dynamic(() => import("./extras/BookletPreview").then((m) => m.BookletPreview), { loading: () => null });
-const CloudSave = dynamic(() => import("./extras/CloudButtons").then((m) => m.CloudSave), { loading: () => null });
-const CropPicker = dynamic(() => import("./extras/CropPicker").then((m) => m.CropPicker), { loading: () => null });
-const MailShare = dynamic(() => import("./extras/MailShare").then((m) => m.MailShare), { loading: () => null });
-const LinkShare = dynamic(() => import("./extras/LinkShare").then((m) => m.LinkShare), { loading: () => null });
-const MetadataPanel = dynamic(() => import("./extras/MetadataPanel").then((m) => m.MetadataPanel), { loading: () => null });
+const AiPanel = dynamic(() => optional(() => import("./AiPanel").then((m) => m.AiPanel)), { loading: () => null });
+const BookletPreview = dynamic(() => optional(() => import("./extras/BookletPreview").then((m) => m.BookletPreview)), { loading: () => null });
+const CloudSave = dynamic(() => optional(() => import("./extras/CloudButtons").then((m) => m.CloudSave)), { loading: () => null });
+const CropPicker = dynamic(() => optional(() => import("./extras/CropPicker").then((m) => m.CropPicker)), { loading: () => null });
+const MailShare = dynamic(() => optional(() => import("./extras/MailShare").then((m) => m.MailShare)), { loading: () => null });
+const LinkShare = dynamic(() => optional(() => import("./extras/LinkShare").then((m) => m.LinkShare)), { loading: () => null });
+const MetadataPanel = dynamic(() => optional(() => import("./extras/MetadataPanel").then((m) => m.MetadataPanel)), { loading: () => null });
 // Oferta del pase (D-273): solo cuando una herramienta avanzada lo pide.
-const PassOffer = dynamic(() => import("./billing/PassOffer").then((m) => m.PassOffer), { loading: () => null });
-const PrintExtras = dynamic(() => import("./extras/PrintExtras").then((m) => m.PrintExtras), { loading: () => null });
+const PassOffer = dynamic(() => optional(() => import("./billing/PassOffer").then((m) => m.PassOffer)), { loading: () => null });
+const PrintExtras = dynamic(() => optional(() => import("./extras/PrintExtras").then((m) => m.PrintExtras)), { loading: () => null });
 
 interface ResultFile {
   name: string;
@@ -85,6 +86,9 @@ function formatSize(bytes: number, locale: string): string {
   }
   return `${v.toLocaleString(locale, { maximumFractionDigits: i ? 1 : 0 })} ${units[i]}`;
 }
+
+/** El de serie de `clientMaxMb` (runtime.ts), para cuando no se puede pedir la configuración. */
+const CLIENT_MAX_MB = 100;
 
 /** Las híbridas pasan al servidor con archivos grandes, formatos que el navegador no decodifica (5.1) u opciones que
  * solo existen allí (CMYK con perfil ICC, A.9). */
@@ -174,6 +178,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
         const next = max === 1 ? accepted.slice(0, 1) : [...filesRef.current, ...accepted];
         if (next.length > max || (max === 1 && accepted.length > 1)) notes.push(t("rejectedMax", { max }));
         setFiles(next.slice(0, max));
+        if (spec.where !== "server") prepareBrowser();
         // Lo que hubiera en marcha o terminado era de los archivos anteriores.
         runRef.current += 1;
         abortRef.current?.abort();
@@ -182,7 +187,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       }
       setFileNote(notes.join(" "));
     },
-    [spec.inputs, spec.maxFiles, spec.slug, t],
+    [spec.inputs, spec.maxFiles, spec.slug, spec.where, t],
   );
 
   useEffect(() => {
@@ -237,8 +242,11 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
     rememberOptions(spec.slug, values, [...spec.secretFields, ...Object.keys(preset ?? {})]);
     try {
       // Las de navegador no necesitan al servidor para nada: funcionan sin conexión (8.3).
-      const config = spec.where === "client" ? null : await getConfig();
-      if (!config || (!noFiles && runsInBrowser(spec, files, config.clientMaxMb, cleanOptions))) {
+      const config = spec.where === "client" ? null : await getConfig().catch(() => null);
+      // Sin red no hay configuración: las híbridas siguen en el navegador si el archivo cabe en el límite de serie (D-287).
+      const local = spec.where === "client" || (!noFiles && runsInBrowser(spec, files, config?.clientMaxMb ?? CLIENT_MAX_MB, cleanOptions));
+      if (!config && !local) throw new ApiError("NETWORK", "", 0);
+      if (!config || local) {
         const result = await runInBrowser(spec.slug, files, cleanOptions, (progress) => show({ kind: "running", phase: { kind: "local", progress } }), pw, locale);
         if (runRef.current !== run) return;
         const out = result.outputs.map((o) => ({

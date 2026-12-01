@@ -183,7 +183,7 @@
   },
   "faq": {
     "privacyQ": "¿Dónde se procesan mis archivos?",
-    "privacyClient": "En tu propio navegador. El archivo no se sube a ningún servidor, así que puedes usar la herramienta incluso sin conexión una vez cargada la página.",
+    "privacyClient": "En tu propio navegador. El archivo no se sube a ningún servidor, así que, cuando ya la has usado una vez, la herramienta funciona incluso sin conexión.",
     "privacyServer": "En nuestro servidor, dentro de la Unión Europea. Se transfiere cifrado, nadie lo revisa y se borra automáticamente al vencer el plazo de tu plan.",
     "freeQ": "¿Es gratis?",
     "freeA": "Sí. Sin cuenta tienes un número diario de tareas y con una cuenta gratuita, más. Solo las herramientas que usan mucho servidor piden el pase de 24 horas (1 €).",
@@ -617,6 +617,11 @@
     "tooMany": "Demasiados intentos seguidos. Espera un minuto y vuelve a probar.",
     "offline": "No hemos podido conectar. Comprueba tu conexión e inténtalo de nuevo.",
     "badLink": "El enlace del correo ya no vale: ha caducado o ya se ha usado. Entra o pide otro."
+  },
+  "errorPage": {
+    "title": "No se ha podido mostrar la página",
+    "text": "Puede ser un corte de conexión o una versión nueva de la web. Vuelve a cargarla para intentarlo otra vez.",
+    "reload": "Volver a cargar"
   },
   "notFound": {
     "title": "Página no encontrada",

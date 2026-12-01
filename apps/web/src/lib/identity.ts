@@ -51,6 +51,16 @@ export async function existingToken(): Promise<string | null> {
   return stored && stored.until > Date.now() ? stored.token : null;
 }
 
+/**
+ * El mismo token o, si está a punto de caducar (el de la cuenta dura 15 minutos), uno nuevo: una subida o una tarea largas
+ * acababan en «Hace falta identificarse» (D-287). Los que no llevan caducidad legible se dejan como están.
+ */
+export async function renewedToken(token: string): Promise<string> {
+  const exp = expOf(token);
+  if (!exp || exp - Date.now() > 60_000) return token;
+  return (await existingToken().catch(() => null)) ?? token;
+}
+
 export async function identityToken(solveTurnstile: () => Promise<string>): Promise<string> {
   return (await userToken()) ?? anonToken(solveTurnstile);
 }

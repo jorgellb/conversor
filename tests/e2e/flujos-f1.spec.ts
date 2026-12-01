@@ -164,6 +164,45 @@ for (const tool of SERVER_TOOLS) {
   });
 }
 
+test("una subida rechazada dice por qué y no se repite (D-287)", async ({ page }) => {
+  await mockServer(page, { name: "x.pdf", mime: "application/pdf", body: Buffer.from("x") });
+  let posts = 0;
+  await page.route(`${UP}/**`, (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    posts += 1;
+    return route.fulfill({ status: 429, headers: { ...cors, "Content-Type": "application/json" },
+      body: JSON.stringify({ error: { code: "QUOTA_EXCEEDED", message: "Has llegado al límite diario." } }) });
+  });
+  await page.goto("/es/comprimir-pdf");
+  await page.locator('input[type="file"]').setInputFiles({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /límite diario/ })).toBeVisible();
+  expect(posts).toBe(1);
+});
+
+test("si los extras del resultado no llegan, el resultado sigue en la página (D-287)", async ({ browser }) => {
+  const page = await (await browser.newContext({ serviceWorkers: "block", baseURL: test.info().project.use.baseURL })).newPage();
+  const body = Buffer.from("resultado");
+  await mockServer(page, { name: "fotos-comprimido.pdf", mime: "application/pdf", body });
+  await page.goto("/es/comprimir-pdf");
+  await page.locator('input[type="file"]').setInputFiles({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  // Desde que se crea la tarea, el código que falte por cargar ya no llega (red cortada o despliegue a mitad).
+  const missing: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url() === `${API}/v1/jobs`) {
+      void page.route("**/_next/static/**/*.js", (route) => {
+        missing.push(route.request().url());
+        return route.abort();
+      });
+    }
+  });
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await expect(page.locator("a[download]").first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(3000);
+  await expect(page.locator("a[download]").first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comprimir PDF");
+});
+
 function jwt(): string {
   const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
   return `${part({ alg: "EdDSA" })}.${part({ sub: "u-e2e", exp: Math.floor(Date.now() / 1000) + 900 })}.firma`;

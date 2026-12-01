@@ -3,7 +3,7 @@
 // Herramientas de IA (6.3 y 6.6): necesitan cuenta, el aviso con casilla obligatoria una vez por sesión, y la página dice
 // cuántas peticiones quedan hoy y si la herramienta tiene modelo («no disponible temporalmente»).
 import { useLocale, useTranslations } from "next-intl";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useEffect, useState } from "react";
 
 import type { Locale } from "@/i18n/routing";

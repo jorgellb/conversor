@@ -36,10 +36,19 @@ const FONT_FILES: Record<FontKind, Record<FontStyle, string>> = {
 };
 const fontCache = new Map<string, Promise<Uint8Array>>();
 
+/** Un recurso de la propia web; sin red, el error lo dice (D-287). */
+async function download(url: string): Promise<ArrayBuffer> {
+  const res = await fetch(url).catch(() => { throw new ToolError("NETWORK", url); });
+  if (!res.ok) throw new ToolError("NETWORK", `${url}: ${res.status}`);
+  return res.arrayBuffer();
+}
+
 async function loadFont(kind: FontKind, style: FontStyle = "regular"): Promise<Uint8Array> {
   const file = FONT_FILES[kind][style];
   if (!fontCache.has(file)) {
-    fontCache.set(file, fetch(`/fonts/${file}.ttf`).then(async (r) => new Uint8Array(await r.arrayBuffer())));
+    const p = download(`/fonts/${file}.ttf`).then((b) => new Uint8Array(b));
+    p.catch(() => fontCache.delete(file)); // un corte de red no la deja fallada hasta recargar
+    fontCache.set(file, p);
   }
   return fontCache.get(file)!;
 }
@@ -58,10 +67,7 @@ const wasmModules = new Map<string, Promise<WebAssembly.Module>>();
 /** jSquash y resvg: se descargan del propio origen la primera vez y se reutilizan. */
 const wasm: WasmLoader = (name) => {
   if (!wasmModules.has(name)) {
-    const p = fetch(wasmUrl(name)).then(async (r) => {
-      if (!r.ok) throw new ToolError("INTERNAL", `WebAssembly ${name}: ${r.status}`);
-      return WebAssembly.compile(await r.arrayBuffer());
-    });
+    const p = Promise.resolve().then(() => download(wasmUrl(name))).then((b) => WebAssembly.compile(b));
     p.catch(() => wasmModules.delete(name));
     wasmModules.set(name, p);
   }
@@ -72,11 +78,12 @@ let pdfiumPromise: Promise<Pdfium> | null = null;
 
 function pdfium(): Promise<Pdfium> {
   pdfiumPromise ??= (async () => {
-    const wasmBinary = await (await fetch(wasmUrl("pdfium"))).arrayBuffer();
+    const wasmBinary = await download(wasmUrl("pdfium"));
     const module = await init({ wasmBinary });
     module.PDFiumExt_Init();
     return module;
   })();
+  pdfiumPromise.catch(() => { pdfiumPromise = null; });
   return pdfiumPromise;
 }
 

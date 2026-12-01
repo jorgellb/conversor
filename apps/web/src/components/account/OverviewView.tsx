@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useEffect, useState } from "react";
 
 import { formatBytes, timeLeft, type Overview, type ToolMap, type Usage, type UsageDay } from "@/lib/account";

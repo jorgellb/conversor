@@ -6,9 +6,26 @@ let worker: Worker | null = null;
 let seq = 0;
 
 function getWorker(): Worker {
-  worker ??= new Worker(new URL("../workers/client-tool.worker.ts", import.meta.url), { type: "module" });
+  if (!worker) {
+    const next = new Worker(new URL("../workers/client-tool.worker.ts", import.meta.url), { type: "module" });
+    // Si no llega a cargar (sin red), la siguiente vez se crea otro.
+    next.addEventListener("error", () => dropWorker(next), { once: true });
+    worker = next;
+  }
   return worker;
 }
+
+/** Prepara el worker al elegir el archivo: la primera tarea empieza antes y ya no necesita la red para su código (D-287). */
+export function prepareBrowser(): void {
+  try {
+    getWorker();
+  } catch {
+    // Sin workers, lo dirá la propia tarea.
+  }
+}
+
+/** Se ha caído o no se ha podido descargar: sin conexión, el motivo es ese. */
+const workerError = () => new ClientToolError(typeof navigator !== "undefined" && navigator.onLine === false ? "NETWORK" : "INTERNAL", "worker");
 
 /** Un worker que se ha caído (sin memoria) o que se cancela se cambia por otro. */
 function dropWorker(w: Worker): void {
@@ -58,7 +75,7 @@ export async function runInBrowser(slug: string, files: File[], options: Record<
     w.addEventListener("error", () => {
       pending.delete(stop);
       dropWorker(w);
-      reject(new ClientToolError("INTERNAL", "worker"));
+      reject(workerError());
     }, { once: true });
     w.postMessage({ id, slug, files: inputs, options, passwords, locale }, inputs.map((i) => i.bytes.buffer as ArrayBuffer));
   });
@@ -86,7 +103,7 @@ export async function askWorker<T>(kind: "__render" | "__inspect" | "__text" | "
     w.addEventListener("error", () => {
       w.removeEventListener("message", onMessage);
       dropWorker(w);
-      reject(new ClientToolError("INTERNAL", "worker"));
+      reject(workerError());
     }, { once: true });
     w.postMessage({ id, slug: kind, files: [input], options, passwords }, [input.bytes.buffer as ArrayBuffer]);
   });

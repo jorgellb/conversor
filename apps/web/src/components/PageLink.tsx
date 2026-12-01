@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import type { ComponentProps } from "react";
 
 /** Páginas con su propia Permissions-Policy (cámara o micrófono, next.config.ts): el navegador la fija al cargar la

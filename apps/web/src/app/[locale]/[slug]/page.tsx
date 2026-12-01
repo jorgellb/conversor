@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { headers } from "next/headers";
-import Link from "next/link";
+import Link from "@/components/Link";
 
 import { PageLink } from "@/components/PageLink";
 import { CategoryIcon, categoryColor } from "@/components/art/CategoryIcon";

@@ -183,7 +183,7 @@
   },
   "faq": {
     "privacyQ": "Where are my files processed?",
-    "privacyClient": "In your own browser. The file is never uploaded, so the tool even works offline once the page has loaded.",
+    "privacyClient": "In your own browser. The file is never uploaded, so once you have used it the tool even works offline.",
     "privacyServer": "On our server, inside the European Union. It travels encrypted, nobody looks at it and it is deleted automatically when your plan's time limit is reached.",
     "freeQ": "Is it free?",
     "freeA": "Yes. Without an account you get a daily number of tasks and a free account gives you more. Only the tools that use a lot of server power need the 24-hour pass (€1).",
@@ -617,6 +617,11 @@
     "tooMany": "Too many attempts in a row. Wait a minute and try again.",
     "offline": "We could not connect. Check your connection and try again.",
     "badLink": "The link in the email no longer works: it has expired or was already used. Sign in or ask for another one."
+  },
+  "errorPage": {
+    "title": "The page could not be shown",
+    "text": "It may be a lost connection or a new version of the site. Reload it to try again.",
+    "reload": "Reload"
   },
   "notFound": {
     "title": "Page not found",
