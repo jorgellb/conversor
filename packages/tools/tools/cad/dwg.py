@@ -10,8 +10,7 @@ import shutil
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
-from tools.base import ToolContext, derived_name, regular_output, run_engine
-from tools.pdf.common import with_batch_zip
+from tools.base import derived_name, regular_output, run_engine, ToolContext, with_batch_zip
 
 DWG_VERSIONS = {b"AC1012": "R13", b"AC1014": "R14", b"AC1015": "2000", b"AC1018": "2004", b"AC1021": "2007", b"AC1024": "2010",
                 b"AC1027": "2013", b"AC1032": "2018"}

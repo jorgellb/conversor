@@ -11,9 +11,8 @@ from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
 from core.zipguard import check_zip
-from tools.base import ToolContext, derived_name
+from tools.base import derived_name, ToolContext, with_batch_zip
 from tools.mesh import gcode as G
-from tools.pdf.common import with_batch_zip
 
 TEXTS = {
     "es": {"to_bgcode": "G-code binario: {before} → {after} ({pct} % menos), con {thumbs} miniaturas y CRC32.",

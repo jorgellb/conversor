@@ -192,7 +192,7 @@ def run(ctx: ToolContext) -> list[dict]:
                 "--pdf-page-margin-left", margin, "--pdf-page-margin-right", margin,
                 "--pdf-page-margin-top", margin, "--pdf-page-margin-bottom", margin,
                 "--base-font-size", str(o.tamano_letra), "--pdf-default-font-size", str(o.tamano_letra),
-                "--disable-remove-fake-margins"]
+                "--disable-remove-fake-margins"] + (["--no-inline-fb2-toc"] if src.suffix == ".fb2" else [])  # el índice propio va aparte
         if o.indice:
             args += ["--pdf-add-toc", "--toc-title", title]
         env = {"QT_QPA_PLATFORM": "offscreen", "CALIBRE_CONFIG_DIRECTORY": str(work / "config"), "CALIBRE_TEMP_DIR": str(work),

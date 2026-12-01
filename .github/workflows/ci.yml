@@ -186,6 +186,11 @@ jobs:
           [ -x "$CHROME_PATH" ] || CHROME_PATH="$(command -v google-chrome)"
           export CHROME_PATH
           npx lhci autorun --config=tests/lighthouse/lighthouserc.json
+      - name: Playwright en Firefox y WebKit (D-285)
+        run: |
+          # Después de Lighthouse, contra el mismo next start: que no le quiten CPU.
+          npx playwright install --with-deps firefox webkit
+          npx playwright test -c tests/e2e/playwright.config.ts --project=firefox --project=webkit
       - name: Informes de Lighthouse
         if: always()
         uses: actions/upload-artifact@v7

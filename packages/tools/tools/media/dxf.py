@@ -7,10 +7,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
-from tools.base import ToolContext, derived_name
+from tools.base import derived_name, ToolContext, with_batch_zip
 from tools.office import gotenberg
-from tools.office.office_a_pdf import select_pages
-from tools.pdf.common import with_batch_zip
 
 PAPER_MM = {"A4": (210, 297), "A3": (297, 420), "A2": (420, 594), "A1": (594, 841), "A0": (841, 1189)}
 
@@ -22,7 +20,7 @@ def dxf_to_svg(path: Path, papel: str, orientacion: str, monocromo: bool, margen
 
     try:
         doc, auditor = recover.readfile(str(path))
-    except (OSError, ezdxf.DXFStructureError) as exc:
+    except (OSError, ezdxf.DXFError, ArithmeticError, AttributeError, LookupError, TypeError, ValueError) as exc:  # etiquetas rotas
         raise ToolError(ErrorCode.CORRUPT_FILE, "DXF ilegible") from exc
     if auditor.has_errors:
         raise ToolError(ErrorCode.CORRUPT_FILE, "DXF con errores que no se pueden recuperar")
@@ -47,13 +45,12 @@ def dxf_to_svg(path: Path, papel: str, orientacion: str, monocromo: bool, margen
 
 
 def dxf_pdf(ctx: ToolContext, path: Path, dst: Path, o) -> None:
-    """El plano DXF en un PDF de una página (también lo usa dwg-a-pdf, F7-E)."""
+    """El plano DXF en un PDF de una página (también lo usa dwg-a-pdf, F7-E, cuya imagen no lleva pikepdf)."""
     svg_text, w, h = dxf_to_svg(path, o.papel, o.orientacion, o.monocromo, o.margenes_mm)
     page = (f"<!doctype html><html><head><meta charset=\"utf-8\"><style>@page{{size:{w}mm {h}mm;margin:0}}"
             f"html,body{{margin:0}}svg{{display:block;width:{w}mm;height:{h}mm}}</style></head><body>{svg_text.split('?>', 1)[-1]}</body></html>")
     fields = gotenberg.page_fields("A4", "vertical", 0, True, False, "print", tamano_css=True)
     dst.write_bytes(gotenberg.chromium_html_files(ctx.settings.GOTENBERG_URL, [("index.html", page.encode("utf-8"), "text/html")], fields))
-    select_pages(dst, "todas", ctx.plan.pdf_pages)
 
 
 def run(ctx: ToolContext) -> list[dict]:

@@ -3,6 +3,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument } from "@cantoo/pdf-lib";
 
+// En WebKit las peticiones que pasan por el service worker no llegan a `page.route`.
+test.use({ serviceWorkers: "block" });
+
 async function slow(page: Page, path: string): Promise<() => Promise<void>> {
   let release = () => {};
   const gate = new Promise<void>((resolve) => { release = resolve; });

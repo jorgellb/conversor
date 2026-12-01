@@ -152,3 +152,17 @@ def test_spreadsheet_without_sheets_and_contacts_without_contacts(make_ctx, tmp_
     with pytest.raises(ToolError) as err:
         run("csv-a-vcf", make_ctx("csv-a-vcf", [empty]))
     assert (err.value.code, err.value.detail) == (ErrorCode.CORRUPT_FILE, "agenda_empty")
+
+
+def test_dxf_with_broken_tags_is_a_damaged_file(tmp_path, monkeypatch):
+    """ezdxf lanza IndexError y similares con etiquetas rotas, no solo sus propios errores (D-285)."""
+    recover = pytest.importorskip("ezdxf.recover")
+    from tools.media.dxf import dxf_to_svg
+
+    def broken(_path):
+        raise IndexError("list index out of range")
+
+    monkeypatch.setattr(recover, "readfile", broken)
+    with pytest.raises(ToolError) as err:
+        dxf_to_svg(tmp_path / "plano.dxf", "A4", "auto", False, 10)
+    assert err.value.code == ErrorCode.CORRUPT_FILE

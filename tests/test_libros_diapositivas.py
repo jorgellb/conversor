@@ -242,3 +242,33 @@ def test_landlock_rules_for_calibre_allow_system_but_not_other_files(tmp_path):
               f"try:\n    open({str(secret)!r}).read(); print('LEAK')\nexcept PermissionError:\n    print('denied')\n")
     res = run_engine(["/usr/bin/python3", "-I", "-c", script], cwd=work, timeout=60, landlock=calibre_landlock(work))
     assert b"denied" in res.stdout and b"LEAK" not in res.stdout
+
+
+def _real_epub(tmp_path: Path) -> Path:
+    path = tmp_path / "novela.epub"
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("mimetype", "application/epub+zip")
+        zf.writestr("META-INF/container.xml", '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+                    '<rootfiles><rootfile full-path="c.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
+        zf.writestr("c.opf", '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id">'
+                    '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Novela</dc:title><dc:identifier id="id">n-1</dc:identifier>'
+                    '<dc:language>es</dc:language></metadata><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/></manifest>'
+                    '<spine><itemref idref="a"/></spine></package>')
+        zf.writestr("a.xhtml", '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>a</title></head>'
+                    '<body><h1>Capítulo</h1><p>Había una vez un conversor.</p></body></html>')
+    return path
+
+
+@pytest.mark.skipif(not shutil.which("ebook-convert"), reason="sin Calibre")
+def test_books_with_real_calibre(make_ctx, tmp_path):
+    """epub-a-azw3 le pasaba a Calibre una opción que solo tiene MOBI y fallaba siempre: la prueba lo simulaba (D-285)."""
+    src = _real_epub(tmp_path)
+    for target in ("mobi", "azw3"):
+        book = Path(run(f"epub-a-{target}", make_ctx(f"epub-a-{target}", [src]))[0]["path"])
+        assert book.read_bytes()[60:68] == b"BOOKMOBI", target
+        copy = tmp_path / f"vuelta.{target}"
+        shutil.copyfile(book, copy)
+        back = Path(run(f"{target}-a-epub", make_ctx(f"{target}-a-epub", [copy]))[0]["path"])
+        with zipfile.ZipFile(back) as zf:
+            text = "".join(zf.read(n).decode("utf-8", "replace") for n in zf.namelist() if n.endswith((".html", ".xhtml", ".htm")))
+        assert "Había una vez un conversor." in text, target

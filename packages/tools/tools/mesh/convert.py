@@ -16,10 +16,9 @@ from pathlib import Path
 import core
 import tools
 from core.errors import ErrorCode, ToolError
-from tools.base import ToolContext, derived_name, regular_output, run_engine
+from tools.base import derived_name, regular_output, run_engine, ToolContext, with_batch_zip
 from tools.mesh.extra import _child_landlock
 from tools.mesh.pipeline import TARGET  # noqa: F401 - lo usan las pruebas
-from tools.pdf.common import with_batch_zip
 
 CHILD = Path(__file__).with_name("child.py")
 

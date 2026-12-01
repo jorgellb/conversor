@@ -76,7 +76,8 @@ def run(ctx: ToolContext) -> list[dict]:
         if o.autor.strip():
             args += ["--authors", o.autor.strip()]
         if target in ("mobi", "azw3"):
-            args += ["--mobi-keep-original-images"] + (["--mobi-file-type", "both"] if target == "mobi" else [])
+            # Estas dos solo las tiene la salida MOBI: con AZW3 Calibre no arranca (D-285).
+            args += ["--mobi-keep-original-images", "--mobi-file-type", "both"] if target == "mobi" else []
         else:
             args += ["--epub-version", "3"] if o.epub3 else ["--epub-version", "2"]
         env = {"QT_QPA_PLATFORM": "offscreen", "CALIBRE_CONFIG_DIRECTORY": str(work / "config"), "CALIBRE_TEMP_DIR": str(work),

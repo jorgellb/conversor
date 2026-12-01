@@ -7,7 +7,7 @@ from pathlib import Path
 import pikepdf
 
 from core.errors import ErrorCode, ToolError
-from tools.base import ToolContext, zip_files
+from tools.base import with_batch_zip  # noqa: F401 - lo importan de aquí las herramientas de PDF
 
 
 def _open(path: Path, password: str | None) -> pikepdf.Pdf:
@@ -38,12 +38,3 @@ def open_pdf(path: Path, password: str | None, max_pages: int | None = None):
         yield pdf
     finally:
         pdf.close()
-
-
-def with_batch_zip(ctx: ToolContext, outputs: list[dict], zip_name: str) -> list[dict]:
-    """Lotes (A.0): un archivo por entrada más un ZIP con todo, si hay más de uno."""
-    if len(outputs) > 1:
-        zip_path = ctx.output(zip_name)
-        zip_files([(Path(o["path"]), o["name"]) for o in outputs], zip_path)
-        outputs = outputs + [{"path": str(zip_path), "name": zip_name, "note": "zip"}]
-    return outputs

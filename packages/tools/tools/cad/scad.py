@@ -17,9 +17,8 @@ from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
 from core.zipguard import check_zip
-from tools.base import ToolContext, regular_output, run_engine
+from tools.base import regular_output, run_engine, ToolContext, with_batch_zip
 from tools.mesh.convert import convert_path
-from tools.pdf.common import with_batch_zip
 
 NAME = re.compile(r"^\$?[A-Za-z_][A-Za-z0-9_]{0,63}$")
 LITERAL = re.compile(r'^(-?\d+(\.\d+)?([eE][-+]?\d+)?|true|false|"[^"\\\n]{0,200}"|\[\s*-?\d+(\.\d+)?(\s*,\s*-?\d+(\.\d+)?){0,15}\s*\])$')
