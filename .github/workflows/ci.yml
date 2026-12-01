@@ -198,8 +198,8 @@ jobs:
           name: lighthouse
           path: .lighthouseci/informes
           if-no-files-found: ignore
-      - name: Diferencias de la regresión visual si falla
-        if: failure()
+      - name: Diferencias de la regresión visual y trazas (también de las inestables, que no ponen el trabajo en rojo)
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: playwright-resultados

@@ -265,12 +265,18 @@ def test_books_with_real_calibre(make_ctx, tmp_path, monkeypatch):
     """epub-a-azw3 le pasaba a Calibre una opción que solo tiene MOBI y fallaba siempre: la prueba lo simulaba (D-285)."""
     from tools.office import libros_formato
 
+    class Epub3Bug(Exception):
+        pass
+
     def loud(args, cwd, **kw):
         """El error de Calibre, que `run_engine` no enseña a la persona, sí hace falta en la prueba."""
         try:
             return engine(args, cwd=cwd, **kw)
         except ToolError as exc:
             raw = subprocess.run(args, cwd=cwd, capture_output=True, text=True, errors="replace", env={**os.environ, **kw["extra_env"]})
+            if "expected str instance, bytes found" in raw.stderr and "upgrade_to_epub3" in raw.stderr:
+                # Calibre 7.6 con Python 3.12 (Ubuntu 24.04) no sabe crear EPUB 3; la imagen lleva la 6.13 y sí (D-286).
+                raise Epub3Bug from exc
             pytest.fail(f"{exc.detail}; sin aislamiento, código {raw.returncode}: {raw.stdout[-1500:]} {raw.stderr[-1500:]}")
 
     engine = libros_formato.run_engine
@@ -281,8 +287,13 @@ def test_books_with_real_calibre(make_ctx, tmp_path, monkeypatch):
         assert book.read_bytes()[60:68] == b"BOOKMOBI", target
         copy = tmp_path / f"vuelta.{target}"
         shutil.copyfile(book, copy)
-        back = Path(run(f"{target}-a-epub", make_ctx(f"{target}-a-epub", [copy]))[0]["path"])
-        with zipfile.ZipFile(back) as zf:
-            assert not [n for n in zf.namelist() if "cover" in n.lower() and n.endswith((".jpg", ".jpeg", ".png"))], target
-            text = "".join(zf.read(n).decode("utf-8", "replace") for n in zf.namelist() if n.endswith((".html", ".xhtml", ".htm")))
-        assert "Había una vez un conversor." in text, target
+        for epub3 in (False, True):
+            try:
+                back = Path(run(f"{target}-a-epub", make_ctx(f"{target}-a-epub", [copy], {"epub3": epub3}))[0]["path"])
+            except Epub3Bug:
+                assert epub3
+                continue
+            with zipfile.ZipFile(back) as zf:
+                assert not [n for n in zf.namelist() if "cover" in n.lower() and n.endswith((".jpg", ".jpeg", ".png"))], target
+                text = "".join(zf.read(n).decode("utf-8", "replace") for n in zf.namelist() if n.endswith((".html", ".xhtml", ".htm")))
+            assert "Había una vez un conversor." in text, (target, epub3)
