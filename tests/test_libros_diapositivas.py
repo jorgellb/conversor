@@ -4,6 +4,7 @@ con ffprobe)."""
 from __future__ import annotations
 
 import json
+import os
 import sys
 import shutil
 import struct
@@ -79,7 +80,7 @@ def test_calibre_conversion_args_and_drm_refusal(make_ctx, tmp_path, monkeypatch
     assert out[0]["name"] == "libro.mobi" and seen["args"][0] == "ebook-convert"
     assert seen["args"][3:7] == ["--title", "Mi libro", "--authors", "Ana"] and "--mobi-file-type" in seen["args"]
     out = run("mobi-a-epub", make_ctx("mobi-a-epub", [_mobi(tmp_path, 0)], {"epub3": False}))
-    assert out[0]["name"] == "libro-0.epub" and seen["args"][-2:] == ["--epub-version", "2"]
+    assert out[0]["name"] == "libro-0.epub" and seen["args"][-3:] == ["--epub-version", "2", "--no-default-epub-cover"]
     with pytest.raises(ToolError) as err:
         run("azw3-a-epub", make_ctx("azw3-a-epub", [_mobi(tmp_path, 2).rename(tmp_path / "x.azw3")]))
     assert err.value.detail == "libro_drm"
@@ -260,8 +261,20 @@ def _real_epub(tmp_path: Path) -> Path:
 
 
 @pytest.mark.skipif(not shutil.which("ebook-convert"), reason="sin Calibre")
-def test_books_with_real_calibre(make_ctx, tmp_path):
+def test_books_with_real_calibre(make_ctx, tmp_path, monkeypatch):
     """epub-a-azw3 le pasaba a Calibre una opción que solo tiene MOBI y fallaba siempre: la prueba lo simulaba (D-285)."""
+    from tools.office import libros_formato
+
+    def loud(args, cwd, **kw):
+        """El error de Calibre, que `run_engine` no enseña a la persona, sí hace falta en la prueba."""
+        try:
+            return engine(args, cwd=cwd, **kw)
+        except ToolError as exc:
+            raw = subprocess.run(args, cwd=cwd, capture_output=True, text=True, errors="replace", env={**os.environ, **kw["extra_env"]})
+            pytest.fail(f"{exc.detail}; sin aislamiento, código {raw.returncode}: {raw.stdout[-1500:]} {raw.stderr[-1500:]}")
+
+    engine = libros_formato.run_engine
+    monkeypatch.setattr(libros_formato, "run_engine", loud)
     src = _real_epub(tmp_path)
     for target in ("mobi", "azw3"):
         book = Path(run(f"epub-a-{target}", make_ctx(f"epub-a-{target}", [src]))[0]["path"])
@@ -270,5 +283,6 @@ def test_books_with_real_calibre(make_ctx, tmp_path):
         shutil.copyfile(book, copy)
         back = Path(run(f"{target}-a-epub", make_ctx(f"{target}-a-epub", [copy]))[0]["path"])
         with zipfile.ZipFile(back) as zf:
+            assert not [n for n in zf.namelist() if "cover" in n.lower() and n.endswith((".jpg", ".jpeg", ".png"))], target
             text = "".join(zf.read(n).decode("utf-8", "replace") for n in zf.namelist() if n.endswith((".html", ".xhtml", ".htm")))
         assert "Había una vez un conversor." in text, target

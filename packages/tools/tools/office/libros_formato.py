@@ -79,7 +79,8 @@ def run(ctx: ToolContext) -> list[dict]:
             # Estas dos solo las tiene la salida MOBI: con AZW3 Calibre no arranca (D-285).
             args += ["--mobi-keep-original-images", "--mobi-file-type", "both"] if target == "mobi" else []
         else:
-            args += ["--epub-version", "3"] if o.epub3 else ["--epub-version", "2"]
+            # Sin portada inventada: si el libro no la trae, Calibre dibujaba una genérica con Qt (D-286).
+            args += ["--epub-version", "3" if o.epub3 else "2", "--no-default-epub-cover"]
         env = {"QT_QPA_PLATFORM": "offscreen", "CALIBRE_CONFIG_DIRECTORY": str(work / "config"), "CALIBRE_TEMP_DIR": str(work),
                "CALIBRE_CACHE_DIRECTORY": str(work / "cache"), "QTWEBENGINE_CHROMIUM_FLAGS": "--no-sandbox --disable-gpu"}
         # Memoria de datos y no virtual (D-52) y por debajo del límite del contenedor (D-191), como en epub-a-pdf.
