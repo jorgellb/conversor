@@ -28,8 +28,13 @@ export default defineConfig({
   projects: [
     { name: "navegador", testMatch: /(navegador|editor|f1|f2|f3|f4|f5|f6|f7)\.spec\.ts/, use: { baseURL: process.env.WEB_URL ?? "http://127.0.0.1:3100" } },
     // Otros motores (D-285): las pruebas que no dependen de capturas de Chromium ni de sus permisos.
+    // Firefox 159 (Playwright 1.65) abre en una pestaña lo que descarga si es WebP o AVIF, y Playwright no da la descarga;
+    // sin esos tipos «visibles por dentro» la da como antes (D-291).
     ...(["firefox", "webkit"] as const).map((browserName) => ({
-      name: browserName, testMatch: OTHER_BROWSERS, use: { browserName, baseURL: process.env.WEB_URL ?? "http://127.0.0.1:3100" },
+      name: browserName, testMatch: OTHER_BROWSERS, use: {
+        browserName, baseURL: process.env.WEB_URL ?? "http://127.0.0.1:3100",
+        launchOptions: browserName === "firefox" ? { firefoxUserPrefs: { "browser.download.viewableInternally.enabledTypes": "" } } : {},
+      },
     })),
     { name: "servidor", testMatch: /servidor\.spec\.ts/, use: { baseURL: process.env.WEB_URL ?? "http://localhost:3000" } },
   ],
