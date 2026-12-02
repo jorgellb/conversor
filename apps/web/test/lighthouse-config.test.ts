@@ -20,7 +20,7 @@ describe("Lighthouse CI (1.3)", () => {
     expect(collect.settings.formFactor).toBe("mobile");
     expect(collect.settings.throttlingMethod).toBe("simulate");
     for (const category of ["performance", "accessibility"]) {
-      expect(assert.assertions[`categories:${category}`]).toEqual(["error", { minScore: 0.9, aggregationMethod: "median-run" }]);
+      expect(assert.assertions[`categories:${category}`]).toEqual(["error", { minScore: 0.9, aggregationMethod: "median" }]);
     }
   });
 

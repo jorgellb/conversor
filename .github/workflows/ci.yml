@@ -40,15 +40,13 @@ jobs:
           python-version: "3.12"
       - name: Motores del sistema para las pruebas de efecto
         run: |
-          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-reintentos >/dev/null
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng tesseract-ocr-osd ffmpeg libreoffice-writer-nogui libreoffice-calc-nogui gdal-bin pst-utils fluidsynth fluid-soundfont-gm musescore3 fonts-dejavu postgresql-client restic \
+          scripts/apt_ci.sh tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng tesseract-ocr-osd ffmpeg libreoffice-writer-nogui libreoffice-calc-nogui gdal-bin pst-utils fluidsynth fluid-soundfont-gm musescore3 fonts-dejavu postgresql-client restic \
             djvulibre-bin libarchive13 calibre libheif-examples libheif-plugin-libde265 libheif-plugin-x265 espeak-ng softhsm2 \
             libassimp5 openscad fonts-liberation2
       # x265 solo en la CI, para crear la muestra HEIC de la prueba; nunca en las imágenes (D-49).
       - name: Herramientas del lote D (tiffcp, pdftocairo, perfil CMYK) y veraPDF fijado por SHA-256
         run: |
-          sudo apt-get install -y --no-install-recommends libtiff-tools poppler-utils
+          scripts/apt_ci.sh libtiff-tools poppler-utils
           # El mismo perfil FOGRA39 que copia workers/Dockerfile (infra/icc, CC0, D-154).
           echo "b62f5c72561c15ae2e0072b92ce9df42662f76915d75fac8ca2f6be033ac74fe  infra/icc/FOGRA39L_coated.icc" | sha256sum -c -
           sudo install -D -m 644 infra/icc/FOGRA39L_coated.icc /usr/share/color/icc/colord/FOGRA39L_coated.icc
@@ -145,9 +143,7 @@ jobs:
           key: docling-modelos-2.145.0
       - name: Motores
         run: |
-          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-reintentos >/dev/null
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
+          scripts/apt_ci.sh libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
             tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng poppler-utils fonts-dejavu
       - name: Dependencias
         run: |
@@ -245,9 +241,7 @@ jobs:
           python-version: "3.12"
       - name: Muestras de servidor.spec.ts (FFmpeg y LibreOffice solo para generarlas, nunca en las imágenes)
         run: |
-          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-reintentos >/dev/null
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg libreoffice-writer-nogui fonts-dejavu
+          scripts/apt_ci.sh ffmpeg libreoffice-writer-nogui fonts-dejavu
           uv venv .venv
           uv pip install --python .venv -r pyproject.toml --extra pdf --extra dev
           .venv/bin/python scripts/fixtures/generate.py "$RUNNER_TEMP/muestras"
