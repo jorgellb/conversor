@@ -178,7 +178,7 @@ RUN apt-get update \
       tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-ita tesseract-ocr-por poppler-utils \
       fonts-dejavu fonts-liberation2 fonts-noto-core fonts-crosextra-carlito fonts-crosextra-caladea \
  && rm -rf /var/lib/apt/lists/*
-RUN uv pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision \
+RUN uv pip install --no-deps --index-url https://download.pytorch.org/whl/cpu torch torchvision \
  && uv pip install -r pyproject.toml --extra convert
 ENV HF_HOME=/opt/models/hf DOCLING_ARTIFACTS_PATH=/opt/models/docling
 RUN mkdir -p /opt/models && docling-tools models download -o /opt/models/docling && chmod -R a+rX /opt/models
