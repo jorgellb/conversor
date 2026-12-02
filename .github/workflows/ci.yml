@@ -9,9 +9,14 @@ on:
 permissions:
   contents: read
 
+env:
+  # Las mismas versiones que las imágenes, también de lo indirecto (D-288): lo lee `uv pip install`.
+  UV_CONSTRAINT: infra/constraints.txt
+
 jobs:
   python:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     services:
       postgres:
         image: pgvector/pgvector:0.8.7-pg16-bookworm
@@ -35,6 +40,7 @@ jobs:
           python-version: "3.12"
       - name: Motores del sistema para las pruebas de efecto
         run: |
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-reintentos >/dev/null
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng tesseract-ocr-osd ffmpeg libreoffice-writer-nogui libreoffice-calc-nogui gdal-bin pst-utils fluidsynth fluid-soundfont-gm musescore3 fonts-dejavu postgresql-client restic \
             djvulibre-bin libarchive13 calibre libheif-examples libheif-plugin-libde265 libheif-plugin-x265 espeak-ng softhsm2 \
@@ -127,6 +133,7 @@ jobs:
     # Lote D2 de F2 e imagen-a-excel (F3, lote C) con Docling, LibreOffice y Tesseract reales; los modelos se guardan en
     # la caché de la CI.
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
@@ -138,6 +145,7 @@ jobs:
           key: docling-modelos-2.145.0
       - name: Motores
         run: |
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-reintentos >/dev/null
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
             tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng poppler-utils fonts-dejavu
@@ -152,6 +160,7 @@ jobs:
 
   web:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -236,6 +245,7 @@ jobs:
           python-version: "3.12"
       - name: Muestras de servidor.spec.ts (FFmpeg y LibreOffice solo para generarlas, nunca en las imágenes)
         run: |
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-reintentos >/dev/null
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg libreoffice-writer-nogui fonts-dejavu
           uv venv .venv

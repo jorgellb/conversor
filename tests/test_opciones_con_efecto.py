@@ -88,3 +88,38 @@ def test_impossible_dpi_says_what_to_change(make_ctx, tmp_path):
     out = run("imagenes-a-pdf", make_ctx("imagenes-a-pdf", [img], {"tamano_pagina": "segun_imagen", "dpi": 100}))
     with pikepdf.open(out[0]["path"]) as pdf:
         assert float(pdf.pages[0].mediabox[2]) == pytest.approx(144, abs=1)
+
+
+def test_convert_from_pdf_ignores_a_colour_the_chosen_format_does_not_have(make_ctx, fixtures_dir, monkeypatch):
+    """El formulario de convertir-desde-pdf ofrece todos los colores y cada uno dice a qué formato se aplica (D-288)."""
+    from tools.convert import hub
+
+    seen = {}
+
+    def fake(spec):
+        def run_target(ctx):
+            seen[spec.slug_es] = ctx.options.model_dump()
+            return []
+        return run_target
+
+    monkeypatch.setattr(hub, "load_impl", fake)
+    for fmt, color, kept in (("jpg", "bn", "color"), ("png", "cmyk", "color"), ("png", "bn", "bn"), ("jpg", "cmyk", "cmyk")):
+        hub.run(make_ctx("convertir-desde-pdf", [fixtures_dir / "texto.pdf"], {"formato": fmt, "color": color, "dpi": 100}))
+        assert seen[f"pdf-a-{fmt}"]["color"] == kept and seen[f"pdf-a-{fmt}"]["dpi"] == 100, (fmt, color)
+
+
+def test_tesseract_slow_to_answer_is_retried(monkeypatch):
+    import subprocess
+
+    from tools.ocr import ocr_pdf
+
+    def slow(*args, **kwargs):
+        raise subprocess.TimeoutExpired(args[0], 30)
+
+    ocr_pdf.installed_languages.cache_clear()
+    monkeypatch.setattr(ocr_pdf.shutil, "which", lambda _: "/usr/bin/tesseract")
+    monkeypatch.setattr(ocr_pdf.subprocess, "run", slow)
+    with pytest.raises(ToolError) as err:
+        ocr_pdf.installed_languages()
+    assert err.value.transient
+    ocr_pdf.installed_languages.cache_clear()

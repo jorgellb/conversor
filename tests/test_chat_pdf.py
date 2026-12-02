@@ -100,7 +100,7 @@ def test_short_document_goes_whole_and_answer_streams_with_pages(chat_api, ai, u
     assert sent["stream"] is True and sent["provider"]["data_collection"] == "deny"
     assert "Hola mundo pagina 3" in sent["messages"][-1]["content"]  # el documento entero
     with create_engine(services["db_url"]).begin() as conn:
-        assert conn.execute(text("SELECT ai_requests FROM usage_daily WHERE owner_id='chat-corto' AND cost_class='ai'")).scalar() == 1
+        assert conn.execute(text("SELECT ai_requests FROM usage_daily WHERE owner_id='chat-corto' AND cost_class='ai' AND date=:d"), {"d": _ai_day()}).scalar() == 1
         assert conn.execute(text("SELECT status FROM ai_requests WHERE owner_id='chat-corto'")).scalars().all() == ["ok"]
     from core.valkey import get_valkey
 
@@ -224,3 +224,12 @@ def test_deleting_the_account_removes_document_texts_chunks_and_cache(chat_api, 
     with engine.begin() as conn:
         for table in ("document_texts", "ai_cache", "document_chunks"):
             assert conn.execute(text(f"SELECT count(*) FROM {table} WHERE owner_id='chat-borrar'")).scalar() == 0
+
+
+def _ai_day():
+    """Las peticiones de IA cuentan en el día del presupuesto (UTC) y las tareas en el de Madrid: entre las dos medianoches
+    son filas distintas de la clase `ai` (D-288)."""
+    from core.ai.quota import ai_day
+    from core.settings import get_settings
+
+    return ai_day(get_settings())

@@ -1,0 +1,26 @@
+# Vulnerabilidades conocidas en las dependencias (D-288). Cada lunes aunque no cambie nada: los avisos salen después de instalar.
+name: seguridad
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["package-lock.json", "infra/constraints.txt", "scripts/auditar_dependencias.sh", ".github/workflows/seguridad.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  auditoria:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22.23.4"
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: scripts/auditar_dependencias.sh

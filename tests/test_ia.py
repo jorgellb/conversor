@@ -368,7 +368,7 @@ def test_summary_end_to_end_with_fake_llm_and_cache_per_owner(api, ai, user_toke
     assert len(ai.calls) == 1 and "<<<" in ai.calls[0]["messages"][1]["content"]
     engine = create_engine(services["db_url"])
     with engine.begin() as conn:
-        assert conn.execute(text("SELECT ai_requests FROM usage_daily WHERE owner_id='ia-resumen' AND cost_class='ai'")).scalar() == 1
+        assert conn.execute(text("SELECT ai_requests FROM usage_daily WHERE owner_id='ia-resumen' AND cost_class='ai' AND date=:d"), {"d": _ai_day()}).scalar() == 1
         assert conn.execute(text("SELECT count(*) FROM ai_consents WHERE owner_id='ia-resumen'")).scalar() == 1
         assert conn.execute(text("SELECT status FROM ai_requests WHERE owner_id='ia-resumen'")).scalars().all() == ["ok"]
         assert conn.execute(text("SELECT extractor FROM document_texts WHERE owner_id='ia-resumen'")).scalar() == "pdfium"
@@ -379,7 +379,7 @@ def test_summary_end_to_end_with_fake_llm_and_cache_per_owner(api, ai, user_toke
                                        "options": {"formato": "txt"}}, headers=auth(token)).json()
     assert again["status"] == "succeeded" and "no ha gastado" in again["outputs"][0]["note"] and len(ai.calls) == 1
     with engine.begin() as conn:  # lo reservado y no usado se devuelve al terminar
-        assert conn.execute(text("SELECT ai_requests FROM usage_daily WHERE owner_id='ia-resumen' AND cost_class='ai'")).scalar() == 1
+        assert conn.execute(text("SELECT ai_requests FROM usage_daily WHERE owner_id='ia-resumen' AND cost_class='ai' AND date=:d"), {"d": _ai_day()}).scalar() == 1
     # Otro usuario con el mismo documento y las mismas opciones no recibe la caché del primero.
     other = user_token(user_id="ia-resumen-otro")
     api.get("/v1/me", headers=auth(other))
@@ -421,7 +421,7 @@ def test_long_document_uses_blocks_and_too_many_requests_fail_before_spending(ap
     from sqlalchemy import create_engine, text
 
     with create_engine(services["db_url"]).begin() as conn:  # nada gastado, nada retenido
-        used = conn.execute(text("SELECT ai_requests FROM usage_daily WHERE owner_id='ia-largo-gratis' AND cost_class='ai'")).scalar()
+        used = conn.execute(text("SELECT ai_requests FROM usage_daily WHERE owner_id='ia-largo-gratis' AND cost_class='ai' AND date=:d"), {"d": _ai_day()}).scalar()
     assert used == 0
 
 
@@ -514,3 +514,12 @@ def test_settings_force_consent_in_production(services, monkeypatch):
     assert not Settings(APP_ENV="development", AI_REQUIRE_CONSENT=False, OPENROUTER_API_KEY="").ai_consent_required
     assert Settings(APP_ENV="development", OPENROUTER_API_KEY="").ai_fake
     assert not Settings(APP_ENV="production", OPENROUTER_API_KEY="").ai_fake
+
+
+def _ai_day():
+    """Las peticiones de IA cuentan en el día del presupuesto (UTC) y las tareas en el de Madrid: entre las dos medianoches
+    son filas distintas de la clase `ai` (D-288)."""
+    from core.ai.quota import ai_day
+    from core.settings import get_settings
+
+    return ai_day(get_settings())

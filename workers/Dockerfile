@@ -12,6 +12,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_SYSTEM_PYTHON=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_NO_CACHE=1 \
+    UV_CONSTRAINT=/app/infra/constraints.txt \
     PYTHONPATH=/app/packages/core:/app/packages/tools:/app/apps/api \
     FILESTORE_PATH=/srv/files \
     PLANS_FILE=/app/config/plans.yaml
@@ -23,6 +24,8 @@ RUN apt-get update \
  && mkdir -p /srv/files /srv/backups && chown app:app /srv/files /srv/backups
 WORKDIR /app
 COPY pyproject.toml ./
+# Versiones fijas también de las dependencias indirectas (D-288): UV_CONSTRAINT vale para todos los `uv pip install`.
+COPY infra/constraints.txt ./infra/constraints.txt
 RUN uv pip install -r pyproject.toml
 ENTRYPOINT ["/usr/bin/tini", "--"]
 

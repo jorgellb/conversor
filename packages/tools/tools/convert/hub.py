@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import dataclasses
 
+from pydantic import ValidationError
+
 from core.errors import ErrorCode, ToolError
 from core.registry import load_impl, load_registry
 from tools.base import ToolContext
@@ -17,8 +19,15 @@ def run(ctx: ToolContext) -> list[dict]:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "formato")
     spec = load_registry().require(slug)
     accepted = spec.options.model_fields
+    chosen = {k: v for k, v in values.items() if k in accepted}
     try:
-        options = spec.options.model_validate({k: v for k, v in values.items() if k in accepted})
-    except ValueError as exc:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, str(exc)[:200]) from exc
+        options = spec.options.model_validate(chosen)
+    except ValidationError as exc:
+        # Un valor que este formato no tiene, como blanco y negro en JPG (D-284 y D-288): la opción dice a qué formatos
+        # se aplica, así que en los demás se queda en su valor por defecto, como antes.
+        unknown = {err["loc"][0] for err in exc.errors() if err["type"] == "literal_error" and err["loc"]}
+        try:
+            options = spec.options.model_validate({k: v for k, v in chosen.items() if k not in unknown})
+        except ValidationError as again:
+            raise ToolError(ErrorCode.INVALID_OPTIONS, str(again)[:200]) from again
     return load_impl(spec)(dataclasses.replace(ctx, tool=slug, options=options))

@@ -31,6 +31,7 @@ jobs:
               - 'apps/api/**'
               - 'config/**'
               - 'workers/**'
+              - 'infra/**'
             smokescreen:
               - 'infra/smokescreen/Dockerfile'
             web:

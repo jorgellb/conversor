@@ -19,7 +19,11 @@ def installed_languages() -> set[str]:
     exe = shutil.which("tesseract")
     if not exe:
         return set()
-    out = subprocess.run([exe, "--list-langs"], capture_output=True, text=True, timeout=30, env={"PATH": "/usr/bin:/bin"}).stdout
+    try:
+        out = subprocess.run([exe, "--list-langs"], capture_output=True, text=True, timeout=30, env={"PATH": "/usr/bin:/bin"}).stdout
+    except subprocess.TimeoutExpired as exc:
+        # Máquina saturada: se reintenta la tarea, y como no se guarda en la caché, la próxima vez se vuelve a preguntar.
+        raise ToolError(ErrorCode.ENGINE_FAILED, "tesseract --list-langs", transient=True) from exc
     return {line.strip() for line in out.splitlines()[1:] if line.strip()}
 
 
