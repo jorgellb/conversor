@@ -60,7 +60,7 @@
     "three": "0.187.0",
     "xadesjs": "2.6.8",
     "xml-core": "1.2.6",
-    "xmldsigjs": "2.8.8"
+    "xmldsigjs": "3.1.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.3",
