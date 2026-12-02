@@ -16,13 +16,16 @@ Acquire::http::Timeout "30";
 Acquire::https::Timeout "30";
 EOF
 
-mapfile -t fuentes < <(ls /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list 2>/dev/null || true)
+# Los runners de GitHub ponen el espejo en apt-mirrors.txt (URIs: mirror+file:…), no en ubuntu.sources.
+mapfile -t fuentes < <(ls /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/*.sources \
+  /etc/apt/sources.list.d/*.list 2>/dev/null || true)
 actual=""
 [ ${#fuentes[@]} -eq 0 ] || actual="$(grep -ohE 'http://[a-z0-9.-]*archive\.ubuntu\.com/ubuntu' "${fuentes[@]}" | head -n1 || true)"
 
 for siguiente in "" "http://archive.ubuntu.com/ubuntu" "http://mirrors.edge.kernel.org/ubuntu"; do
   if [ -n "$siguiente" ]; then
-    [ -n "$actual" ] && [ "$actual" != "$siguiente" ] || continue
+    if [ -z "$actual" ]; then echo "::warning::No encuentro el espejo de Ubuntu en ${fuentes[*]}"; break; fi
+    [ "$actual" != "$siguiente" ] || continue
     echo "::warning::$actual no terminó en ${limite} s; sigo con $siguiente"
     sudo sed -i "s#${actual}#${siguiente}#g" "${fuentes[@]}"
     actual="$siguiente"
