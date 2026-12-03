@@ -92,6 +92,10 @@ class Settings(BaseSettings):
     GOTENBERG_URL: str = "http://gotenberg:3000"
     GOTENBERG_WEB_URL: str = "http://gotenbergweb:3000"
     EGRESS_WEB_URL: str = "http://egressweb:4750"
+    # Añadir un archivo desde un enlace (D-298): la API lo descarga por EGRESS_WEB_URL y se lo pasa al navegador sin
+    # guardarlo. Con sesión (anónima con Turnstile o de cuenta), hasta el tamaño de archivo del plan y tantas por hora.
+    IMPORT_URL_ENABLED: bool = True
+    IMPORT_URL_PER_HOUR: int = 30
     OCR_MAX_LANGUAGES: int = 3
     # Firma (10 y 14, F4). El sello de la plataforma va por PKCS#11 (SoftHSM2) y solo `workersign` conoce el PIN y monta
     # el token; la verificación (`sign.verify`) corre en otro contenedor sin token ni PIN.

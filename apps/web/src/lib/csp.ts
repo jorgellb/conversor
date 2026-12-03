@@ -14,7 +14,9 @@ const PAYPAL = { script: ["https://*.paypal.com", "https://*.paypalobjects.com"]
 // firmante de solicitar-firmas (el código de verificación lleva Turnstile, D-202).
 const TURNSTILE_SLUGS = new Set<string>(["conversor-pdf", "pdf-converter", "convertir-archivo", "file-converter", "escaner-pdf", "pdf-scanner",
   "firmar-documento", "sign-document"]);
-const TOOL_SLUGS = new Set<string>();
+// Páginas con la fila de orígenes del archivo (D-298): las de herramienta y los dos conversores.
+const CONVERTER_SLUGS = ["conversor-pdf", "pdf-converter", "convertir-archivo", "file-converter"];
+const TOOL_SLUGS = new Set<string>(CONVERTER_SLUGS);
 for (const tool of (registry as { tools: { slug_es: string; slug_en: string; where: string }[] }).tools) {
   TOOL_SLUGS.add(tool.slug_es);
   TOOL_SLUGS.add(tool.slug_en);
@@ -36,18 +38,20 @@ function origin(url: string | undefined): string {
 export function buildCsp(nonce: string, pathname: string): string {
   const dev = process.env.NODE_ENV !== "production";
   const slug = pathname.split("/")[2] ?? "";
-  const turnstile = TURNSTILE_SLUGS.has(slug);
+  const cloud = TOOL_SLUGS.has(slug) ? cloudConfig() : null;
+  // Añadir un archivo desde un enlace pide sesión en la API también en las herramientas de navegador (D-298): Turnstile
+  // se permite en todas las páginas de herramienta, y su script sigue cargándose solo al pedir esa sesión.
+  const turnstile = TURNSTILE_SLUGS.has(slug) || Boolean(cloud?.importUrl);
   // blob: para leer resultados del navegador («Seguir con otra herramienta», vista previa del folleto).
   const connect = ["'self'", "blob:", origin(process.env.PUBLIC_API_URL), origin(process.env.PUBLIC_UPLOAD_URL), origin(process.env.PUBLIC_FILES_URL)];
   if (turnstile) connect.push(TURNSTILE);
   if (dev) connect.push("ws:");
   const script = ["'self'", `'nonce-${nonce}'`, "'wasm-unsafe-eval'"];
   if (turnstile) script.push(TURNSTILE);
-  // Google Drive y Dropbox solo en las páginas de herramientas y con su flag activo.
+  // Google Drive, Dropbox y OneDrive solo en las páginas de herramientas y con su flag activo.
   const frame = turnstile ? [TURNSTILE, "blob:"] : ["blob:"];
-  if (TOOL_SLUGS.has(slug)) {
-    const cloud = cloudConfig();
-    for (const key of ["gdrive", "dropbox"] as const) {
+  if (cloud) {
+    for (const key of ["gdrive", "dropbox", "onedrive"] as const) {
       if (!cloud[key]) continue;
       script.push(...CLOUD_CSP[key].script);
       connect.push(...CLOUD_CSP[key].connect);

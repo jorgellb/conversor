@@ -63,6 +63,15 @@ Marca cada punto en el VPS. Lo que no se pueda hacer queda como pendiente en `PR
       origen de JavaScript, clave de API limitada a Google Picker API y Drive API activada (`GOOGLE_PICKER_CLIENT_ID`,
       `GOOGLE_PICKER_API_KEY`); app de Dropbox con el dominio en «Chooser/Saver domains» (`DROPBOX_APP_KEY`). El WAF no
       debe bloquear a los servidores de Dropbox cuando descargan de `files.` (D-36).
+- [ ] Si se activa OneDrive (`ONEDRIVE_ENABLED`, D-298): aplicación en Microsoft Entra («Cuentas en cualquier directorio
+      y cuentas personales»), plataforma «Aplicación de página única» con `https://<dominio>/onedrive.html` como URI de
+      redirección, y su identificador en `ONEDRIVE_CLIENT_ID`. **Sin probar con una cuenta real**: hay que abrir un archivo
+      de una cuenta personal y de una de empresa y mirar en la consola que la CSP no bloquea la descarga (si la bloquea,
+      el archivo llega igual por la API, más despacio; los servidores que falten se añaden en `CLOUD_CSP.onedrive`). Con
+      él activo, añadir Microsoft a la lista de proveedores de la política de privacidad.
+- [ ] Añadir desde un enlace (`IMPORT_URL_ENABLED`, encendido de serie, D-298): desde una herramienta, un enlace público
+      a un PDF entra en la lista; `http://169.254.169.254/` y un nombre que resuelva a una IP privada dan «No se ha
+      podido abrir esa dirección» (los niega `egressweb`); en los logs de la API solo sale el servidor, nunca la dirección.
 - [x] Confirmar que existe la versión de libheif fijada en `workers/Dockerfile` (`LIBHEIF_VERSION`, 1.19.8), que la
       etapa `libheif-build` compila y que `ldd /usr/local/bin/heif-dec` en `worker-media` no muestra x265 (D-49).
       Hecho el 2026-11-26 (D-269): `images.yml` la construye, `heif-dec --version` da 1.19.8 y `ldd` no muestra x265 ni

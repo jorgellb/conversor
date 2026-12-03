@@ -7,9 +7,12 @@ export interface RuntimeConfig {
   clientMaxMb: number;
   uploadChunkBytes: number;
   googleLogin: boolean;
-  /** Google Drive y Dropbox: `null` si su flag está apagado o faltan las claves. */
+  /** Google Drive, Dropbox y OneDrive: `null` si su flag está apagado o faltan las claves. */
   gdrive?: { clientId: string; apiKey: string } | null;
   dropbox?: { appKey: string } | null;
+  onedrive?: { clientId: string } | null;
+  /** Añadir un archivo desde un enlace (la API lo descarga). */
+  importUrl?: boolean;
 }
 
 let configPromise: Promise<RuntimeConfig> | null = null;

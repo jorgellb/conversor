@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
+import type { FileSourcesAvailable } from "@/lib/cloud-config";
 import { billingConfig, needsPass, passState } from "@/lib/billing";
 import { cancelBrowser, ClientToolError, prepareBrowser, runInBrowser } from "@/lib/client-runner";
 import { useEarlyInput } from "@/lib/early-input";
@@ -21,7 +22,7 @@ import { finishJob, forgetJob, justReloaded, resumeServerJob, runServerJob, shou
 import dynamic from "next/dynamic";
 
 import type { AiReady } from "./AiPanel";
-import { CloudOpen } from "./extras/CloudButtons";
+import { FileSources } from "./extras/FileSources";
 import { defaultsOf, OptionsForm, visible } from "./OptionsForm";
 import { solveTurnstile } from "./turnstile";
 
@@ -103,8 +104,10 @@ function runsInBrowser(spec: ClientSpec, files: File[], clientMaxMb: number, val
   return true;
 }
 
-export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref, preset }: {
+export function ToolRunner({ spec, retentionHours, nextTools, enabled, sources, pdfaHref, preset }: {
   spec: ClientSpec; retentionHours: number; nextTools: NextTool[]; enabled: boolean;
+  /** Otros orígenes del archivo que están disponibles (enlace, nubes): lo dice el servidor para que lleguen pintados. */
+  sources: FileSourcesAvailable;
   /** validar-pdfa: «Convertir a PDF/A» lleva los mismos archivos a pdf-a-pdfa (A.6). */
   pdfaHref?: string;
   /** convertir-archivo (7.22): opciones fijadas por la conversión elegida (p. ej., el formato); no se muestran ni se recuerdan. */
@@ -375,8 +378,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
             <input type="file" className="sr-only" accept={accept} multiple={spec.maxFiles !== 1} data-drop-anywhere
               onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
           </label>
-          <p className="muted text-sm">{t("paste")}</p>
-          <CloudOpen accept={spec.inputs} multiple={spec.maxFiles !== 1} onFiles={addFiles} />
+          <FileSources available={sources} accept={spec.inputs} multiple={spec.maxFiles !== 1} onFiles={addFiles} />
           {spec.where !== "client" && needsPass(spec, values) && (
             <p className="pass-note" role="note"><span className="pass-chip">{t("passChip")}</span>{t("passNote")}</p>
           )}

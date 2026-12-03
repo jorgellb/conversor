@@ -102,8 +102,20 @@ plan y por clase de coste, IPv6 agrupada por /64 y `CF-Connecting-IP` solo desde
   hasta 3 destinatarios; Turnstile y `MAIL_SHARE_DAILY_LIMIT` por usuario y día. El correo lleva un enlace a
   `files./s/<id>/<archivo>?t=<token>` que caduca a las 24 horas; en la base de datos solo se guarda el hash del token, y
   Caddy pregunta a `apiint` antes de servirlo. Nunca se adjunta el archivo.
-- Google Drive y Dropbox: el navegador habla directamente con ellos (ámbito `drive.file`); ninguna credencial pasa por
-  el servidor. Sus dominios solo entran en la CSP de las páginas de herramientas cuando su flag está activo y hay claves.
+- Google Drive, Dropbox y OneDrive (este, D-298): el navegador habla directamente con ellos (ámbito `drive.file` en
+  Drive); ninguna credencial pasa por el servidor. Sus dominios solo entran en la CSP de las páginas de herramientas
+  cuando su flag está activo y hay claves.
+- Añadir un archivo desde un enlace (D-298, `POST /v1/import/url`): la web no puede leer un archivo de otro servidor, así
+  que lo descarga la API y se lo pasa al navegador sin guardarlo. Para que no sea una pasarela abierta ni una puerta a
+  la red interna: hace falta sesión (la anónima pide Turnstile, que por eso se permite en la CSP de todas las páginas de
+  herramienta, aunque su script solo se carga al pedir la sesión); `IMPORT_URL_PER_HOUR` por sesión, además del límite
+  por minuto de la API; solo http y https, puertos 80 y 443, sin credenciales y con un servidor público
+  (`check_web_url`, en la dirección y en cada redirección, hasta cinco); la conexión sale siempre por `egressweb`, que
+  vuelve a negar las IP privadas al conectar (comprobado con nombres públicos que resuelven a 127.0.0.1, 10.0.0.1 y
+  169.254.169.254); el tamaño es el de un archivo del plan (el anunciado se rechaza antes de empezar y el no anunciado
+  corta la descarga); no se reenvía nada de quien lo pide (ni cookies ni cabeceras) y la respuesta sale como
+  `application/octet-stream` con `Content-Disposition: attachment` y `nosniff`, nunca como una página; en los logs solo
+  queda el nombre del servidor, porque la dirección entera puede llevar la clave de quien la comparte.
 
 ## Solicitar firmas (F4-C2, D-202)
 

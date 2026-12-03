@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import Link from "@/components/Link";
 
 import type { Locale } from "@/i18n/routing";
+import { fileSources } from "@/lib/cloud-config";
 import { formatName } from "@/lib/conversions";
 import { converterRoute, converterRoutes } from "@/lib/converter-route";
 import { disabledByEnv } from "@/lib/flags";
@@ -82,13 +83,13 @@ export async function StaticPage({ pageKey, locale, search = {} }: {
             <h1 className="text-3xl font-bold">{tf("routeTitle", names)}</h1>
             <p className="muted">{tf(ROUTE_WHERE[route.where], { tool: nameOf(tool, locale) })}</p>
             <ToolRunner spec={{ ...clientSpec(tool, locale), maxFiles: tool.max_files ?? 100 }} retentionHours={Number(PLANS.anon.retention_hours)}
-              nextTools={[]} enabled={!disabledByEnv(tool.slug_es)} preset={route.preset} />
+              nextTools={[]} enabled={!disabledByEnv(tool.slug_es)} sources={fileSources()} preset={route.preset} />
             <Link className="btn-secondary btn self-start" href={pagePath(locale, "convertirArchivo")}>{tf("change")}</Link>
           </div>,
         );
       }
       const routes = Object.fromEntries(Object.entries(converterRoutes()).map(([from, list]) => [from, list.map((r) => ({ to: r.to, where: r.where }))]));
-      return wrap(<FileConverter routes={routes} basePath={pagePath(locale, "convertirArchivo")} />);
+      return wrap(<FileConverter routes={routes} basePath={pagePath(locale, "convertirArchivo")} sources={fileSources()} />);
     }
     default: {
       const page = LEGAL[pageKey]?.[locale];

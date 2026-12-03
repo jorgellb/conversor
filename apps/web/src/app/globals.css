@@ -248,7 +248,8 @@ h1 {
 .brand-word {
   font-family: var(--font-serif);
   font-optical-sizing: auto;
-  font-size: 1.05rem;
+  /* En un móvil de 360 px comparte la fila con el idioma y el menú. */
+  font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: -0.015em;
 }
@@ -1714,6 +1715,84 @@ html:not(.animado) .anim-parpadeo {
   line-height: 1.2;
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+
+/* Otros orígenes del archivo (D-298): enlace, portapapeles y nubes, en una fila de botones discretos bajo el principal. */
+.sources {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+/* La zona viva y el hueco de Turnstile siguen en la página aunque estén vacíos, pero sin dejar espacio. */
+.sources > :empty {
+  margin-top: -0.6rem;
+}
+
+.sources-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.sources-label {
+  margin-right: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--fg);
+  background: var(--card);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.source-chip:hover:not(:disabled),
+.source-chip[aria-expanded="true"] {
+  border-color: var(--ink);
+  background: var(--card-2);
+}
+
+.source-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.source-link {
+  display: grid;
+  gap: 0.45rem;
+  width: min(100%, 32rem);
+  text-align: left;
+}
+
+.source-link[hidden] {
+  display: none;
+}
+
+.source-link-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.source-link-row .field {
+  flex: 1;
+  min-width: 0;
 }
 
 /* Signo de un botón de barra de herramientas (escribir-pdf): se pinta, pero no es texto que leer ni que buscar. */

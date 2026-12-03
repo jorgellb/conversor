@@ -22,10 +22,11 @@ THEMATIC_FLAGS = {
     "VIDEO_H264_ENCODING_ENABLED": False,
     "GDRIVE_ENABLED": False,
     "DROPBOX_ENABLED": False,
+    "ONEDRIVE_ENABLED": False,
 }
 
 # Herramientas que apaga cada flag temático. VIDEO_H264_ENCODING_ENABLED no apaga herramientas, solo la opción H.264
-# de las de vídeo (11), y GDRIVE_ENABLED y DROPBOX_ENABLED, botones de la página (8.2.4).
+# de las de vídeo (11), y GDRIVE_ENABLED, DROPBOX_ENABLED y ONEDRIVE_ENABLED, botones de la página (8.2.4 y D-298).
 THEMATIC_TOOLS: dict[str, set[str]] = {
     "HEVC_DECODE_ENABLED": {"heic-a-pdf", "heic-a-jpg", "heic-a-png"},
     # 7.23: solo las que generan facturas; las que validan o muestran facturas pueden activarse antes.

@@ -7,6 +7,10 @@ import { waitHydrated } from "./hidratado";
 // mano. El JavaScript de la página se retiene hasta haber tocado los campos: así la página está sin hidratar con seguridad,
 // no según lo rápida que vaya la máquina.
 
+// Las peticiones que atiende el service worker no pasan por `page.route`: en la segunda página de una misma prueba ya
+// controla él la carga y el JavaScript llegaría sin retener.
+test.use({ serviceWorkers: "block" });
+
 async function openUnhydrated(page: Page, path: string): Promise<() => void> {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });

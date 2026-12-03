@@ -7,9 +7,11 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import type { FileSourcesAvailable } from "@/lib/cloud-config";
 import { GROUPS, formatName, groupOf, routeKind, type Group } from "@/lib/conversions";
 import { handOff } from "@/lib/handoff";
 import { PageHero } from "./art/MiniScene";
+import { FileSources } from "./extras/FileSources";
 
 type Option = { to: string; where: "client" | "server" | "hybrid" };
 
@@ -18,7 +20,7 @@ type Found = { name: string; declared: string; kind: string | null };
 /** Aviso de dónde se convierte: las híbridas pasan al servidor con archivos grandes (como en su página). */
 const WHERE = { client: "client", hybrid: "hybrid", server: "server" } as const;
 
-export function FileConverter({ routes, basePath }: { routes: Record<string, Option[]>; basePath: string }) {
+export function FileConverter({ routes, basePath, sources }: { routes: Record<string, Option[]>; basePath: string; sources: FileSourcesAvailable }) {
   const t = useTranslations("fileConverter");
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
@@ -66,6 +68,8 @@ export function FileConverter({ routes, basePath }: { routes: Record<string, Opt
         <input type="file" multiple className="sr-only" data-converter-files data-drop-anywhere onChange={(e) => { void choose(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         <span className="muted text-xs">{t("privacy")}</span>
       </label>
+      {/* Fuera del <label>: dentro, cada pulsación abriría además el selector de archivos del equipo. */}
+      <FileSources available={sources} accept={[]} multiple onFiles={(list) => void choose(list)} />
       {busy && <p className="muted text-sm">{t("detecting")}</p>}
       {found.length > 0 && !busy && (
         <section aria-live="polite" className="flex flex-col gap-3" data-converter-result>

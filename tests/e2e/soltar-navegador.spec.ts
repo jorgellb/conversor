@@ -7,6 +7,9 @@ import { waitHydrated } from "./hidratado";
 // lo que tuviera a medias). En una herramienta entra como si se hubiera soltado dentro, también antes de hidratar; en un
 // editor, que no tiene dónde añadirlo sin cambiar lo abierto, no se puede soltar.
 
+// Lo que atiende el service worker no pasa por `page.route` (la prueba de antes de hidratar retiene el JavaScript).
+test.use({ serviceWorkers: "block" });
+
 async function pdf(): Promise<number[]> {
   const doc = await PDFDocument.create();
   doc.addPage([200, 200]);

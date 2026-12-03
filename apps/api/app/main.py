@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.deps import client_ip, locale_of
-from app.routers import admin, ai, billing, health, jobs, me, panel, session, share, signreq, tools
+from app.routers import admin, ai, billing, health, imports, jobs, me, panel, session, share, signreq, tools
 from core.errors import AppError, ErrorCode, message
 from core.logs import setup_logging
 from core.settings import get_settings
@@ -71,7 +71,7 @@ def create_app() -> FastAPI:
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "Accept-Language"],
-        expose_headers=["Retry-After", "X-Request-ID"],
+        expose_headers=["Retry-After", "X-Request-ID", "X-File-Name"],
         max_age=600,
     )
 
@@ -87,7 +87,7 @@ def create_app() -> FastAPI:
                           "errors": [{"loc": list(e.get("loc", [])), "msg": e.get("msg")} for e in exc.errors()]}}
         return JSONResponse(body, status_code=422)
 
-    for module in (health, tools, session, jobs, me, panel, admin, billing, share, signreq, ai):
+    for module in (health, tools, session, jobs, me, panel, admin, billing, share, signreq, ai, imports):
         app.include_router(module.router)
     return app
 

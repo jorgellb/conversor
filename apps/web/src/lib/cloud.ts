@@ -1,6 +1,7 @@
 "use client";
 
-// Abrir desde y guardar en Google Drive y Dropbox (8.2.4). Los scripts de terceros se cargan al pulsar el botón.
+// Abrir desde y guardar en Google Drive y Dropbox (8.2.4), y abrir desde OneDrive (D-298). Los scripts de terceros se
+// cargan al pulsar el botón.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { RuntimeConfig } from "./runtime";
 
@@ -9,6 +10,7 @@ declare global {
     google?: any;
     gapi?: any;
     Dropbox?: any;
+    OneDrive?: any;
   }
 }
 
@@ -106,5 +108,36 @@ export async function saveToDropbox(appKey: string, url: string, name: string): 
   const box = await dropbox(appKey);
   return new Promise((resolve, reject) => box.save(url, name, {
     success: () => resolve(true), cancel: () => resolve(false), error: (msg: string) => reject(new Error(msg)),
+  }));
+}
+
+/**
+ * Selector de archivos de OneDrive (SDK 7.2 de Microsoft): se abre en una ventana aparte y vuelve por `/onedrive.html`, que
+ * es la dirección de retorno que hay que dar de alta en la aplicación de Microsoft. Cada archivo llega con una dirección de
+ * descarga ya firmada y de pocos minutos. `viaServer` la descarga por la API si el navegador no puede leerla.
+ */
+export async function pickFromOneDrive(clientId: string, extensions: string[], multiple: boolean, viaServer: (url: string) => Promise<File>): Promise<File[]> {
+  await loadScript("https://js.live.net/v7.2/OneDrive.js");
+  type Picked = { value?: { name: string; "@microsoft.graph.downloadUrl"?: string }[] };
+  const picked = await new Promise<Picked>((resolve, reject) => window.OneDrive.open({
+    clientId,
+    action: "download",
+    multiSelect: multiple,
+    advanced: { redirectUri: `${window.location.origin}/onedrive.html`, filter: extensions.map((e) => `.${e}`).join(",") },
+    success: resolve,
+    cancel: () => resolve({ value: [] }),
+    error: (err: unknown) => reject(err instanceof Error ? err : new Error("OneDrive")),
+  }));
+  return Promise.all((picked.value ?? []).map(async (f) => {
+    const url = f["@microsoft.graph.downloadUrl"];
+    if (!url) throw new Error("OneDrive: sin dirección de descarga");
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`OneDrive ${res.status}`);
+      return new File([await res.blob()], f.name);
+    } catch {
+      const file = await viaServer(url);
+      return new File([file], f.name);
+    }
   }));
 }

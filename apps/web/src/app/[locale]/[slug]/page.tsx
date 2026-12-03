@@ -18,6 +18,7 @@ import { ToolRunner, type NextTool } from "@/components/ToolRunner";
 import type { Locale } from "@/i18n/routing";
 import { contentReady, toolContent } from "@/lib/content";
 import { needsPass } from "@/lib/pass";
+import { fileSources } from "@/lib/cloud-config";
 import { disabledByEnv } from "@/lib/flags";
 import { HeicHelp, HEVC_TOOLS } from "@/components/HeicHelp";
 import { CATEGORIES, clientSpec, findTool, nameOf, PLANS, slugOf, summaryOf, TOOLS, toolBySlugEs, type ToolSpec } from "@/lib/registry";
@@ -309,6 +310,7 @@ export default async function SlugPage({ params, searchParams }: Params) {
             retentionHours={Number(PLANS.anon.retention_hours)}
             nextTools={nextTools}
             enabled={!disabledByEnv(tool.slug_es)}
+            sources={fileSources()}
             pdfaHref={tool.slug_es === "validar-pdfa" ? toolPath(locale, toolBySlugEs("pdf-a-pdfa")!) : undefined}
           />
         )}

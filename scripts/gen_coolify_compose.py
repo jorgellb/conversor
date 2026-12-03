@@ -166,6 +166,8 @@ def build() -> dict:
         "AUTH_JWKS_URL": "http://web:3000/api/auth/jwks", "FILE_TOKEN_SECRET": "${SERVICE_PASSWORD_64_FILES}",
         "ANON_TOKEN_SECRET": "${SERVICE_PASSWORD_64_ANON}", "JOB_SECRETS_KEY": "${SERVICE_PASSWORD_64_JOBSECRETS}",
         "TURNSTILE_SECRET_KEY": "${TURNSTILE_SECRET_KEY:?Clave secreta de Turnstile}",
+        # Añadir un archivo desde un enlace (D-298): la API lo descarga por egressweb, que está con ella en la red `edge`.
+        "IMPORT_URL_ENABLED": "${IMPORT_URL_ENABLED:-true}", "IMPORT_URL_PER_HOUR": "${IMPORT_URL_PER_HOUR:-30}",
         # Pagos (D-273): solo PayPal; sin claves la API no cobra (503) y las herramientas pesadas quedan cerradas.
         "PAYMENT_PROVIDER": "paypal", "PAYPAL_ENV": "${PAYPAL_ENV:-sandbox}", "PAYPAL_CLIENT_ID": "${PAYPAL_CLIENT_ID:-}",
         "PAYPAL_CLIENT_SECRET": "${PAYPAL_CLIENT_SECRET:-}", "PAYPAL_WEBHOOK_ID": "${PAYPAL_WEBHOOK_ID:-}",
@@ -194,6 +196,10 @@ def build() -> dict:
         "GDRIVE_ENABLED": "${GDRIVE_ENABLED:-false}", "GOOGLE_PICKER_CLIENT_ID": "${GOOGLE_PICKER_CLIENT_ID:-}",
         "GOOGLE_PICKER_API_KEY": "${GOOGLE_PICKER_API_KEY:-}", "DROPBOX_ENABLED": "${DROPBOX_ENABLED:-false}",
         "DROPBOX_APP_KEY": "${DROPBOX_APP_KEY:-}",
+        # OneDrive y añadir desde un enlace (D-298): el identificador de la aplicación de Microsoft es público; el enlace lo
+        # descarga la API y va encendido salvo que se apague.
+        "ONEDRIVE_ENABLED": "${ONEDRIVE_ENABLED:-false}", "ONEDRIVE_CLIENT_ID": "${ONEDRIVE_CLIENT_ID:-}",
+        "IMPORT_URL_ENABLED": "${IMPORT_URL_ENABLED:-true}",
     }
     after_migrate = {"migrate": {"condition": "service_completed_successfully"}, "valkey": {"condition": "service_healthy"}}
     services = {
