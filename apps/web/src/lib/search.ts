@@ -52,3 +52,64 @@ export function matchScore(query: string, tool: Searchable): number {
   if (places.length > 1 && places.every((x, i) => i === 0 || x > places[i - 1])) score += 60;
   return score;
 }
+
+// Relleno habitual de las direcciones que no dice qué herramienta es.
+const FILLER = new Set(["gratis", "gratuito", "gratuita", "online", "linea", "free", "web", "herramienta", "herramientas", "tool", "tools",
+  "html", "htm", "php", "asp", "aspx", "index", "es", "en"]);
+
+/** Distancia de edición, cortada en `max` + 1 (para corregir erratas de una o dos letras). */
+function distance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j += 1) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (Math.min(...row) > max) return max + 1;
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+/**
+ * Herramientas que se parecen a una dirección que no existe (la página de «no encontrada»): las palabras de la ruta, sin
+ * relleno («gratis», «online»), con las erratas corregidas contra el vocabulario del catálogo. Primero las que encajan con
+ * todas las palabras; si ninguna, las que encajan con más.
+ */
+export function suggestFromPath<T extends Searchable>(path: string, tools: T[], limit = 6): T[] {
+  let text = path.split("/").filter(Boolean).slice(1).join(" ");
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // Una secuencia % rota se queda como está.
+  }
+  const raw = norm(text.replace(/\.[a-z]{2,4}$/i, "")).split(/[^\p{L}\p{N}]+/u).filter((w) => w && !STOP.has(w) && !FILLER.has(w));
+  if (!raw.length) return [];
+  const vocab = new Set(tools.flatMap((tool) => norm(`${tool.name} ${tool.slug} ${tool.extra ?? ""}`).split(/[^\p{L}\p{N}]+/u)).filter((w) => w.length > 1));
+  const fixed = raw.map((word) => {
+    if (vocab.has(word) || SYNONYMS[word] || word.length < 4) return word;
+    const max = word.length < 7 ? 1 : 2;
+    let best: string | null = null;
+    let bestDistance = max + 1;
+    for (const candidate of vocab) {
+      const d = distance(word, candidate, max);
+      if (d < bestDistance) [best, bestDistance] = [candidate, d];
+    }
+    return best ?? word;
+  });
+  const query = fixed.join(" ");
+  // Solo las que se acercan a la mejor: «pdf a word» no trae todas las que nombran el PDF en la descripción.
+  const top = (found: { tool: T; s: number }[]) => {
+    const best = Math.max(0, ...found.map((x) => x.s));
+    return found.filter((x) => x.s >= best / 2).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.tool);
+  };
+  const full = tools.map((tool) => ({ tool, s: matchScore(query, tool) })).filter((x) => x.s > 0);
+  if (full.length) return top(full);
+  if (fixed.length < 2) return [];
+  // Ninguna tiene todas: las que tienen más palabras, y entre ellas la de más puntos.
+  const partial = tools.map((tool) => {
+    const scores = fixed.map((word) => matchScore(word, tool));
+    return { tool, n: scores.filter((s) => s > 0).length, s: scores.reduce((a, b) => a + b, 0) };
+  }).filter((x) => x.n > 0);
+  const most = Math.max(0, ...partial.map((x) => x.n));
+  return top(partial.filter((x) => x.n === most));
+}

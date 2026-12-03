@@ -5,7 +5,7 @@ import Link from "@/components/Link";
 
 import { PageLink } from "@/components/PageLink";
 import { CategoryIcon, categoryColor } from "@/components/art/CategoryIcon";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { BoardEditor, BookmarksEditor, ChatPdfView, CardView, CollageView, CompareView, MermaidView, WriterView, CopyView, FormDesigner, PdfEditor, PdfViewer, QrGeneratorView, ScannerView,
   InvoiceDesigner, SearchView, SignatureRequestView, Viewer3D, GcodeViewer, RenderModelView } from "@/components/LazyViews";
@@ -188,7 +188,14 @@ export default async function SlugPage({ params, searchParams }: Params) {
     const categoryId = categoryOfSlug(slug, locale);
     if (categoryId) return <CategoryPage id={categoryId} locale={locale} />;
     const key = staticKeyOf(slug, locale);
-    if (!key) notFound();
+    if (!key) {
+      // Una dirección del otro idioma (/es/merge-pdf, /en/precios) lleva a la de este, con su consulta (D-301).
+      const moved = alternatePaths(locale === "es" ? "en" : "es", slug)[locale];
+      if (moved === `/${locale}`) notFound();
+      const query = new URLSearchParams(Object.entries(await searchParams)
+        .flatMap(([name, value]) => (Array.isArray(value) ? value : value === undefined ? [] : [value]).map((v) => [name, v]))).toString();
+      permanentRedirect(query ? `${moved}?${query}` : moved);
+    }
     return <StaticPage pageKey={key} locale={locale} search={await searchParams} />;
   }
   const nonce = (await headers()).get("x-nonce") ?? undefined;

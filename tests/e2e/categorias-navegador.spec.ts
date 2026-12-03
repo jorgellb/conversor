@@ -97,3 +97,27 @@ test("el apartado va por secciones, con un índice que lleva a cada una", async 
   await expect(page.getByRole("heading", { level: 2, name: /Convertir mallas/ })).toBeHidden();
   await expect(index.getByRole("link", { name: /Convertir mallas/ })).toBeHidden();
 });
+
+// D-301: la página de «no encontrada» propone las herramientas que se parecen a la dirección escrita, y una dirección del
+// otro idioma lleva a la de este.
+test("una dirección que no existe propone herramientas parecidas", async ({ page }) => {
+  const response = await page.goto("/es/comprmir-pdf");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Página no encontrada");
+  const similar = page.getByRole("region", { name: "¿Buscabas alguna de estas?" });
+  await expect(similar.getByRole("link")).toHaveCount(1);
+  await expect(similar.getByRole("link", { name: /Comprimir PDF/ })).toHaveAttribute("href", "/es/comprimir-pdf");
+
+  // Varios tramos: la misma página, con su cabecera, en vez de la de fuera de /es y /en.
+  expect((await page.goto("/es/pdf/a/excel"))?.status()).toBe(404);
+  await expect(page.getByRole("region", { name: "¿Buscabas alguna de estas?" }).getByRole("link").first()).toHaveAttribute("href", "/es/pdf-a-excel");
+  await expect(page.getByRole("navigation", { name: "Categorías" })).toBeVisible();
+
+  // Nada parecido: las más usadas y los apartados.
+  await page.goto("/en/zzzz");
+  await expect(page.getByRole("region", { name: "Most used" }).getByRole("link")).toHaveCount(4);
+  await expect(page.getByRole("navigation", { name: "Or start from a section" }).getByRole("link", { name: "PDF", exact: true })).toHaveAttribute("href", "/en/pdf-tools");
+
+  await page.goto("/es/merge-pdf?origen=x");
+  await expect(page).toHaveURL(/\/es\/unir-pdf\?origen=x$/);
+});

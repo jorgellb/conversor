@@ -631,7 +631,10 @@
   "notFound": {
     "title": "Page not found",
     "text": "The page you are looking for does not exist or has moved.",
-    "back": "Back to home"
+    "back": "Back to home",
+    "similar": "Were you looking for one of these?",
+    "popular": "Most used",
+    "sections": "Or start from a section"
   },
   "converter": {
     "title": "PDF converter",

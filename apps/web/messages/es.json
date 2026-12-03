@@ -631,7 +631,10 @@
   "notFound": {
     "title": "Página no encontrada",
     "text": "La página que buscas no existe o ha cambiado de dirección.",
-    "back": "Volver al inicio"
+    "back": "Volver al inicio",
+    "similar": "¿Buscabas alguna de estas?",
+    "popular": "Las más usadas",
+    "sections": "O empieza por un apartado"
   },
   "converter": {
     "title": "Conversor PDF",
