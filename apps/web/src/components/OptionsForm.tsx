@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type Dispatch, type SetStateAction } from "react";
 
 import type { JsonSchemaProp } from "@/lib/registry";
 
@@ -135,9 +135,13 @@ function Field({ name, prop, value, onChange, locale, secret }: {
   );
 }
 
-/** Formulario generado desde options_schema (8.2): básicas visibles y el resto en «Opciones adicionales». */
+/**
+ * Formulario generado desde options_schema (8.2): básicas visibles y el resto en «Opciones adicionales». Cada cambio parte de
+ * los valores más recientes, no de los del render en que se pintó el campo: varios cambios seguidos (los que se entregan al
+ * hidratar, D-295) o uno que llega con otro pendiente (las opciones recordadas) no se pisan.
+ */
 export function OptionsForm({ properties, values, onChange, locale, secretFields, hidden = [], moreLabel }: {
-  properties: Record<string, JsonSchemaProp>; values: Values; onChange: (v: Values) => void; locale: "es" | "en";
+  properties: Record<string, JsonSchemaProp>; values: Values; onChange: Dispatch<SetStateAction<Values>>; locale: "es" | "en";
   secretFields: string[]; hidden?: string[]; moreLabel: string;
 }) {
   const entries = Object.entries(properties).filter(([k, p]) => !hidden.includes(k) && visible(p, values));
@@ -145,7 +149,7 @@ export function OptionsForm({ properties, values, onChange, locale, secretFields
   const advanced = entries.filter(([, p]) => p["x-advanced"]);
   const render = ([k, p]: [string, JsonSchemaProp]) => (
     <Field key={k} name={k} prop={p} value={values[k]} locale={locale} secret={secretFields.includes(k) || p.format === "password"}
-      onChange={(v) => onChange({ ...values, [k]: v })} />
+      onChange={(v) => onChange((latest) => ({ ...latest, [k]: v }))} />
   );
   return (
     <div className="flex flex-col gap-4">

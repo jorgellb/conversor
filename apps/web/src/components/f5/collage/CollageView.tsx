@@ -585,7 +585,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
             onDropPhoto={placePhoto} onKeyDown={onStageKey} />
           <p className="muted text-sm">{meta.template === "tamano" ? t("realHint") : structured ? t("panHint") : t("freeHint")}</p>
           <Section title={t("output")}>
-            <OptionsForm properties={properties} values={values} onChange={setPaper} locale={locale} secretFields={spec.secretFields} moreLabel={t("moreOptions")} />
+            <OptionsForm properties={properties} values={values} onChange={(next) => setPaper(typeof next === "function" ? next(values) : next)} locale={locale} secretFields={spec.secretFields} moreLabel={t("moreOptions")} />
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn" disabled={running} data-collage-create onClick={() => void create(false)}>
                 {running && !result.print ? t("creating") : t("create")}
