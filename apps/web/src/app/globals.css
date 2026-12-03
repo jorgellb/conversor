@@ -1726,6 +1726,15 @@ html:not(.animado) .anim-parpadeo {
   width: 100%;
 }
 
+/* En una barra o bajo una columna alineada a la izquierda (montar-pdf, comparar-pdf). */
+.sources[data-align="start"] {
+  align-items: flex-start;
+}
+
+.sources[data-align="start"] .sources-row {
+  justify-content: flex-start;
+}
+
 /* La zona viva y el hueco de Turnstile siguen en la página aunque estén vacíos, pero sin dejar espacio. */
 .sources > :empty {
   margin-top: -0.6rem;

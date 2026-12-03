@@ -13,6 +13,8 @@ import { userToken } from "@/lib/identity";
 import type { ClientSpec } from "@/lib/registry";
 import { runServerJob, type Phase } from "@/lib/server-job";
 
+import { FileSources } from "../extras/FileSources";
+
 interface DocInfo {
   job_id: string;
   name: string;
@@ -126,6 +128,7 @@ export function ChatPdfView({ spec }: { spec: ClientSpec }) {
             <input type="file" accept=".pdf,application/pdf" className="sr-only" data-chat-file
               onChange={(e) => { setFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
           </label>
+          <FileSources accept={["pdf"]} multiple={false} onFiles={(list) => setFile(list[0])} />
           <p className="muted text-xs">{t("prepareNote")}</p>
           <OptionsForm properties={properties} values={values} onChange={setValues} locale={locale} secretFields={spec.secretFields}
             moreLabel={tr("moreOptions")} />

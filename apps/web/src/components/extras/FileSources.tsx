@@ -1,23 +1,33 @@
 "use client";
 
 // Otros orígenes del archivo, además del propio equipo (D-298): un enlace, el portapapeles y, con su flag y sus claves,
-// Google Drive, Dropbox y OneDrive. Qué botones hay lo decide el servidor (`available`), para que la fila llegue pintada
-// y no mueva la página al cargar; las claves y el código de cada servicio se piden al pulsar.
+// Google Drive, Dropbox y OneDrive. Qué botones hay lo decide el servidor (FileSourcesProvider), para que la fila
+// llegue pintada y no mueva la página al cargar; las claves y el código de cada servicio se piden al pulsar.
+// La llevan las herramientas, los conversores y los editores y visores mientras esperan su archivo (D-299): la fila
+// comprueba el formato de lo que trae, y también recoge lo que se pega con Ctrl+V.
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
-import type { FileSourcesAvailable } from "@/lib/cloud-config";
 import { identityToken } from "@/lib/identity";
 import { importFromUrl, normalizeLink } from "@/lib/import-url";
 import { getConfig } from "@/lib/runtime";
 import { solveTurnstile } from "../turnstile";
+import { useFileSources } from "./FileSourcesProvider";
 
 const ICONS = {
   link: "M9.5 6.5 11 5a3.2 3.2 0 0 1 4.5 4.5l-2 2a3.2 3.2 0 0 1-4.5 0M10.5 13.5 9 15a3.2 3.2 0 0 1-4.5-4.5l2-2a3.2 3.2 0 0 1 4.5 0",
   clipboard: "M7.5 4.5h-2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1h-2M7.5 3.5h5v2.5h-5z",
   cloud: "M6.2 15.5a3.7 3.7 0 0 1-.6-7.35 4.6 4.6 0 0 1 8.9 1.1 3.15 3.15 0 0 1-.4 6.25z",
 } as const;
+
+const IMAGES = new Set(["png", "jpg", "webp", "gif", "bmp", "tiff", "avif", "heic", "heif", "svg", "ico"]);
+const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+
+function extOf(name: string): string {
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  return ext === "jpeg" ? "jpg" : ext === "tif" ? "tiff" : ext;
+}
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
   return (
@@ -27,10 +37,13 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-export function FileSources({ available, accept, multiple, onFiles }: {
-  available: FileSourcesAvailable; accept: string[]; multiple: boolean; onFiles: (files: File[]) => void;
+/** `accept`: extensiones que admite quien la usa (vacío, cualquiera). Lo que no encaja no pasa y se explica aquí. */
+export function FileSources({ accept, multiple, onFiles, align }: {
+  accept: string[]; multiple: boolean; onFiles: (files: File[]) => void; align?: "start";
 }) {
+  const available = useFileSources();
   const t = useTranslations("cloud");
+  const tt = useTranslations("tool");
   const te = useTranslations("errors");
   const locale = useLocale();
   const id = useId();
@@ -61,6 +74,17 @@ export function FileSources({ available, accept, multiple, onFiles }: {
 
   const download = async (url: string, signal?: AbortSignal): Promise<File> => importFromUrl(url, await token(), signal);
 
+  const takesImages = !accept.length || accept.some((ext) => IMAGES.has(ext));
+
+  /** Entrega lo que encaja y dice qué se queda fuera. Devuelve si ha pasado algo. */
+  const deliver = (files: File[]): boolean => {
+    const good = accept.length ? files.filter((f) => accept.includes(extOf(f.name))) : files;
+    const bad = files.filter((f) => !good.includes(f));
+    if (bad.length) setNote(tt("rejectedType", { names: bad.map((f) => f.name).join(", "), formats: accept.map((e) => e.toUpperCase()).join(", ") }));
+    if (good.length) onFiles(good);
+    return good.length > 0;
+  };
+
   const addLink = async (text: string) => {
     const url = normalizeLink(text);
     if (!url) {
@@ -76,9 +100,11 @@ export function FileSources({ available, accept, multiple, onFiles }: {
     setDownloading(true);
     try {
       const file = await download(url, controller.signal);
-      onFiles([file]);
-      setLink("");
-      setLinkOpen(false);
+      // Si no es de un formato que valga aquí, el campo se queda abierto con el enlace para corregirlo.
+      if (deliver([file])) {
+        setLink("");
+        setLinkOpen(false);
+      }
     } catch (err) {
       if (!controller.signal.aborted) setNote(explain(err));
     } finally {
@@ -99,7 +125,8 @@ export function FileSources({ available, accept, multiple, onFiles }: {
     try {
       const items = await navigator.clipboard.read();
       const images: File[] = [];
-      for (const item of items) {
+      // Donde no se trabaja con imágenes, una captura copiada no sirve: se mira solo si hay un enlace.
+      for (const item of takesImages ? items : []) {
         const type = item.types.find((k) => k.startsWith("image/"));
         if (!type) continue;
         const blob = await item.getType(type);
@@ -107,7 +134,7 @@ export function FileSources({ available, accept, multiple, onFiles }: {
         images.push(new File([blob], `${t("clipboardName")}${images.length ? `-${images.length + 1}` : ""}.${ext}`, { type }));
       }
       if (images.length) {
-        onFiles(multiple ? images : images.slice(0, 1));
+        deliver(multiple ? images : images.slice(0, 1));
         return;
       }
       for (const item of items) {
@@ -121,7 +148,7 @@ export function FileSources({ available, accept, multiple, onFiles }: {
           return;
         }
       }
-      setNote(t("clipboardEmpty"));
+      setNote(t(takesImages ? "clipboardEmpty" : "clipboardNoLink"));
     } catch {
       setNote(t("clipboardDenied"));
     }
@@ -132,7 +159,7 @@ export function FileSources({ available, accept, multiple, onFiles }: {
     setBusy(t("cloudBusy", { service }));
     try {
       const files = await pick();
-      if (files.length) onFiles(files);
+      if (files.length) deliver(files);
     } catch (err) {
       setNote(explain(err, service));
     } finally {
@@ -156,9 +183,38 @@ export function FileSources({ available, accept, multiple, onFiles }: {
     return cloud.pickFromOneDrive(config.onedrive.clientId, accept, multiple, (url) => download(url));
   });
 
+  // Ctrl+V: los archivos copiados entran como los elegidos, y un enlace pegado fuera de un campo se descarga como al
+  // pulsar «Portapapeles». Un trozo de documento (texto con formato, que suele traer además una imagen) pegado en un
+  // campo de texto es para el campo.
+  const onPaste = useEffectEvent((e: ClipboardEvent) => {
+    const data = e.clipboardData;
+    if (!data || busy !== null) return;
+    const inField = e.target instanceof Element && e.target.closest(EDITABLE) !== null;
+    const text = data.getData("text/plain").trim();
+    if (data.files.length) {
+      if (inField && text && data.types.includes("text/html")) return;
+      e.preventDefault();
+      setNote("");
+      deliver(Array.from(data.files));
+    } else if (!inField && available.link && /^https?:\/\/\S+$/i.test(text) && normalizeLink(text)) {
+      setLink(text);
+      setLinkOpen(true);
+      void addLink(text);
+    }
+  });
+  useEffect(() => {
+    const listener = (e: ClipboardEvent) => onPaste(e);
+    window.addEventListener("paste", listener);
+    return () => window.removeEventListener("paste", listener);
+  }, []);
+
   const working = busy !== null;
+  // Sin enlace ni nubes y donde no valen imágenes no queda ningún botón: solo se avisa de lo pegado que no encaja.
+  if (!available.link && !available.dropbox && !available.gdrive && !available.onedrive && !takesImages) {
+    return note ? <p role="alert" className="checkout-error text-sm">{note}</p> : null;
+  }
   return (
-    <div className="sources" data-file-sources>
+    <div className="sources" data-file-sources data-align={align}>
       <div className="sources-row" role="group" aria-label={t("sources")}>
         <span className="sources-label" aria-hidden="true">{t("sources")}</span>
         {available.dropbox && <button type="button" className="source-chip" disabled={working} onClick={() => void dropbox()}><Icon name="cloud" />Dropbox</button>}
@@ -170,9 +226,11 @@ export function FileSources({ available, accept, multiple, onFiles }: {
             <Icon name="link" />{t("link")}
           </button>
         )}
-        <button type="button" className="source-chip" disabled={working} onClick={() => void fromClipboard()}>
-          <Icon name="clipboard" />{t("clipboard")}
-        </button>
+        {(takesImages || available.link) && (
+          <button type="button" className="source-chip" disabled={working} onClick={() => void fromClipboard()}>
+            <Icon name="clipboard" />{t("clipboard")}
+          </button>
+        )}
       </div>
       {available.link && (
         <form id={`${id}-link`} className="source-link" hidden={!linkOpen} noValidate

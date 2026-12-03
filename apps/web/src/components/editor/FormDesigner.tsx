@@ -16,6 +16,7 @@ import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob } from "@/lib/server-job";
 
+import { FileSources } from "../extras/FileSources";
 import { solveTurnstile } from "../turnstile";
 import { paperSize } from "./model";
 
@@ -509,6 +510,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
             {tt("choose")}
             <input type="file" accept=".pdf" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void open(f); e.target.value = ""; }} />
           </label>
+          <FileSources accept={["pdf"]} multiple={false} onFiles={(list) => void open(list[0])} />
           <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{t("privacy")}</p>
         </div>
         {askPassword && file && (

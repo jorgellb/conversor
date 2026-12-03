@@ -8,6 +8,7 @@ import { useState } from "react";
 import { routeKind } from "@/lib/conversions";
 import { handOff } from "@/lib/handoff";
 import { PageHero } from "./art/MiniScene";
+import { FileSources } from "./extras/FileSources";
 
 /** conversor-pdf (7.22): detecta el tipo por los bytes (como convertir-archivo) y ofrece solo las conversiones posibles. */
 export function ConverterPage({ tools }: { tools: { name: string; href: string; inputs: string[]; outputs: string[] }[] }) {
@@ -28,10 +29,13 @@ export function ConverterPage({ tools }: { tools: { name: string; href: string; 
   return (
     <div className="flex flex-col gap-4">
       <PageHero kind="convert" title={t("title")} intro={t("intro")}>
-        <label className="btn mt-5 cursor-pointer px-6 py-3 text-base">
-          {t("choose")}
-          <input type="file" className="sr-only" onChange={(e) => void choose(e.target.files?.[0] ?? null)} />
-        </label>
+        <div className="mt-5 flex flex-col items-start gap-3">
+          <label className="btn cursor-pointer px-6 py-3 text-base">
+            {t("choose")}
+            <input type="file" className="sr-only" onChange={(e) => void choose(e.target.files?.[0] ?? null)} />
+          </label>
+          <FileSources accept={[]} multiple={false} align="start" onFiles={(list) => void choose(list[0])} />
+        </div>
       </PageHero>
       {file && (
         <section aria-live="polite">

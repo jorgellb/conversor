@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { askViewer, askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import type { ClientSpec } from "@/lib/registry";
 
+import { FileSources } from "../extras/FileSources";
 import { PageCanvas } from "../viewer/shared";
 
 type Rot = 0 | 90 | 180 | 270;
@@ -113,6 +114,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
           {t("newDoc")}
         </button>
         <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
+        <FileSources accept={spec.inputs} multiple onFiles={(list) => void addFiles(list)} align="start" />
         <p className="muted w-full text-sm">{t("hint")}</p>
       </div>
       <div className="flex gap-3 overflow-x-auto pb-2" data-board>

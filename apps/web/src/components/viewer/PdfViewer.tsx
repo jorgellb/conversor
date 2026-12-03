@@ -19,6 +19,7 @@ import { getConfig } from "@/lib/runtime";
 import { runServerJob, type Phase } from "@/lib/server-job";
 
 import type { NextTool } from "../ToolRunner";
+import { FileSources } from "../extras/FileSources";
 import { solveTurnstile } from "../turnstile";
 import { TextLayer } from "./shared";
 
@@ -463,6 +464,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
         {tt("choose")}
         <input type="file" accept={accept} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openAny(f); }} />
       </label>
+      <FileSources accept={spec.inputs} multiple={false} onFiles={(list) => openAny(list[0])} />
       <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
       <p className="muted text-sm">{t("otherFormats")}</p>
     </div>

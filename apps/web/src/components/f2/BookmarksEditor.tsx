@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import type { ClientSpec } from "@/lib/registry";
 
+import { FileSources } from "../extras/FileSources";
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
 
 interface Node extends Omit<Bookmark, "children"> { id: string; children: Node[] }
@@ -154,6 +155,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
         <label className="btn cursor-pointer">{tt("choose")}
           <input type="file" accept=".pdf" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) setFile(f); e.target.value = ""; }} />
         </label>
+        <FileSources accept={["pdf"]} multiple={false} onFiles={(list) => setFile(list[0])} />
         <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
       </div>
     );

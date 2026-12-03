@@ -15,6 +15,7 @@ import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob, type JobOutput, type Phase } from "@/lib/server-job";
 
+import { FileSources } from "../extras/FileSources";
 import { solveTurnstile } from "../turnstile";
 import { TextLayer, useWorkerDoc } from "../viewer/shared";
 
@@ -138,7 +139,7 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
 
   useEffect(() => () => abort.current?.abort(), []);
 
-  function choose(list: FileList | null) {
+  function choose(list: FileList | File[] | null) {
     const f = list?.[0];
     if (!f) return;
     abort.current?.abort();
@@ -255,11 +256,15 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
   return (
     <div className="flex flex-col gap-4">
       {!file ? (
-        <label className="card flex cursor-pointer flex-col items-center gap-2 dropzone p-8 text-center">
-          <span className="btn">{t("choose")}</span>
-          <input type="file" accept=".pdf,application/pdf" className="sr-only" onChange={(e) => { choose(e.target.files); e.target.value = ""; }} />
-          <span className="muted text-sm">{t("privacy")}</span>
-        </label>
+        <>
+          <label className="card flex cursor-pointer flex-col items-center gap-2 dropzone p-8 text-center">
+            <span className="btn">{t("choose")}</span>
+            <input type="file" accept=".pdf,application/pdf" className="sr-only" onChange={(e) => { choose(e.target.files); e.target.value = ""; }} />
+            <span className="muted text-sm">{t("privacy")}</span>
+          </label>
+          {/* Fuera del <label>: dentro, cada pulsación abriría además el selector de archivos del equipo. */}
+          <FileSources accept={["pdf"]} multiple={false} onFiles={choose} />
+        </>
       ) : (
         <section className="card flex flex-col gap-3 p-3" aria-label={t("toolbar")}>
           <div className="flex flex-wrap items-center gap-2">

@@ -839,6 +839,7 @@
     "cloudBusy": "Esperando a {service}…",
     "clipboardName": "portapapeles",
     "clipboardEmpty": "En el portapapeles no hay ninguna imagen ni ningún enlace. Para pegar un archivo copiado, pulsa Ctrl+V (⌘V en Mac).",
+    "clipboardNoLink": "En el portapapeles no hay ningún enlace. Para pegar un archivo copiado, pulsa Ctrl+V (⌘V en Mac).",
     "clipboardDenied": "El navegador no ha dejado leer el portapapeles. Pulsa Ctrl+V (⌘V en Mac) para pegar.",
     "saveDrive": "Guardar en Google Drive",
     "saveDropbox": "Guardar en Dropbox",

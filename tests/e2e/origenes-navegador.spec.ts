@@ -5,7 +5,8 @@ import { waitHydrated } from "./hidratado";
 
 // D-298: además del propio equipo, el archivo puede llegar de un enlace (lo descarga la API, aquí simulada; sus reglas las
 // prueba pytest en tests/test_importar_enlace.py) o del portapapeles. Google Drive, Dropbox y OneDrive solo salen con su
-// flag y sus claves, que esta web de pruebas no tiene.
+// flag y sus claves, que esta web de pruebas no tiene. D-299: la misma fila está en los editores y visores, comprueba
+// el formato de lo que trae y recoge lo que se pega con Ctrl+V.
 const WEB = process.env.WEB_URL ?? "http://127.0.0.1:3100", API = "http://127.0.0.1:8100";
 const cors = {
   "Access-Control-Allow-Origin": WEB, "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -126,4 +127,85 @@ test("portapapeles: una imagen copiada entra como archivo y un enlace copiado se
   await main.getByRole("button", { name: "Portapapeles", exact: true }).click();
   await expect(main.getByText("del-enlace.png", { exact: true })).toBeVisible();
   expect(asked.map((a) => a.url)).toEqual(["https://ejemplo.org/fotos/del-enlace.png"]);
+});
+
+/** Ctrl+V con un archivo o un texto copiados, sin pasar por el portapapeles del sistema. */
+async function paste(page: Page, what: { file?: { name: string; bytes: Buffer; type?: string }; text?: string; html?: string }, target = "body") {
+  await page.evaluate(({ what, target }) => {
+    const data = new DataTransfer();
+    if (what.file) data.items.add(new File([new Uint8Array(what.file.bytes)], what.file.name, { type: what.file.type ?? "" }));
+    if (what.text) data.setData("text/plain", what.text);
+    if (what.html) data.setData("text/html", what.html);
+    // Firefox no acepta `clipboardData` al crear el evento: se le pone después.
+    const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: data });
+    document.querySelector(target)!.dispatchEvent(event);
+  }, { what: { ...what, file: what.file && { ...what.file, bytes: [...what.file.bytes] as unknown as Buffer } }, target });
+}
+
+test("los editores y visores llevan la misma fila mientras esperan su archivo", async ({ request }) => {
+  const slugs = ["editar-pdf", "rellenar-pdf", "crear-formulario-pdf", "lector-pdf", "marcadores-pdf", "buscar-en-pdf", "copiar-de-pdf", "montar-pdf",
+    "comparar-pdf", "escaner-pdf", "conversor-pdf"];
+  for (const slug of slugs) {
+    const html = await (await request.get(`/es/${slug}`)).text();
+    expect(html, slug).toMatch(/<div class="sources-row"[^>]*>.*?Enlace.*?Portapapeles/s);
+  }
+});
+
+test("editar-pdf abre el PDF de un enlace, y uno que no es PDF se queda en el campo con su aviso", async ({ page }) => {
+  const bytes = await pdf();
+  const asked = await mockImport(page, (url) => url.endsWith(".png") ? { status: 200, name: "foto.png", body: bytes } : { status: 200, name: "contrato.pdf", body: bytes });
+  await page.goto("/es/editar-pdf");
+  await waitHydrated(page, "main input[type=file]");
+  const main = page.locator("main");
+  await main.getByRole("button", { name: "Enlace", exact: true }).click();
+  const field = main.getByLabel("Dirección del archivo");
+  await field.fill("https://ejemplo.org/foto.png");
+  await field.press("Enter");
+  await expect(main.getByRole("alert")).toHaveText("No se admite: foto.png. Formatos admitidos: PDF.");
+  await expect(field).toHaveValue("https://ejemplo.org/foto.png");
+  await field.fill("https://ejemplo.org/contrato.pdf");
+  await field.press("Enter");
+  // El lienzo del editor con la página del PDF: ya no hay recuadro ni fila.
+  await expect(page.locator("svg.touch-none[viewBox]").first()).toBeVisible();
+  await expect(main.locator("[data-file-sources]")).toHaveCount(0);
+  expect(asked.map((a) => a.url)).toEqual(["https://ejemplo.org/foto.png", "https://ejemplo.org/contrato.pdf"]);
+});
+
+test("Ctrl+V: el archivo pegado entra, el que no vale se explica y un enlace pegado fuera de un campo se descarga", async ({ page }) => {
+  const bytes = await pdf();
+  const asked = await mockImport(page, () => ({ status: 200, name: "del-enlace.pdf", body: bytes }));
+  await page.goto("/es/unir-pdf");
+  await waitHydrated(page, "main input[type=file]");
+  const main = page.locator("main");
+  await paste(page, { file: { name: "pegado.pdf", bytes, type: "application/pdf" } });
+  await expect(main.getByText("pegado.pdf", { exact: true })).toBeVisible();
+  await paste(page, { file: { name: "captura.png", bytes, type: "image/png" } });
+  await expect(main.getByRole("alert")).toHaveText("No se admite: captura.png. Formatos admitidos: PDF.");
+  await paste(page, { text: "https://ejemplo.org/del-enlace.pdf" });
+  await expect(main.getByText("del-enlace.pdf", { exact: true })).toBeVisible();
+  await expect(main.getByRole("alert")).toHaveCount(0);
+  expect(asked.map((a) => a.url)).toEqual(["https://ejemplo.org/del-enlace.pdf"]);
+  // En un campo de texto manda el campo: ni el enlace se descarga ni la imagen que acompaña al texto copiado entra.
+  await main.getByRole("button", { name: "Enlace", exact: true }).click();
+  await paste(page, { text: "https://ejemplo.org/otro.pdf" }, "main [data-file-sources] input[type=url]");
+  await paste(page, { file: { name: "imagen.pdf", bytes }, text: "un párrafo", html: "<p>un párrafo</p>" }, "main [data-file-sources] input[type=url]");
+  await expect(main.getByText("imagen.pdf", { exact: true })).toHaveCount(0);
+  expect(asked).toHaveLength(1);
+});
+
+test("donde solo valen PDF, una imagen copiada no entra: el botón busca un enlace y, si no lo hay, lo dice", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "Solo Chromium deja dar el permiso del portapapeles a una prueba.");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/es/marcadores-pdf");
+  await waitHydrated(page, "main input[type=file]");
+  const main = page.locator("main");
+  await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 8;
+    const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+  });
+  await main.getByRole("button", { name: "Portapapeles", exact: true }).click();
+  await expect(main.getByRole("alert")).toHaveText("En el portapapeles no hay ningún enlace. Para pegar un archivo copiado, pulsa Ctrl+V (⌘V en Mac).");
 });

@@ -18,6 +18,7 @@ import { ToolRunner, type NextTool } from "@/components/ToolRunner";
 import type { Locale } from "@/i18n/routing";
 import { contentReady, toolContent } from "@/lib/content";
 import { needsPass } from "@/lib/pass";
+import { FileSourcesProvider } from "@/components/extras/FileSourcesProvider";
 import { fileSources } from "@/lib/cloud-config";
 import { disabledByEnv } from "@/lib/flags";
 import { HeicHelp, HEVC_TOOLS } from "@/components/HeicHelp";
@@ -257,6 +258,7 @@ export default async function SlugPage({ params, searchParams }: Params) {
         </div>
       </header>
       <ViewMessages namespaces={VIEW_OF[tool.slug_es] ?? []}>
+      <FileSourcesProvider available={fileSources()}>
       <div className="mt-6">
         {tool.slug_es === "montar-pdf" && !disabledByEnv(tool.slug_es) ? (
           <BoardEditor spec={clientSpec(tool, locale)} />
@@ -310,7 +312,6 @@ export default async function SlugPage({ params, searchParams }: Params) {
             retentionHours={Number(PLANS.anon.retention_hours)}
             nextTools={nextTools}
             enabled={!disabledByEnv(tool.slug_es)}
-            sources={fileSources()}
             pdfaHref={tool.slug_es === "validar-pdfa" ? toolPath(locale, toolBySlugEs("pdf-a-pdfa")!) : undefined}
           />
         )}
@@ -318,6 +319,7 @@ export default async function SlugPage({ params, searchParams }: Params) {
           <HeicHelp locale={locale} jpgHref={toolPath(locale, toolBySlugEs("jpg-a-pdf")!)} />
         )}
       </div>
+      </FileSourcesProvider>
       </ViewMessages>
       <article className="mx-auto mt-12 flex max-w-4xl flex-col gap-8">
         <section>

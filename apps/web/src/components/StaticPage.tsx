@@ -4,6 +4,7 @@ import Link from "@/components/Link";
 
 import type { Locale } from "@/i18n/routing";
 import { fileSources } from "@/lib/cloud-config";
+import { FileSourcesProvider } from "./extras/FileSourcesProvider";
 import { formatName } from "@/lib/conversions";
 import { converterRoute, converterRoutes } from "@/lib/converter-route";
 import { disabledByEnv } from "@/lib/flags";
@@ -66,7 +67,7 @@ export async function StaticPage({ pageKey, locale, search = {} }: {
       const tools = TOOLS.filter((t) => (t.where !== "client" || t.inputs.length) && !t.canonical_of).map((t) => ({
         name: nameOf(t, locale), href: toolPath(locale, t), inputs: t.inputs, outputs: t.outputs,
       }));
-      return wrap(<ConverterPage tools={tools} />);
+      return wrap(<FileSourcesProvider available={fileSources()}><ConverterPage tools={tools} /></FileSourcesProvider>);
     }
     case "convertirArchivo": {
       const tf = await getTranslations({ locale, namespace: "fileConverter" });
@@ -76,6 +77,7 @@ export async function StaticPage({ pageKey, locale, search = {} }: {
         // Conversión elegida (o enlace compartido): la herramienta que la hace, aquí mismo y con el formato fijado.
         const names = { from: formatName(route.from), to: formatName(route.to) };
         return wrap(
+          <FileSourcesProvider available={fileSources()}>
           <div className="flex flex-col gap-4" data-converter-route={`${route.from}>${route.to}`}>
             <nav aria-label="Breadcrumb" className="muted text-sm">
               <Link href={pagePath(locale, "convertirArchivo")}>{tf("title")}</Link> › {names.from} → {names.to}
@@ -83,13 +85,14 @@ export async function StaticPage({ pageKey, locale, search = {} }: {
             <h1 className="text-3xl font-bold">{tf("routeTitle", names)}</h1>
             <p className="muted">{tf(ROUTE_WHERE[route.where], { tool: nameOf(tool, locale) })}</p>
             <ToolRunner spec={{ ...clientSpec(tool, locale), maxFiles: tool.max_files ?? 100 }} retentionHours={Number(PLANS.anon.retention_hours)}
-              nextTools={[]} enabled={!disabledByEnv(tool.slug_es)} sources={fileSources()} preset={route.preset} />
+              nextTools={[]} enabled={!disabledByEnv(tool.slug_es)} preset={route.preset} />
             <Link className="btn-secondary btn self-start" href={pagePath(locale, "convertirArchivo")}>{tf("change")}</Link>
-          </div>,
+          </div>
+          </FileSourcesProvider>,
         );
       }
       const routes = Object.fromEntries(Object.entries(converterRoutes()).map(([from, list]) => [from, list.map((r) => ({ to: r.to, where: r.where }))]));
-      return wrap(<FileConverter routes={routes} basePath={pagePath(locale, "convertirArchivo")} sources={fileSources()} />);
+      return wrap(<FileSourcesProvider available={fileSources()}><FileConverter routes={routes} basePath={pagePath(locale, "convertirArchivo")} /></FileSourcesProvider>);
     }
     default: {
       const page = LEGAL[pageKey]?.[locale];

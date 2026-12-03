@@ -9,6 +9,7 @@ import { useState } from "react";
 import { askWorker, ClientToolError } from "@/lib/client-runner";
 import type { ClientSpec } from "@/lib/registry";
 
+import { FileSources } from "../extras/FileSources";
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
 
 const W = 420;
@@ -93,6 +94,7 @@ export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: strin
         <label className="btn cursor-pointer">{tt("choose")}
           <input type="file" accept=".pdf" multiple className="sr-only" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} />
         </label>
+        <FileSources accept={["pdf"]} multiple onFiles={add} />
         <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
         {files.length > 0 && <p className="muted text-sm">{t("files", { count: files.length })}: {files.map((f) => f.name).join(", ")}</p>}
       </div>

@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { askViewer, askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import type { ClientSpec } from "@/lib/registry";
 
+import { FileSources } from "../extras/FileSources";
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
 
 const W = 380;
@@ -149,6 +150,12 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
         <FilePick label={t("fileA")} file={fa} onFile={setFa} />
         <FilePick label={t("fileB")} file={fb} onFile={setFb} />
       </div>
+      {/* Lo que llega de otro origen ocupa el hueco libre (A antes que B); con los dos puestos, cambia B. */}
+      <FileSources accept={["pdf"]} multiple align="start" onFiles={([first, second]) => {
+        if (fa) return setFb(first);
+        setFa(first);
+        if (second) setFb(second);
+      }} />
       <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
       {fa && fb && (
         <div className="flex flex-wrap items-center gap-3 text-sm">

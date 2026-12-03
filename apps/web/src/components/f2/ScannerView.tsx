@@ -13,6 +13,7 @@ import { getConfig } from "@/lib/runtime";
 import { buildPdf, detect, processImage, stopScanner } from "@/lib/scanner-client";
 import { runServerJob, type JobOutput } from "@/lib/server-job";
 
+import { FileSources } from "../extras/FileSources";
 import { solveTurnstile } from "../turnstile";
 
 const FILTERS: ScanFilter[] = ["documento", "gris", "color", "original"];
@@ -166,7 +167,7 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
     }
   }
 
-  async function addFiles(list: FileList | null) {
+  async function addFiles(list: FileList | File[] | null) {
     if (!list?.length) return;
     setError(null);
     setBusy(t("processing"));
@@ -291,6 +292,8 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
             <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
           </label>
           <span className="muted self-center text-sm">{t("privacy")}</span>
+          {/* Cualquier imagen que el navegador sepa abrir, como el selector de arriba. */}
+          <FileSources accept={["jpg", "png", "webp", "gif", "bmp", "avif"]} multiple align="start" onFiles={(list) => void addFiles(list)} />
         </div>
       )}
 

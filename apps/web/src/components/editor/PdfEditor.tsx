@@ -19,6 +19,7 @@ import {
 import { fontCss, ObjectView, SelectionView } from "./ObjectView";
 import { SignatureDialog, type PreparedImage } from "./SignatureDialog";
 import { SignPanel, signDigitally, type DigitalOptions } from "./SignPanel";
+import { FileSources } from "../extras/FileSources";
 
 type Values = Record<string, string | boolean | string[]>;
 type Status =
@@ -569,6 +570,7 @@ export function PdfEditor({ mode, spec, nextTools }: { mode: "editar" | "rellena
             {tt("choose")}
             <input type="file" accept=".pdf" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void open(f); e.target.value = ""; }} />
           </label>
+          <FileSources accept={["pdf"]} multiple={false} onFiles={(list) => void open(list[0])} />
           <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
         </div>
         {askPassword && file && (

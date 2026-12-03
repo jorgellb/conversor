@@ -839,6 +839,7 @@
     "cloudBusy": "Waiting for {service}…",
     "clipboardName": "clipboard",
     "clipboardEmpty": "There is no image or link on the clipboard. To paste a copied file, press Ctrl+V (⌘V on Mac).",
+    "clipboardNoLink": "There is no link on the clipboard. To paste a copied file, press Ctrl+V (⌘V on Mac).",
     "clipboardDenied": "The browser did not allow reading the clipboard. Press Ctrl+V (⌘V on Mac) to paste.",
     "saveDrive": "Save to Google Drive",
     "saveDropbox": "Save to Dropbox",
