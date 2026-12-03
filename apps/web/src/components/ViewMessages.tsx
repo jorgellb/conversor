@@ -14,6 +14,8 @@ export const VIEW_NAMESPACES = [
   "pass", "adminBilling",
   // Entrar y crear cuenta (D-276).
   "auth",
+  // Ayuda y contacto (D-302): se leen solo en el servidor.
+  "help", "contact",
 ] as const;
 
 export type ViewNamespace = (typeof VIEW_NAMESPACES)[number];

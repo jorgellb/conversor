@@ -194,6 +194,110 @@
     "passwordA": "Te la pediremos al abrirlo. Nunca intentamos forzarla, y las contraseñas no se guardan.",
     "freeAPaid": "Esta herramienta usa mucha potencia de servidor, así que va incluida en el pase de 24 horas: un pago único de 1 € con PayPal, sin suscripción. Las herramientas ligeras son gratis."
   },
+  "help": {
+    "eyebrow": "Centro de ayuda",
+    "title": "Ayuda",
+    "description": "Dónde se procesan tus archivos, cuánto tiempo se guardan, qué hacer si algo sale mal, los límites, el pase de 24 horas y la cuenta.",
+    "intro": "Respuestas cortas sobre tus archivos, los límites, el pase y la cuenta.",
+    "topicsNav": "Temas de la ayuda",
+    "topics": {
+      "archivos": "Tus archivos",
+      "problemas": "Si algo sale mal",
+      "limites": "Límites y pase",
+      "cuenta": "Tu cuenta"
+    },
+    "q": {
+      "where": {
+        "q": "¿Dónde se procesa mi archivo?",
+        "a": "Las herramientas que muestran «Tu archivo no sale de tu dispositivo» trabajan en tu navegador: el archivo no se sube a ningún sitio. El resto lo envían cifrado a nuestro servidor, dentro de la Unión Europea, hacen la tarea y lo borran al vencer el plazo de tu plan."
+      },
+      "keep": {
+        "q": "¿Cuánto tiempo guardáis mis archivos?",
+        "a": "Sin cuenta, {anon, plural, one {# hora} other {# horas}}; con cuenta gratuita o con el pase, {free, plural, one {# hora} other {# horas}}. Después se borran el original y el resultado, así que descarga lo que quieras conservar. En <privacy>Mi cuenta › Privacidad</privacy> puedes acortar el plazo o borrarlos al momento."
+      },
+      "size": {
+        "q": "¿Qué tamaño de archivo admitís?",
+        "a": "Sin cuenta, hasta {anonMb} MB por archivo y {anonFiles} archivos por tarea; con cuenta gratuita, {freeMb} MB y {freeFiles} archivos; con el pase, {passGb} GB y {passFiles} archivos. Todos los límites están en la <compare>comparativa de precios</compare>."
+      },
+      "formats": {
+        "q": "¿Qué formatos puedo convertir?",
+        "a": "Hay {n} herramientas para PDF, Office, imágenes, audio, vídeo, datos, 3D y más. Si no sabes cuál te sirve, en <converter>Convertir archivo</converter> eliges el formato que tienes y el que quieres, y te lleva a la herramienta que lo hace."
+      },
+      "use": {
+        "q": "¿Usáis mis archivos para algo más?",
+        "a": "No. Solo los tratamos para hacer la tarea que pides: nadie los revisa y no se comparten. Las herramientas de IA (marcadas «Beta») envían el texto a un modelo solo si las usas y aceptas el aviso, y solo a proveedores que declaran no usarlo para entrenar. Lo explica la <policy>política de privacidad</policy>."
+      },
+      "password": {
+        "q": "Mi PDF tiene contraseña",
+        "a": "La herramienta te la pide al abrirlo, y <unlock>Desbloquear PDF</unlock> la quita del todo si sabes la contraseña de apertura. Nunca intentamos adivinarla y no la guardamos."
+      },
+      "scanned": {
+        "q": "Es un escaneado y no puedo seleccionar el texto",
+        "a": "<ocr>OCR de PDF</ocr> reconoce el texto de las páginas y lo hace seleccionable y buscable. Es una herramienta avanzada, así que necesita el pase de 24 horas."
+      },
+      "broken": {
+        "q": "El PDF está dañado o no se abre",
+        "a": "Prueba <repair>Reparar PDF</repair>: reconstruye la estructura y, si hace falta, salva las páginas legibles. Si el archivo se cortó al descargarlo o copiarlo, vuelve a bajarlo del original."
+      },
+      "wrong": {
+        "q": "El resultado no ha salido bien",
+        "a": "Abre «Informar de un problema» al final de la herramienta y cuéntanos qué esperabas: nos llega con el nombre de la herramienta, sin tu archivo. Si quieres respuesta, <contact>escríbenos</contact>."
+      },
+      "daily": {
+        "q": "He llegado al límite diario",
+        "a": "Sin cuenta puedes hacer {anonLight} tareas al día y, con una cuenta gratuita, {freeLight}. El contador vuelve a cero cada día a medianoche, hora de Madrid. El pase de 24 horas amplía los límites."
+      },
+      "pass": {
+        "q": "¿Qué es el pase de 24 horas?",
+        "a": "Un pago único de 1 € con PayPal que abre las herramientas avanzadas (OCR, vídeo, IA, CAD…) y amplía los límites durante 24 horas. No es una suscripción y no se renueva solo. Hace falta una cuenta. Pagos, facturas y devoluciones, en las <faq>preguntas de Precios</faq>."
+      },
+      "which": {
+        "q": "¿Cómo sé si una herramienta necesita el pase?",
+        "a": "Lo dice la propia herramienta con la etiqueta «Pase 24 h», y en Precios está la <list>lista de herramientas avanzadas</list>. Algunas solo lo piden con ciertas opciones, por ejemplo al activar la IA."
+      },
+      "why": {
+        "q": "¿Para qué sirve una cuenta?",
+        "a": "Es gratis y sin tarjeta. Con ella haces más tareas al día, subes archivos más grandes, tus resultados se guardan {free, plural, one {# hora} other {# horas}} en <files>Mis archivos</files> y puedes comprar el pase."
+      },
+      "forgot": {
+        "q": "He olvidado la contraseña",
+        "a": "Pide un enlace en <forgot>Recuperar la contraseña</forgot>: te llegará por correo para que elijas una nueva. {product} nunca te pedirá tu contraseña por correo."
+      },
+      "delete": {
+        "q": "¿Cómo descargo mis datos o borro la cuenta?",
+        "a": "En <privacy>Mi cuenta › Privacidad</privacy> puedes descargar tus datos, vaciar tus archivos o el historial y borrar la cuenta. Las facturas se conservan porque lo exige la ley."
+      }
+    },
+    "moreTitle": "¿No encuentras la respuesta?",
+    "moreText": "Escríbenos y te respondemos en días laborables.",
+    "moreCta": "Ir a Contacto"
+  },
+  "contact": {
+    "eyebrow": "Contacto",
+    "title": "Contacto",
+    "description": "Escríbenos por una duda, un problema con un archivo o un pago, o para avisar de un abuso.",
+    "intro": "Escríbenos por una duda, un problema con un archivo o un pago. Respondemos en días laborables.",
+    "write": "Escribir a {email}",
+    "helpFirst": "Muchas dudas ya tienen respuesta en la <help>Ayuda</help>.",
+    "topicsTitle": "Para ayudarte antes",
+    "file": {
+      "title": "Un problema con un archivo",
+      "text": "Lo más rápido es «Informar de un problema», al final de cada herramienta. Si nos escribes, dinos qué herramienta usabas y qué esperabas, y no adjuntes documentos con datos personales."
+    },
+    "pay": {
+      "title": "Pagos y facturas",
+      "text": "Escríbenos desde el correo de tu cuenta e indica el número de la factura. Tus facturas y pedidos están en <purchases>Mi cuenta › Pase y compras</purchases>."
+    },
+    "data": {
+      "title": "Tus datos",
+      "text": "Puedes descargar o borrar tus datos tú mismo en <privacy>Mi cuenta › Privacidad</privacy>. Para cualquier otro derecho de protección de datos, escríbenos; lo explica la <policy>política de privacidad</policy>."
+    },
+    "abuse": {
+      "title": "Abuso o contenido ilícito",
+      "text": "Si un enlace compartido desde {product} contiene algo ilícito o algo tuyo sin permiso, mándanos el enlace y lo retiramos si procede."
+    },
+    "safety": "{product} nunca te pedirá tu contraseña por correo. Si recibes un mensaje así, no respondas."
+  },
   "limits": {
     "maxFile": "Tamaño máximo por archivo",
     "filesPerTask": "Archivos por tarea",

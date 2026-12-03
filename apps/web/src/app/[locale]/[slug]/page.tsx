@@ -74,6 +74,7 @@ function alternates(locale: Locale, slug: string) {
 const PAGE_TITLES: Partial<Record<StaticKey, [namespace: string, title: string, description?: string]>> = {
   precios: ["pricing", "metaTitle", "intro"], pase: ["pass", "eyebrow"], cuenta: ["account", "title"], admin: ["admin", "title"],
   entrar: ["auth", "signInTitle"], registro: ["auth", "signUpTitle"], recuperar: ["auth", "forgotTitle"], nuevaContrasena: ["auth", "resetTitle"],
+  ayuda: ["help", "title", "description"], contacto: ["contact", "title", "description"],
 };
 
 export async function generateMetadata({ params, searchParams }: Params): Promise<Metadata> {

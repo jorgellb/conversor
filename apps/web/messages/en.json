@@ -194,6 +194,110 @@
     "passwordA": "We will ask for it when opening the file. We never try to crack it, and passwords are not stored.",
     "freeAPaid": "This tool uses a lot of server power, so it is included in the 24-hour pass: a one-off €1 PayPal payment, no subscription. Light tools are free."
   },
+  "help": {
+    "eyebrow": "Help centre",
+    "title": "Help",
+    "description": "Where your files are processed, how long they are kept, what to do when something goes wrong, the limits, the 24-hour pass and your account.",
+    "intro": "Short answers about your files, the limits, the pass and your account.",
+    "topicsNav": "Help topics",
+    "topics": {
+      "archivos": "Your files",
+      "problemas": "When something goes wrong",
+      "limites": "Limits and pass",
+      "cuenta": "Your account"
+    },
+    "q": {
+      "where": {
+        "q": "Where is my file processed?",
+        "a": "Tools showing “Your file never leaves your device” work in your browser: the file is not uploaded anywhere. The others send it encrypted to our server, inside the European Union, do the task and delete it when your plan's time limit expires."
+      },
+      "keep": {
+        "q": "How long do you keep my files?",
+        "a": "Without an account, {anon, plural, one {# hour} other {# hours}}; with a free account or the pass, {free, plural, one {# hour} other {# hours}}. After that the original and the result are deleted, so download whatever you want to keep. In <privacy>My account › Privacy</privacy> you can shorten that time or delete them straight away."
+      },
+      "size": {
+        "q": "How big can my files be?",
+        "a": "Without an account, up to {anonMb} MB per file and {anonFiles} files per task; with a free account, {freeMb} MB and {freeFiles} files; with the pass, {passGb} GB and {passFiles} files. Every limit is in the <compare>pricing comparison</compare>."
+      },
+      "formats": {
+        "q": "Which formats can I convert?",
+        "a": "There are {n} tools for PDF, Office, images, audio, video, data, 3D and more. If you are not sure which one you need, in <converter>File converter</converter> you pick the format you have and the one you want, and it takes you to the tool that does it."
+      },
+      "use": {
+        "q": "Do you use my files for anything else?",
+        "a": "No. We only process them to do the task you ask for: nobody looks at them and they are not shared. The AI tools (marked “Beta”) send the text to a model only if you use them and accept the notice, and only to providers that state they do not use it for training. The <policy>privacy policy</policy> explains it all."
+      },
+      "password": {
+        "q": "My PDF has a password",
+        "a": "The tool asks for it when opening the file, and <unlock>Unlock PDF</unlock> removes it for good if you know the open password. We never try to guess it and we do not store it."
+      },
+      "scanned": {
+        "q": "It is a scan and I cannot select the text",
+        "a": "<ocr>OCR PDF</ocr> recognises the text on the pages and makes it selectable and searchable. It is an advanced tool, so it needs the 24-hour pass."
+      },
+      "broken": {
+        "q": "The PDF is damaged or will not open",
+        "a": "Try <repair>Repair PDF</repair>: it rebuilds the structure and, if needed, saves the readable pages. If the file was cut short while downloading or copying it, get it again from the original."
+      },
+      "wrong": {
+        "q": "The result did not come out right",
+        "a": "Open “Report a problem” at the end of the tool and tell us what you expected: it reaches us with the tool's name, without your file. If you would like a reply, <contact>write to us</contact>."
+      },
+      "daily": {
+        "q": "I reached the daily limit",
+        "a": "Without an account you can do {anonLight} tasks a day and, with a free account, {freeLight}. The count goes back to zero every day at midnight, Madrid time. The 24-hour pass raises the limits."
+      },
+      "pass": {
+        "q": "What is the 24-hour pass?",
+        "a": "A one-off €1 PayPal payment that unlocks the advanced tools (OCR, video, AI, CAD…) and raises the limits for 24 hours. It is not a subscription and does not renew. You need an account. Payments, invoices and refunds are covered in the <faq>Pricing questions</faq>."
+      },
+      "which": {
+        "q": "How do I know if a tool needs the pass?",
+        "a": "The tool itself says so with the “24-hour pass” label, and Pricing has the <list>list of advanced tools</list>. Some only need it with certain options, for example when you turn on AI."
+      },
+      "why": {
+        "q": "What is an account for?",
+        "a": "It is free and needs no card. With it you do more tasks a day, upload bigger files, keep your results for {free, plural, one {# hour} other {# hours}} in <files>My files</files> and can buy the pass."
+      },
+      "forgot": {
+        "q": "I forgot my password",
+        "a": "Ask for a link in <forgot>Reset your password</forgot>: it reaches you by email so you can choose a new one. {product} will never ask for your password by email."
+      },
+      "delete": {
+        "q": "How do I download my data or delete my account?",
+        "a": "In <privacy>My account › Privacy</privacy> you can download your data, empty your files or history and delete your account. Invoices are kept because the law requires it."
+      }
+    },
+    "moreTitle": "Can't find the answer?",
+    "moreText": "Write to us and we will reply on working days.",
+    "moreCta": "Go to Contact"
+  },
+  "contact": {
+    "eyebrow": "Contact",
+    "title": "Contact",
+    "description": "Write to us with a question, a problem with a file or a payment, or to report abuse.",
+    "intro": "Write to us with a question, a problem with a file or a payment. We reply on working days.",
+    "write": "Write to {email}",
+    "helpFirst": "Many questions are already answered in <help>Help</help>.",
+    "topicsTitle": "So we can help you sooner",
+    "file": {
+      "title": "A problem with a file",
+      "text": "The quickest way is “Report a problem”, at the end of every tool. If you write to us, tell us which tool you were using and what you expected, and do not attach documents with personal data."
+    },
+    "pay": {
+      "title": "Payments and invoices",
+      "text": "Write from your account's email address and include the invoice number. Your invoices and orders are in <purchases>My account › Pass and purchases</purchases>."
+    },
+    "data": {
+      "title": "Your data",
+      "text": "You can download or delete your data yourself in <privacy>My account › Privacy</privacy>. For any other data protection right, write to us; the <policy>privacy policy</policy> explains how."
+    },
+    "abuse": {
+      "title": "Abuse or illegal content",
+      "text": "If a link shared from {product} contains something illegal or something of yours without permission, send us the link and we will take it down where appropriate."
+    },
+    "safety": "{product} will never ask for your password by email. If you get a message like that, do not reply."
+  },
   "limits": {
     "maxFile": "Maximum file size",
     "filesPerTask": "Files per task",

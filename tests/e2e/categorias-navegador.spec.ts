@@ -121,3 +121,27 @@ test("una dirección que no existe propone herramientas parecidas", async ({ pag
   await page.goto("/es/merge-pdf?origen=x");
   await expect(page).toHaveURL(/\/es\/unir-pdf\?origen=x$/);
 });
+
+// D-302: la ayuda va por temas, con los límites reales y un enlace a lo que resuelve cada duda; el contacto da el correo
+// como enlace y qué incluir según el motivo.
+test("la ayuda lleva a lo que resuelve cada duda y el contacto da el correo", async ({ page }) => {
+  await page.goto("/es/ayuda");
+  const topics = page.getByRole("navigation", { name: "Temas de la ayuda" });
+  await expect(topics.getByRole("link")).toHaveCount(4);
+  await topics.getByRole("link", { name: "Tu cuenta" }).click();
+  await expect(page).toHaveURL(/\/es\/ayuda#cuenta$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Tu cuenta" })).toBeInViewport();
+  const password = page.locator("#password");
+  await expect(password.getByRole("heading", { level: 3 })).toHaveText("Mi PDF tiene contraseña");
+  await expect(password.getByRole("link", { name: "Desbloquear PDF" })).toHaveAttribute("href", "/es/desbloquear-pdf");
+  await expect(page.locator("#keep")).toContainText("Sin cuenta, 1 hora; con cuenta gratuita o con el pase, 24 horas.");
+  await expect(page.locator("#delete").getByRole("link")).toHaveAttribute("href", "/es/cuenta#privacidad");
+  await page.getByRole("link", { name: "Ir a Contacto" }).click();
+  await expect(page).toHaveURL(/\/es\/contacto$/);
+  await expect(page.getByRole("link", { name: /^Escribir a / })).toHaveAttribute("href", /^mailto:[^@]+@/);
+  await expect(page.getByRole("link", { name: "Mi cuenta › Pase y compras" })).toHaveAttribute("href", "/es/cuenta#compras");
+
+  await page.goto("/en/help#scanned");
+  await expect(page.locator("#scanned").getByRole("link", { name: "OCR PDF" })).toHaveAttribute("href", "/en/ocr-pdf");
+  await expect(page).toHaveTitle(/^Help \|/);
+});

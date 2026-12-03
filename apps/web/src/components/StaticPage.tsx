@@ -14,7 +14,9 @@ import { SITE_NAME, pagePath, toolPath, type StaticKey } from "@/lib/site";
 import type { AuthLimits } from "./AuthPage";
 import { AccountPage, AdminPage, AuthPage, ConverterPage, FileConverter, PassCheckout, PasswordPage, SignerPage } from "./LazyViews";
 import { ToolRunner } from "./ToolRunner";
+import { ContactPage } from "./ContactPage";
 import { CreatePdfPage } from "./CreatePdfPage";
+import { HelpPage } from "./HelpPage";
 import { LEGAL } from "./legal";
 import { PricingPage } from "./PricingPage";
 import { PageHero } from "./art/MiniScene";
@@ -94,14 +96,16 @@ export async function StaticPage({ pageKey, locale, search = {} }: {
       const routes = Object.fromEntries(Object.entries(converterRoutes()).map(([from, list]) => [from, list.map((r) => ({ to: r.to, where: r.where }))]));
       return wrap(<FileSourcesProvider available={fileSources()}><FileConverter routes={routes} basePath={pagePath(locale, "convertirArchivo")} /></FileSourcesProvider>);
     }
+    case "ayuda":
+      return wrap(<HelpPage locale={locale} />);
+    case "contacto":
+      return wrap(<ContactPage locale={locale} email={ADMIN_EMAIL} />);
     default: {
       const page = LEGAL[pageKey]?.[locale];
       if (!page) return wrap(<p>—</p>);
-      const t = await getTranslations({ locale, namespace: "footer" });
-      void t;
       return wrap(
         <article className="flex flex-col gap-6">
-          <PageHero kind={pageKey === "ayuda" || pageKey === "contacto" ? "help" : "legal"} title={page.title} />
+          <PageHero kind="legal" title={page.title} />
           <div className="card legal-prose p-6 sm:p-10">
             {page.body(SITE_NAME, ADMIN_EMAIL).map((block, i) =>
               block.startsWith("## ") ? (

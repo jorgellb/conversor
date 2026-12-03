@@ -118,40 +118,4 @@ export const LEGAL: Partial<Record<string, Record<"es" | "en", Page>>> = {
       ],
     },
   },
-  ayuda: {
-    es: {
-      title: "Ayuda",
-      description: "Respuestas sobre archivos, límites, privacidad, el pase y la cuenta.",
-      body: (p, email) => [
-        `## ¿Dónde se procesa mi archivo?`,
-        `Las herramientas que muestran «Tu archivo no sale de tu dispositivo» trabajan en tu navegador. El resto suben el archivo cifrado a nuestro servidor y lo borran al vencer el plazo de tu plan.`,
-        `## Mi PDF tiene contraseña`,
-        `Usa «Desbloquear PDF» con la contraseña de apertura. Nunca intentamos adivinarla.`,
-        `## He llegado al límite diario`,
-        `Los límites se reinician cada día a medianoche (hora de Madrid). Con una cuenta gratuita tienes más tareas, y el pase de 24 horas (1 €) amplía los límites y abre las herramientas avanzadas.`,
-        `## Algo no funciona`,
-        `Usa «Informar de un problema» al final de cada herramienta o escribe a ${email}. ${p} nunca te pedirá tu contraseña por correo.`,
-      ],
-    },
-    en: {
-      title: "Help",
-      description: "Answers about files, limits, privacy, the pass and your account.",
-      body: (p, email) => [
-        `## Where is my file processed?`,
-        `Tools showing “Your file never leaves your device” work in your browser. The others upload the file encrypted to our server and delete it when your plan's time limit expires.`,
-        `## My PDF has a password`,
-        `Use “Unlock PDF” with the open password. We never try to guess it.`,
-        `## I reached the daily limit`,
-        `Limits reset every day at midnight (Madrid time). A free account gives you more tasks, and the 24-hour pass (€1) raises the limits and unlocks the advanced tools.`,
-        `## Something does not work`,
-        `Use “Report a problem” at the end of each tool or write to ${email}. ${p} will never ask for your password by email.`,
-      ],
-    },
-  },
-  contacto: {
-    es: { title: "Contacto",
-      description: "Escríbenos por una duda, un problema con un archivo o para avisar de un abuso.", body: (p, email) => [`Para cualquier duda sobre ${p}, escríbenos a ${email}. Respondemos en días laborables.`] },
-    en: { title: "Contact",
-      description: "Write to us with a question, a problem with a file or to report abuse.", body: (p, email) => [`For any question about ${p}, write to ${email}. We answer on working days.`] },
-  },
 };
