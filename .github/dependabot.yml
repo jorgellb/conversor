@@ -10,6 +10,10 @@ updates:
       # La firma en el navegador (Facturae y PDF) sube entera: xmldsigjs 3 sola pide asn1js y pkijs 4 y deja dos copias (D-290).
       firma: { patterns: ["xadesjs", "xmldsigjs", "xml-core", "asn1js", "pkijs", "@peculiar/*"] }
       npm: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      # @tiptap/extension-mathematics 3.35 admite katex hasta la 0.18; se quita cuando acepte la 0.19 (D-292).
+      - dependency-name: katex
+        versions: [">=0.19.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
