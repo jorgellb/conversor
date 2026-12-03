@@ -27,7 +27,7 @@ export async function Footer({ locale }: { locale: Locale }) {
           <div>
             <Link href={`/${locale}`} className="flex items-center gap-2.5 no-underline">
               <LogoMark animated={false} />
-              <span className="display text-lg font-bold">{SITE_NAME}</span>
+              <span className="brand-word">{SITE_NAME}</span>
             </Link>
             <p className="footer-muted mt-3 max-w-xs text-sm">
               © {new Date().getFullYear()} {SITE_NAME}. {t("rights")}

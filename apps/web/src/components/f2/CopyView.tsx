@@ -255,7 +255,7 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
   return (
     <div className="flex flex-col gap-4">
       {!file ? (
-        <label className="card flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed p-8 text-center">
+        <label className="card flex cursor-pointer flex-col items-center gap-2 dropzone p-8 text-center">
           <span className="btn">{t("choose")}</span>
           <input type="file" accept=".pdf,application/pdf" className="sr-only" onChange={(e) => { choose(e.target.files); e.target.value = ""; }} />
           <span className="muted text-sm">{t("privacy")}</span>

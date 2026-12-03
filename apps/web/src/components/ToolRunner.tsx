@@ -363,12 +363,12 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
     <div className="flex flex-col gap-6">
       {!noFiles && (
         <div
-          className={`card flex flex-col items-center gap-3 border-2 border-dashed p-8 text-center ${dragging ? "ring-2" : ""}`}
+          className="card dropzone flex flex-col items-center gap-3 p-8 text-center" data-dragging={dragging || undefined}
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
           onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
         >
-          <p className="text-lg font-semibold">{t("dropTitle")}</p>
+          <p className="drop-title">{t("dropTitle")}</p>
           <p className="muted">{t("dropOr")}</p>
           <label className="btn cursor-pointer">
             {t("choose")}

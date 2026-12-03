@@ -56,12 +56,12 @@ export function FileConverter({ routes, basePath }: { routes: Record<string, Opt
     <div className="flex flex-col gap-4">
       <PageHero kind="convert" title={t("title")} intro={t("intro")} />
       <label
-        className={`card flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed p-8 text-center ${dragging ? "border-[var(--accent)] bg-[var(--accent-soft)]" : ""}`}
+        className="card dropzone flex cursor-pointer flex-col items-center gap-2 p-8 text-center" data-dragging={dragging || undefined}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); void choose(Array.from(e.dataTransfer.files)); }}
       >
-        <span className="font-medium">{t("drop")}</span>
+        <span className="drop-title">{t("drop")}</span>
         <span className="btn">{t("choose")}</span>
         <input type="file" multiple className="sr-only" data-converter-files data-drop-anywhere onChange={(e) => { void choose(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         <span className="muted text-xs">{t("privacy")}</span>

@@ -455,10 +455,10 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
   const activeMatch = matches?.[matchIndex];
 
   const dropZone = (
-    <div className="card flex flex-col items-center gap-3 border-2 border-dashed p-8 text-center"
+    <div className="card flex flex-col items-center gap-3 dropzone p-8 text-center"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openAny(f); }}>
-      <p className="text-lg font-semibold">{t("dropFile")}</p>
+      <p className="drop-title">{t("dropFile")}</p>
       <label className="btn cursor-pointer">
         {tt("choose")}
         <input type="file" accept={accept} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openAny(f); }} />

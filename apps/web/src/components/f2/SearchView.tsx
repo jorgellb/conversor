@@ -88,7 +88,7 @@ export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: strin
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="card flex flex-col items-center gap-3 border-2 border-dashed p-6 text-center"
+      <div className="card flex flex-col items-center gap-3 dropzone p-6 text-center"
         onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files); }}>
         <label className="btn cursor-pointer">{tt("choose")}
           <input type="file" accept=".pdf" multiple className="sr-only" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} />

@@ -502,9 +502,9 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
     return (
       <div className="flex flex-col gap-4">
         {startBlank && blankCard}
-        <div className="card flex flex-col items-center gap-3 border-2 border-dashed p-8 text-center" onDragOver={(e) => e.preventDefault()}
+        <div className="card flex flex-col items-center gap-3 dropzone p-8 text-center" onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void open(f); }}>
-          <p className="text-lg font-semibold">{t(startBlank ? "dropPdfOptional" : "dropPdf")}</p>
+          <p className="drop-title">{t(startBlank ? "dropPdfOptional" : "dropPdf")}</p>
           <label className="btn-secondary btn cursor-pointer">
             {tt("choose")}
             <input type="file" accept=".pdf" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void open(f); e.target.value = ""; }} />

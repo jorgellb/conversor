@@ -120,7 +120,7 @@ export function ChatPdfView({ spec }: { spec: ClientSpec }) {
       <AiPanel slug={spec.slug} refresh={refresh} onChange={onAi} />
       {prep.kind !== "ready" ? (
         <section className="flex flex-col gap-4" aria-label={t("document")}>
-          <label className="card flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed p-6 text-center">
+          <label className="card flex cursor-pointer flex-col items-center gap-2 dropzone p-6 text-center">
             <span className="font-semibold">{file ? file.name : t("choose")}</span>
             <span className="btn-secondary btn">{tr("choose")}</span>
             <input type="file" accept=".pdf,application/pdf" className="sr-only" data-chat-file

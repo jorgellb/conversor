@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import localFont from "next/font/local";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -15,6 +16,17 @@ import { pickMessages } from "@/components/ViewMessages";
 import { routing, type Locale } from "@/i18n/routing";
 import { PRE_HYDRATION_SCRIPT } from "@/lib/pre-hydration";
 import { languageMap, SITE_NAME, webUrl } from "@/lib/site";
+
+// Titulares y cifras (D-297): Fraunces variable (peso y tamaño óptico), solo el juego latino, desde el propio dominio.
+// next/font la precarga y ajusta la serif de reserva a sus medidas, para que el titular no salte al llegar la fuente.
+const fraunces = localFont({
+  src: "../../fonts/fraunces-latin-opsz-normal.woff2",
+  weight: "100 900",
+  style: "normal",
+  display: "swap",
+  variable: "--font-fraunces",
+  adjustFontFallback: "Times New Roman",
+});
 
 export const viewport: Viewport = {
   themeColor: [
@@ -44,9 +56,9 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const messages = pickMessages((await getMessages()) as Record<string, unknown>);
   const t = await getTranslations({ locale, namespace: "nav" });
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} className={fraunces.variable} suppressHydrationWarning>
       <body className="min-h-screen flex flex-col antialiased">
-        {/* Apunta lo que se escribe o elige antes de hidratar; AnimationsReady lo repite (D-293). */}
+        {/* Apunta lo que se escribe o elige antes de hidratar (lib/early-input.ts lo entrega) y atiende los archivos soltados fuera de su recuadro. */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: PRE_HYDRATION_SCRIPT }} />
         <a href="#contenido" className="sr-only-focusable absolute left-2 top-2 z-50 btn">
           {t("skip")}

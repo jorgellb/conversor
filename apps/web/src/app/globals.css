@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
-@import "@fontsource-variable/inter-tight";
 
 /* Fuentes del editor de PDF: las mismas Noto que se incrustan en el archivo (A.0). */
 @font-face {
@@ -95,15 +94,20 @@
   --color-warn: var(--warn);
   --color-ok: var(--ok);
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
-  --font-display: "Inter Tight Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Títulos pequeños (tarjetas, apartados de una herramienta): la misma Inter del texto, algo más apretada. */
+  --font-display: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  /* Titulares grandes y cifras (D-297): Fraunces, cargada en el layout con next/font (`--font-fraunces`). */
+  --font-serif: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
 /*
- * Diseño (D-274): sobrio y editorial. Fondo neutro casi blanco, tinta, líneas finas y un solo color de acento (el naranja
- * de la marca, solo en acciones y detalles). Titulares en Inter Tight y texto en Inter (OFL, servidas desde el propio
- * dominio). Sin halos, destellos, degradados en el texto ni ilustraciones decorativas: lo que se ve es el producto.
- * Cada categoría conserva su color, solo en el icono. Contrastes AA en claro y oscuro.
+ * Diseño (D-274 y D-297): sobrio y editorial. Fondo neutro casi blanco, tinta, líneas finas y un solo color de acento (el
+ * naranja de la marca, solo en detalles: etiquetas, enlaces, foco y progreso). La acción principal va en tinta. Titulares
+ * grandes y cifras en Fraunces (serif de alto contraste) y todo lo demás en Inter (OFL, servidas desde el propio dominio).
+ * Sin halos, destellos, degradados en el texto ni ilustraciones decorativas: lo que se ve es el producto. La única seña
+ * propia son las marcas de registro de imprenta en las esquinas del recuadro de archivos. Cada categoría conserva su
+ * color, solo en el icono. Contrastes AA en claro y oscuro.
  */
 :root {
   --bg: #fbfbfa;
@@ -115,6 +119,9 @@
   --line: #e6e6e2;
   --line-strong: #d3d3cd;
   --ink: #15171b;
+  /* Texto sobre tinta (botones) y tinta al pasar el ratón. */
+  --on-ink: #fbfbfa;
+  --ink-hover: #2c3037;
   --paper: #ffffff;
   --accent: var(--color-brand-600);
   --accent-soft: #fcefe4;
@@ -152,6 +159,8 @@
     --line: #262a31;
     --line-strong: #363c45;
     --ink: #eceef1;
+    --on-ink: #101216;
+    --ink-hover: #ffffff;
     --paper: #15181c;
     --accent: var(--color-brand-500);
     --accent-soft: #3a2614;
@@ -215,16 +224,39 @@ body {
 
 h1, h2, h3, .display {
   font-family: var(--font-display);
-  letter-spacing: -0.005em;
+  letter-spacing: -0.012em;
 }
 
-h2 {
-  letter-spacing: -0.015em;
+/*
+ * Titulares grandes, cifras y nombre del sitio (D-297): Fraunces, con el tamaño óptico según el cuerpo. Va fuera de las
+ * capas para mandar sobre los pesos de Tailwind (`font-bold` en un h1): en esta serif, 480 ya tiene presencia.
+ */
+h1,
+.serif,
+main h2.text-2xl {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-weight: 480;
+  letter-spacing: -0.02em;
 }
 
 h1 {
-  letter-spacing: -0.03em;
-  line-height: 1.08;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.brand-word {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+@media (min-width: 640px) {
+  .brand-word {
+    font-size: 1.2rem;
+  }
 }
 
 ::selection {
@@ -266,18 +298,22 @@ a {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 0.55rem;
+    border-radius: 0.6rem;
     padding: 0.62rem 1.1rem;
     font-weight: 600;
     letter-spacing: -0.005em;
-    background: var(--color-brand-600);
-    color: #fff;
+    background: var(--ink);
+    color: var(--on-ink);
     border: 1px solid transparent;
-    transition: background-color 140ms ease, border-color 140ms ease;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 80ms ease;
   }
 
   .btn:hover {
-    background: var(--color-brand-700);
+    background: var(--ink-hover);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
   }
 
   .btn:disabled {
@@ -324,9 +360,10 @@ a {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
     color: var(--accent);
   }
 
@@ -357,12 +394,19 @@ a {
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    transition: border-color 140ms ease, background-color 140ms ease;
+    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
   }
 
   .tool-card:hover,
   .tool-card:focus-within {
     border-color: color-mix(in srgb, var(--fg) 28%, var(--line-strong));
+    box-shadow: var(--shadow-md);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tool-card:hover {
+      transform: translateY(-1px);
+    }
   }
 
   .tool-card .arrow {
@@ -389,10 +433,11 @@ a {
   }
 
   .section-title {
-    font-family: var(--font-display);
-    font-size: clamp(1.4rem, 1.1rem + 1vw, 1.85rem);
-    font-weight: 650;
-    letter-spacing: -0.025em;
+    font-family: var(--font-serif);
+    font-optical-sizing: auto;
+    font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.1rem);
+    font-weight: 480;
+    letter-spacing: -0.02em;
   }
 
   details.card > summary {
@@ -627,8 +672,11 @@ a {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-size: clamp(1.2rem, 1.05rem + 0.6vw, 1.5rem);
-  font-weight: 650;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.7rem);
+  font-weight: 480;
+  letter-spacing: -0.02em;
 }
 
 .sec-index {
@@ -1202,24 +1250,35 @@ a {
   }
 }
 
+/* Pie en tinta en los dos temas (D-297): cierra la página como el panel de entrar. Grises con 7:1 o más sobre el fondo. */
 .site-footer {
-  border-top: 1px solid var(--line);
-  background: var(--bg-deep);
-  color: var(--fg);
+  background: #121417;
+  color: #eceef1;
+}
+
+.site-footer .brand-link {
+  color: #fff;
 }
 
 .footer-muted {
-  color: var(--muted);
+  color: #a3a9b4;
 }
 
 .footer-link {
-  color: var(--muted);
+  color: #a3a9b4;
   text-decoration: none;
 }
 
 .footer-link:hover {
-  color: var(--fg);
+  color: #fff;
   text-decoration: underline;
+}
+
+@media (prefers-color-scheme: dark) {
+  .site-footer {
+    border-top: 1px solid var(--line);
+    background: var(--bg-deep);
+  }
 }
 
 /* Colores de las ilustraciones que siguen al tema (claro u oscuro). */
@@ -1351,9 +1410,8 @@ html:not(.animado) .anim-parpadeo {
 
 .home-title {
   margin-top: 0.9rem;
-  font-size: clamp(2.3rem, 1.5rem + 3.2vw, 3.9rem);
-  font-weight: 700;
-  max-width: 15ch;
+  font-size: clamp(2.5rem, 1.5rem + 4vw, 4.4rem);
+  max-width: 16ch;
 }
 
 .home-lead {
@@ -1406,15 +1464,20 @@ html:not(.animado) .anim-parpadeo {
 }
 
 .home-facts dd {
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 650;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: 2.5rem;
+  font-weight: 420;
+  line-height: 1.1;
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
 }
 
 .home-facts dt {
-  font-size: 0.88rem;
+  margin-top: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -1530,8 +1593,8 @@ html:not(.animado) .anim-parpadeo {
   padding: 0.42rem 0.75rem;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #fff;
-  background: var(--color-brand-600);
+  color: var(--on-ink);
+  background: var(--ink);
 }
 
 .preview-note {
@@ -1610,6 +1673,49 @@ html:not(.animado) .anim-parpadeo {
   font-size: 0.93rem;
 }
 
+/*
+ * Recuadro donde se sueltan o se eligen los archivos (D-297): marco fino y, en las esquinas, las marcas de registro de una
+ * prueba de imprenta. Es la única seña propia del diseño y dice lo que hay que hacer: «pon aquí el documento». Al arrastrar
+ * un archivo encima, marco y marcas pasan al acento. Fuera de las capas para mandar sobre el relleno de Tailwind.
+ */
+.dropzone {
+  --mark: var(--ink);
+  --mark-at: 0.875rem;
+  position: relative;
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem;
+  padding-block: 2.75rem;
+  background-image:
+    linear-gradient(var(--mark), var(--mark)), linear-gradient(var(--mark), var(--mark)),
+    linear-gradient(var(--mark), var(--mark)), linear-gradient(var(--mark), var(--mark)),
+    linear-gradient(var(--mark), var(--mark)), linear-gradient(var(--mark), var(--mark)),
+    linear-gradient(var(--mark), var(--mark)), linear-gradient(var(--mark), var(--mark));
+  background-repeat: no-repeat;
+  background-size: 18px 1.5px, 1.5px 18px, 18px 1.5px, 1.5px 18px, 18px 1.5px, 1.5px 18px, 18px 1.5px, 1.5px 18px;
+  background-position:
+    left var(--mark-at) top var(--mark-at), left var(--mark-at) top var(--mark-at),
+    right var(--mark-at) top var(--mark-at), right var(--mark-at) top var(--mark-at),
+    left var(--mark-at) bottom var(--mark-at), left var(--mark-at) bottom var(--mark-at),
+    right var(--mark-at) bottom var(--mark-at), right var(--mark-at) bottom var(--mark-at);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.dropzone[data-dragging] {
+  --mark: var(--accent);
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.drop-title {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: clamp(1.35rem, 1.1rem + 1vw, 1.65rem);
+  font-weight: 480;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
 /* Signo de un botón de barra de herramientas (escribir-pdf): se pinta, pero no es texto que leer ni que buscar. */
 .tool-glyph::before {
   content: attr(data-glyph);
@@ -1660,8 +1766,11 @@ html:not(.animado) .anim-parpadeo {
 }
 
 .home-pricing-title {
-  font-size: 1.35rem;
-  font-weight: 650;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: 1.55rem;
+  font-weight: 480;
+  letter-spacing: -0.02em;
 }
 
 .home-pricing-plans {
@@ -1675,9 +1784,12 @@ html:not(.animado) .anim-parpadeo {
 }
 
 .home-pricing-plans dd {
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 650;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: 1.9rem;
+  font-weight: 440;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .home-pricing-plans dt {
@@ -1776,11 +1888,12 @@ html:not(.animado) .anim-parpadeo {
 }
 
 .pass-offer-amount {
-  font-family: var(--font-display);
-  font-size: 2.4rem;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: 2.6rem;
+  font-weight: 440;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 .pass-offer-unit {
@@ -1814,8 +1927,7 @@ html:not(.animado) .anim-parpadeo {
 
 .checkout-title {
   margin-top: 0.7rem;
-  font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.7rem);
-  font-weight: 700;
+  font-size: clamp(2rem, 1.4rem + 2vw, 2.9rem);
 }
 
 .checkout-list {
@@ -1961,8 +2073,7 @@ label.btn:has(input:focus-visible) {
 
 .auth-title {
   margin-top: 0.5rem;
-  font-size: clamp(1.9rem, 1.5rem + 1.4vw, 2.5rem);
-  font-weight: 700;
+  font-size: clamp(2rem, 1.5rem + 1.6vw, 2.7rem);
 }
 
 /* El aviso vacío sigue en la página (zona viva), pero sin dejar hueco. */
@@ -2187,9 +2298,12 @@ label.btn:has(input:focus-visible) {
 
 .auth-aside-title {
   max-width: 14ch;
-  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.95rem);
-  font-weight: 650;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem);
+  font-weight: 460;
   line-height: 1.15;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -2279,8 +2393,7 @@ label.btn:has(input:focus-visible) {
 
 .acc-title {
   margin-top: 0.5rem;
-  font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.4rem);
-  font-weight: 700;
+  font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem);
 }
 
 .acc-flash {
@@ -2531,8 +2644,11 @@ label.btn:has(input:focus-visible) {
 }
 
 .acc-view-title {
-  font-size: 1.35rem;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: 1.6rem;
+  font-weight: 480;
+  letter-spacing: -0.02em;
   outline: none;
   scroll-margin-top: calc(var(--header-h) + 1.5rem);
 }
@@ -2649,8 +2765,7 @@ label.btn:has(input:focus-visible) {
 
 .pricing-title {
   margin-top: 0.7rem;
-  font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3.3rem);
-  font-weight: 700;
+  font-size: clamp(2.2rem, 1.5rem + 2.8vw, 3.6rem);
 }
 
 .pricing-lead {
@@ -2712,11 +2827,12 @@ label.btn:has(input:focus-visible) {
 }
 
 .plan-price span {
-  font-family: var(--font-display);
-  font-size: 3rem;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: 3.4rem;
+  font-weight: 420;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
 }
 
 .plan-price small {
@@ -2771,8 +2887,11 @@ label.btn:has(input:focus-visible) {
 }
 
 .pricing-h2 {
-  font-size: 1.5rem;
-  font-weight: 650;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: 1.7rem;
+  font-weight: 480;
+  letter-spacing: -0.02em;
 }
 
 .pricing-table {

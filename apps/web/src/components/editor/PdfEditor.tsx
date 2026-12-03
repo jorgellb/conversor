@@ -561,10 +561,10 @@ export function PdfEditor({ mode, spec, nextTools }: { mode: "editar" | "rellena
   if (status.kind === "empty" || (status.kind === "error" && !pages.length)) {
     return (
       <div className="flex flex-col gap-4">
-        <div className="card flex flex-col items-center gap-3 border-2 border-dashed p-8 text-center"
+        <div className="card flex flex-col items-center gap-3 dropzone p-8 text-center"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void open(f); }}>
-          <p className="text-lg font-semibold">{t("dropPdf")}</p>
+          <p className="drop-title">{t("dropPdf")}</p>
           <label className="btn cursor-pointer">
             {tt("choose")}
             <input type="file" accept=".pdf" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void open(f); e.target.value = ""; }} />

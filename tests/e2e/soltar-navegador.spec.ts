@@ -37,7 +37,7 @@ test("una herramienta recibe los archivos soltados fuera del recuadro", async ({
   await expect(main.getByText("uno.pdf", { exact: true })).toBeVisible();
   await expect(main.getByText("dos.pdf", { exact: true })).toBeVisible();
   // Dentro del recuadro sigue como siempre, y una sola vez.
-  expect(await dropOn(page, "main .border-dashed", [{ name: "tres.pdf", bytes }])).toEqual({ dragover: true, drop: true });
+  expect(await dropOn(page, "main .dropzone", [{ name: "tres.pdf", bytes }])).toEqual({ dragover: true, drop: true });
   await expect(main.getByText("tres.pdf", { exact: true })).toHaveCount(1);
 });
 
