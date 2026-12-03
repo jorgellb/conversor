@@ -111,7 +111,8 @@ function Tool({ label, active, disabled, onClick, children, data }: { label: str
     <button type="button" title={label} aria-label={label} aria-pressed={active === undefined ? undefined : active} disabled={disabled} data-tool={data}
       className={`rounded px-2 py-1 text-sm ${active ? "bg-blue-100 text-blue-900 dark:bg-blue-900 dark:text-blue-100" : "hover:bg-gray-100 dark:hover:bg-gray-800"} disabled:opacity-40`}
       onMouseDown={(e) => e.preventDefault()} onClick={onClick}>
-      {children}
+      {/* El signo es un dibujo, no el nombre del botón («x²» no es «Superíndice»): va fuera del texto de la página. */}
+      {typeof children === "string" ? <span aria-hidden="true" className="tool-glyph" data-glyph={children} /> : children}
     </button>
   );
 }

@@ -372,7 +372,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
           <p className="muted">{t("dropOr")}</p>
           <label className="btn cursor-pointer">
             {t("choose")}
-            <input type="file" className="sr-only" accept={accept} multiple={spec.maxFiles !== 1}
+            <input type="file" className="sr-only" accept={accept} multiple={spec.maxFiles !== 1} data-drop-anywhere
               onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
           </label>
           <p className="muted text-sm">{t("paste")}</p>

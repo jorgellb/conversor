@@ -1606,12 +1606,20 @@ html:not(.animado) .anim-parpadeo {
 
 .home-dir-list {
   display: grid;
-  gap: 0.3rem;
   margin-top: 0.9rem;
   font-size: 0.93rem;
 }
 
+/* Signo de un botón de barra de herramientas (escribir-pdf): se pinta, pero no es texto que leer ni que buscar. */
+.tool-glyph::before {
+  content: attr(data-glyph);
+}
+
+/* 24 px de alto por enlace: lo mínimo para acertar con el dedo (WCAG 2.5.8); antes quedaban a 22 px uno de otro. */
 .home-dir-list a {
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
   color: var(--fg);
   text-decoration: none;
 }

@@ -63,7 +63,7 @@ export function FileConverter({ routes, basePath }: { routes: Record<string, Opt
       >
         <span className="font-medium">{t("drop")}</span>
         <span className="btn">{t("choose")}</span>
-        <input type="file" multiple className="sr-only" data-converter-files onChange={(e) => { void choose(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+        <input type="file" multiple className="sr-only" data-converter-files data-drop-anywhere onChange={(e) => { void choose(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         <span className="muted text-xs">{t("privacy")}</span>
       </label>
       {busy && <p className="muted text-sm">{t("detecting")}</p>}
