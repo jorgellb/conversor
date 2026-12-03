@@ -53,7 +53,7 @@ type State =
   | { kind: "idle" }
   | { kind: "running"; phase: Phase | { kind: "local"; progress: number } }
   | { kind: "done"; files: ResultFile[]; notes: string[]; display?: string[]; inputSize: number; expiresAt?: string | null; jobId?: string }
-  | { kind: "error"; code: string; message?: string };
+  | { kind: "error"; code: string; message?: string; server?: boolean };
 
 export interface NextTool {
   slug: string;
@@ -64,11 +64,20 @@ export interface NextTool {
 
 const BROWSER_IMAGE = new Set(["jpg", "jpeg", "png", "webp", "gif", "bmp"]);
 
+/** Límites del plan que el pase amplía (D-300): tareas del día, tamaño, archivos por tarea y páginas o minutos. */
+const PLAN_LIMITS = new Set(["QUOTA_EXCEEDED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "LIMIT_EXCEEDED"]);
+
 /** Tarea terminada del servidor → lo que enseña la página. */
 function stateOf(job: JobView, inputSize: number): State {
-  if (job.status !== "succeeded") return { kind: "error", code: job.error?.code ?? "INTERNAL", message: job.error?.message };
+  if (job.status !== "succeeded") return { kind: "error", code: job.error?.code ?? "INTERNAL", message: job.error?.message, server: true };
   const files = job.outputs.map((o, position) => ({ name: o.name, size: o.size, mime: o.mime, note: o.note, url: o.url, local: false, position }));
   return { kind: "done", files, notes: [], inputSize, expiresAt: job.expires_at, jobId: job.id };
+}
+
+/** El nombre sin la extensión (con ella si no tiene, o si es todo extensión, como «.htaccess»). */
+function stemOf(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(0, dot) : name;
 }
 
 function extOf(name: string): string {
@@ -103,11 +112,12 @@ function runsInBrowser(spec: ClientSpec, files: File[], clientMaxMb: number, val
   return true;
 }
 
-export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref, preset }: {
+export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref, fixTools, preset }: {
   spec: ClientSpec; retentionHours: number; nextTools: NextTool[]; enabled: boolean;
-  /** Otros orígenes del archivo que están disponibles (enlace, nubes): lo dice el servidor para que lleguen pintados. */
   /** validar-pdfa: «Convertir a PDF/A» lleva los mismos archivos a pdf-a-pdfa (A.6). */
   pdfaHref?: string;
+  /** Herramientas que arreglan un PDF que no ha podido procesarse (D-300): reparar-pdf y desbloquear-pdf. */
+  fixTools?: { repair?: string; unlock?: string };
   /** convertir-archivo (7.22): opciones fijadas por la conversión elegida (p. ej., el formato); no se muestran ni se recuerdan. */
   preset?: Record<string, string>;
 }) {
@@ -278,7 +288,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
         setState({ kind: "idle" });
         return;
       }
-      show({ kind: "error", code, message });
+      show({ kind: "error", code, message, server: err instanceof ApiError });
     }
   }
 
@@ -341,14 +351,58 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
           ? 0
           : state.phase.progress
       : 0;
+  // En cola, o mientras el proceso no dice cuánto lleva, la barra corre sin valor en vez de quedarse vacía (D-300).
+  const indeterminate = state.kind === "running" && state.phase.kind !== "upload" && progressValue <= 0;
   const statusText =
     state.kind === "running"
       ? state.phase.kind === "upload"
         ? t("uploading", { percent: Math.round(state.phase.percent) })
         : state.phase.kind === "queued"
           ? t("queued")
-          : t("running")
+          : progressValue > 0 && progressValue < 1
+            ? t("runningPercent", { percent: Math.round(progressValue * 100) })
+            : t("running")
       : "";
+
+  // Lo que no ha salido y tiene arreglo aquí mismo (D-300): un PDF dañado va a reparar-pdf y uno con contraseña, al campo
+  // de la contraseña si la herramienta lo tiene o a desbloquear-pdf; los límites del plan llevan a la oferta del pase.
+  const failure = state.kind === "error" && state.code !== "PASS_REQUIRED" ? state : null;
+  const pdfFiles = files.filter((f) => extOf(f.name) === "pdf");
+  const passwordOption = "contrasena" in properties;
+  const goFix = (href: string) => { handOff(pdfFiles); router.push(href); };
+  const remedy = !failure ? null
+    : failure.server && (failure.code === "PASSWORD_REQUIRED" || failure.code === "WRONG_PASSWORD") && passwordOption
+      ? { label: t("fixPassword"), run: focusPassword }
+      : failure.server && failure.code === "PASSWORD_REQUIRED" && fixTools?.unlock && pdfFiles.length
+        ? { label: t("fixUnlock"), run: () => goFix(fixTools.unlock!) }
+        : failure.code === "CORRUPT_FILE" && fixTools?.repair && pdfFiles.length
+          ? { label: t("fixRepair"), run: () => goFix(fixTools.repair!) }
+          : null;
+  // El servidor pide «escribe su contraseña»; donde no hay campo para escribirla, se dice solo que está protegido.
+  const failureText = !failure ? ""
+    : failure.code === "PASSWORD_REQUIRED" && !passwordOption ? te("PASSWORD_REQUIRED")
+      : failure.message || (te.has(failure.code) ? te(failure.code) : te("INTERNAL"));
+
+  function focusPassword() {
+    const field = document.querySelector<HTMLInputElement>('[data-option="contrasena"] input');
+    const more = field?.closest("details");
+    if (more) more.open = true;
+    field?.focus();
+  }
+
+  // Las que admiten el primer archivo del resultado; si no hay ninguna, no se ofrece un desplegable vacío.
+  const followUps = state.kind === "done" && state.files.length > 0 ? nextTools.filter((nt) => nt.inputs.includes(extOf(state.files[0].name))) : [];
+  const outputSize = state.kind === "done"
+    ? state.files.filter((f) => !f.name.endsWith(".zip") || state.files.length === 1).reduce((n, f) => n + f.size, 0) : 0;
+  const saving = state.kind === "done" && state.inputSize > 0 && outputSize > 0 && outputSize < state.inputSize
+    ? Math.round((1 - outputSize / state.inputSize) * 100) : 0;
+
+  function expiry(iso: string): string {
+    const at = new Date(iso);
+    return at.toDateString() === new Date().toDateString()
+      ? tr("expiresToday", { time: at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) })
+      : tr("expires", { time: at.toLocaleString(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) });
+  }
 
   if (!enabled) return <p className="card p-4">{t("disabled")}</p>;
 
@@ -433,9 +487,10 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       {isAi && <AiPanel slug={spec.slug} refresh={aiRefresh} onChange={onAiChange} />}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn" disabled={running || (!noFiles && files.length === 0) || missingRequired || (isAi && !ai.ready)}
+        <button type="button" className={state.kind === "done" ? "btn-secondary btn" : "btn"}
+          disabled={running || (!noFiles && files.length === 0) || missingRequired || (isAi && !ai.ready)}
           onClick={() => void start()}>
-          {running ? t("running") : noFiles && spec.where === "client" ? tp("generate") : t("run")}
+          {noFiles && spec.where === "client" ? tp("generate") : t("run")}
         </button>
         {running && (
           <button type="button" className="btn-secondary btn" onClick={cancel}>
@@ -448,7 +503,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       {running && (
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
           <span>{statusText}</span>
-          <progress className="w-full" max={1} value={progressValue} aria-label={t("progress")} />
+          <progress className="w-full" max={1} value={indeterminate ? undefined : progressValue} aria-label={t("progress")} />
         </div>
       )}
 
@@ -468,11 +523,13 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       )}
 
       {state.kind === "error" && state.code === "PASS_REQUIRED" && <PassOffer />}
-      {state.kind === "error" && state.code !== "PASS_REQUIRED" && (
-        <p role="alert" className="card border-danger p-4 text-danger">
-          {state.message || (te.has(state.code) ? te(state.code) : te("INTERNAL"))}
-        </p>
+      {failure && (
+        <div className="tool-failure" data-tool-failure={failure.code}>
+          <p role="alert">{failureText}</p>
+          {remedy && <button type="button" className="btn-secondary btn" onClick={remedy.run}>{remedy.label}</button>}
+        </div>
       )}
+      {failure?.server && PLAN_LIMITS.has(failure.code) && <PassOffer reason="limit" />}
 
       {state.kind === "done" && (
         <section aria-label={t("result")} className="card flex flex-col gap-4 p-4">
@@ -489,18 +546,25 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
               ))}
             </ul>
           )}
-          {state.files.length > 0 && (
+          {state.files.length > 0 && state.inputSize > 0 && (
             <p className="muted text-sm">
-              {t("before")}: {formatSize(state.inputSize, locale)} · {t("after")}: {formatSize(state.files.filter((f) => !f.name.endsWith(".zip") || state.files.length === 1).reduce((n, f) => n + f.size, 0), locale)}
+              {t("before")}: {formatSize(state.inputSize, locale)} · {t("after")}: {formatSize(outputSize, locale)}
+              {saving > 0 && <> · <span className="result-saving">{tr("saving", { percent: saving })}</span></>}
             </p>
           )}
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-3">
             {state.files.map((f) => (
-              <li key={f.url} className="flex flex-wrap items-center gap-2">
-                <a className="btn" href={f.url} download={f.name} rel="noopener">
-                  {f.name.endsWith(".zip") && state.files.length > 1 ? t("downloadAll") : t("download")} · {f.name}
+              <li key={f.url} className="result-file">
+                <span className="result-file-name">
+                  {/* Si no cabe, se recorta el nombre y no la extensión. */}
+                  <span title={f.name}><span>{stemOf(f.name)}</span><span>{f.name.slice(stemOf(f.name).length)}</span></span>
+                  <span className="muted text-sm">{formatSize(f.size, locale)}</span>
+                </span>
+                {/* El nombre accesible sigue diciendo qué archivo baja: con varios, «Descargar» solo no distinguiría. */}
+                <a className="btn" href={f.url} download={f.name} rel="noopener"
+                  aria-label={`${f.name.endsWith(".zip") && state.files.length > 1 ? t("downloadAll") : t("download")} · ${f.name}`}>
+                  {f.name.endsWith(".zip") && state.files.length > 1 ? t("downloadAll") : t("download")}
                 </a>
-                <span className="muted text-sm">{formatSize(f.size, locale)}</span>
                 {f.name.toLowerCase().endsWith(".pdf") && (
                   <button type="button" className="btn-secondary btn" onClick={() => void printPdf(f.url)}>{t("print")}</button>
                 )}
@@ -520,18 +584,16 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
             <BookletPreview input={files[0]} passwords={passwords} keepBackCover={values.contraportada_al_final !== false}
               manual={values.salida === "manual"} outputUrl={state.files.find((f) => f.local && f.name.endsWith(".pdf"))!.url} />
           )}
-          {state.expiresAt && <p className="muted text-sm">{tr("expires", { time: new Date(state.expiresAt).toLocaleString(locale) })}</p>}
-          {state.files.length > 0 && nextTools.length > 0 && (
+          {state.expiresAt && <p className="muted text-sm">{expiry(state.expiresAt)}</p>}
+          {followUps.length > 0 && (
             <details>
               <summary className="cursor-pointer font-medium">{t("continueWith")}</summary>
               <div className="mt-2 flex flex-wrap gap-2">
-                {nextTools
-                  .filter((nt) => nt.inputs.includes(extOf(state.files[0].name)))
-                  .map((nt) => (
-                    <button key={nt.slug} type="button" className="btn-secondary btn" onClick={() => void continueWith(nt, state.files[0])}>
-                      {nt.name}
-                    </button>
-                  ))}
+                {followUps.map((nt) => (
+                  <button key={nt.slug} type="button" className="btn-secondary btn" onClick={() => void continueWith(nt, state.files[0])}>
+                    {nt.name}
+                  </button>
+                ))}
               </div>
             </details>
           )}

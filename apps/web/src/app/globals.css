@@ -3096,3 +3096,123 @@ label.btn:has(input:focus-visible) {
   padding: 0.65rem 0.75rem 0.65rem 0;
   border-bottom: 1px solid var(--line);
 }
+
+/*
+ * Barras de progreso (D-300): finas, en el acento de la marca y con el mismo aspecto en Chromium, WebKit y Firefox; antes
+ * salían con los colores del sistema. Sin valor (en cola, o un proceso que no dice cuánto lleva) corre una franja, que se
+ * queda quieta con el movimiento reducido.
+ */
+progress {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  height: 0.375rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--accent);
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--line);
+  border-radius: 999px;
+}
+
+progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+progress::-moz-progress-bar {
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+progress:indeterminate {
+  background: var(--line) linear-gradient(90deg, transparent, var(--accent), transparent) no-repeat;
+  background-size: 40% 100%;
+  animation: progreso-franja 1.4s ease-in-out infinite;
+}
+
+progress:indeterminate::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress:indeterminate::-moz-progress-bar {
+  background: transparent;
+}
+
+@keyframes progreso-franja {
+  from { background-position: -70% 0; }
+  to { background-position: 170% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress:indeterminate {
+    animation: none;
+    background-position: 50% 0;
+  }
+}
+
+/* Lo que no ha salido (D-300): el motivo y, si lo hay, el camino para arreglarlo. */
+.tool-failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line));
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.tool-failure > p {
+  color: var(--danger);
+}
+
+/* Cada archivo del resultado: nombre y tamaño, y debajo (o al lado, si cabe) lo que se puede hacer con él. */
+.result-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.result-file-name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-width: 0;
+  flex: 1 1 100%;
+}
+
+.result-file-name > span:first-child {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.result-file-name > span:first-child > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result-file-name > span:first-child > span:last-child {
+  flex: none;
+}
+
+.result-file-name > span:last-child {
+  flex: none;
+}
+
+.result-saving {
+  color: var(--ok);
+  font-weight: 600;
+}

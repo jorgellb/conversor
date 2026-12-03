@@ -128,7 +128,7 @@ function Field({ name, prop, value, onChange, locale, secret }: {
     );
   }
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1" data-option={name}>
       <label htmlFor={id} className="text-sm font-medium">{label}</label>
       {control}
     </div>

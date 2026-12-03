@@ -60,8 +60,8 @@ interface Server {
   uploadedBytes: number;
 }
 
-/** Simula tus, la API de trabajos (queued → running por eventos → succeeded) y las descargas firmadas. */
-async function mockServer(page: Page, output: { name: string; mime: string; body: Buffer }): Promise<Server> {
+/** Simula tus, la API de trabajos (queued → running por eventos → succeeded, o failed con `fail`) y las descargas firmadas. */
+async function mockServer(page: Page, output: { name: string; mime: string; body: Buffer }, fail?: string): Promise<Server> {
   const server: Server = { metadata: [], jobs: [], uploadedBytes: 0 };
   await page.addInitScript(() => window.localStorage.setItem("conversor:anon", JSON.stringify({ token: "anon-e2e", until: Date.now() + 86_400_000 })));
   await page.route(`${UP}/**`, (route: Route) => {
@@ -84,7 +84,8 @@ async function mockServer(page: Page, output: { name: string; mime: string; body
   const view = (status: string, progress: number) => {
     const tool = server.jobs[0]?.tool ?? "";
     return {
-      id: "j1", tool, status, progress, message: null, error: null, expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+      id: "j1", tool, status, progress, message: null, error: status === "failed" ? { code: fail, message: "" } : null,
+      expires_at: new Date(Date.now() + 3_600_000).toISOString(),
       inputs: [{ name: "entrada", size: server.uploadedBytes }],
       outputs: status === "succeeded"
         ? [{ name: output.name, size: output.body.length, mime: output.mime, note: null, url: `${FILES}/d/00000000-0000-4000-8000-000000000001/${output.name}?t=firma`, url_expires_in: 900 }]
@@ -100,10 +101,10 @@ async function mockServer(page: Page, output: { name: string; mime: string; body
       return route.fulfill({ status: 201, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(view("queued", 0)) });
     }
     if (url.pathname === "/v1/jobs/j1/events") {
-      const events = [view("queued", 0), view("running", 0.5), view("succeeded", 1)].map((v) => `event: job\ndata: ${JSON.stringify(v)}\n\n`).join("");
+      const events = [view("queued", 0), view("running", 0.5), view(fail ? "failed" : "succeeded", 1)].map((v) => `event: job\ndata: ${JSON.stringify(v)}\n\n`).join("");
       return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "text/event-stream" }, body: events });
     }
-    if (url.pathname === "/v1/jobs/j1") return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(view("succeeded", 1)) });
+    if (url.pathname === "/v1/jobs/j1") return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(view(fail ? "failed" : "succeeded", 1)) });
     return route.fulfill({ status: 404, headers: cors });
   });
   await page.route(`${FILES}/**`, (route: Route) => route.fulfill({
@@ -161,8 +162,81 @@ for (const tool of SERVER_TOOLS) {
     expect(server.jobs).toEqual([{ tool: tool.slug, upload_ids: ["subida1"], options: defaults(tool.slug) }]);
     await expect(link).toHaveAttribute("download", tool.output.name);
     expect(download.equals(body)).toBe(true);
+    // El resultado es más pequeño que lo subido: se dice cuánto (D-300).
+    await expect(page.locator(".result-saving")).toHaveText(/^\d+ % menos$/);
   });
 }
+
+test("un PDF dañado ofrece repararlo y reparar-pdf recibe el mismo archivo (D-300)", async ({ page }) => {
+  await mockServer(page, { name: "x.pdf", mime: "application/pdf", body: Buffer.from("x") }, "CORRUPT_FILE");
+  await page.goto("/es/comprimir-pdf");
+  await page.locator('input[type="file"]').setInputFiles({ name: "roto.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "dañado" })).toBeVisible();
+  await page.getByRole("button", { name: "Reparar el PDF" }).click();
+  await page.waitForURL(/\/es\/reparar-pdf$/);
+  await expect(page.getByRole("region", { name: "Archivos elegidos" }).getByText("roto.pdf")).toBeVisible();
+});
+
+test("un PDF con contraseña lleva al campo de la contraseña de la herramienta (D-300)", async ({ page }) => {
+  await mockServer(page, { name: "x.pdf", mime: "application/pdf", body: Buffer.from("x") }, "PASSWORD_REQUIRED");
+  await page.goto("/es/comprimir-pdf");
+  await page.locator('input[type="file"]').setInputFiles({ name: "cerrado.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "protegido" })).toBeVisible();
+  const field = page.getByLabel("Contraseña del PDF");
+  await expect(field).toBeHidden();
+  await page.getByRole("button", { name: "Escribir la contraseña" }).click();
+  await expect(field).toBeFocused();
+});
+
+test("al llegar al límite del día se ofrece el pase, salvo a quien ya lo tiene (D-300)", async ({ browser }) => {
+  for (const withPass of [false, true]) {
+    const page = await (await browser.newContext({ serviceWorkers: "block", baseURL: test.info().project.use.baseURL })).newPage();
+    await page.addInitScript(() => window.localStorage.setItem("conversor:anon", JSON.stringify({ token: "anon-e2e", until: Date.now() + 86_400_000 })));
+    let sent = 0;
+    await page.route(`${UP}/**`, (route: Route) => {
+      const req = route.request();
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+      if (req.method() === "POST") return route.fulfill({ status: 201, headers: { ...cors, Location: `${UP}/files/subida1`, "Tus-Resumable": "1.0.0" } });
+      sent += req.postDataBuffer()?.length ?? 0;
+      return route.fulfill({ status: 204, headers: { ...cors, "Upload-Offset": String(sent), "Tus-Resumable": "1.0.0" } });
+    });
+    if (withPass) {
+      await page.route("**/api/auth/get-session**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+        user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
+        session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() } }) }));
+      await page.route("**/api/auth/token**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }));
+    }
+    await page.route(`${API}/**`, (route: Route) => {
+      const req = route.request();
+      const url = new URL(req.url());
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+      if (url.pathname === "/v1/billing/pass") {
+        return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" },
+          body: JSON.stringify({ active: withPass, expires_at: null, unlimited: false }) });
+      }
+      if (req.method() === "POST" && url.pathname === "/v1/jobs") {
+        return route.fulfill({ status: 429, headers: { ...cors, "Content-Type": "application/json" },
+          body: JSON.stringify({ error: { code: "QUOTA_EXCEEDED", message: "Has llegado al límite diario." } }) });
+      }
+      return route.fulfill({ status: 404, headers: cors });
+    });
+    await page.goto("/es/comprimir-pdf");
+    await page.locator('input[type="file"]').setInputFiles({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+    await page.getByRole("button", { name: "Empezar" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "límite diario" })).toBeVisible();
+    const offer = page.locator('[data-pass-offer="limit"]');
+    if (withPass) {
+      await page.waitForTimeout(1000);
+      await expect(offer).toHaveCount(0);
+    } else {
+      await expect(offer).toContainText("Más margen con el pase de 24 horas");
+      await expect(offer.getByRole("link", { name: "Crear cuenta y conseguir el pase" })).toHaveAttribute("href", /\/es\/registro\?volver=/);
+    }
+    await page.context().close();
+  }
+});
 
 test("una subida rechazada dice por qué y no se repite (D-287)", async ({ page }) => {
   await mockServer(page, { name: "x.pdf", mime: "application/pdf", body: Buffer.from("x") });

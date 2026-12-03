@@ -178,7 +178,11 @@
     "passNote": "Advanced tool: it uses a lot of server power and is included in the 24-hour pass (€1).",
     "rejectedType": "Not supported: {names}. Supported formats: {formats}.",
     "rejectedMax": "This tool takes at most {max, plural, one {# file} other {# files}}; the rest were not added.",
-    "sendFailed": "It could not be sent. Check your connection and try again."
+    "sendFailed": "It could not be sent. Check your connection and try again.",
+    "runningPercent": "Processing… {percent}%",
+    "fixRepair": "Repair the PDF",
+    "fixUnlock": "Remove the password",
+    "fixPassword": "Enter the password"
   },
   "faq": {
     "privacyQ": "Where are my files processed?",
@@ -209,7 +213,9 @@
   "result": {
     "notSmaller": "The file was already optimised: you get the original back.",
     "expires": "Download available until {time}.",
-    "zip": "Everything in a ZIP"
+    "zip": "Everything in a ZIP",
+    "expiresToday": "Download available until {time}.",
+    "saving": "{percent}% smaller"
   },
   "errors": {
     "PASSWORD_REQUIRED": "The PDF is password protected.",
@@ -2402,7 +2408,10 @@
     "buy": "Get the pass for €1",
     "signUpToBuy": "Create an account and get the pass",
     "signIn": "I already have an account",
-    "noRenewal": "One-off PayPal payment. It does not renew."
+    "noRenewal": "One-off PayPal payment. It does not renew.",
+    "limitTitle": "More room with the 24-hour pass",
+    "limitText": "For 24 hours you get many more tasks a day, files up to 1 GB, more pages and minutes per file, and queue priority.",
+    "limitAccount": "Without an account the limits are lower: a free account already gives you more."
   },
   "pass": {
     "eyebrow": "24-hour pass",

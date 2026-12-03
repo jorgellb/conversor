@@ -202,6 +202,11 @@ export default async function SlugPage({ params, searchParams }: Params) {
   const nextTools: NextTool[] = TOOLS.filter((x) => x.slug_es !== tool.slug_es && x.inputs.length > 0 && !disabledByEnv(x.slug_es) && !x.canonical_of)
     .filter((x) => tool.outputs.some((o) => x.inputs.includes(o)))
     .map((x) => ({ slug: x.slug_es, name: nameOf(x, locale), href: toolPath(locale, x), inputs: x.inputs }));
+  // Adónde llevar un PDF que no ha podido procesarse (D-300): no a la propia herramienta ni a una apagada.
+  const fixTool = (slug: string) => {
+    const fix = slug !== tool.slug_es && !disabledByEnv(slug) ? toolBySlugEs(slug) : undefined;
+    return fix ? toolPath(locale, fix) : undefined;
+  };
   const url = `${webUrl()}${toolPath(locale, tool)}`;
   const category = CATEGORIES.find((c) => c.id === tool.category);
   const categoryName = category ? (locale === "en" ? category.en : category.es) : null;
@@ -313,6 +318,7 @@ export default async function SlugPage({ params, searchParams }: Params) {
             nextTools={nextTools}
             enabled={!disabledByEnv(tool.slug_es)}
             pdfaHref={tool.slug_es === "validar-pdfa" ? toolPath(locale, toolBySlugEs("pdf-a-pdfa")!) : undefined}
+            fixTools={tool.inputs.includes("pdf") ? { repair: fixTool("reparar-pdf"), unlock: fixTool("desbloquear-pdf") } : undefined}
           />
         )}
         {HEVC_TOOLS.includes(tool.slug_es) && disabledByEnv(tool.slug_es) && (

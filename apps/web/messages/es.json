@@ -178,7 +178,11 @@
     "passNote": "Herramienta avanzada: usa mucho servidor y va incluida en el pase de 24 horas (1 €).",
     "rejectedType": "No se admite: {names}. Formatos admitidos: {formats}.",
     "rejectedMax": "Esta herramienta admite como mucho {max, plural, one {# archivo} other {# archivos}}; los demás no se han añadido.",
-    "sendFailed": "No se ha podido enviar. Comprueba tu conexión y vuelve a intentarlo."
+    "sendFailed": "No se ha podido enviar. Comprueba tu conexión y vuelve a intentarlo.",
+    "runningPercent": "Procesando… {percent} %",
+    "fixRepair": "Reparar el PDF",
+    "fixUnlock": "Quitar la contraseña",
+    "fixPassword": "Escribir la contraseña"
   },
   "faq": {
     "privacyQ": "¿Dónde se procesan mis archivos?",
@@ -208,8 +212,10 @@
   },
   "result": {
     "notSmaller": "El archivo ya estaba optimizado: te devolvemos el original.",
-    "expires": "Descarga disponible hasta {time}.",
-    "zip": "Todo en un ZIP"
+    "expires": "Descarga disponible hasta el {time}.",
+    "zip": "Todo en un ZIP",
+    "expiresToday": "Descarga disponible hasta las {time}.",
+    "saving": "{percent} % menos"
   },
   "errors": {
     "PASSWORD_REQUIRED": "El PDF está protegido con contraseña.",
@@ -2402,7 +2408,10 @@
     "buy": "Conseguir el pase por 1 €",
     "signUpToBuy": "Crear cuenta y conseguir el pase",
     "signIn": "Ya tengo cuenta",
-    "noRenewal": "Pago único con PayPal. No se renueva."
+    "noRenewal": "Pago único con PayPal. No se renueva.",
+    "limitTitle": "Más margen con el pase de 24 horas",
+    "limitText": "Durante 24 horas tienes muchas más tareas al día, archivos de hasta 1 GB, más páginas y minutos por archivo y prioridad en la cola.",
+    "limitAccount": "Sin cuenta los límites son más bajos: con una cuenta gratis ya tienes más."
   },
   "pass": {
     "eyebrow": "Pase de 24 horas",
