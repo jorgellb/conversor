@@ -13,6 +13,7 @@ import { ServiceWorker } from "@/components/ServiceWorker";
 import { AnimationsReady } from "@/components/art/AnimationsReady";
 import { pickMessages } from "@/components/ViewMessages";
 import { routing, type Locale } from "@/i18n/routing";
+import { PRE_HYDRATION_SCRIPT } from "@/lib/pre-hydration";
 import { languageMap, SITE_NAME, webUrl } from "@/lib/site";
 
 export const viewport: Viewport = {
@@ -45,6 +46,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <html lang={locale} suppressHydrationWarning>
       <body className="min-h-screen flex flex-col antialiased">
+        {/* Apunta lo que se escribe o elige antes de hidratar; AnimationsReady lo repite (D-293). */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: PRE_HYDRATION_SCRIPT }} />
         <a href="#contenido" className="sr-only-focusable absolute left-2 top-2 z-50 btn">
           {t("skip")}
         </a>

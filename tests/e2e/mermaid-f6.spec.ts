@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { waitHydrated } from "./hidratado";
+
 // mermaid-a-svg y mermaid-a-png (7.13, F6-N, D-231) en Chromium: el diagrama se dibuja y se exporta sin subir nada.
 
 function watchUploads(page: Page): string[] {
@@ -46,6 +48,8 @@ test("mermaid-a-png: el ejemplo se dibuja y sale un PNG a 2× sin subir nada", a
 test("mermaid-a-svg: un error de sintaxis se señala y, corregido, el SVG lleva el texto", async ({ page }) => {
   await page.goto("/es/mermaid-a-svg");
   const editor = page.locator("[data-mermaid-code]");
+  // Escrito antes de hidratar, React no lo ve y el error no sale nunca (pasó en WebKit en la CI).
+  await waitHydrated(page, "[data-mermaid-code]");
   await editor.fill("flowchart LR\n  A[Año nuevo] --> B[Canción]\n  B --> ");
   await expect(page.locator("[data-mermaid-problem]")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: "Descargar SVG" })).toBeDisabled();
