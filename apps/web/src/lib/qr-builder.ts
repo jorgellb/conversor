@@ -2,7 +2,8 @@
 
 // generar-codigo-qr (A.1): compone el SVG con qr-code-styling en la página (necesita DOM). El worker lo convierte en
 // PNG o PDF y lo lee con zxing-cpp para comprobarlo.
-import { QrInputError, checkMode, qrPayload, toSjisBytes, type QrContent, type QrMode } from "@conversor/client-tools/qrdata";
+import { QR_MODES, QrInputError, checkMode, qrPayload, type QrContent, type QrMode } from "@conversor/client-tools/qrdata";
+import type { QrCorrection as Correction, QrMatrix } from "@conversor/client-tools/qrmatrix";
 import { normalizeSvgRefs } from "@conversor/client-tools/svgrefs";
 import type { Gradient, Options } from "qr-code-styling";
 
@@ -11,8 +12,6 @@ export type QrValues = Record<string, unknown>;
 const DOTS = { cuadrado: "square", puntos: "dots", redondeado: "rounded", muy_redondeado: "extra-rounded", elegante: "classy", elegante_redondeado: "classy-rounded" } as const;
 const OUTER = { cuadrado: "square", punto: "dot", muy_redondeado: "extra-rounded" } as const;
 const INNER = { cuadrado: "square", punto: "dot" } as const;
-const MODES = { byte: "Byte", numerico: "Numeric", alfanumerico: "Alphanumeric", kanji: "Kanji" } as const;
-type Correction = "L" | "M" | "Q" | "H";
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const color = (v: unknown, fallback: string) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback);
@@ -27,23 +26,7 @@ function gradient(v: QrValues, key: string, base: string): Gradient | undefined 
   };
 }
 
-/** Matriz del QR con qrcode-generator y Shift_JIS propio (qr-code-styling no trae el modo Kanji). */
-async function matrix(payload: string, typeNumber: number, correction: Correction, mode: QrMode) {
-  const { default: qrcode } = await import("qrcode-generator");
-  // Como qr-code-styling: el modo Byte en UTF-8. El Kanji usa la tabla Shift_JIS propia.
-  qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
-  qrcode.stringToBytesFuncs.SJIS = (s: string) => toSjisBytes(s);
-  const qr = qrcode(typeNumber as Parameters<typeof qrcode>[0], correction);
-  try {
-    qr.addData(payload, MODES[mode]);
-    qr.make();
-  } catch {
-    throw new QrInputError(typeNumber ? "version_too_small" : "too_long", { version: String(typeNumber), correction });
-  }
-  return qr;
-}
-
-async function styled(options: Partial<Options>, kanjiQr: Awaited<ReturnType<typeof matrix>> | null): Promise<string> {
+async function styled(options: Partial<Options>, kanjiQr: QrMatrix | null): Promise<string> {
   const { default: QRCodeStyling } = await import("qr-code-styling");
   let qr: InstanceType<typeof QRCodeStyling>;
   if (kanjiQr) {
@@ -60,17 +43,6 @@ async function styled(options: Partial<Options>, kanjiQr: Awaited<ReturnType<typ
   return (blob as Blob).text();
 }
 
-/**
- * qr-code-styling guarda el modo Byte en Latin-1 (cada carácter, un byte: «€» o «漢» se estropean). Se le pasa el
- * texto ya convertido a bytes UTF-8, uno por carácter, y los lectores lo reconocen como UTF-8.
- */
-export function utf8Binary(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  let out = "";
-  for (let i = 0; i < bytes.length; i += 0x2000) out += String.fromCharCode(...bytes.subarray(i, i + 0x2000));
-  return out;
-}
-
 export interface BuiltQr {
   svg: string;
   payload: string;
@@ -83,7 +55,7 @@ export interface BuiltQr {
  */
 export async function buildQrSvg(v: QrValues, logo: string | null): Promise<BuiltQr> {
   const payload = qrPayload(v as unknown as QrContent);
-  const mode = (String(v.modo ?? "byte") in MODES ? String(v.modo ?? "byte") : "byte") as QrMode;
+  const mode = (String(v.modo ?? "byte") in QR_MODES ? String(v.modo ?? "byte") : "byte") as QrMode;
   checkMode(payload, mode);
   const size = clamp(Math.round(Number(v.tamano) || 500), 100, 10000);
   const border = v.borde ? clamp(Math.round(Number(v.borde_grosor) || 0), 1, 200) : 0;
@@ -92,7 +64,9 @@ export async function buildQrSvg(v: QrValues, logo: string | null): Promise<Buil
   if (inner < 60) throw new QrInputError("border_too_big", {});
   const correction: Correction = logo ? "H" : (["L", "M", "Q", "H"].includes(String(v.correccion)) ? String(v.correccion) : "Q") as Correction;
   const typeNumber = clamp(Math.trunc(Number(v.version) || 0), 0, 40);
-  const qr = await matrix(payload, typeNumber, correction, mode);
+  // qrcode-generator solo se descarga al generar el primer código.
+  const { qrMatrix, utf8Binary } = await import("@conversor/client-tools/qrmatrix");
+  const qr = qrMatrix(payload, typeNumber, correction, mode);
   const margin = border + gap ? 0 : Math.round((2 * inner) / (qr.getModuleCount() + 4));
   const circle = v.forma === "circulo";
   const bg = color(v.fondo, "#FFFFFF");
@@ -106,7 +80,7 @@ export async function buildQrSvg(v: QrValues, logo: string | null): Promise<Buil
     margin,
     data: mode === "byte" ? utf8Binary(payload) : payload,
     shape: circle ? "circle" : "square",
-    qrOptions: { typeNumber: typeNumber as NonNullable<Options["qrOptions"]>["typeNumber"], mode: MODES[mode], errorCorrectionLevel: correction },
+    qrOptions: { typeNumber: typeNumber as NonNullable<Options["qrOptions"]>["typeNumber"], mode: QR_MODES[mode], errorCorrectionLevel: correction },
     dotsOptions: { type: DOTS[v.forma_modulos as keyof typeof DOTS] ?? "square", color: dots, gradient: gradient(v, "modulos", dots) },
     cornersSquareOptions: { type: OUTER[v.forma_ojos_exteriores as keyof typeof OUTER] ?? "square", color: outer, gradient: gradient(v, "ojos_exteriores", outer) },
     cornersDotOptions: { type: INNER[v.forma_ojos_interiores as keyof typeof INNER] ?? "square", color: innerEye, gradient: gradient(v, "ojos_interiores", innerEye) },

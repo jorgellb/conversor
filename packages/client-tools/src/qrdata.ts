@@ -3,7 +3,9 @@
 import { ToolError } from "./tool-error";
 
 export type QrType = "url" | "wifi" | "texto" | "vcard" | "sepa" | "paypal" | "email" | "telefono" | "sms" | "evento";
-export type QrMode = "byte" | "numerico" | "alfanumerico" | "kanji";
+/** Nombre de cada modo en qrcode-generator y en qr-code-styling. */
+export const QR_MODES = { byte: "Byte", numerico: "Numeric", alfanumerico: "Alphanumeric", kanji: "Kanji" } as const;
+export type QrMode = keyof typeof QR_MODES;
 
 export interface QrContent {
   tipo: QrType;

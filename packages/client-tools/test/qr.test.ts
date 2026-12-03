@@ -7,8 +7,10 @@ import { init as initPng } from "@jsquash/png/decode.js";
 import qrcode from "qrcode-generator";
 import { describe, expect, it } from "vitest";
 
+import { qrModules } from "../src/collage/qr";
 import { runClientTool, type ClientEnv } from "../src/index";
 import { checkMode, classifyPayload, isBic, normalizeIban, qrPayload, toSjisBytes, type QrContent } from "../src/qrdata";
+import { qrMatrix, utf8Binary, type QrMatrix } from "../src/qrmatrix";
 import { scanBarcodes } from "../src/qrtools";
 import { rgba, type Rgba } from "../src/rasters";
 import { parsePathData, parseSvg, svgToPdf } from "../src/svgpdf";
@@ -25,6 +27,10 @@ function qrRgba(text: string, cell = 6, ecl: "L" | "M" | "Q" | "H" = "M"): Rgba 
   const qr = qrcode(0, ecl);
   qr.addData(text, "Byte");
   qr.make();
+  return matrixRgba(qr, cell);
+}
+
+function matrixRgba(qr: QrMatrix, cell = 6): Rgba {
   const n = qr.getModuleCount();
   const size = (n + 8) * cell;
   const img = rgba(size, size);
@@ -144,6 +150,20 @@ describe("contenido de generar-codigo-qr (A.1)", () => {
     expect(classifyPayload("WIFI:T:WPA;S:x;;")).toBe("wifi");
     expect(classifyPayload("BCD\n002\n1\nSCT")).toBe("sepa");
     expect(classifyPayload("https://ejemplo.test")).toBe("enlace");
+  });
+
+  it("matriz de la página: UTF-8 y Kanji que se leen, y crear-tarjeta sigue en UTF-8 después (D-294)", async () => {
+    const read = async (img: Rgba) => (await scanBarcodes(nodeWasm, img, { formats: ["QRCode"] }))[0]?.text;
+    expect(await read(matrixRgba(qrMatrix("€ ñ 漢字 😀", 0, "Q", "byte")))).toBe("€ ñ 漢字 😀");
+    expect(await read(matrixRgba(qrMatrix("漢字テスト", 0, "Q", "kanji")))).toBe("漢字テスト");
+    expect(() => qrMatrix("x".repeat(60), 1, "H", "byte")).toThrow(expect.objectContaining({ key: "version_too_small" }));
+    // La conversión de qrcode-generator es global y la comparte la tarjeta (y collage) si se llega sin recargar la
+    // página: tiene que seguir siendo un byte por carácter, o su UTF-8 se codificaría dos veces («Año» → «AÃ±o»).
+    expect(qrcode.stringToBytes(utf8Binary("Año"))).toEqual([0x41, 0xc3, 0xb1, 0x6f]);
+    const card = qrModules("Año nuevo, D-294");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${card.size * 6}" height="${card.size * 6}" viewBox="0 0 ${card.size} ${card.size}"><rect width="100%" height="100%" fill="#fff"/><path d="${card.d}"/></svg>`;
+    const { pixels } = await renderSvg(nodeWasm, new TextEncoder().encode(svg), { mode: "original" });
+    expect(await read(pixels)).toBe("Año nuevo, D-294");
   });
 });
 
