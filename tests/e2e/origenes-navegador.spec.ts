@@ -12,6 +12,10 @@ const cors = {
   "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept-Language", "Access-Control-Expose-Headers": "X-File-Name, Retry-After, X-Request-ID",
 };
 
+// En WebKit, desde que el service worker controla la página, sus peticiones (también las de la API, que él deja pasar) no
+// llegan a `page.route` y saldrían a la red de verdad.
+test.use({ serviceWorkers: "block" });
+
 async function pdf(): Promise<Buffer> {
   const doc = await PDFDocument.create();
   doc.addPage([200, 200]);
