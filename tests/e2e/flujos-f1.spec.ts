@@ -332,11 +332,57 @@ test("pase de 24 h con el pago de prueba: pedido → captura → pase activo y f
   await pay.click();
   await expect(page.locator("[data-pass-paid]")).toContainText("Tu pase está activo hasta");
   expect(order).toEqual({ locale: "es", waiver: true });
+  // Al volver de la ventana de PayPal, Better Auth pide otra vez la sesión; eso no puede devolver el formulario de pago
+  // encima de «Pase activo» (D-303).
+  let passReads = 0;
+  page.on("request", (req) => { if (req.url().endsWith("/v1/billing/pass")) passReads += 1; });
+  const session = page.waitForResponse("**/api/auth/get-session**");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await session;
+  await page.waitForTimeout(500);
+  await expect(page.locator("[data-pass-paid]")).toBeVisible();
+  expect(passReads).toBe(0);
   await page.getByRole("link", { name: "Ver la factura" }).click();
   await page.waitForURL(/\/es\/cuenta/);
   await expect(page.locator('[data-pass-state="active"]')).toBeVisible();
   await expect(page.getByRole("cell", { name: "S2026-000001" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Descargar PDF" })).toBeVisible();
+});
+
+// D-303: si el precio o el pase no cargan, no es un pago fallido: se dice así y se puede reintentar. Sin cuenta, lo que
+// vale es crearla, cargue o no el precio.
+test("pase: si no se puede preparar el pago lo dice y deja reintentar (D-303)", async ({ page }) => {
+  let configOk = false;
+  await page.route(`${API}/**`, (route: Route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const json = (status: number, data: unknown) => route.fulfill({ status, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    if (url.pathname === "/v1/billing/config") {
+      if (!configOk) return json(503, { error: { code: "UNAVAILABLE", message: "" } });
+      return json(200, { provider: "fake", client_id: "", env: "sandbox", currency: "EUR", price_cents: 100, base_cents: 83, vat_cents: 17,
+        vat_rate_bp: 2100, hours: 24, required: true });
+    }
+    if (url.pathname === "/v1/billing/pass") return json(200, { active: false, expires_at: null, unlimited: false });
+    return route.fulfill({ status: 404, headers: cors });
+  });
+  await page.goto("/es/pase");
+  await expect(page.getByRole("link", { name: "Crear cuenta gratis" })).toBeVisible();
+  await expect(page.locator("[data-pass-load-failed]")).toHaveCount(0);
+
+  await page.route("**/api/auth/get-session**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+    user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
+    session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() } }) }));
+  await page.route("**/api/auth/token**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }));
+  await page.reload();
+  const failed = page.locator("[data-pass-load-failed]");
+  await expect(failed).toContainText("No hemos podido preparar el pago y no se ha cobrado nada.");
+  await expect(page.getByText("No se ha podido completar el pago")).toHaveCount(0);
+  await expect(page.locator("[data-pass-waiver]")).toHaveCount(0);
+  configOk = true;
+  await failed.getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.getByRole("button", { name: /Pagar 1 €/ })).toBeVisible();
+  await expect(failed).toHaveCount(0);
 });
 
 test("herramienta avanzada sin pase: ofrece el pase antes de subir nada (D-273)", async ({ page }) => {

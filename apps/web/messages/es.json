@@ -2556,7 +2556,9 @@
     "failed": "No se ha podido completar el pago. No se te ha cobrado nada: vuelve a intentarlo.",
     "pending": "PayPal aún está revisando el pago. Te avisaremos por correo y el pase se activará solo en cuanto se confirme.",
     "cancelled": "Has cerrado la ventana de PayPal. No se ha cobrado nada.",
-    "sdkFailed": "No se han podido cargar los botones de PayPal. Revisa tu conexión o desactiva el bloqueador de anuncios para esta página."
+    "sdkFailed": "No se han podido cargar los botones de PayPal. Revisa tu conexión o desactiva el bloqueador de anuncios para esta página.",
+    "loadFailed": "No hemos podido preparar el pago y no se ha cobrado nada. Revisa tu conexión y vuelve a intentarlo.",
+    "retry": "Reintentar"
   },
   "adminBilling": {
     "title": "Ventas y facturas",

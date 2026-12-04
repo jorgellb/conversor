@@ -31,14 +31,18 @@ function loadSdk(cfg: BillingConfig, locale: string): Promise<PayPalSdk> {
     const script = document.createElement("script");
     script.src = `https://www.paypal.com/sdk/js?${params}`;
     script.async = true;
-    script.onload = () => (window.paypal ? resolve(window.paypal) : reject(new Error("paypal")));
+    script.onload = () => {
+      if (window.paypal) return resolve(window.paypal);
+      sdkPromise = null;
+      reject(new Error("paypal"));
+    };
     script.onerror = () => { sdkPromise = null; reject(new Error("paypal")); };
     document.head.appendChild(script);
   });
   return sdkPromise;
 }
 
-type Step = "loading" | "signedOut" | "unverified" | "ready" | "paying" | "paid" | "error";
+type Step = "loading" | "signedOut" | "unverified" | "ready" | "paying" | "paid";
 
 export function PassCheckout() {
   const t = useTranslations("pass");
@@ -50,6 +54,10 @@ export function PassCheckout() {
   const [step, setStep] = useState<Step>("loading");
   const [error, setError] = useState<string>("");
   const [paidUntil, setPaidUntil] = useState<string | null>(null);
+  // Lo que hace falta antes de pagar (precio, pase actual, botones de PayPal) no ha cargado: no es un pago fallido (D-303).
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [sdkFailed, setSdkFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [back, setBack] = useState<string | null>(null);
   const buttonsRef = useRef<HTMLDivElement>(null);
   const waiverRef = useRef(false);
@@ -57,21 +65,37 @@ export function PassCheckout() {
 
   useEffect(() => {
     setBack(safeReturn(new URLSearchParams(window.location.search).get("volver"), locale));
-    billingConfig().then(setCfg).catch(() => setStep("error"));
   }, [locale]);
 
   useEffect(() => {
+    billingConfig().then(setCfg).catch(() => setLoadFailed(true));
+  }, [attempt]);
+
+  // Depende de quién es, no del objeto de la sesión: Better Auth la vuelve a pedir al recuperar el foco (al cerrarse la
+  // ventana de PayPal) y eso devolvía el formulario a «Pagar» encima de «Pase activo».
+  const userId = session.data?.user?.id;
+  const verified = session.data?.user?.emailVerified;
+  useEffect(() => {
     if (session.isPending) return;
-    if (!session.data?.user) {
+    if (!userId) {
       setStep("signedOut");
       return;
     }
-    if (!session.data.user.emailVerified) {
+    if (!verified) {
       setStep("unverified");
       return;
     }
-    passState().then((p) => { setPass(p); setStep("ready"); }).catch(() => setStep("error"));
-  }, [session.isPending, session.data]);
+    passState()
+      .then((p) => { setPass(p); setStep((s) => (s === "paying" || s === "paid" ? s : "ready")); })
+      .catch(() => setLoadFailed(true));
+  }, [session.isPending, userId, verified, attempt]);
+
+  const retry = () => {
+    setLoadFailed(false);
+    setSdkFailed(false);
+    setError("");
+    setAttempt((n) => n + 1);
+  };
 
   const createOrder = useCallback(async (): Promise<{ order_id: string; provider_order_id: string }> => {
     const token = await userToken();
@@ -97,7 +121,7 @@ export function PassCheckout() {
 
   // Botones de PayPal: el pedido lo crea y lo captura la API; el navegador solo abre la ventana de PayPal.
   useEffect(() => {
-    if (step !== "ready" || !cfg || cfg.provider !== "paypal" || !buttonsRef.current) return;
+    if (step !== "ready" || loadFailed || !cfg || cfg.provider !== "paypal" || !buttonsRef.current) return;
     const el = buttonsRef.current;
     let orderId = "";
     let cancelled = false;
@@ -140,12 +164,12 @@ export function PassCheckout() {
         el.appendChild(slot);
         void buttons.render(slot);
       }
-    }).catch(() => setError(t("sdkFailed")));
+    }).catch(() => { if (!cancelled) setSdkFailed(true); });
     return () => {
       cancelled = true;
       for (const b of rendered) b.close?.();
     };
-  }, [step, cfg, locale, createOrder, capture, fail, t]);
+  }, [step, loadFailed, cfg, locale, createOrder, capture, fail, t, attempt]);
 
   const payFake = async () => {
     if (!waiver) {
@@ -189,7 +213,7 @@ export function PassCheckout() {
       <section className="checkout-pay" aria-labelledby="pase-pagar" aria-busy={step === "loading" || step === "paying"}>
         <h2 id="pase-pagar" className="checkout-pay-title">{step === "paid" ? t("paidTitle") : t("payTitle")}</h2>
 
-        {step === "loading" && <p className="muted" role="status">{t("loading")}</p>}
+        {step === "loading" && !loadFailed && <p className="muted" role="status">{t("loading")}</p>}
 
         {step === "signedOut" && (
           <div className="flex flex-col gap-3">
@@ -201,7 +225,15 @@ export function PassCheckout() {
 
         {step === "unverified" && <p role="status">{t("verifyEmail")}</p>}
 
-        {(step === "ready" || step === "paying") && (
+        {/* Sin cuenta, el aviso de crearla vale aunque el precio no haya cargado; con cuenta, sin precio no se paga. */}
+        {loadFailed && (step === "loading" || step === "ready") && (
+          <div className="flex flex-col items-start gap-3" data-pass-load-failed>
+            <p className="checkout-error" role="alert">{t("loadFailed")}</p>
+            <button type="button" className="btn-secondary btn" onClick={retry}>{t("retry")}</button>
+          </div>
+        )}
+
+        {!loadFailed && (step === "ready" || step === "paying") && (
           <div className="flex flex-col gap-4">
             {pass?.active && pass.expiresAt && <p className="checkout-note" role="status">{t("activeUntil", { date: fmt(pass.expiresAt) })} {t("extends")}</p>}
             <label className="checkout-waiver">
@@ -217,6 +249,12 @@ export function PassCheckout() {
             )}
             {step === "paying" && <p className="muted" role="status">{t("processing")}</p>}
             {error && <p className="checkout-error" role="alert">{error}</p>}
+            {sdkFailed && (
+              <div className="flex flex-col items-start gap-3">
+                <p className="checkout-error" role="alert">{t("sdkFailed")}</p>
+                <button type="button" className="btn-secondary btn" onClick={retry}>{t("retry")}</button>
+              </div>
+            )}
             <p className="muted text-xs">{t("methods")}</p>
             <p className="muted text-xs">
               {t.rich("invoiceNote", { link: (chunks) => <Link href={`${account}#datos-facturacion`} className="underline">{chunks}</Link> })}
@@ -235,7 +273,6 @@ export function PassCheckout() {
           </div>
         )}
 
-        {step === "error" && <p className="checkout-error" role="alert">{t("failed")}</p>}
       </section>
     </div>
   );

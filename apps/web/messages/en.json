@@ -2556,7 +2556,9 @@
     "failed": "The payment could not be completed. You have not been charged: please try again.",
     "pending": "PayPal is still reviewing the payment. We will email you and the pass will turn on by itself once it is confirmed.",
     "cancelled": "You closed the PayPal window. Nothing was charged.",
-    "sdkFailed": "The PayPal buttons could not load. Check your connection or turn off your ad blocker for this page."
+    "sdkFailed": "The PayPal buttons could not load. Check your connection or turn off your ad blocker for this page.",
+    "loadFailed": "We could not get the payment ready and nothing has been charged. Check your connection and try again.",
+    "retry": "Try again"
   },
   "adminBilling": {
     "title": "Sales and invoices",
