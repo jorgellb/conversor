@@ -734,8 +734,14 @@
   },
   "errorPage": {
     "title": "No se ha podido mostrar la página",
-    "text": "Puede ser un corte de conexión o una versión nueva de la web. Vuelve a cargarla para intentarlo otra vez.",
-    "reload": "Volver a cargar"
+    "text": "Puede ser un corte de conexión o un fallo nuestro. Vuelve a cargarla para intentarlo otra vez.",
+    "staleTitle": "Hay una versión nueva de la web",
+    "staleText": "La página que tenías abierta es de la versión anterior y le falta una parte. Vuelve a cargarla para seguir.",
+    "updating": "Hay una versión nueva de la web: cargándola…",
+    "reload": "Volver a cargar",
+    "home": "Ir al inicio",
+    "report": "Si vuelve a pasar, <contact>cuéntanoslo</contact>.",
+    "reportCode": "Si vuelve a pasar, <contact>cuéntanoslo</contact> con este código: <mono>{code}</mono>"
   },
   "notFound": {
     "title": "Página no encontrada",

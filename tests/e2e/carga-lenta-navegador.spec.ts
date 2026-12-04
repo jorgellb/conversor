@@ -87,3 +87,24 @@ test("el buscador de la portada filtra con lo escrito antes de cargar", async ({
   await expect(page.locator("main a[href='/es/comprimir-pdf']:visible").first()).toBeVisible();
   await expect(page.locator("main a[href='/es/png-a-ico']:visible")).toHaveCount(0);
 });
+
+test("si falta el código de una vista (hay una web nueva desplegada), se recarga sola una vez y luego lo explica (D-305)", async ({ page }) => {
+  // El editor de escribir-pdf solo se pinta en el navegador: su código se pide después y no viene en el HTML. Se deja
+  // pasar lo que trae el HTML y se corta lo demás, como cuando la página abierta es de la versión anterior.
+  const path = "/es/escribir-pdf";
+  const html = await (await page.request.get(path)).text();
+  const initial = new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/chunks\/[^"]+)"/g)].map((m) => m[1]));
+  await page.route("**/_next/static/chunks/**", (route) =>
+    initial.has(new URL(route.request().url()).pathname) ? route.continue() : route.abort());
+  let loads = 0;
+  page.on("load", () => { loads += 1; });
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hay una versión nueva de la web");
+  await expect.poll(() => loads).toBe(2);
+  await expect(page.getByRole("button", { name: "Volver a cargar" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ir al inicio" })).toHaveAttribute("href", "/es");
+  await expect(page.getByRole("link", { name: "cuéntanoslo" })).toHaveAttribute("href", "/es/contacto");
+  // Tras recargar sola una vez no hay bucle: se queda explicándolo.
+  await page.waitForTimeout(1000);
+  expect(loads).toBe(2);
+});

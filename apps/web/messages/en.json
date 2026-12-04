@@ -734,8 +734,14 @@
   },
   "errorPage": {
     "title": "The page could not be shown",
-    "text": "It may be a lost connection or a new version of the site. Reload it to try again.",
-    "reload": "Reload"
+    "text": "It may be a lost connection or a fault on our side. Reload it to try again.",
+    "staleTitle": "There is a new version of the site",
+    "staleText": "The page you had open belongs to the previous version and part of it is missing. Reload it to carry on.",
+    "updating": "There is a new version of the site: loading it…",
+    "reload": "Reload",
+    "home": "Go to the home page",
+    "report": "If it happens again, <contact>let us know</contact>.",
+    "reportCode": "If it happens again, <contact>let us know</contact> and quote this code: <mono>{code}</mono>"
   },
   "notFound": {
     "title": "Page not found",
