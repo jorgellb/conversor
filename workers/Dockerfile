@@ -41,7 +41,7 @@ ARG PG_MAJOR=16
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl gnupg restic \
  && install -d /usr/share/postgresql-common/pgdg \
- && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+ && curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
  && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
  && apt-get update && apt-get install -y --no-install-recommends postgresql-client-${PG_MAJOR} \
  && apt-get purge -y gnupg && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
@@ -77,9 +77,9 @@ COPY infra/verapdf/auto-install.xml /tmp/verapdf-auto-install.xml
 RUN apt-get update \
  && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-all curl unzip openjdk-17-jre-headless \
  && for l in spa cat eus glg eng fra deu ita por; do \
-      curl -fsSL -o /usr/share/tesseract-ocr/5/tessdata/$l.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/4.1.0/$l.traineddata; \
+      curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o /usr/share/tesseract-ocr/5/tessdata/$l.traineddata https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/4.1.0/$l.traineddata; \
     done \
- && curl -fsSL -o /tmp/verapdf.zip "https://software.verapdf.org/rel/${VERAPDF_VERSION%.*}/verapdf-greenfield-${VERAPDF_VERSION}-installer.zip" \
+ && curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o /tmp/verapdf.zip "https://software.verapdf.org/rel/${VERAPDF_VERSION%.*}/verapdf-greenfield-${VERAPDF_VERSION}-installer.zip" \
  && echo "${VERAPDF_SHA256}  /tmp/verapdf.zip" | sha256sum -c - \
  && unzip -q /tmp/verapdf.zip -d /tmp/verapdf \
  && java -jar /tmp/verapdf/verapdf-greenfield-${VERAPDF_VERSION}/verapdf-izpack-installer-${VERAPDF_VERSION}.jar /tmp/verapdf-auto-install.xml \
@@ -116,7 +116,7 @@ FROM ${PYTHON_IMAGE} AS libheif-build
 ARG LIBHEIF_VERSION=1.19.8
 RUN apt-get update \
  && apt-get install -y --no-install-recommends build-essential cmake curl ca-certificates pkg-config libde265-dev libpng-dev \
- && curl -fsSL "https://github.com/strukturag/libheif/releases/download/v${LIBHEIF_VERSION}/libheif-${LIBHEIF_VERSION}.tar.gz" \
+ && curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 "https://github.com/strukturag/libheif/releases/download/v${LIBHEIF_VERSION}/libheif-${LIBHEIF_VERSION}.tar.gz" \
       -o /tmp/libheif.tar.gz \
  && tar -xzf /tmp/libheif.tar.gz -C /tmp \
  && cmake -S /tmp/libheif-${LIBHEIF_VERSION} -B /tmp/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/libheif \
@@ -135,7 +135,7 @@ ARG REMBG_MODEL_SHA256=8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a
 RUN case "${REMBG_MODEL}" in u2net|isnet-general-use) ;; *) echo "Modelo de rembg no admitido: ${REMBG_MODEL}" >&2; exit 1 ;; esac \
  && apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
  && mkdir -p "/opt/rembg/models/${REMBG_MODEL}" \
- && curl -fsSL "https://github.com/danielgatis/rembg/releases/download/v0.0.0/${REMBG_MODEL}.onnx" \
+ && curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 "https://github.com/danielgatis/rembg/releases/download/v0.0.0/${REMBG_MODEL}.onnx" \
       -o "/opt/rembg/models/${REMBG_MODEL}/${REMBG_MODEL}.onnx" \
  && echo "${REMBG_MODEL_SHA256}  /opt/rembg/models/${REMBG_MODEL}/${REMBG_MODEL}.onnx" | sha256sum -c -
 
@@ -209,7 +209,7 @@ FROM base AS worker-av
 ARG FFMPEG_BUILD=https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/ffmpeg-n8.1.3-27-g8dca1586f4-linux64-lgpl-8.1.tar.xz
 ARG FFMPEG_SHA256=a64f3171e6ad1f7d358d28890a907ee478c331d1177ec696a93418f79ac3f1f3
 RUN apt-get update && apt-get install -y --no-install-recommends curl xz-utils \
- && curl -fsSL "$FFMPEG_BUILD" -o /tmp/ffmpeg.tar.xz \
+ && curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 "$FFMPEG_BUILD" -o /tmp/ffmpeg.tar.xz \
  && echo "$FFMPEG_SHA256  /tmp/ffmpeg.tar.xz" | sha256sum -c - \
  && tar -xJf /tmp/ffmpeg.tar.xz -C /tmp \
  && install -m 0755 /tmp/ffmpeg-*/bin/ffmpeg /tmp/ffmpeg-*/bin/ffprobe /usr/local/bin/ \
@@ -296,7 +296,7 @@ ARG ASSIMP_VERSION=5.4.3
 ARG ASSIMP_SHA256=66dfbaee288f2bc43172440a55d0235dfc7bf885dda6435c038e8000e79582cb
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake curl ca-certificates zlib1g-dev \
  && rm -rf /var/lib/apt/lists/* \
- && curl -fsSL "https://github.com/assimp/assimp/archive/refs/tags/v${ASSIMP_VERSION}.tar.gz" -o /tmp/assimp.tar.gz \
+ && curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 "https://github.com/assimp/assimp/archive/refs/tags/v${ASSIMP_VERSION}.tar.gz" -o /tmp/assimp.tar.gz \
  && echo "${ASSIMP_SHA256}  /tmp/assimp.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/assimp.tar.gz -C /tmp \
  && cmake -S /tmp/assimp-${ASSIMP_VERSION} -B /tmp/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/assimp \
@@ -329,7 +329,10 @@ ARG LIBREDWG_VERSION=0.14
 ARG LIBREDWG_SHA256=62ebb73b984f865960f20ed26619ea5f8789d5e3fd088fa40a2598384da81275
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential pkg-config curl ca-certificates xz-utils \
  && rm -rf /var/lib/apt/lists/*
-RUN curl -fsSL -o /tmp/libredwg.tar.xz "https://ftp.gnu.org/gnu/libredwg/libredwg-${LIBREDWG_VERSION}.tar.xz" \
+# ftp.gnu.org se queda a veces sin responder (D-307): con reintentos y, si aun así falla, uno de sus espejos (la suma
+# SHA-256 de debajo garantiza que es el mismo archivo).
+RUN (curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o /tmp/libredwg.tar.xz "https://ftp.gnu.org/gnu/libredwg/libredwg-${LIBREDWG_VERSION}.tar.xz" \
+     || curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o /tmp/libredwg.tar.xz "https://ftpmirror.gnu.org/libredwg/libredwg-${LIBREDWG_VERSION}.tar.xz") \
  && echo "${LIBREDWG_SHA256}  /tmp/libredwg.tar.xz" | sha256sum -c - \
  && mkdir /tmp/libredwg && tar -xJf /tmp/libredwg.tar.xz -C /tmp/libredwg --strip-components=1 \
  && cd /tmp/libredwg && LDFLAGS="-Wl,-rpath,/opt/libredwg/lib" ./configure --prefix=/opt/libredwg --disable-bindings \

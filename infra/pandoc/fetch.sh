@@ -12,7 +12,7 @@ case "$(uname -m)" in
   *) echo "arquitectura no admitida: $(uname -m)" >&2; exit 1 ;;
 esac
 tmp="$(mktemp -d)"
-curl -fsSL -o "$tmp/pandoc.tgz" "https://github.com/jgm/pandoc/releases/download/${VERSION}/pandoc-${VERSION}-linux-${arch}.tar.gz"
+curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o "$tmp/pandoc.tgz" "https://github.com/jgm/pandoc/releases/download/${VERSION}/pandoc-${VERSION}-linux-${arch}.tar.gz"
 echo "${sum}  $tmp/pandoc.tgz" | sha256sum -c -
 tar -xzf "$tmp/pandoc.tgz" -C "$tmp"
 mkdir -p "$dest"
