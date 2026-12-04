@@ -61,3 +61,30 @@ test("ninguna página precarga las que enlaza", async ({ page }) => {
   await page.waitForTimeout(500);
   expect(prefetched).toEqual([]);
 });
+
+test("sin conexión, una página no guardada lo dice en su idioma, enlaza las guardadas y se carga sola al volver la red (D-308)", async ({ page, context }) => {
+  await page.goto("/en/pdf-to-jpg");
+  await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.active));
+  await page.reload();
+  const saved = (await page.title()).replace(/\s+\|[^|]*$/, "");
+  await context.setOffline(true);
+
+  // En inglés, no la portada en español de antes.
+  await page.goto("/en/compress-pdf");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("You're offline");
+  await expect(page.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/en/compress-pdf");
+  await page.getByRole("link", { name: saved, exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/pdf-to-jpg$/);
+  await expect(page.locator("main input[type=file]").first()).toBeAttached();
+
+  // En español no hay ninguna guardada: no ofrece la lista.
+  await page.goto("/es/comprimir-pdf");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sin conexión");
+  await expect(page.getByRole("heading", { name: "Páginas guardadas" })).toHaveCount(0);
+
+  await context.setOffline(false);
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Sin conexión");
+  await expect(page).toHaveURL(/\/es\/comprimir-pdf$/);
+  await expect(page.locator("main input[type=file]").first()).toBeAttached();
+});

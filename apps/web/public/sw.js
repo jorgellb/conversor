@@ -53,7 +53,87 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(event.request).then((hit) => hit || caches.match("/es"))),
+        .catch(() =>
+          caches.match(event.request)
+            .then((hit) => hit || caches.match(event.request, { ignoreSearch: true }))
+            .then((hit) => hit || offline(url))),
     );
   }
 });
+
+// Sin conexión y sin copia de esa página: antes salía la portada en español (o el error del navegador si no estaba
+// guardada). Ahora, una página propia en el idioma de la dirección con las páginas que sí se abren sin conexión (D-308).
+const OFFLINE = {
+  es: {
+    title: "Sin conexión",
+    text: "No hay conexión y esta página no está guardada en este navegador: solo se guardan las que ya has abierto. Se cargará sola cuando vuelva la conexión.",
+    retry: "Volver a intentar",
+    home: "Inicio",
+    saved: "Páginas guardadas",
+    savedText: "Se abren sin conexión. Las herramientas que trabajan en tu navegador funcionan también sin ella; las demás la necesitan para procesar el archivo.",
+  },
+  en: {
+    title: "You're offline",
+    text: "There is no connection and this page is not saved in this browser: only the pages you have already opened are. It will load by itself when the connection is back.",
+    retry: "Try again",
+    home: "Home",
+    saved: "Saved pages",
+    savedText: "They open offline. Tools that work in your browser also work without a connection; the others need it to process the file.",
+  },
+};
+const MAX_LISTED = 40;
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+const codePoint = (n) => (n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "");
+const unescapeHtml = (s) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, e) =>
+    e[0] === "#" ? codePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : (ENTITIES[e.toLowerCase()] ?? all));
+const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function localeOf(url) {
+  const first = url.pathname.split("/")[1];
+  if (first === "es" || first === "en") return first;
+  // La raíz elige idioma por el navegador, con el español por defecto, como hace la web.
+  return (self.navigator.language || "").toLowerCase().startsWith("en") ? "en" : "es";
+}
+
+/** Las páginas guardadas en ese idioma por orden alfabético de su título, sin el nombre de la web; la portada, la primera. */
+async function savedPages(locale, current) {
+  const cache = await caches.open(CACHE);
+  const keys = (await cache.keys()).reverse();
+  const pages = new Map();
+  for (const key of keys) {
+    if (pages.size >= MAX_LISTED) break;
+    const url = new URL(key.url);
+    if (url.pathname.split("/")[1] !== locale || url.pathname === current || pages.has(url.pathname)) continue;
+    const res = await cache.match(key);
+    if (!res || !(res.headers.get("content-type") || "").includes("text/html")) continue;
+    const found = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(await res.text());
+    const title = found && unescapeHtml(found[1].replace(/<[^>]*>/g, "")).replace(/\s+\|[^|]*$/, "").trim();
+    if (title) pages.set(url.pathname, title);
+  }
+  const home = `/${locale}`;
+  return [...pages]
+    .map(([href, title]) => ({ href, title: href === home ? OFFLINE[locale].home : title }))
+    .sort((a, b) => (a.href === home ? -1 : b.href === home ? 1 : a.title.localeCompare(b.title, locale)));
+}
+
+// Al volver la red se recarga sola. Chromium lanza también un «online» falso (con `navigator.onLine` aún en false) en la
+// página que se abandona al empezar una navegación: sin comprobarlo, la recarga cortaba el clic en una página guardada.
+async function offline(url) {
+  const locale = localeOf(url);
+  const t = OFFLINE[locale];
+  const pages = await savedPages(locale, url.pathname).catch(() => []);
+  const list = pages.length
+    ? `<h2>${t.saved}</h2><p>${t.savedText}</p><ul>${pages.map((p) => `<li><a href="${escapeHtml(p.href)}">${escapeHtml(p.title)}</a></li>`).join("")}</ul>`
+    : "";
+  const html = `<!doctype html><html lang="${locale}" style="color-scheme:light dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.title}</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;line-height:1.6}main{max-width:36rem;margin:0 auto;padding:4rem 1rem}
+h1{font-size:1.75rem;line-height:1.25}h2{font-size:1.15rem;margin-top:2.5rem}a{color:inherit}ul{padding-left:1.25rem}
+.retry{display:inline-block;padding:.6rem 1.1rem;border:1px solid currentColor;border-radius:.5rem;text-decoration:none}</style></head>
+<body><main><h1>${t.title}</h1><p>${t.text}</p><p><a class="retry" href="${escapeHtml(url.pathname + url.search)}">${t.retry}</a></p>${list}</main>
+<script>let leaving = false; addEventListener("beforeunload", () => { leaving = true; });
+addEventListener("online", () => { if (navigator.onLine && !leaving) location.reload(); });</script></body></html>`;
+  return new Response(html, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
