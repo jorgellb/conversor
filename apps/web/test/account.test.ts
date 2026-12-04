@@ -11,6 +11,7 @@ import es from "../messages/es.json";
 describe("panel de la cuenta (D-279)", () => {
   it("los enlaces de la página anterior llevan a su vista", () => {
     expect(viewOfHash("#facturas")).toBe("compras");
+    expect(viewOfHash("#invoices")).toBe("compras"); // recibos en inglés enviados antes de D-306
     expect(viewOfHash("#historial")).toBe("archivos");
     expect(viewOfHash("#perfil")).toBe("perfil");
     expect(viewOfHash("")).toBe("resumen");

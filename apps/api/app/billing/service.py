@@ -6,6 +6,7 @@ import json
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -117,6 +118,9 @@ def fulfill(session: Session, settings: Settings, order: Order, capture: Capture
     session.flush()
     grant_pass(session, order)
     inv.issue(session, settings, order)
+    # El recibo lo manda quien pasa el pedido a pagado, después de guardar (D-306): la captura del navegador y el aviso de
+    # PayPal pueden llegar los dos, y solo uno de ellos encuentra el pedido sin pagar.
+    session.info.setdefault(PAID_NOW, []).append(order.id)
     return "paid"
 
 
@@ -238,8 +242,35 @@ def invoice_json(i: Invoice) -> dict:
             "vat_cents": i.vat_cents, "currency": i.currency, "rectifies_id": str(i.rectifies_id) if i.rectifies_id else None}
 
 
-def receipt_mail(settings: Settings, order: Order) -> None:
-    """Correo de confirmación con el enlace a las facturas de la cuenta. Si falla, el pago sigue siendo válido."""
+PAID_NOW = "pedidos_pagados_ahora"
+MADRID = ZoneInfo("Europe/Madrid")
+MONTHS = {"es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+                 "noviembre", "diciembre"],
+          "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                 "November", "December"]}
+
+
+def until_text(when: datetime, locale: str) -> str:
+    """«el 5 de diciembre de 2026 a las 14:30 (hora peninsular)»: la hora de la web, que es española, y dicho cuál es."""
+    t = when.astimezone(MADRID)
+    if locale == "en":
+        return f"{t.day} {MONTHS['en'][t.month - 1]} {t.year} at {t:%H:%M} (mainland Spain time)"
+    return f"el {t.day} de {MONTHS['es'][t.month - 1]} de {t.year} a las {t:%H:%M} (hora peninsular)"
+
+
+def send_receipts(session: Session, settings: Settings) -> None:
+    """Recibos de los pedidos que esta petición ha pasado a pagados. Se llama después del commit."""
+    for order_id in session.info.pop(PAID_NOW, []):
+        order = session.get(Order, order_id)
+        if order is None or order.status != "paid":
+            continue
+        p = session.scalars(select(Pass).where(Pass.order_id == order.id)).first()
+        receipt_mail(settings, order, p.expires_at if p else None)
+
+
+def receipt_mail(settings: Settings, order: Order, until: datetime | None = None) -> None:
+    """Confirmación del pase: hasta cuándo dura, dónde está la factura (la vista «compras» de la cuenta, el mismo
+    apartado en los dos idiomas) y que no se renueva. Si falla, el pago sigue siendo válido."""
     from core.external import send_mail
 
     to = order.email or order.payer_email
@@ -248,12 +279,16 @@ def receipt_mail(settings: Settings, order: Order) -> None:
     base = settings.PUBLIC_WEB_URL.rstrip("/")
     if order.locale == "en":
         subject = f"{settings.APP_NAME}: your {order.hours}-hour pass is active"
-        body = (f"Thank you. Your pass is active: all the advanced tools for {order.hours} hours.\n\n"
-                f"Your invoice is in your account: {base}/en/account#invoices\n")
+        span = f"until {until_text(until, 'en')}" if until else f"for {order.hours} hours"
+        body = (f"Thank you. Your pass is active: every advanced tool {span}.\n\n"
+                f"Your invoice is in your account: {base}/en/account#compras\n\n"
+                "It is not a subscription: it does not renew and you will not be charged again.\n")
     else:
         subject = f"{settings.APP_NAME}: tu pase de {order.hours} horas está activo"
-        body = (f"Gracias. Tu pase ya está activo: todas las herramientas avanzadas durante {order.hours} horas.\n\n"
-                f"Tienes la factura en tu cuenta: {base}/es/cuenta#facturas\n")
+        span = f"hasta {until_text(until, 'es')}" if until else f"durante {order.hours} horas"
+        body = (f"Gracias. Tu pase ya está activo: todas las herramientas avanzadas {span}.\n\n"
+                f"Tienes la factura en tu cuenta: {base}/es/cuenta#compras\n\n"
+                "No es una suscripción: no se renueva ni se vuelve a cobrar.\n")
     try:
         send_mail(settings.SMTP_URL, settings.MAIL_FROM, [to], subject, body)
     except Exception:  # noqa: BLE001 — el correo es una cortesía

@@ -6,6 +6,8 @@ export type View = (typeof VIEWS)[number];
 /** Los apartados de la página anterior siguen valiendo como enlace (correos, «Ver la factura», marcadores). */
 const OLD: Record<string, View> = {
   pase: "compras", facturas: "compras", pedidos: "compras", "datos-facturacion": "compras", uso: "resumen", historial: "archivos",
+  // Los recibos del pase en inglés enlazaban a `#invoices` hasta D-306, y ese enlace abría el resumen.
+  invoices: "compras",
 };
 
 export function viewOfHash(hash: string): View {

@@ -23,6 +23,17 @@ def pase(monkeypatch, services):
     return settings
 
 
+@pytest.fixture()
+def mails(monkeypatch):
+    """Los correos que se mandarían (D-306)."""
+    from core import external
+
+    sent: list[dict] = []
+    monkeypatch.setattr(external, "send_mail", lambda smtp_url, mail_from, to, subject, body: sent.append(
+        {"to": to, "subject": subject, "body": body}))
+    return sent
+
+
 def _user(user_token):
     uid = f"cliente-{uuid.uuid4().hex[:10]}"
     return uid, auth(user_token(user_id=uid, email=f"{uid}@ejemplo.test"))
@@ -70,10 +81,14 @@ def test_order_needs_withdrawal_waiver_and_account(api, pase, user_token):
     assert api.post("/v1/billing/orders", json={"waiver": True}).status_code == 401
 
 
-def test_purchase_grants_pass_issues_invoice_and_unlocks_heavy(api, pase, user_token):
+def test_purchase_grants_pass_issues_invoice_and_unlocks_heavy(api, pase, user_token, mails):
     uid, headers = _user(user_token)
     result = _buy(api, headers)
     assert result["status"] == "paid"
+    # Un recibo, con hasta cuándo dura y el apartado de compras de la cuenta (D-306).
+    assert len(mails) == 1 and mails[0]["to"] == [f"{uid}@ejemplo.test"]
+    assert "/es/cuenta#compras" in mails[0]["body"] and "hasta el " in mails[0]["body"] and "(hora peninsular)" in mails[0]["body"]
+    assert "no se renueva" in mails[0]["body"]
     until = datetime.fromisoformat(result["pass_until"])
     assert timedelta(hours=23, minutes=59) < until - datetime.now(timezone.utc) <= timedelta(hours=24)
     assert api.get("/v1/me", headers=headers).json()["plan"] == "pro"
@@ -97,6 +112,22 @@ def test_purchase_grants_pass_issues_invoice_and_unlocks_heavy(api, pase, user_t
     again = api.post(f"/v1/billing/orders/{result['order_id']}/capture", headers=headers).json()
     assert again["status"] == "paid" and again["pass_until"] == result["pass_until"]
     assert len(api.get("/v1/billing/invoices", headers=headers).json()["invoices"]) == 1
+    assert len(mails) == 1  # ni otro recibo
+
+
+def test_receipt_in_english_says_until_when_in_spain_time(api, pase, user_token, mails):
+    from app.billing.service import until_text
+
+    assert until_text(datetime(2026, 12, 5, 13, 30, tzinfo=timezone.utc), "es") == "el 5 de diciembre de 2026 a las 14:30 (hora peninsular)"
+    assert until_text(datetime(2026, 7, 1, 12, 0, tzinfo=timezone.utc), "en") == "1 July 2026 at 14:00 (mainland Spain time)"
+    _, headers = _user(user_token)
+    order = api.post("/v1/billing/orders", json={"locale": "en", "waiver": True}, headers=headers).json()
+    paid = api.post(f"/v1/billing/orders/{order['order_id']}/capture", headers=headers).json()
+    until = until_text(datetime.fromisoformat(paid["pass_until"]), "en")
+    assert len(mails) == 1 and "is active" in mails[0]["subject"]
+    assert f"every advanced tool until {until}." in mails[0]["body"]
+    # El apartado de la cuenta se llama igual en los dos idiomas: «#invoices» abría el resumen.
+    assert "/en/account#compras" in mails[0]["body"]
 
 
 def test_second_pass_starts_when_first_ends(api, pase, user_token):
@@ -279,8 +310,8 @@ SIGNED = {"paypal-auth-algo": "SHA256withRSA", "paypal-cert-url": "https://api.p
           "paypal-transmission-sig": "firma", "paypal-transmission-time": "2026-11-27T10:00:00Z"}
 
 
-def test_paypal_webhook_completes_order_when_browser_closed(api, paypal, user_token):
-    _, headers = _user(user_token)
+def test_paypal_webhook_completes_order_when_browser_closed(api, paypal, user_token, mails):
+    uid, headers = _user(user_token)
     order = api.post("/v1/billing/orders", json={"waiver": True}, headers=headers).json()
     event = _event("PAYMENT.CAPTURE.COMPLETED", {"id": "CAP-WH-1", "status": "COMPLETED", "custom_id": order["order_id"],
                                                  "amount": {"currency_code": "EUR", "value": "1.00"}})
@@ -292,6 +323,11 @@ def test_paypal_webhook_completes_order_when_browser_closed(api, paypal, user_to
     assert ok.status_code == 200 and ok.json()["received"] == "PAYMENT.CAPTURE.COMPLETED"
     assert api.post("/v1/billing/webhook", content=event, headers=SIGNED).json()["received"] == "duplicado"
     assert api.get("/v1/billing/pass", headers=headers).json()["active"] is True
+    # El pago que PayPal confirma por su aviso también manda el recibo, una sola vez (D-306).
+    assert [m["to"] for m in mails] == [[f"{uid}@ejemplo.test"]] and "/es/cuenta#compras" in mails[0]["body"]
+    # Y si el navegador vuelve y captura después, tampoco hay otro.
+    assert api.post(f"/v1/billing/orders/{order['order_id']}/capture", headers=headers).json()["status"] == "paid"
+    assert len(mails) == 1
     assert len(api.get("/v1/billing/invoices", headers=headers).json()["invoices"]) == 1
 
     refunded = _event("PAYMENT.CAPTURE.REFUNDED", {"id": "REF-WH", "status": "COMPLETED", "links": [

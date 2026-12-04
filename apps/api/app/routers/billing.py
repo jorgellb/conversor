@@ -62,9 +62,8 @@ def capture(order_id: str, owner: Owner = Depends(current_user), session: Sessio
             settings: Settings = Depends(settings_dep)):
     order = service.capture_order(session, settings, get_provider(settings), owner, order_id)
     profile = session.get(Profile, owner.id)
-    if order.status == "paid":
-        session.commit()  # el pase queda guardado antes del correo
-        service.receipt_mail(settings, order)
+    session.commit()  # el pase queda guardado antes del correo
+    service.send_receipts(session, settings)
     return {"status": order.status if order.status != "created" else "pending",
             "pass_until": profile.pass_until.isoformat() if profile and profile.pass_until else None}
 
@@ -144,4 +143,7 @@ async def webhook(request: Request, session: Session = Depends(db, scope="functi
         raise AppError(ErrorCode.FORBIDDEN, status=400, detail="Webhook no válido")
     event = service.parse_event(body)
     result = await run_in_threadpool(service.handle_event, session, settings, provider, event)
+    # Un pago que PayPal tenía en revisión y confirma ahora: el recibo llega también (la página del pase lo promete, D-306).
+    await run_in_threadpool(session.commit)
+    await run_in_threadpool(service.send_receipts, session, settings)
     return {"received": result}
