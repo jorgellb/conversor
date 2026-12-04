@@ -9,7 +9,7 @@ import { formatName } from "@/lib/conversions";
 import { converterRoute, converterRoutes } from "@/lib/converter-route";
 import { disabledByEnv } from "@/lib/flags";
 import { PLANS, TOOLS, clientSpec, nameOf, toolBySlugEs, type PlanLimits } from "@/lib/registry";
-import { SITE_NAME, pagePath, toolPath, type StaticKey } from "@/lib/site";
+import { pagePath, toolPath, type StaticKey } from "@/lib/site";
 
 import type { AuthLimits } from "./AuthPage";
 import { AccountPage, AdminPage, AuthPage, ConverterPage, FileConverter, PassCheckout, PasswordPage, SignerPage } from "./LazyViews";
@@ -17,9 +17,8 @@ import { ToolRunner } from "./ToolRunner";
 import { ContactPage } from "./ContactPage";
 import { CreatePdfPage } from "./CreatePdfPage";
 import { HelpPage } from "./HelpPage";
-import { LEGAL } from "./legal";
+import { LegalPage } from "./LegalPage";
 import { PricingPage } from "./PricingPage";
-import { PageHero } from "./art/MiniScene";
 import { ViewMessages } from "./ViewMessages";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAILS?.split(",")[0]?.trim() || "admin@ejemplo.test";
@@ -100,23 +99,7 @@ export async function StaticPage({ pageKey, locale, search = {} }: {
       return wrap(<HelpPage locale={locale} />);
     case "contacto":
       return wrap(<ContactPage locale={locale} email={ADMIN_EMAIL} />);
-    default: {
-      const page = LEGAL[pageKey]?.[locale];
-      if (!page) return wrap(<p>—</p>);
-      return wrap(
-        <article className="flex flex-col gap-6">
-          <PageHero kind="legal" title={page.title} />
-          <div className="card legal-prose p-6 sm:p-10">
-            {page.body(SITE_NAME, ADMIN_EMAIL).map((block, i) =>
-              block.startsWith("## ") ? (
-                <h2 key={i}>{block.slice(3)}</h2>
-              ) : (
-                <p key={i}>{block}</p>
-              ),
-            )}
-          </div>
-        </article>,
-      );
-    }
+    default:
+      return wrap(<LegalPage pageKey={pageKey} locale={locale} email={ADMIN_EMAIL} />);
   }
 }

@@ -145,3 +145,31 @@ test("la ayuda lleva a lo que resuelve cada duda y el contacto da el correo", as
   await expect(page.locator("#scanned").getByRole("link", { name: "OCR PDF" })).toHaveAttribute("href", "/en/ocr-pdf");
   await expect(page).toHaveTitle(/^Help \|/);
 });
+
+test("las páginas legales tienen índice, anclas y enlaces de verdad (D-304)", async ({ page }) => {
+  await page.goto("/es/privacidad");
+  const index = page.getByRole("navigation", { name: "En esta página" });
+  await expect(index.getByRole("link")).toHaveCount(7);
+  await index.getByRole("link", { name: "Tus derechos" }).click();
+  await expect(page).toHaveURL(/\/es\/privacidad#derechos$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Tus derechos" })).toBeInViewport();
+  const prose = page.locator(".legal-prose");
+  await expect(prose.getByRole("link", { name: /@/ }).first()).toHaveAttribute("href", /^mailto:[^@]+@/);
+  await expect(prose.getByRole("link", { name: "Mi cuenta" }).last()).toHaveAttribute("href", "/es/cuenta#privacidad");
+  await expect(prose.getByRole("link", { name: "aepd.es" })).toHaveAttribute("href", "https://www.aepd.es");
+  const more = page.getByRole("navigation", { name: "Ver también" });
+  await expect(more.getByRole("link")).toHaveText(["Términos de uso", "Aviso legal", "Contacto"]);
+
+  // La ayuda y el contacto llevan al apartado que toca.
+  await page.goto("/es/contacto");
+  await expect(page.getByRole("link", { name: "política de privacidad" })).toHaveAttribute("href", "/es/privacidad#derechos");
+
+  await page.goto("/en/terms#pase");
+  await expect(page.getByRole("heading", { level: 2, name: "24-hour pass" })).toBeInViewport();
+  await expect(page.locator(".legal-prose").getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/en/pricing#comparar");
+
+  // Sin apartados no hay índice.
+  await page.goto("/es/aviso-legal");
+  await expect(page.getByRole("navigation", { name: "En esta página" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Ver también" }).getByRole("link")).toHaveText(["Política de privacidad", "Términos de uso", "Contacto"]);
+});

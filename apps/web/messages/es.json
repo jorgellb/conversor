@@ -298,6 +298,11 @@
     },
     "safety": "{product} nunca te pedirá tu contraseña por correo. Si recibes un mensaje así, no respondas."
   },
+  "legalPage": {
+    "onThisPage": "En esta página",
+    "seeAlso": "Ver también",
+    "contact": "Contacto"
+  },
   "limits": {
     "maxFile": "Tamaño máximo por archivo",
     "filesPerTask": "Archivos por tarea",
@@ -2548,6 +2553,7 @@
     "paypalButtons": "Pagar con PayPal o con tarjeta",
     "processing": "Confirmando el pago con PayPal…",
     "methods": "Pagas con tu cuenta de PayPal o con tarjeta a través de PayPal. No vemos ni guardamos los datos de tu tarjeta.",
+    "termsNote": "Al pagar aceptas las <terms>condiciones del pase</terms>.",
     "invoiceNote": "Recibirás una factura simplificada. Si necesitas factura completa con NIF, añade tus <link>datos de facturación</link> antes de pagar.",
     "paidUntil": "Tu pase está activo hasta el {date}.",
     "paidText": "Ya puedes usar todas las herramientas avanzadas. La factura está en tu cuenta.",

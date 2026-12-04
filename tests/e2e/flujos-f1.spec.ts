@@ -325,6 +325,8 @@ test("pase de 24 h con el pago de prueba: pedido → captura → pase activo y f
   await page.getByRole("link", { name: "Conseguir el pase" }).click();
   await page.waitForURL(/\/es\/pase/);
   const pay = page.getByRole("button", { name: /Pagar 1 €/ });
+  // Las condiciones del pase, a un clic antes de pagar (D-304).
+  await expect(page.getByRole("link", { name: "condiciones del pase" })).toHaveAttribute("href", "/es/terminos#pase");
   await pay.click();
   await expect(page.locator(".checkout-error")).toHaveText("Marca la casilla para continuar.");
   expect(order).toBeNull();

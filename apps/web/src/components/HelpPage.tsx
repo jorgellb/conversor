@@ -44,7 +44,7 @@ export async function HelpPage({ locale }: { locale: Locale }) {
     privacy: link(account("privacidad")), files: link(account("archivos")),
     compare: link(`${pagePath(locale, "precios")}#comparar`), list: link(`${pagePath(locale, "precios")}#incluidas`),
     faq: link(`${pagePath(locale, "precios")}#preguntas`), converter: link(pagePath(locale, "convertirArchivo")),
-    policy: link(pagePath(locale, "privacidad")), contact: link(pagePath(locale, "contacto")), forgot: link(pagePath(locale, "recuperar")),
+    policy: link(`${pagePath(locale, "privacidad")}#datos`), contact: link(pagePath(locale, "contacto")), forgot: link(pagePath(locale, "recuperar")),
     unlock: link(tool("desbloquear-pdf")), ocr: link(tool("ocr-pdf")), repair: link(tool("reparar-pdf")),
   };
   const topics = TOPICS.map((topic) => ({

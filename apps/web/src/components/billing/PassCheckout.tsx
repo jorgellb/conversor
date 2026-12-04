@@ -189,6 +189,8 @@ export function PassCheckout() {
   const signUp = `/${locale}/${locale === "en" ? "sign-up" : "registro"}?volver=${encodeURIComponent(`/${locale}/${locale === "en" ? "pass" : "pase"}${back ? `?volver=${back}` : ""}`)}`;
   const signIn = signUp.replace(locale === "en" ? "sign-up" : "registro", locale === "en" ? "sign-in" : "entrar");
   const account = `/${locale}/${locale === "en" ? "account" : "cuenta"}`;
+  // Las condiciones del pase (desistimiento incluido) a mano antes de pagar (D-304); sin `lib/site`, que trae el catálogo.
+  const terms = `/${locale}/${locale === "en" ? "terms" : "terminos"}#pase`;
   const fmt = (iso: string) => new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "es-ES", { dateStyle: "long", timeStyle: "short" });
   const price = cfg ? formatEuros(cfg.price_cents, locale) : "1 €";
 
@@ -256,6 +258,9 @@ export function PassCheckout() {
               </div>
             )}
             <p className="muted text-xs">{t("methods")}</p>
+            <p className="muted text-xs">
+              {t.rich("termsNote", { terms: (chunks) => <Link href={terms} className="underline">{chunks}</Link> })}
+            </p>
             <p className="muted text-xs">
               {t.rich("invoiceNote", { link: (chunks) => <Link href={`${account}#datos-facturacion`} className="underline">{chunks}</Link> })}
             </p>

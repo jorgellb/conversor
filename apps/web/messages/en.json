@@ -298,6 +298,11 @@
     },
     "safety": "{product} will never ask for your password by email. If you get a message like that, do not reply."
   },
+  "legalPage": {
+    "onThisPage": "On this page",
+    "seeAlso": "See also",
+    "contact": "Contact"
+  },
   "limits": {
     "maxFile": "Maximum file size",
     "filesPerTask": "Files per task",
@@ -2548,6 +2553,7 @@
     "paypalButtons": "Pay with PayPal or by card",
     "processing": "Confirming the payment with PayPal…",
     "methods": "You pay with your PayPal account or by card through PayPal. We never see or store your card details.",
+    "termsNote": "By paying you accept the <terms>pass terms</terms>.",
     "invoiceNote": "You will get a simplified invoice. If you need a full invoice with your tax ID, add your <link>billing details</link> before paying.",
     "paidUntil": "Your pass is active until {date}.",
     "paidText": "You can now use every advanced tool. The invoice is in your account.",

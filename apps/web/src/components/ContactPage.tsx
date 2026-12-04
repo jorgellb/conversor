@@ -20,7 +20,7 @@ export async function ContactPage({ locale, email }: { locale: Locale; email: st
   const values = {
     product: SITE_NAME,
     help: link(pagePath(locale, "ayuda")), purchases: link(account("compras")), privacy: link(account("privacidad")),
-    policy: link(pagePath(locale, "privacidad")),
+    policy: link(`${pagePath(locale, "privacidad")}#derechos`),
   };
   return (
     <article>

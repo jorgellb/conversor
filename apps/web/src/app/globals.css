@@ -523,6 +523,44 @@ a {
   margin-top: 0;
 }
 
+/* Páginas legales (D-304): cada apartado con su ancla (el índice y otras páginas enlazan a él) y los enlaces del texto
+   subrayados en el color del texto, como en la Ayuda. */
+.legal-prose h2 {
+  scroll-margin-top: calc(var(--header-h) + 1.5rem);
+}
+
+.legal-prose h2:target {
+  color: var(--accent);
+}
+
+.legal-prose a,
+.legal-more a {
+  color: var(--fg);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.legal-prose a:hover,
+.legal-more a:hover {
+  color: var(--accent);
+}
+
+.legal-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin-top: 1.5rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.legal-more ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
 /* ——— Cabecera y pie ——— */
 .site-header {
   background: color-mix(in srgb, var(--bg) 94%, transparent);
