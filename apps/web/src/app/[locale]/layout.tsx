@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: { default: `${t("homeTitle")} | ${SITE_NAME}`, template: `%s | ${SITE_NAME}` },
     description: t("homeDescription"),
     applicationName: SITE_NAME,
-    manifest: "/manifest.webmanifest",
+    manifest: `/${locale}/manifest.webmanifest`,
   };
 }
 

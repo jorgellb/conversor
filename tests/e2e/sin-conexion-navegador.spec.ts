@@ -88,3 +88,19 @@ test("sin conexión, una página no guardada lo dice en su idioma, enlaza las gu
   await expect(page).toHaveURL(/\/es\/comprimir-pdf$/);
   await expect(page.locator("main input[type=file]").first()).toBeAttached();
 });
+
+test("cada idioma enlaza su manifiesto, con sus iconos, y Chromium da la app por instalable (D-309)", async ({ page, context }) => {
+  await page.goto("/en/merge-pdf");
+  await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.active));
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/en/manifest.webmanifest");
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("sizes", "180x180");
+  const res = await page.request.get("/en/manifest.webmanifest");
+  expect(res.headers()["content-type"]).toContain("application/manifest+json");
+  const manifest = await res.json();
+  expect(manifest).toMatchObject({ start_url: "/en", lang: "en", id: "/" });
+  for (const icon of manifest.icons) expect((await page.request.get(icon.src)).ok(), icon.src).toBe(true);
+  expect((await page.request.get("/es/manifest.webmanifest").then((r) => r.json())).start_url).toBe("/es");
+  expect((await page.request.get("/fr/manifest.webmanifest")).status()).toBe(404);
+  const cdp = await context.newCDPSession(page);
+  expect((await cdp.send("Page.getInstallabilityErrors")).installabilityErrors).toEqual([]);
+});
