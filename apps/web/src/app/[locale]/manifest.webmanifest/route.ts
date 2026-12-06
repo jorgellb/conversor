@@ -4,11 +4,9 @@ import { hasLocale } from "next-intl";
 import { routing } from "@/i18n/routing";
 import { buildManifest } from "@/lib/manifest";
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
-}
+// En cada petición, no al construir: los accesos directos y los tipos que abre siguen a las herramientas encendidas en
+// el despliegue (TOOL_<SLUG>_ENABLED se lee al arrancar, no al construir la imagen).
+export const dynamic = "force-dynamic";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

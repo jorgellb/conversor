@@ -5,6 +5,11 @@ const CACHE = "conversor-v5";
 const PRECACHE = ["/icon.svg"];
 // Cada despliegue deja sus archivos de /_next/static: se quitan los más antiguos, pero no los códecs ni las fuentes.
 const MAX_ENTRIES = 400;
+// Lo compartido con la app instalada, hasta que convertir-archivo lo recoge (D-310). No se borra al cambiar de versión:
+// Chromium busca una nueva al abrir la app desde «Compartir», y se perderían los archivos camino de la página.
+const SHARED = "conversor-compartido";
+const SHARE = /^\/(es|en)\/compartir\/?$/;
+const CONVERTER = { es: "/es/convertir-archivo", en: "/en/file-converter" };
 
 async function save(request, response) {
   const cache = await caches.open(CACHE);
@@ -21,12 +26,17 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== SHARED).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
+  const shared = event.request.method === "POST" && url.origin === self.location.origin && SHARE.exec(url.pathname);
+  if (shared) {
+    event.respondWith(receiveShare(event.request, shared[1]));
+    return;
+  }
   if (event.request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   const immutable = url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/codecs/") || url.pathname.startsWith("/fonts/") ||
     url.pathname.startsWith("/opencv/");
@@ -60,6 +70,27 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+// «Compartir» con la app instalada (share_target del manifiesto): guarda los archivos y abre convertir-archivo, que los
+// recoge con el número del envío. Sin archivos, o si algo falla, lo abre diciendo que no han llegado.
+async function receiveShare(request, locale) {
+  const target = new URL(CONVERTER[locale], self.location.origin);
+  try {
+    const files = (await request.formData()).getAll("files").filter((f) => typeof f !== "string");
+    if (!files.length) throw new Error("sin archivos");
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const cache = await caches.open(SHARED);
+    // Los de un envío anterior que ninguna página llegó a recoger.
+    await Promise.all((await cache.keys()).map((k) => cache.delete(k)));
+    await Promise.all(files.map((file, i) => cache.put(`/compartido/${id}/${i}`, new Response(file, {
+      headers: { "Content-Type": file.type || "application/octet-stream", "X-Name": encodeURIComponent(file.name) },
+    }))));
+    target.searchParams.set("compartido", id);
+  } catch {
+    target.searchParams.set("compartido", "0");
+  }
+  return Response.redirect(target.href, 303);
+}
 
 // Sin conexión y sin copia de esa página: antes salía la portada en español (o el error del navegador si no estaba
 // guardada). Ahora, una página propia en el idioma de la dirección con las páginas que sí se abren sin conexión (D-308).

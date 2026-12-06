@@ -103,4 +103,65 @@ test("cada idioma enlaza su manifiesto, con sus iconos, y Chromium da la app por
   expect((await page.request.get("/fr/manifest.webmanifest")).status()).toBe(404);
   const cdp = await context.newCDPSession(page);
   expect((await cdp.send("Page.getInstallabilityErrors")).installabilityErrors).toEqual([]);
+  // Chromium entiende todo el manifiesto, también «Compartir» y «Abrir con» (D-310).
+  expect((await cdp.send("Page.getAppManifest")).errors).toEqual([]);
+});
+
+test("compartir archivos con la app los abre en convertir-archivo, una sola vez (D-310)", async ({ page }) => {
+  await page.goto("/en/file-converter");
+  await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.active));
+  await page.reload();
+  expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  // Como Android al compartir: un envío multipart a la dirección del manifiesto, que recibe el service worker.
+  const { share_target: target } = await page.request.get("/en/manifest.webmanifest").then((r) => r.json());
+  await page.evaluate((action: string) => {
+    document.body.insertAdjacentHTML("beforeend",
+      `<form id="share" method="post" enctype="multipart/form-data" action="${action}"><input type="file" name="files" multiple></form>`);
+  }, target.action);
+  const bytes = await pdf();
+  await page.locator("#share input").setInputFiles([
+    { name: "uno.pdf", mimeType: "application/pdf", buffer: bytes },
+    { name: "dos.pdf", mimeType: "application/pdf", buffer: bytes },
+  ]);
+  await page.evaluate(() => (document.getElementById("share") as HTMLFormElement).submit());
+  await expect(page.locator("[data-converter-kind]")).toHaveText("They are 2 PDF files.");
+  await expect(page).toHaveURL(/\/en\/file-converter$/);
+  await expect(page.locator('[data-converter-to="jpg"]')).toBeVisible();
+  expect(await page.evaluate(async () => (await (await caches.open("conversor-compartido")).keys()).length)).toBe(0);
+  // Elegida una conversión, los archivos compartidos ya están puestos.
+  await page.locator('[data-converter-to="jpg"]').click();
+  await expect(page.getByText("uno.pdf")).toBeVisible();
+  await expect(page.getByText("dos.pdf")).toBeVisible();
+});
+
+test("sin service worker que lo reciba, compartir abre convertir-archivo diciendo que no ha llegado (D-310)", async ({ page }) => {
+  const res = await page.request.post("/es/compartir", { multipart: { files: { name: "uno.pdf", mimeType: "application/pdf", buffer: await pdf() } }, maxRedirects: 0 });
+  expect(res.status()).toBe(303);
+  expect(res.headers()["location"]).toBe("/es/convertir-archivo?compartido=0");
+  await page.goto(res.headers()["location"]);
+  await expect(page.getByRole("alert").filter({ hasText: "No han llegado los archivos compartidos" })).toBeVisible();
+  await expect(page).toHaveURL(/\/es\/convertir-archivo$/);
+  // Elegirlos aquí quita el aviso.
+  await page.locator("[data-converter-files]").setInputFiles({ name: "uno.pdf", mimeType: "application/pdf", buffer: await pdf() });
+  await expect(page.locator("[data-converter-kind]")).toHaveText("Es un archivo PDF.");
+  await expect(page.locator("[data-shared-missing]")).toHaveCount(0);
+});
+
+test("«Abrir con» la app instalada pone el archivo en convertir-archivo (D-310)", async ({ page }) => {
+  // Chromium de escritorio pasa los archivos por `launchQueue` al abrir la página del manifiesto (file_handlers). El suyo
+  // es de solo lectura: se tapa con uno que guarda el consumidor para llamarlo como lo haría al abrir un archivo.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "launchQueue", {
+      configurable: true,
+      value: { setConsumer: (fn: unknown) => { (window as unknown as { launch: unknown }).launch = fn; } },
+    });
+  });
+  await page.goto("/es/convertir-archivo");
+  await page.waitForFunction(() => typeof (window as unknown as { launch?: unknown }).launch === "function");
+  await page.evaluate((b64: string) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const launch = (window as unknown as { launch: (p: unknown) => void }).launch;
+    launch({ files: [{ kind: "file", getFile: async () => new File([bytes], "abierto.pdf", { type: "application/pdf" }) }] });
+  }, (await pdf()).toString("base64"));
+  await expect(page.locator("[data-converter-kind]")).toHaveText("Es un archivo PDF.");
 });

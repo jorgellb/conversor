@@ -5,10 +5,11 @@
 import { detectFile, extOfName } from "@conversor/client-tools/filetype";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { GROUPS, formatName, groupOf, routeKind, type Group } from "@/lib/conversions";
 import { handOff } from "@/lib/handoff";
+import { onLaunchFiles, takeShared } from "@/lib/shared-files";
 import { PageHero } from "./art/MiniScene";
 import { FileSources } from "./extras/FileSources";
 
@@ -26,9 +27,11 @@ export function FileConverter({ routes, basePath }: { routes: Record<string, Opt
   const [found, setFound] = useState<Found[]>([]);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [sharedNote, setSharedNote] = useState("");
 
   async function choose(list: File[]) {
     if (!list.length) return;
+    setSharedNote("");
     setBusy(true);
     const result: Found[] = [];
     for (const file of list) {
@@ -40,6 +43,21 @@ export function FileConverter({ routes, basePath }: { routes: Record<string, Opt
     setFound(result);
     setBusy(false);
   }
+
+  // Lo compartido con la app instalada o abierto con ella (D-310). Una vez: `choose` cambia en cada render.
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("compartido");
+    if (id !== null) {
+      // Fuera de la dirección: al recargar o compartirla, el envío ya no existe.
+      params.delete("compartido");
+      window.history.replaceState(null, "", `${basePath}${params.size ? `?${params}` : ""}`);
+      void takeShared(id).catch(() => []).then((list) => (list.length ? chooseRef.current(list) : setSharedNote(t("sharedMissing"))));
+    }
+    onLaunchFiles((list) => void chooseRef.current(list));
+  }, [basePath, t]);
 
   const kinds = [...new Set(found.map((f) => f.kind))];
   const kind = kinds.length === 1 ? kinds[0] : null;
@@ -69,6 +87,7 @@ export function FileConverter({ routes, basePath }: { routes: Record<string, Opt
       </label>
       {/* Fuera del <label>: dentro, cada pulsación abriría además el selector de archivos del equipo. */}
       <FileSources accept={[]} multiple onFiles={(list) => void choose(list)} />
+      {sharedNote && <p role="alert" data-shared-missing>{sharedNote}</p>}
       {busy && <p className="muted text-sm">{t("detecting")}</p>}
       {found.length > 0 && !busy && (
         <section aria-live="polite" className="flex flex-col gap-3" data-converter-result>

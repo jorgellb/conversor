@@ -1473,7 +1473,8 @@
     "routeClient": "Se hace en tu navegador con «{tool}»: el archivo no sale de tu dispositivo.",
     "routeServer": "Se hace en nuestro servidor con «{tool}», y el archivo se borra al rato.",
     "routeHybrid": "Se hace con «{tool}» en tu navegador cuando se puede; si no (archivos grandes, por ejemplo), en nuestro servidor, y el archivo se borra al rato.",
-    "change": "Elegir otra conversión"
+    "change": "Elegir otra conversión",
+    "sharedMissing": "No han llegado los archivos compartidos. Elígelos aquí o vuelve a compartirlos."
   },
   "ai": {
     "title": "IA",
