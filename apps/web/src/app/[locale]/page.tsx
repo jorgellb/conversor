@@ -3,13 +3,13 @@ import { PageLink } from "@/components/PageLink";
 
 import { CategoryIcon, categoryColor } from "@/components/art/CategoryIcon";
 import { FavoriteStar, ToolExplorer, type ToolLink } from "@/components/ToolExplorer";
+import { POPULAR } from "@/lib/search-index";
 import type { Locale } from "@/i18n/routing";
 import { disabledByEnv } from "@/lib/flags";
 import { CATEGORIES, nameOf, summaryOf, TOOLS } from "@/lib/registry";
 import { categoryGroups, formatsOf } from "@/lib/menu";
 import { CATEGORY_PAGES, categoryPath, pagePath, toolPath, webUrl } from "@/lib/site";
 
-const POPULAR = ["comprimir-pdf", "unir-pdf", "word-a-pdf", "pdf-a-word", "jpg-a-pdf", "pdf-a-jpg", "ocr-pdf", "dividir-pdf"];
 const QUICK = ["comprimir-pdf", "unir-pdf", "pdf-a-word", "jpg-a-pdf", "firmar-pdf"];
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {

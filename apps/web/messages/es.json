@@ -23,7 +23,15 @@
     "menuSubmenu": "Herramientas de",
     "menuLoading": "Cargando el menú…",
     "pass": "Pase 1 €",
-    "menuPaid": "Incluida en el pase de 24 horas"
+    "menuPaid": "Incluida en el pase de 24 horas",
+    "searchOpen": "Buscar herramientas",
+    "searchTitle": "Buscar una herramienta",
+    "searchClose": "Cerrar",
+    "searchLoading": "Cargando las herramientas…",
+    "searchError": "No se han podido cargar las herramientas.",
+    "searchRetry": "Volver a intentar",
+    "searchPopular": "Las más usadas",
+    "searchRecent": "Usadas hace poco"
   },
   "footer": {
     "privacy": "Privacidad",
@@ -45,6 +53,7 @@
     "searchLabel": "Buscar herramienta",
     "searchPlaceholder": "Por ejemplo: comprimir, unir, Word a PDF…",
     "noResults": "No hay ninguna herramienta con ese nombre.",
+    "searchCorrected": "Resultados para «{query}»",
     "favorites": "Favoritas",
     "recent": "Usadas recientemente",
     "frequent": "Las que más usas",

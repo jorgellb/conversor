@@ -10,6 +10,7 @@ import { AccountLink } from "./AccountLink";
 import { LogoMark } from "./art/LogoMark";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { MegaMenu, MenuToggle, type MegaMenuItem } from "./MegaMenu";
+import { SiteSearch } from "./SiteSearch";
 
 export async function Header({ locale, languageMap }: { locale: Locale; languageMap: Record<string, string> }) {
   const t = await getTranslations({ locale, namespace: "nav" });
@@ -38,6 +39,20 @@ export async function Header({ locale, languageMap }: { locale: Locale; language
           <span className="brand-word truncate" style={{ color: "var(--fg)" }}>{SITE_NAME}</span>
         </Link>
         <div className="nav-links ml-auto flex shrink-0 items-center justify-end gap-x-1 text-sm font-medium">
+          <SiteSearch locale={locale} labels={{
+            open: t("searchOpen"),
+            title: t("searchTitle"),
+            placeholder: home("searchPlaceholder"),
+            close: t("searchClose"),
+            loading: t("searchLoading"),
+            error: t("searchError"),
+            retry: t("searchRetry"),
+            none: home("noResults"),
+            corrected: home.raw("searchCorrected") as string,
+            popular: t("searchPopular"),
+            recent: t("searchRecent"),
+            inBrowser: t("menuInBrowser"),
+          }} />
           <Link href={pagePath(locale, "precios")} className="hidden sm:inline">{t("pricing")}</Link>
           <span className="hidden sm:inline">{account}</span>
           <LanguageSwitch map={languageMap} label={t("language")} ariaLabel={t("languageLabel")} />

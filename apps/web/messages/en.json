@@ -23,7 +23,15 @@
     "menuSubmenu": "Tools in",
     "menuLoading": "Loading the menu…",
     "pass": "€1 pass",
-    "menuPaid": "Included in the 24-hour pass"
+    "menuPaid": "Included in the 24-hour pass",
+    "searchOpen": "Search tools",
+    "searchTitle": "Search for a tool",
+    "searchClose": "Close",
+    "searchLoading": "Loading the tools…",
+    "searchError": "The tools could not be loaded.",
+    "searchRetry": "Try again",
+    "searchPopular": "Most used",
+    "searchRecent": "Recently used"
   },
   "footer": {
     "privacy": "Privacy",
@@ -45,6 +53,7 @@
     "searchLabel": "Search tools",
     "searchPlaceholder": "For example: compress, merge, Word to PDF…",
     "noResults": "No tool matches that name.",
+    "searchCorrected": "Showing results for “{query}”",
     "favorites": "Favourites",
     "recent": "Recently used",
     "frequent": "Most used by you",

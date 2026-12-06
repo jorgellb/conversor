@@ -57,17 +57,61 @@ export function matchScore(query: string, tool: Searchable): number {
 const FILLER = new Set(["gratis", "gratuito", "gratuita", "online", "linea", "free", "web", "herramienta", "herramientas", "tool", "tools",
   "html", "htm", "php", "asp", "aspx", "index", "es", "en"]);
 
-/** Distancia de edición, cortada en `max` + 1 (para corregir erratas de una o dos letras). */
+/** Distancia de edición, cortada en `max` + 1 (para corregir erratas de una o dos letras). Dos letras cambiadas de sitio
+ * («wrod», «unri») cuentan como una errata, no como dos (D-312): es la más habitual al escribir deprisa. */
 function distance(a: string, b: string, max: number): number {
   if (Math.abs(a.length - b.length) > max) return max + 1;
+  let before: number[] = [];
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i += 1) {
     const row = [i];
-    for (let j = 1; j <= b.length; j += 1) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    if (Math.min(...row) > max) return max + 1;
+    for (let j = 1; j <= b.length; j += 1) {
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    // Una fila puede bajar desde la de dos atrás (el cambio de sitio): solo se corta si las dos últimas se pasan.
+    if (Math.min(...row) > max && Math.min(...prev) > max) return max + 1;
+    before = prev;
     prev = row;
   }
   return prev[b.length];
+}
+
+/** Las palabras del catálogo (nombres, direcciones y extras), para corregir erratas contra ellas. */
+export function vocabulary(tools: Searchable[]): Set<string> {
+  return new Set(tools.flatMap((tool) => norm(`${tool.name} ${tool.slug} ${tool.extra ?? ""}`).split(/[^\p{L}\p{N}]+/u)).filter((w) => w.length > 1));
+}
+
+/** Cada palabra que no está en el catálogo, cambiada por la más parecida que sí está (una letra de diferencia en las
+ * cortas, dos en las largas). Las de menos de cuatro letras y los sinónimos se dejan como están. */
+export function correctWords(raw: string[], vocab: Set<string>): string[] {
+  return raw.map((word) => {
+    if (vocab.has(word) || SYNONYMS[word] || STOP.has(word) || word.length < 4) return word;
+    const max = word.length < 7 ? 1 : 2;
+    let best: string | null = null;
+    let bestDistance = max + 1;
+    for (const candidate of vocab) {
+      const d = distance(word, candidate, max);
+      if (d < bestDistance) [best, bestDistance] = [candidate, d];
+    }
+    return best ?? word;
+  });
+}
+
+/**
+ * Lo que enseña un buscador: las herramientas que encajan con todas las palabras, de más a menos. Si ninguna encaja y
+ * alguna palabra tiene una errata, las de la búsqueda corregida, con la corrección para decirla (D-312).
+ */
+export function findTools<T extends Searchable>(query: string, tools: T[], limit = 12, vocab?: Set<string>): { tools: T[]; corrected: string | null } {
+  const rank = (q: string) => tools.map((tool) => ({ tool, s: matchScore(q, tool) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.tool);
+  const found = rank(query);
+  if (found.length || !query.trim()) return { tools: found, corrected: null };
+  const raw = norm(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const fixed = correctWords(raw, vocab ?? vocabulary(tools));
+  if (fixed.every((w, i) => w === raw[i])) return { tools: [], corrected: null };
+  const corrected = fixed.join(" ");
+  const again = rank(corrected);
+  return again.length ? { tools: again, corrected } : { tools: [], corrected: null };
 }
 
 /**
@@ -84,18 +128,7 @@ export function suggestFromPath<T extends Searchable>(path: string, tools: T[], 
   }
   const raw = norm(text.replace(/\.[a-z]{2,4}$/i, "")).split(/[^\p{L}\p{N}]+/u).filter((w) => w && !STOP.has(w) && !FILLER.has(w));
   if (!raw.length) return [];
-  const vocab = new Set(tools.flatMap((tool) => norm(`${tool.name} ${tool.slug} ${tool.extra ?? ""}`).split(/[^\p{L}\p{N}]+/u)).filter((w) => w.length > 1));
-  const fixed = raw.map((word) => {
-    if (vocab.has(word) || SYNONYMS[word] || word.length < 4) return word;
-    const max = word.length < 7 ? 1 : 2;
-    let best: string | null = null;
-    let bestDistance = max + 1;
-    for (const candidate of vocab) {
-      const d = distance(word, candidate, max);
-      if (d < bestDistance) [best, bestDistance] = [candidate, d];
-    }
-    return best ?? word;
-  });
+  const fixed = correctWords(raw, vocabulary(tools));
   const query = fixed.join(" ");
   // Solo las que se acercan a la mejor: «pdf a word» no trae todas las que nombran el PDF en la descripción.
   const top = (found: { tool: T; s: number }[]) => {

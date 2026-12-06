@@ -20,9 +20,11 @@ export function LanguageSwitch({ map, label, ariaLabel }: { map: Record<string, 
     return () => window.removeEventListener("hashchange", sync);
   }, [pathname]);
   return (
-    // El nombre accesible empieza por el texto visible (WCAG 2.5.3): «English: Cambiar a inglés».
+    // El nombre accesible empieza por el texto visible (WCAG 2.5.3): «English: Cambiar a inglés». En pantallas estrechas se
+    // ve «EN» (D-312): con la lupa del buscador, el nombre de la web se quedaba en «Producto …».
     <Link href={`${target}${query}`} aria-label={`${label}: ${ariaLabel}`} hrefLang={target.slice(1, 3)} className="rounded border px-2 py-1" style={{ borderColor: "var(--line)" }}>
-      {label}
+      <span className="lang-long">{label}</span>
+      <span className="lang-short" aria-hidden="true">{target.slice(1, 3).toUpperCase()}</span>
     </Link>
   );
 }

@@ -5,7 +5,7 @@ import { PageLink } from "@/components/PageLink";
 import { useEffect, useMemo, useState } from "react";
 
 import { useEarlyInput } from "@/lib/early-input";
-import { matchScore } from "@/lib/search";
+import { findTools, vocabulary } from "@/lib/search";
 import { favorites, frequent, recent, toggleFavorite } from "@/lib/prefs";
 
 export interface ToolLink {
@@ -65,10 +65,12 @@ export function ToolExplorer({ tools }: { tools: ToolLink[] }) {
   }, []);
   const bySlug = useMemo(() => new Map(tools.map((tool) => [tool.slug, tool])), [tools]);
   const pick = (slugs: string[]) => slugs.map((s) => bySlug.get(s)).filter((x): x is ToolLink => Boolean(x));
-  const results = useMemo(() => {
-    if (!query.trim()) return [];
-    return tools.map((tool) => ({ tool, s: matchScore(query, tool) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.tool).slice(0, 12);
-  }, [query, tools]);
+  const vocab = useMemo(() => vocabulary(tools), [tools]);
+  // Con erratas corregidas (D-312), como el buscador de la cabecera.
+  const { tools: results, corrected } = useMemo(
+    () => (query.trim() ? findTools(query, tools, 12, vocab) : { tools: [] as ToolLink[], corrected: null }),
+    [query, tools, vocab],
+  );
   return (
     <div>
       <label htmlFor="buscar" className="sr-only">{t("searchLabel")}</label>
@@ -84,6 +86,7 @@ export function ToolExplorer({ tools }: { tools: ToolLink[] }) {
       {query.trim() && (
         <ul className="mt-3 flex flex-col gap-1" aria-live="polite">
           {results.length === 0 && <li className="muted">{t("noResults")}</li>}
+          {corrected && <li className="muted text-sm" data-search-corrected>{t("searchCorrected", { query: corrected })}</li>}
           {results.map((tool) => (
             <li key={tool.slug}>
               <PageLink href={tool.href} className="block rounded-lg px-3 py-2 no-underline transition-colors hover:bg-[var(--card-2)]">
