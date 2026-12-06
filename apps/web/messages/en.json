@@ -189,6 +189,11 @@
     "rejectedMax": "This tool takes at most {max, plural, one {# file} other {# files}}; the rest were not added.",
     "sendFailed": "It could not be sent. Check your connection and try again.",
     "runningPercent": "Processing… {percent}%",
+    "tabPercent": "{percent}%",
+    "tabQueued": "Queued",
+    "tabWorking": "Processing",
+    "tabDone": "✓ Done",
+    "tabFailed": "✗ Failed",
     "fixRepair": "Repair the PDF",
     "fixUnlock": "Remove the password",
     "fixPassword": "Enter the password"

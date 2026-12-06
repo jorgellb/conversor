@@ -17,6 +17,7 @@ import { printPdf } from "@/lib/print";
 import { optional } from "@/lib/lazy-load";
 import { getConfig } from "@/lib/runtime";
 import { finishJob, forgetJob, justReloaded, resumeServerJob, runServerJob, shouldResume, storedJob, type JobView, type Phase } from "@/lib/server-job";
+import { useLeaveWarning, useTabStatus } from "@/lib/tab-status";
 
 import dynamic from "next/dynamic";
 
@@ -382,6 +383,17 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
   const failureText = !failure ? ""
     : failure.code === "PASSWORD_REQUIRED" && !passwordOption ? te("PASSWORD_REQUIRED")
       : failure.message || (te.has(failure.code) ? te(failure.code) : te("INTERNAL"));
+
+  // La pestaña dice cómo va y, si se ha dejado en segundo plano, que ya está (D-313); cerrarla a medias pide confirmación.
+  useTabStatus(
+    state.kind === "running"
+      ? { progress: state.phase.kind === "queued" ? t("tabQueued")
+        : state.phase.kind === "upload" || (progressValue > 0 && progressValue < 1) ? t("tabPercent", { percent: Math.round(progressValue * 100) })
+          : t("tabWorking") }
+      : state.kind === "done" ? { result: t("tabDone") }
+        : failure ? { result: t("tabFailed") } : null,
+  );
+  useLeaveWarning(running);
 
   function focusPassword() {
     const field = document.querySelector<HTMLInputElement>('[data-option="contrasena"] input');

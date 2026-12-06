@@ -189,6 +189,11 @@
     "rejectedMax": "Esta herramienta admite como mucho {max, plural, one {# archivo} other {# archivos}}; los demás no se han añadido.",
     "sendFailed": "No se ha podido enviar. Comprueba tu conexión y vuelve a intentarlo.",
     "runningPercent": "Procesando… {percent} %",
+    "tabPercent": "{percent} %",
+    "tabQueued": "En cola",
+    "tabWorking": "Procesando",
+    "tabDone": "✓ Listo",
+    "tabFailed": "✗ Ha fallado",
     "fixRepair": "Reparar el PDF",
     "fixUnlock": "Quitar la contraseña",
     "fixPassword": "Escribir la contraseña"
