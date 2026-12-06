@@ -76,6 +76,26 @@ test("generar-contrasena y página en inglés con hreflang", async ({ page }) =>
   await expect(page.locator('link[rel="alternate"][hreflang="es"]')).toHaveAttribute("href", /\/es\/comprimir-pdf$/);
 });
 
+test("al compartir un enlace sale su imagen, en su idioma y con lo que dice la página (D-311)", async ({ page }) => {
+  const og = (name: string) => page.locator(`meta[property="og:${name}"]`);
+  for (const [path, title, alt] of [
+    ["/es", "Herramientas PDF y conversor de archivos gratis | ", /^Herramientas PDF y conversor de archivos gratis · Une, divide/],
+    ["/en/compress-pdf", "Compress PDF | ", /^Compress PDF · Make your PDFs smaller/],
+    ["/es/herramientas-pdf", "Herramientas PDF | ", /^Herramientas PDF · /],
+    ["/es/ayuda", "Ayuda | ", /^Ayuda · /],
+  ] as const) {
+    await page.goto(path);
+    await expect(og("title")).toHaveAttribute("content", new RegExp(`^${title.replace(/[|]/g, "\\|")}`));
+    await expect(og("locale")).toHaveAttribute("content", path.startsWith("/en") ? "en_GB" : "es_ES");
+    await expect(og("image:alt")).toHaveAttribute("content", alt);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    const res = await page.request.get((await og("image").getAttribute("content"))!);
+    expect(res.headers()["content-type"], path).toBe("image/png");
+    const png = await res.body();
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)], path).toEqual([1200, 630]);
+  }
+});
+
 test("cabeceras de seguridad de la web", async ({ request }) => {
   const res = await request.get("/es/comprimir-pdf");
   const csp = res.headers()["content-security-policy"];

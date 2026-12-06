@@ -14,6 +14,7 @@ import { ServiceWorker } from "@/components/ServiceWorker";
 import { AnimationsReady } from "@/components/art/AnimationsReady";
 import { pickMessages } from "@/components/ViewMessages";
 import { routing, type Locale } from "@/i18n/routing";
+import { openGraph } from "@/lib/page-text";
 import { PRE_HYDRATION_SCRIPT } from "@/lib/pre-hydration";
 import { languageMap, SITE_NAME, webUrl } from "@/lib/site";
 
@@ -44,6 +45,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: t("homeDescription"),
     applicationName: SITE_NAME,
     manifest: `/${locale}/manifest.webmanifest`,
+    // Al compartir el enlace (D-311): la portada y lo que no ponga los suyos; la imagen grande también en X.
+    openGraph: openGraph(locale as Locale, t("homeTitle"), t("homeDescription")),
+    twitter: { card: "summary_large_image" },
   };
 }
 
