@@ -8,7 +8,7 @@ import { defineConfig } from "@playwright/test";
  * Regresión visual (16.1, D-144): referencias en __capturas__/<archivo>/ sin el sufijo del sistema (local y CI son Linux),
  * con una tolerancia pequeña para el suavizado de texto de cada versión de Chromium.
  */
-const OTHER_BROWSERS = /\/(navegador|buscador-navegador|pestana-navegador|vista-previa-navegador|compartir-copiar-navegador|lista-archivos-navegador|hidratacion-navegador|soltar-navegador|origenes-navegador|carga-lenta-navegador|categorias-navegador|editor|conversor-f5|imagenes-f5|tarjeta-f6|mermaid-f6|firmar-navegador-f4|formularios-f4)\.spec\.ts$/;
+const OTHER_BROWSERS = /\/(navegador|buscador-navegador|pestana-navegador|vista-previa-navegador|compartir-copiar-navegador|lista-archivos-navegador|vista-previa-opciones-navegador|hidratacion-navegador|soltar-navegador|origenes-navegador|carga-lenta-navegador|categorias-navegador|editor|conversor-f5|imagenes-f5|tarjeta-f6|mermaid-f6|firmar-navegador-f4|formularios-f4)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: ".",

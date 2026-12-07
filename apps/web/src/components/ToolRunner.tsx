@@ -15,6 +15,7 @@ import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { applicationRole } from "@/lib/roles";
 import { MAX_PREVIEWS, previewKind } from "@/lib/preview";
+import { LIVE_PREVIEW } from "@/lib/live-preview";
 import { printPdf } from "@/lib/print";
 import { saveData } from "@/lib/save-data";
 import { optional } from "@/lib/lazy-load";
@@ -46,6 +47,8 @@ const PrintExtras = dynamic(() => optional(() => import("./extras/PrintExtras").
 const ResultPreview = dynamic(() => optional(() => import("./extras/ResultPreview").then((m) => m.ResultPreview)), { loading: () => null });
 // Compartir y copiar el resultado (D-315).
 const ResultActions = dynamic(() => optional(() => import("./extras/ResultActions").then((m) => m.ResultActions)), { loading: () => null });
+// Vista previa en vivo de las opciones (D-318): solo en sus herramientas y con un PDF elegido.
+const LivePreview = dynamic(() => optional(() => import("./extras/LivePreview").then((m) => m.LivePreview)), { loading: () => null });
 
 interface ResultFile {
   name: string;
@@ -387,6 +390,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
   const saving = state.kind === "done" && state.inputSize > 0 && outputSize > 0 && outputSize < state.inputSize
     ? Math.round((1 - outputSize / state.inputSize) * 100) : 0;
   // Las primeras salidas que se pueden ver; el ZIP de «Descargar todo», no.
+  const livePreview = LIVE_PREVIEW.has(spec.slug) && files.some((f) => extOf(f.name) === "pdf");
   const previewed = new Set(state.kind === "done"
     ? state.files.filter((f) => !(f.name.endsWith(".zip") && state.files.length > 1) && previewKind(f.name)).slice(0, MAX_PREVIEWS).map((f) => f.url)
     : []);
@@ -455,8 +459,12 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       {Object.keys(properties).length > 0 && (
         <section aria-label={t("options")}>
           <h2 className="mb-2 font-semibold">{t("options")}</h2>
-          <OptionsForm properties={properties} values={values} onChange={setValues} locale={locale} secretFields={spec.secretFields}
-            hidden={["rangos", ...Object.keys(preset ?? {})]} moreLabel={t("moreOptions")} />
+          {/* Con vista previa en vivo (D-318), la página va al lado de las opciones; en el móvil, debajo. */}
+          <div className={livePreview ? "options-with-preview" : undefined}>
+            <OptionsForm properties={properties} values={values} onChange={setValues} locale={locale} secretFields={spec.secretFields}
+              hidden={["rangos", ...Object.keys(preset ?? {})]} moreLabel={t("moreOptions")} />
+            {livePreview && <LivePreview slug={spec.slug} files={files} options={cleanOptions} passwords={passwords} paused={running} />}
+          </div>
           {spec.slug === "recortar-pdf" && values.modo_visual === true && values.automatico !== true && files[0] && extOf(files[0].name) === "pdf" && (
             <div className="mt-3">
               <CropPicker file={files[0]} passwords={passwords}

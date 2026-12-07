@@ -2,6 +2,8 @@
 
 import type { InFile, ToolResult } from "@conversor/client-tools";
 
+import { LIVE_PREVIEW } from "./live-preview";
+
 let worker: Worker | null = null;
 let seq = 0;
 
@@ -36,7 +38,7 @@ function dropWorker(w: Worker): void {
 /** Trabajos en marcha, para poder terminarlos al cancelar. */
 const pending = new Set<() => void>();
 // Páginas con una vista previa abierta en el mismo worker: terminarlo la cerraría. Allí solo se descarta el resultado.
-const WITH_PREVIEW = new Set(["recortar-pdf", "folleto-pdf", "imprimir-pdf"]);
+const WITH_PREVIEW = new Set(["recortar-pdf", "folleto-pdf", "imprimir-pdf", ...LIVE_PREVIEW]);
 
 export function cancelBrowser(slug: string): void {
   if (!worker || !pending.size || WITH_PREVIEW.has(slug)) return;

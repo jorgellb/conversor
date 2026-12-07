@@ -75,6 +75,19 @@ describe("varias-paginas-por-hoja", () => {
 
 const FOLLETO = { papel: "a4_a5", encuadernacion: "izquierda", medianil: 0, hojas_por_cuadernillo: 0, contraportada_al_final: true, salida: "pdf" };
 
+describe("páginas en blanco de verdad, sin contenido (D-318)", () => {
+  it("se ponen varias por hoja y cambian de tamaño en vez de fallar", async () => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < 3; i++) doc.addPage([400, 500]);
+    const blank = { name: "blanco.pdf", bytes: await doc.save() };
+    expect((await PDFDocument.load(blank.bytes)).getPage(0).node.Contents()).toBeUndefined();
+    const nUp = await runClientTool("varias-paginas-por-hoja", [blank], { por_hoja: 2, orden: "horizontal", hoja: "A4", orientacion: "auto", margenes: 0, direccion: "ltr", bordes: false, color_borde: "#000000", ancho_borde: 0.5 });
+    expect((await open(nUp.outputs[0].bytes)).getPageCount()).toBe(2);
+    const resized = await runClientTool("cambiar-tamano-pagina-pdf", [blank], { ...CAMBIAR, tamano: "A4" });
+    expect((await open(resized.outputs[0].bytes)).getPageCount()).toBe(3);
+  });
+});
+
 describe("folleto-pdf", () => {
   it("orden de imposición de un cuadernillo de 8 páginas", () => {
     expect(bookletOrder(8)).toEqual([[7, 0], [1, 6], [5, 2], [3, 4]]);

@@ -3354,6 +3354,72 @@ progress:indeterminate::-moz-progress-bar {
   color: var(--danger);
 }
 
+/* Vista previa en vivo de las opciones (D-318): al lado de las opciones y quieta al bajar por ellas; en el móvil, debajo. */
+.options-with-preview {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.live-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-deep);
+}
+
+.live-preview figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  align-self: stretch;
+}
+
+.live-preview-page {
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.25rem;
+  background: var(--paper);
+  box-shadow: var(--shadow-md);
+  transition: opacity 150ms ease;
+}
+
+/* Mientras se rehace, la página anterior se queda, más tenue; si las opciones no valen, más todavía. */
+.live-preview[aria-busy="true"] .live-preview-page {
+  opacity: 0.7;
+}
+
+.live-preview-page[data-stale] {
+  opacity: 0.35;
+}
+
+.live-preview-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.live-preview-note {
+  margin-top: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .options-with-preview {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .live-preview {
+    position: sticky;
+    top: calc(var(--header-h) + 1rem);
+    width: 17rem;
+  }
+}
+
 /* Archivos elegidos (D-316): asa, miniatura, nombre con lo que ayuda a ordenarlos y, a la derecha, ↑ ↓ ✕. */
 .file-list-head {
   display: flex;

@@ -87,6 +87,8 @@ function drawUpright(sheet: PDFPage, embedded: PDFEmbeddedPage, rotation: Rotati
 
 async function embedAll(target: PDFDocument, source: PDFDocument): Promise<PDFEmbeddedPage[]> {
   const pages = source.getPages();
+  // Una página sin contenido (en blanco de verdad, sin /Contents) no se puede incrustar: se le da uno vacío (D-318).
+  for (const p of pages) if (!p.node.Contents()) p.pushOperators();
   return target.embedPages(pages, pages.map((p) => {
     const b = p.getCropBox();
     return { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height };
