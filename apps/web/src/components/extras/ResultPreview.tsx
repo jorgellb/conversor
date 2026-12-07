@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { decodeText, MEDIA_TYPES, previewKind } from "@/lib/preview";
+import { saveData } from "@/lib/save-data";
 
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
 
@@ -21,10 +22,6 @@ interface PreviewFile {
   url: string;
   size: number;
   local: boolean;
-}
-
-function saveData(): boolean {
-  return Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
 }
 
 export function ResultPreview({ file, compact }: { file: PreviewFile; compact: boolean }) {

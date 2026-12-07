@@ -9,12 +9,14 @@ import { billingConfig, needsPass, passState } from "@/lib/billing";
 import { cancelBrowser, ClientToolError, prepareBrowser, runInBrowser } from "@/lib/client-runner";
 import { useEarlyInput } from "@/lib/early-input";
 import { handOff, takeHandOff } from "@/lib/handoff";
+import { extOf, formatSize, stemOf } from "@/lib/file-name";
 import { existingToken, identityToken } from "@/lib/identity";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { applicationRole } from "@/lib/roles";
 import { MAX_PREVIEWS, previewKind } from "@/lib/preview";
 import { printPdf } from "@/lib/print";
+import { saveData } from "@/lib/save-data";
 import { optional } from "@/lib/lazy-load";
 import { getConfig } from "@/lib/runtime";
 import { finishJob, forgetJob, justReloaded, resumeServerJob, runServerJob, shouldResume, storedJob, type JobView, type Phase } from "@/lib/server-job";
@@ -24,6 +26,7 @@ import dynamic from "next/dynamic";
 
 import type { AiReady } from "./AiPanel";
 import { FileSources } from "./extras/FileSources";
+import { FileList } from "./FileList";
 import { defaultsOf, OptionsForm, visible } from "./OptionsForm";
 import { solveTurnstile } from "./turnstile";
 
@@ -78,28 +81,6 @@ function stateOf(job: JobView, inputSize: number): State {
   if (job.status !== "succeeded") return { kind: "error", code: job.error?.code ?? "INTERNAL", message: job.error?.message, server: true };
   const files = job.outputs.map((o, position) => ({ name: o.name, size: o.size, mime: o.mime, note: o.note, url: o.url, local: false, position }));
   return { kind: "done", files, notes: [], inputSize, expiresAt: job.expires_at, jobId: job.id };
-}
-
-/** El nombre sin la extensión (con ella si no tiene, o si es todo extensión, como «.htaccess»). */
-function stemOf(name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(0, dot) : name;
-}
-
-function extOf(name: string): string {
-  const e = name.split(".").pop()?.toLowerCase() ?? "";
-  return e === "jpeg" ? "jpg" : e === "tif" ? "tiff" : e;
-}
-
-function formatSize(bytes: number, locale: string): string {
-  const units = ["B", "KB", "MB", "GB"];
-  let v = bytes;
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i += 1;
-  }
-  return `${v.toLocaleString(locale, { maximumFractionDigits: i ? 1 : 0 })} ${units[i]}`;
 }
 
 /** El de serie de `clientMaxMb` (runtime.ts), para cuando no se puede pedir la configuración. */
@@ -207,14 +188,6 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
     [spec.inputs, spec.maxFiles, spec.slug, spec.where, t],
   );
 
-  const move = (i: number, d: number) => {
-    const j = i + d;
-    if (j < 0 || j >= files.length) return;
-    const next = [...files];
-    [next[i], next[j]] = [next[j], next[i]];
-    setFiles(next);
-    setState({ kind: "idle" });
-  };
   const removeFile = (i: number) => {
     setFiles(files.filter((_, j) => j !== i));
     setState({ kind: "idle" });
@@ -456,34 +429,23 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       )}
 
       {files.length > 0 && (
-        <section aria-label={t("files")}>
-          <h2 className="mb-2 font-semibold">{t("files")}</h2>
-          <ol className="flex flex-col gap-2">
-            {files.map((f, i) => (
-              <li key={`${f.name}-${i}`} className="card flex flex-wrap items-center gap-2 p-2">
-                {spec.slug === "superponer-pdf" && (
-                  <span className="rounded px-2 py-0.5 text-xs font-medium" style={{ background: "var(--color-brand-100)", color: "var(--color-brand-700)" }}>
-                    {i === 0 ? t("overlayRole") : t("documentRole")}
-                  </span>
-                )}
-                {spec.slug === "solicitud-de-empleo-pdf" && (
-                  <span className="rounded px-2 py-0.5 text-xs font-medium" style={{ background: "var(--color-brand-100)", color: "var(--color-brand-700)" }}>
-                    {t(applicationRole(i, files.length, values.primera_es_carta !== false))}
-                  </span>
-                )}
-                <span className="min-w-0 basis-full truncate sm:flex-1 sm:basis-0" title={f.name}>{f.name}</span>
-                <span className="muted text-sm">{formatSize(f.size, locale)}</span>
-                {"rangos" in properties && (
-                  <input className="field w-32" aria-label={`${properties.rangos["x-title"]?.[locale] ?? "rangos"} ${f.name}`} placeholder="1-3, 5"
-                    value={ranges.get(f) ?? ""} onChange={(e) => { const value = e.target.value; setRanges((r) => new Map(r).set(f, value)); }} />
-                )}
-                <button type="button" className="btn-secondary btn px-2 py-1" disabled={running || i === 0} onClick={() => move(i, -1)} aria-label={t("moveUp")}>↑</button>
-                <button type="button" className="btn-secondary btn px-2 py-1" disabled={running || i === files.length - 1} onClick={() => move(i, 1)} aria-label={t("moveDown")}>↓</button>
-                <button type="button" className="btn-secondary btn px-2 py-1" disabled={running} onClick={() => removeFile(i)} aria-label={`${t("remove")} ${f.name}`}>✕</button>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <FileList files={files} disabled={running} pdfThumbs={spec.where !== "server" && !saveData()}
+          onReorder={(next) => { setFiles(next); setState({ kind: "idle" }); }}
+          onRemove={removeFile}
+          onClear={() => { setFiles([]); setRanges(new Map()); setFileNote(""); setState({ kind: "idle" }); }}
+          badge={spec.slug === "superponer-pdf" || spec.slug === "solicitud-de-empleo-pdf" ? (_f, i) => (
+            <span className="rounded px-2 py-0.5 text-xs font-medium" style={{ background: "var(--color-brand-100)", color: "var(--color-brand-700)" }}>
+              {spec.slug === "superponer-pdf"
+                ? (i === 0 ? t("overlayRole") : t("documentRole"))
+                : t(applicationRole(i, files.length, values.primera_es_carta !== false))}
+            </span>
+          ) : undefined}
+          extra={"rangos" in properties ? (f) => (
+            <span className="file-row-extra">
+              <input className="field sm:w-32" aria-label={`${properties.rangos["x-title"]?.[locale] ?? "rangos"} ${f.name}`} placeholder="1-3, 5"
+                value={ranges.get(f) ?? ""} onChange={(e) => { const value = e.target.value; setRanges((r) => new Map(r).set(f, value)); }} />
+            </span>
+          ) : undefined} />
       )}
 
       {(spec.slug === "metadatos-pdf" || spec.slug === "eliminar-metadatos-pdf") && files[0] && extOf(files[0].name) === "pdf" && (
