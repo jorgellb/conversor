@@ -13,6 +13,7 @@ import { existingToken, identityToken } from "@/lib/identity";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { applicationRole } from "@/lib/roles";
+import { MAX_PREVIEWS, previewKind } from "@/lib/preview";
 import { printPdf } from "@/lib/print";
 import { optional } from "@/lib/lazy-load";
 import { getConfig } from "@/lib/runtime";
@@ -38,6 +39,8 @@ const MetadataPanel = dynamic(() => optional(() => import("./extras/MetadataPane
 // Oferta del pase (D-273): solo cuando una herramienta avanzada lo pide.
 const PassOffer = dynamic(() => optional(() => import("./billing/PassOffer").then((m) => m.PassOffer)), { loading: () => null });
 const PrintExtras = dynamic(() => optional(() => import("./extras/PrintExtras").then((m) => m.PrintExtras)), { loading: () => null });
+// Vista previa del resultado (D-314): solo al terminar.
+const ResultPreview = dynamic(() => optional(() => import("./extras/ResultPreview").then((m) => m.ResultPreview)), { loading: () => null });
 
 interface ResultFile {
   name: string;
@@ -408,6 +411,10 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
     ? state.files.filter((f) => !f.name.endsWith(".zip") || state.files.length === 1).reduce((n, f) => n + f.size, 0) : 0;
   const saving = state.kind === "done" && state.inputSize > 0 && outputSize > 0 && outputSize < state.inputSize
     ? Math.round((1 - outputSize / state.inputSize) * 100) : 0;
+  // Las primeras salidas que se pueden ver; el ZIP de «Descargar todo», no.
+  const previewed = new Set(state.kind === "done"
+    ? state.files.filter((f) => !(f.name.endsWith(".zip") && state.files.length > 1) && previewKind(f.name)).slice(0, MAX_PREVIEWS).map((f) => f.url)
+    : []);
 
   function expiry(iso: string): string {
     const at = new Date(iso);
@@ -567,6 +574,7 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
           <ul className="flex flex-col gap-3">
             {state.files.map((f) => (
               <li key={f.url} className="result-file">
+                {previewed.has(f.url) && <ResultPreview file={f} compact={state.files.length > 1} />}
                 <span className="result-file-name">
                   {/* Si no cabe, se recorta el nombre y no la extensión. */}
                   <span title={f.name}><span>{stemOf(f.name)}</span><span>{f.name.slice(stemOf(f.name).length)}</span></span>

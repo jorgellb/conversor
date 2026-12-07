@@ -29,6 +29,21 @@ describe("CSP por petición (12.4)", () => {
   });
 });
 
+describe("Vista previa del resultado en la CSP (D-314)", () => {
+  it("la imagen, el audio y el vídeo del servidor de descargas, solo en las páginas de herramientas", () => {
+    process.env.PUBLIC_FILES_URL = "https://files.ejemplo.test";
+    const tool = buildCsp("abc", "/es/quitar-fondo");
+    expect(tool).toContain("img-src 'self' data: blob: https://files.ejemplo.test");
+    expect(tool).toContain("media-src 'self' blob: https://files.ejemplo.test");
+    expect(buildCsp("abc", "/en/file-converter")).toContain("media-src 'self' blob: https://files.ejemplo.test");
+    // Fuera de las herramientas, nada del servidor de descargas para pintar; lo del navegador (blob:) sí.
+    const other = buildCsp("abc", "/es/precios");
+    expect(other).toContain("img-src 'self' data: blob:;");
+    expect(other).toContain("media-src 'self' blob:;");
+    delete process.env.PUBLIC_FILES_URL;
+  });
+});
+
 describe("Google Drive, Dropbox y OneDrive en la CSP (8.2.4 y D-298)", () => {
   const keys = ["GDRIVE_ENABLED", "GOOGLE_PICKER_CLIENT_ID", "GOOGLE_PICKER_API_KEY", "DROPBOX_ENABLED", "DROPBOX_APP_KEY", "ONEDRIVE_ENABLED",
     "ONEDRIVE_CLIENT_ID", "IMPORT_URL_ENABLED"];

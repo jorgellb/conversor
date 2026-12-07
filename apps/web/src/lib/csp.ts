@@ -59,6 +59,13 @@ export function buildCsp(nonce: string, pathname: string): string {
     }
   }
   const img = ["'self'", "data:", "blob:"];
+  // Vista previa del resultado (D-314): la imagen, el audio o el vídeo que ha salido, desde su descarga firmada.
+  const media = ["'self'", "blob:"];
+  const files = origin(process.env.PUBLIC_FILES_URL);
+  if (TOOL_SLUGS.has(slug) && files) {
+    img.push(files);
+    media.push(files);
+  }
   if (PAYPAL_SLUGS.has(slug)) {
     script.push(...PAYPAL.script);
     connect.push(...PAYPAL.connect);
@@ -71,6 +78,7 @@ export function buildCsp(nonce: string, pathname: string): string {
     `script-src ${script.join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src ${img.join(" ")}`,
+    `media-src ${media.join(" ")}`,
     "font-src 'self'",
     `connect-src ${connect.filter(Boolean).join(" ")}`,
     "worker-src 'self' blob:",

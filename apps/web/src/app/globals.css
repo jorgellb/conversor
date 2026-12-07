@@ -3386,6 +3386,65 @@ progress:indeterminate::-moz-progress-bar {
   font-weight: 600;
 }
 
+/* Vista previa del resultado (D-314): encima del nombre, a todo lo ancho de la fila. */
+.result-preview {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.4rem 0.75rem;
+  min-width: 0;
+  margin: 0 0 0.25rem;
+}
+
+.result-preview-page {
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.25rem;
+  background: var(--paper);
+  box-shadow: var(--shadow-md);
+}
+
+.result-preview-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  /* Cuadros detrás: la transparencia (quitar-fondo, PNG) se ve como tal y no como blanco. */
+  background: repeating-conic-gradient(var(--line) 0% 25%, var(--paper) 0% 50%) 50% / 16px 16px;
+}
+
+.result-preview audio {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.result-preview video {
+  max-width: 100%;
+  border-radius: 0.5rem;
+  background: #000;
+}
+
+.result-preview-text {
+  flex: 1 1 100%;
+  min-width: 0;
+  /* Las 12 líneas y el «…» caben sin desplazarse; con líneas largas que se parten, se desplaza dentro. */
+  max-height: 18rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg-deep);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /*
  * Buscador de la cabecera (D-312): un botón con forma de campo (solo la lupa en móvil) y, al pulsarlo o con «/» o
  * Ctrl/⌘+K, un diálogo con el campo arriba y los resultados debajo; el resultado activo, con el fondo del acento.

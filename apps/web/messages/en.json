@@ -338,7 +338,13 @@
     "expires": "Download available until {time}.",
     "zip": "Everything in a ZIP",
     "expiresToday": "Download available until {time}.",
-    "saving": "{percent}% smaller"
+    "saving": "{percent}% smaller",
+    "previewOf": "Preview of {name}",
+    "previewFirstPage": "First page of {name}",
+    "previewPages": "{count, plural, one {# page} other {# pages}}",
+    "previewListen": "Listen to {name}",
+    "previewWatch": "Watch {name}",
+    "previewStart": "Start of {name}"
   },
   "errors": {
     "PASSWORD_REQUIRED": "The PDF is password protected.",
