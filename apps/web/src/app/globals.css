@@ -3386,6 +3386,17 @@ progress:indeterminate::-moz-progress-bar {
   font-weight: 600;
 }
 
+/* Compartir y copiar (D-315): en la misma fila que «Descargar», como si fueran suyos. */
+.result-actions {
+  display: contents;
+}
+
+/* Lo que dicen al pulsarlos va en su propia línea, al final de la fila, y no entre dos botones. */
+.result-action-note {
+  order: 1;
+  flex-basis: 100%;
+}
+
 /* Vista previa del resultado (D-314): encima del nombre, a todo lo ancho de la fila. */
 .result-preview {
   flex: 1 1 100%;

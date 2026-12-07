@@ -344,7 +344,17 @@
     "previewPages": "{count, plural, one {# page} other {# pages}}",
     "previewListen": "Listen to {name}",
     "previewWatch": "Watch {name}",
-    "previewStart": "Start of {name}"
+    "previewStart": "Start of {name}",
+    "share": "Share",
+    "shareAll": "Share all",
+    "sharing": "Preparing…",
+    "shareAgain": "Ready: press “{action}” again.",
+    "shareFailed": "Couldn't share it. Download it and share it from your device.",
+    "copyText": "Copy text",
+    "copyImage": "Copy image",
+    "copiedText": "Text copied",
+    "copiedImage": "Image copied",
+    "copyFailed": "Couldn't copy it. Download it and open it to copy what you need."
   },
   "errors": {
     "PASSWORD_REQUIRED": "The PDF is password protected.",

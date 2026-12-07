@@ -41,6 +41,8 @@ const PassOffer = dynamic(() => optional(() => import("./billing/PassOffer").the
 const PrintExtras = dynamic(() => optional(() => import("./extras/PrintExtras").then((m) => m.PrintExtras)), { loading: () => null });
 // Vista previa del resultado (D-314): solo al terminar.
 const ResultPreview = dynamic(() => optional(() => import("./extras/ResultPreview").then((m) => m.ResultPreview)), { loading: () => null });
+// Compartir y copiar el resultado (D-315).
+const ResultActions = dynamic(() => optional(() => import("./extras/ResultActions").then((m) => m.ResultActions)), { loading: () => null });
 
 interface ResultFile {
   name: string;
@@ -572,29 +574,34 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
             </p>
           )}
           <ul className="flex flex-col gap-3">
-            {state.files.map((f) => (
-              <li key={f.url} className="result-file">
-                {previewed.has(f.url) && <ResultPreview file={f} compact={state.files.length > 1} />}
-                <span className="result-file-name">
-                  {/* Si no cabe, se recorta el nombre y no la extensión. */}
-                  <span title={f.name}><span>{stemOf(f.name)}</span><span>{f.name.slice(stemOf(f.name).length)}</span></span>
-                  <span className="muted text-sm">{formatSize(f.size, locale)}</span>
-                </span>
-                {/* El nombre accesible sigue diciendo qué archivo baja: con varios, «Descargar» solo no distinguiría. */}
-                <a className="btn" href={f.url} download={f.name} rel="noopener"
-                  aria-label={`${f.name.endsWith(".zip") && state.files.length > 1 ? t("downloadAll") : t("download")} · ${f.name}`}>
-                  {f.name.endsWith(".zip") && state.files.length > 1 ? t("downloadAll") : t("download")}
-                </a>
-                {f.name.toLowerCase().endsWith(".pdf") && (
-                  <button type="button" className="btn-secondary btn" onClick={() => void printPdf(f.url)}>{t("print")}</button>
-                )}
-                {f.note === "NOT_SMALLER" && <span className="text-sm">{tr("notSmaller")}</span>}
-                {f.note && f.note !== "NOT_SMALLER" && f.note !== "zip" && <span className="muted w-full text-sm">{f.note}</span>}
-                <CloudSave url={f.url} name={f.name} local={f.local} />
-                {!f.local && state.jobId && f.position !== undefined && <MailShare jobId={state.jobId} position={f.position} />}
-                {spec.slug === "compartir-pdf" && !f.local && state.jobId && f.position !== undefined && <LinkShare jobId={state.jobId} position={f.position} />}
-              </li>
-            ))}
+            {state.files.map((f) => {
+              const zipAll = f.name.endsWith(".zip") && state.files.length > 1;
+              return (
+                <li key={f.url} className="result-file">
+                  {previewed.has(f.url) && <ResultPreview file={f} compact={state.files.length > 1} />}
+                  <span className="result-file-name">
+                    {/* Si no cabe, se recorta el nombre y no la extensión. */}
+                    <span title={f.name}><span>{stemOf(f.name)}</span><span>{f.name.slice(stemOf(f.name).length)}</span></span>
+                    <span className="muted text-sm">{formatSize(f.size, locale)}</span>
+                  </span>
+                  {/* El nombre accesible sigue diciendo qué archivo baja: con varios, «Descargar» solo no distinguiría. */}
+                  <a className="btn" href={f.url} download={f.name} rel="noopener"
+                    aria-label={`${zipAll ? t("downloadAll") : t("download")} · ${f.name}`}>
+                    {zipAll ? t("downloadAll") : t("download")}
+                  </a>
+                  {/* En la fila del ZIP, «Compartir todos» comparte los archivos sueltos. */}
+                  <ResultActions file={f} all={zipAll} shareFiles={zipAll ? state.files.filter((o) => o !== f) : [f]} />
+                  {f.name.toLowerCase().endsWith(".pdf") && (
+                    <button type="button" className="btn-secondary btn" onClick={() => void printPdf(f.url)}>{t("print")}</button>
+                  )}
+                  {f.note === "NOT_SMALLER" && <span className="text-sm">{tr("notSmaller")}</span>}
+                  {f.note && f.note !== "NOT_SMALLER" && f.note !== "zip" && <span className="muted w-full text-sm">{f.note}</span>}
+                  <CloudSave url={f.url} name={f.name} local={f.local} />
+                  {!f.local && state.jobId && f.position !== undefined && <MailShare jobId={state.jobId} position={f.position} />}
+                  {spec.slug === "compartir-pdf" && !f.local && state.jobId && f.position !== undefined && <LinkShare jobId={state.jobId} position={f.position} />}
+                </li>
+              );
+            })}
           </ul>
           {state.notes.map((n) => (
             <p key={n} className="muted text-sm">{n}</p>

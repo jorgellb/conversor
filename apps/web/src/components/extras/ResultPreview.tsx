@@ -7,7 +7,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { MEDIA_TYPES, previewKind } from "@/lib/preview";
+import { decodeText, MEDIA_TYPES, previewKind } from "@/lib/preview";
 
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
 
@@ -121,12 +121,6 @@ async function readStart(url: string, local: boolean, signal: AbortSignal): Prom
   return out.subarray(0, length);
 }
 
-function decode(bytes: Uint8Array): string {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
-  return new TextDecoder().decode(bytes);
-}
-
 function TextPreview({ file }: { file: PreviewFile }) {
   const t = useTranslations("result");
   const [text, setText] = useState<string | null>(null);
@@ -134,7 +128,7 @@ function TextPreview({ file }: { file: PreviewFile }) {
     const abort = new AbortController();
     readStart(file.url, file.local, abort.signal)
       .then((bytes) => {
-        let lines = decode(bytes).split(/\r?\n/);
+        let lines = decodeText(bytes).split(/\r?\n/);
         // Cortado a mitad: la última línea puede estar a medias (o con medio carácter).
         const cut = file.size > bytes.length;
         if (cut && lines.length > 1) lines = lines.slice(0, -1);

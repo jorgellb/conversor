@@ -344,7 +344,17 @@
     "previewPages": "{count, plural, one {# página} other {# páginas}}",
     "previewListen": "Escuchar {name}",
     "previewWatch": "Ver {name}",
-    "previewStart": "Principio de {name}"
+    "previewStart": "Principio de {name}",
+    "share": "Compartir",
+    "shareAll": "Compartir todos",
+    "sharing": "Preparando…",
+    "shareAgain": "Ya está preparado: pulsa otra vez «{action}».",
+    "shareFailed": "No se ha podido compartir. Descárgalo y compártelo desde tu dispositivo.",
+    "copyText": "Copiar texto",
+    "copyImage": "Copiar imagen",
+    "copiedText": "Texto copiado",
+    "copiedImage": "Imagen copiada",
+    "copyFailed": "No se ha podido copiar. Descárgalo y ábrelo para copiar lo que necesites."
   },
   "errors": {
     "PASSWORD_REQUIRED": "El PDF está protegido con contraseña.",

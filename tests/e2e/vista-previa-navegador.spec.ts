@@ -1,107 +1,11 @@
 // Vista previa del resultado (D-314): lo que sale se ve antes de bajarlo. Las herramientas de navegador, de verdad; las
-// de servidor, con el trabajo y el servidor de descargas simulados como en pestana-navegador (la CSP sí es la real).
-import { PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
-import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
+// de servidor, con el trabajo y el servidor de descargas simulados (resultado-simulado.ts; la CSP sí es la real).
+import { expect, test } from "@playwright/test";
 
-const WEB = "http://127.0.0.1:3100", API = "http://127.0.0.1:8100", UP = "http://127.0.0.1:8180", FILES = "http://127.0.0.1:8190";
-const cors = {
-  "Access-Control-Allow-Origin": WEB, "Access-Control-Allow-Methods": "GET, POST, PATCH, HEAD, OPTIONS, DELETE",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept-Language, Tus-Resumable, Upload-Length, Upload-Offset, Upload-Metadata, Upload-Defer-Length, X-Requested-With, Range",
-  "Access-Control-Expose-Headers": "Location, Upload-Offset, Upload-Length, Tus-Resumable, Content-Length, Content-Range",
-};
+import { loaded, mockServer, PNG, pdf, wav } from "./resultado-simulado";
 
 // En WebKit las peticiones del service worker no pasan por page.route: sin él, todas van por la simulación.
 test.use({ serviceWorkers: "block" });
-
-async function pdf(pages: number): Promise<Buffer> {
-  const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  for (let i = 1; i <= pages; i++) doc.addPage([400, 500]).drawText(`Pagina ${i}`, { x: 40, y: 430, size: 32, font });
-  return Buffer.from(await doc.save());
-}
-
-/** 8 × 8, la mitad izquierda de color y la derecha transparente. */
-const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGM4oRH1HxkzoIORoQAA82FJIUi1HNoAAAAASUVORK5CYII=", "base64");
-
-/** Un cuarto de segundo de silencio: 8 kHz, 8 bits, mono. */
-function wav(): Buffer {
-  const data = Buffer.alloc(2000, 0x80);
-  const head = Buffer.alloc(44);
-  head.write("RIFF", 0);
-  head.writeUInt32LE(36 + data.length, 4);
-  head.write("WAVEfmt ", 8);
-  head.writeUInt32LE(16, 16);
-  head.writeUInt16LE(1, 20);
-  head.writeUInt16LE(1, 22);
-  head.writeUInt32LE(8000, 24);
-  head.writeUInt32LE(8000, 28);
-  head.writeUInt16LE(1, 32);
-  head.writeUInt16LE(8, 34);
-  head.write("data", 36);
-  head.writeUInt32LE(data.length, 40);
-  return Buffer.concat([head, data]);
-}
-
-type Output = { name: string; body: Buffer; type: string };
-
-/** Subida tus, un trabajo que termina con `outputs` y el servidor de descargas que los sirve (con rangos). */
-async function mockServer(page: Page, tool: string, outputs: Output[]) {
-  const requests: { name: string; range: string | undefined }[] = [];
-  let length = 0;
-  await page.addInitScript(() => window.localStorage.setItem("conversor:anon", JSON.stringify({ token: "anon-e2e", until: Date.now() + 86_400_000 })));
-  await page.route(`${UP}/**`, (route: Route) => {
-    const req = route.request();
-    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-    if (req.method() === "POST") {
-      length = Number(req.headers()["upload-length"]);
-      return route.fulfill({ status: 201, headers: { ...cors, Location: `${UP}/files/subida1`, "Tus-Resumable": "1.0.0" } });
-    }
-    return route.fulfill({ status: req.method() === "PATCH" ? 204 : 200, headers: { ...cors, "Upload-Offset": String(length), "Upload-Length": String(length), "Tus-Resumable": "1.0.0" } });
-  });
-  const done = {
-    id: "j1", tool, status: "succeeded", progress: 1, message: null, error: null,
-    expires_at: new Date(Date.now() + 3_600_000).toISOString(), inputs: [{ name: "entrada", size: length }],
-    outputs: outputs.map((o) => ({
-      name: o.name, size: o.body.length, mime: o.type, note: null, url_expires_in: 900,
-      url: `${FILES}/d/00000000-0000-4000-8000-000000000001/${o.name}?t=firma`,
-    })),
-  };
-  const json = (body: unknown, status = 200) => ({ status, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  await page.route(`${API}/**`, (route: Route) => {
-    const req = route.request();
-    const path = new URL(req.url()).pathname;
-    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-    if (req.method() === "POST" && path === "/v1/jobs") return route.fulfill(json({ ...done, status: "queued", progress: 0, outputs: [] }, 201));
-    if (path === "/v1/jobs/j1/events") {
-      return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "text/event-stream" }, body: `event: job\ndata: ${JSON.stringify(done)}\n\n` });
-    }
-    if (path === "/v1/jobs/j1") return route.fulfill(json(done));
-    return route.fulfill({ status: 404, headers: cors });
-  });
-  // Como Caddy (4.4): descarga, CORS para la web y misma «site» para pintarla en la página.
-  await page.route(`${FILES}/**`, (route: Route) => {
-    const req = route.request();
-    const headers = { ...cors, "Cross-Origin-Resource-Policy": "same-site", "Content-Disposition": "attachment", "Accept-Ranges": "bytes" };
-    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
-    const name = decodeURIComponent(new URL(req.url()).pathname.split("/").pop() ?? "");
-    const out = outputs.find((o) => o.name === name);
-    if (!out) return route.fulfill({ status: 404, headers });
-    const range = req.headers().range;
-    requests.push({ name, range });
-    const m = range?.match(/^bytes=(\d+)-(\d*)$/);
-    if (m) {
-      const from = Number(m[1]), to = Math.min(out.body.length - 1, m[2] ? Number(m[2]) : out.body.length - 1);
-      return route.fulfill({ status: 206, headers: { ...headers, "Content-Type": out.type, "Content-Range": `bytes ${from}-${to}/${out.body.length}` }, body: out.body.subarray(from, to + 1) });
-    }
-    return route.fulfill({ status: 200, headers: { ...headers, "Content-Type": out.type }, body: out.body });
-  });
-  return { requests };
-}
-
-/** La imagen ha cargado (la CSP la deja pasar y el navegador la ha decodificado). */
-async function loaded(img: Locator) {
-  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
-}
 
 test("un PDF del navegador enseña su primera página y cuántas tiene", async ({ page }) => {
   await page.goto("/es/numerar-paginas-pdf");
