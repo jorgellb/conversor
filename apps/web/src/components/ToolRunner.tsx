@@ -15,7 +15,7 @@ import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { applicationRole } from "@/lib/roles";
 import { MAX_PREVIEWS, previewKind } from "@/lib/preview";
-import { LIVE_PREVIEW } from "@/lib/live-preview";
+import { LIVE_IMAGE_PREVIEW, LIVE_PREVIEW } from "@/lib/live-preview";
 import { printPdf } from "@/lib/print";
 import { saveData } from "@/lib/save-data";
 import { optional } from "@/lib/lazy-load";
@@ -49,6 +49,7 @@ const ResultPreview = dynamic(() => optional(() => import("./extras/ResultPrevie
 const ResultActions = dynamic(() => optional(() => import("./extras/ResultActions").then((m) => m.ResultActions)), { loading: () => null });
 // Vista previa en vivo de las opciones (D-318): solo en sus herramientas y con un PDF elegido.
 const LivePreview = dynamic(() => optional(() => import("./extras/LivePreview").then((m) => m.LivePreview)), { loading: () => null });
+const LiveImagePreview = dynamic(() => optional(() => import("./extras/LiveImagePreview").then((m) => m.LiveImagePreview)), { loading: () => null });
 
 interface ResultFile {
   name: string;
@@ -465,6 +466,10 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
               hidden={["rangos", ...Object.keys(preset ?? {})]} moreLabel={t("moreOptions")} />
             {livePreview && <LivePreview slug={spec.slug} files={files} options={cleanOptions} passwords={passwords} paused={running} />}
           </div>
+          {/* Las imágenes necesitan ancho para compararlas: debajo de las opciones (D-319). */}
+          {LIVE_IMAGE_PREVIEW.has(spec.slug) && files.length > 0 && (
+            <LiveImagePreview slug={spec.slug} files={files} options={cleanOptions} passwords={passwords} paused={running} />
+          )}
           {spec.slug === "recortar-pdf" && values.modo_visual === true && values.automatico !== true && files[0] && extOf(files[0].name) === "pdf" && (
             <div className="mt-3">
               <CropPicker file={files[0]} passwords={passwords}
