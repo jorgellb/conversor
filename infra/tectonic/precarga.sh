@@ -4,6 +4,19 @@
 # BibTeX más usados: cada estilo necesita una compilación con su \bibliographystyle para que Tectonic descargue su .bst.
 set -eu
 exe="$1"; cache="$2"; here="$(cd "$(dirname "$0")" && pwd)"
+export TECTONIC_CACHE_DIR="$cache"
+
+# Tectonic baja de la red lo que no tiene en la caché: un corte tumbaba la imagen (D-320). Se reintenta hasta 4 veces con
+# espera creciente, y cada intento sigue con lo que ya está en la caché.
+retry() {
+  n=1
+  until "$@"; do
+    if [ "$n" -ge 4 ]; then return 1; fi
+    echo "precarga: falló «$*» (intento $n); se reintenta en $((n * 10)) s" >&2
+    sleep $((n * 10))
+    n=$((n + 1))
+  done
+}
 tmp="$(mktemp -d)"
 cp "$here/precarga.tex" "$here/precarga-beamer.tex" "$tmp/"
 cat > "$tmp/refs.bib" <<'BIB'
@@ -30,13 +43,13 @@ for st in plain alpha abbrv unsrt ieeetr apalike siam acm plainnat unsrtnat abbr
 done
 cd "$tmp"
 for f in precarga.tex precarga-beamer.tex c-*.tex b-*.tex; do
-  TECTONIC_CACHE_DIR="$cache" "$exe" -X compile "$f" >/dev/null
+  retry "$exe" -X compile "$f" >/dev/null
 done
 printf '\\documentclass{article}\\usepackage[backend=bibtex]{biblatex}\\addbibresource{refs.bib}\\begin{document}Texto \\cite{knuth84}.\\printbibliography\\end{document}\n' > biblatex.tex
-TECTONIC_CACHE_DIR="$cache" "$exe" -X compile biblatex.tex >/dev/null
+retry "$exe" -X compile biblatex.tex >/dev/null
 # Comprobación: con --only-cached, el informe y la bibliografía compilan sin red y sin citas sin resolver.
-TECTONIC_CACHE_DIR="$cache" "$exe" -X compile --only-cached c-report.tex >/dev/null
-TECTONIC_CACHE_DIR="$cache" "$exe" -X compile --only-cached --keep-intermediates b-plain.tex >/dev/null
+"$exe" -X compile --only-cached c-report.tex >/dev/null
+"$exe" -X compile --only-cached --keep-intermediates b-plain.tex >/dev/null
 grep -q "Knuth" b-plain.bbl
 cd /
 rm -r "$tmp"

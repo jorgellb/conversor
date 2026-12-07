@@ -11,7 +11,7 @@ case "$(uname -m)" in
   *) echo "arquitectura no admitida" >&2; exit 1 ;;
 esac
 tmp="$(mktemp -d)"
-curl -fsSL -o "$tmp/t.tgz" "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40${VERSION}/tectonic-${VERSION}-${arch}-unknown-linux-musl.tar.gz"
+curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o "$tmp/t.tgz" "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40${VERSION}/tectonic-${VERSION}-${arch}-unknown-linux-musl.tar.gz"
 echo "${sum}  $tmp/t.tgz" | sha256sum -c -
 tar -xzf "$tmp/t.tgz" -C "$tmp"
 mkdir -p "$1" "$2"

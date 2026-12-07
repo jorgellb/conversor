@@ -34,3 +34,19 @@ def test_no_banned_debian_packages_are_installed():
 def test_readpst_comes_alone_from_its_own_stage():
     text = (ROOT / "workers/Dockerfile").read_text(encoding="utf-8")
     assert "apt-get download pst-utils" in text and "COPY --from=readpst /out/readpst /usr/bin/readpst" in text
+
+
+def test_build_downloads_survive_a_network_cut():
+    """Cada descarga de curl al construir las imágenes reintenta (D-307), y la precarga de Tectonic, que baja paquetes de
+    LaTeX de la red al compilar, rehace cada compilación con lo ya bajado en vez de tumbar la imagen (D-320)."""
+    files = [ROOT / "workers/Dockerfile", ROOT / "apps/web/Dockerfile", *sorted((ROOT / "infra").glob("*/fetch.sh"))]
+    calls = []
+    for f in files:
+        text = re.sub(r"\\\n", " ", f.read_text(encoding="utf-8"))
+        calls += [(f"{f.parent.name}/{f.name}", m.group(0)) for m in re.finditer(r"\bcurl\s+-[^\n&|;]*", text)]
+    assert any(name == "tectonic/fetch.sh" for name, _ in calls) and len(calls) >= 10  # el analizador ve las descargas
+    assert [c for c in calls if "--retry " not in c[1] or "--retry-all-errors" not in c[1]] == []
+    precarga = (ROOT / "infra/tectonic/precarga.sh").read_text(encoding="utf-8")
+    compiles = [line.strip() for line in precarga.splitlines() if '"$exe" -X compile' in line]
+    online = [line for line in compiles if "--only-cached" not in line]
+    assert len(online) >= 2 and all(line.startswith('retry "$exe"') for line in online)
