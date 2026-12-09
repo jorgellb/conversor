@@ -1,8 +1,7 @@
 // Datos estructurados (schema.org) de la portada, las herramientas y los precios: solo lo que la página enseña, sin
 // valoraciones ni precios inventados (el único precio es el pase de 24 h por 1 €, D-273).
 import type { Locale } from "@/i18n/routing";
-import { passPricing } from "./pass";
-import { clientSpec, nameOf, summaryOf, toolBySlugEs, type ToolSpec } from "./registry";
+import { nameOf, summaryOf, toolBySlugEs, toolPricing, type ToolSpec } from "./registry";
 import { SITE_NAME, toolPath, webUrl } from "./site";
 
 type Thing = Record<string, unknown>;
@@ -40,10 +39,10 @@ export function homeJsonLd(locale: Locale, description: string): Thing[] {
 }
 
 /** Precio de la herramienta: gratis, el pase o las dos cosas según las opciones (la misma regla que la API, D-281). */
-export function toolOffers(tool: ToolSpec, locale: Locale, passName: string): Thing | Thing[] {
+export function toolOffers(tool: ToolSpec, passName: string): Thing | Thing[] {
   const free = { "@type": "Offer", price: "0", priceCurrency: "EUR" };
   const pass = { "@type": "Offer", price: "1.00", priceCurrency: "EUR", name: passName };
-  const pricing = passPricing(clientSpec(tool, locale));
+  const pricing = toolPricing(tool);
   return pricing === "free" ? free : pricing === "pass" ? pass : [free, pass];
 }
 
@@ -101,7 +100,7 @@ export function toolJsonLd({
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Web",
       browserRequirements: "Requires JavaScript",
-      offers: toolOffers(tool, locale, passName),
+      offers: toolOffers(tool, passName),
       publisher: { "@id": organizationId() },
     },
     breadcrumbJsonLd(crumbs),

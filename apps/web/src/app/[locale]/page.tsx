@@ -8,7 +8,7 @@ import { ViewMessages } from "@/components/ViewMessages";
 import { POPULAR } from "@/lib/search-index";
 import type { Locale } from "@/i18n/routing";
 import { disabledByEnv } from "@/lib/flags";
-import { CATEGORIES, nameOf, summaryOf, TOOLS } from "@/lib/registry";
+import { CATEGORIES, nameOf, summaryOf, TOOLS, usesPass } from "@/lib/registry";
 import { categoryGroups, formatsOf } from "@/lib/menu";
 import { homeJsonLd, jsonLdHtml } from "@/lib/json-ld";
 import { homeMetadata } from "@/lib/page-metadata";
@@ -105,7 +105,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const popular = POPULAR.map((s) => bySlug.get(s)).filter((x): x is ToolLink => Boolean(x));
   const quick = QUICK.map((s) => bySlug.get(s)).filter((x): x is ToolLink => Boolean(x));
   const formats = new Set(active.flatMap((tool) => [...tool.inputs, ...tool.outputs])).size;
-  const paidCount = active.filter((x) => x.where !== "client" && (x.cost_class !== "light" || x.needs_video)).length;
+  // Las del pase, con la misma regla que la API y que los metadatos de cada herramienta (D-281).
+  const paidCount = active.filter(usesPass).length;
   const pairs = Object.fromEntries(
     active.map((tool) => [tool.slug_es, formatsOf(tool.inputs, tool.outputs, tool.options_schema)]),
   );

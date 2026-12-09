@@ -4,7 +4,7 @@
 import type { Locale } from "@/i18n/routing";
 
 import { disabledByEnv } from "./flags";
-import { nameOf, summaryOf, TOOLS } from "./registry";
+import { nameOf, summaryOf, TOOLS, usesPass } from "./registry";
 import { toolPath } from "./site";
 
 export type MenuGroupSpec = { id: string; es: string; en: string; tools: string[] };
@@ -575,7 +575,7 @@ export function categoryGroups(category: string, locale: Locale): MenuGroup[] {
           name: nameOf(tool!, locale),
           summary: summaryOf(tool!, locale),
           where: tool!.where,
-          paid: tool!.where !== "client" && (tool!.cost_class !== "light" || Boolean(tool!.needs_video)),
+          paid: usesPass(tool!),
           ...formatsOf(tool!.inputs, tool!.outputs, tool!.options_schema),
         })),
     }))
