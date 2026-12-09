@@ -503,6 +503,21 @@ def formats_load(path: Path):
     return formats.load(path, path.suffix.lstrip("."), 10**6)
 
 
+def test_stl_sources_do_not_offer_parts():
+    # Un STL siempre se lee como una sola pieza: «Piezas» no hacía nada en stl-a-* (D-284). Las demás entradas la conservan,
+    # y los Z→Y (USDZ, VRML, X3D) ofrecen conservar los ejes, como GLB.
+    from core.registry import load_registry
+
+    registry = load_registry()
+    for spec in registry.specs:
+        if spec.impl == "tools.mesh.convert:run" and spec.inputs == ("stl",):
+            assert "piezas" not in spec.options.model_fields, spec.slug_es
+    for slug in ("obj-a-3mf", "3mf-a-stl", "obj-a-usdz", "convertir-modelo-3d"):
+        assert "piezas" in registry.get(slug).options.model_fields, slug
+    for slug in ("stl-a-usdz", "obj-a-usdz", "stl-a-wrl", "stl-a-x3d", "stl-a-glb"):
+        assert "conservar_ejes" in registry.get(slug).options.model_fields, slug
+
+
 def test_usdz_for_augmented_reality(make_ctx, tmp_path):
     pytest.importorskip("pxr")
     from tools.mesh import usd
@@ -522,6 +537,13 @@ def test_usdz_for_augmented_reality(make_ctx, tmp_path):
     assert usd.read_usd(colored, 10**6).has_colors
     extents = np.ptp(np.vstack([p.vertices for p in model.parts]), axis=0)
     assert np.isclose(extents.max(), 0.029, atol=1e-3)  # 29 mm en metros
+    # Un OBJ que ya trae Y vertical (el de Blender) no se tumba si se conservan los ejes, como en GLB.
+    turned = run("obj-a-usdz", make_ctx("obj-a-usdz", [obj], {"unidades_destino": "m"}))[0]["note"]
+    kept_out = run("obj-a-usdz", make_ctx("obj-a-usdz", [obj], {"unidades_destino": "m", "conservar_ejes": True}))[0]
+    assert "Y vertical" in turned and "Y vertical" not in (kept_out["note"] or "")
+    kept = usd.read_usd(Path(kept_out["path"]), 10**6)
+    src_extents = np.ptp(np.vstack([p.vertices for p in formats_load(obj).parts]), axis=0) / 1000
+    assert kept.up == "y" and np.allclose(np.ptp(np.vstack([p.vertices for p in kept.parts]), axis=0), src_extents, atol=1e-6)
 
 
 @pytest.mark.parametrize("fmt", ["stl", "obj", "3mf", "ply", "off", "amf", "glb", "x3d", "wrl", "usdz"])
@@ -579,6 +601,10 @@ def test_reduce_polygons(make_ctx, tmp_path):
     assert 3500 < len(mesh.faces) < 4600 and "80 % menos" in out[0]["note"].replace("79 %", "80 %").replace("81 %", "80 %")
     out = run("reducir-poligonos", make_ctx("reducir-poligonos", [src], {"triangulos": 1000, "formato_salida": "3mf"}))
     assert out[0]["name"].endswith(".3mf")
+    # Con un tope mayor que los triángulos que ya tiene, el modelo se queda como está (antes se reducía por el porcentaje).
+    out = run("reducir-poligonos", make_ctx("reducir-poligonos", [src], {"reduccion": 80, "triangulos": 50000}))
+    assert len(_load(Path(out[0]["path"])).faces) == 20480
+    assert "ya tiene 20.480 triángulos, no más de los 50.000 pedidos" in out[0]["note"]
 
 
 def test_scale_and_units(make_ctx, tmp_path):

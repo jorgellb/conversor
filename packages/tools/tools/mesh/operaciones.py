@@ -22,6 +22,7 @@ TEXTS = {
         "open": "La malla sigue abierta en {n} aristas: tiene huecos que no se han podido cerrar automáticamente.",
         "small": " Se han quitado {n} piezas sueltas pequeñas.", "colors_dropped": "Los colores no se conservan al modificar la malla.",
         "reduced": "{before} → {after} triángulos ({pct} % menos).",
+        "not_reduced": "El modelo ya tiene {before} triángulos, no más de los {target} pedidos: se deja como está.",
         "scaled": "Escalado × {x:g} en X, × {y:g} en Y y × {z:g} en Z: {dims}.",
         "units": "Unidades: {src} → {dst} (× {f:g}): {dims}.",
         "cut": "Cortado por el plano {axis} = {pos:g} mm{capped}.", "capped": ", con la sección tapada",
@@ -38,6 +39,7 @@ TEXTS = {
         "open": "The mesh is still open at {n} edges: it has holes that could not be closed automatically.",
         "small": " {n} small loose parts were removed.", "colors_dropped": "Colours are not kept when the mesh is modified.",
         "reduced": "{before} → {after} triangles ({pct}% fewer).",
+        "not_reduced": "The model already has {before} triangles, no more than the {target} requested: it is left as it is.",
         "scaled": "Scaled × {x:g} in X, × {y:g} in Y and × {z:g} in Z: {dims}.",
         "units": "Units: {src} → {dst} (× {f:g}): {dims}.",
         "cut": "Cut by the plane {axis} = {pos:g} mm{capped}.", "capped": ", with the section capped",
@@ -158,7 +160,11 @@ def reduce(model: Model, options: dict, locale: str, notes: list[str]) -> Model:
     t = _t(locale)
     before = model.triangles
     target = int(options.get("triangulos", 0) or 0)
-    ratio = (1 - target / before) if target and target < before else float(options.get("reduccion", 50)) / 100
+    if target and target >= before:
+        # Pedir más triángulos de los que tiene no es motivo para reducir por el porcentaje: el modelo ya cumple.
+        notes.append(t["not_reduced"].format(before=f"{before:,}".replace(",", "."), target=f"{target:,}".replace(",", ".")))
+        return model
+    ratio = (1 - target / before) if target else float(options.get("reduccion", 50)) / 100
     ratio = min(0.99, max(0.0, ratio))
     parts = []
     for part in model.parts:
