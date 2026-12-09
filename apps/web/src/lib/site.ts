@@ -93,20 +93,17 @@ export function alternatePaths(locale: Locale, slug?: string): Record<Locale, st
   return { es: "/es", en: "/en" };
 }
 
-/** Mapa compacto ruta → ruta en el otro idioma, para el selector de idioma del cliente. */
-export function languageMap(): Record<string, string> {
-  const map: Record<string, string> = { "/es": "/en", "/en": "/es" };
-  for (const tool of TOOLS) {
-    map[toolPath("es", tool)] = toolPath("en", tool);
-    map[toolPath("en", tool)] = toolPath("es", tool);
-  }
-  for (const key of Object.keys(STATIC_PAGES) as StaticKey[]) {
-    map[pagePath("es", key)] = pagePath("en", key);
-    map[pagePath("en", key)] = pagePath("es", key);
-  }
-  for (const id of Object.keys(CATEGORY_PAGES)) {
-    map[categoryPath("es", id)] = categoryPath("en", id);
-    map[categoryPath("en", id)] = categoryPath("es", id);
-  }
+/**
+ * Para el selector de idioma: slug de cada página de este idioma → su slug en el otro (`unir-pdf` → `merge-pdf`;
+ * lib/language-path.ts arma la ruta). Va en el HTML de todas las páginas: antes era el mapa de rutas de los dos idiomas
+ * («/es/unir-pdf» → «/en/merge-pdf» y al revés, 27 KB); el del otro idioma no hace falta, porque cambiar de idioma pinta
+ * otra vez la cabecera con el suyo.
+ */
+export function languageSlugs(locale: Locale): Record<string, string> {
+  const other: Locale = locale === "es" ? "en" : "es";
+  const map: Record<string, string> = {};
+  for (const tool of TOOLS) map[slugOf(tool, locale)] = slugOf(tool, other);
+  for (const key of Object.keys(STATIC_PAGES) as StaticKey[]) map[STATIC_PAGES[key][locale]] = STATIC_PAGES[key][other];
+  for (const id of Object.keys(CATEGORY_PAGES)) map[CATEGORY_PAGES[id][locale]] = CATEGORY_PAGES[id][other];
   return map;
 }
