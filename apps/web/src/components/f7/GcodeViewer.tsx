@@ -357,7 +357,11 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
             </div>
           )}
           {loading !== null && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/60 dark:bg-black/40">
+            // Velo del tema (D-274): el blanco fijo no seguía al tema ni a su contraste.
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2"
+              style={{ background: "color-mix(in srgb, var(--bg) 70%, transparent)" }}
+            >
               <p>{t("reading")}</p>
               <progress max={1} value={loading} className="w-48" aria-label={t("reading")} />
             </div>
