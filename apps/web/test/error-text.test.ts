@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import en from "../messages/en.json";
 import es from "../messages/es.json";
-import { detailValues, errorText, toolErrorParts } from "../src/lib/error-text";
+import { detailText, detailValues, errorText, toolErrorParts } from "../src/lib/error-text";
 
 const SRC = join(__dirname, "../../../packages/client-tools/src");
 const KEY_RE = /^([a-z][a-z0-9_]*)(:|$)/;
@@ -89,6 +89,16 @@ describe("errorText", () => {
     const err = Object.assign(new Error("rotate_90"), { code: "INVALID_OPTIONS" });
     expect(toolErrorParts(err)).toEqual({ code: "INVALID_OPTIONS", detail: "rotate_90" });
     expect(toolErrorParts(new Error("x"))).toEqual({ code: "INTERNAL" });
+    // Al abrir un archivo, un fallo sin código es un archivo que no se puede leer.
+    expect(toolErrorParts(new Error("x"), "CORRUPT_FILE")).toEqual({ code: "CORRUPT_FILE" });
+    expect(toolErrorParts("x")).toEqual({ code: "INTERNAL" });
+  });
+
+  it("detailText solo da texto para un detalle conocido", () => {
+    expect(detailText(te, "file_mb:>5")).toBe("El archivo pasa de 5 MB, el máximo para esta herramienta.");
+    expect(detailText(te, "worker")).toBeNull();
+    expect(detailText(te, "Nombre de campo repetido: a")).toBeNull();
+    expect(detailText(te)).toBeNull();
   });
 });
 

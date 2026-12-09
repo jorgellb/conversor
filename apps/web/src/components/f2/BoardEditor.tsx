@@ -5,7 +5,8 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { askViewer, askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { askViewer, askWorker, runInBrowser } from "@/lib/client-runner";
+import { errorText, toolErrorParts, type ErrorParts } from "@/lib/error-text";
 import { acceptOf, extOf } from "@/lib/file-name";
 import type { ClientSpec } from "@/lib/registry";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
@@ -46,7 +47,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
   const [drag, setDrag] = useState<{ col: string; key: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ name: string; url: string }[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorParts | null>(null);
   // El botón de guardar se desactiva mientras trabaja y el foco se perdía: al terminar va a la primera descarga.
   const firstResult = useFocusWhenLost<HTMLAnchorElement>(result);
 
@@ -71,7 +72,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
           const d = await askWorker<{ docId: string; pages: { width: number; height: number }[] }>("__open", file);
           src = { file, docId: d.docId, pages: d.pages, image: null };
         } catch (err) {
-          setError(err instanceof ClientToolError ? err.code : "CORRUPT_FILE");
+          setError(toolErrorParts(err, "CORRUPT_FILE"));
           continue;
         }
       } else {
@@ -142,7 +143,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
         })),
       );
     } catch (err) {
-      setError(err instanceof ClientToolError ? err.code : "INTERNAL");
+      setError(toolErrorParts(err));
     } finally {
       setBusy(false);
     }
@@ -342,7 +343,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
       )}
       {error && (
         <p role="alert" className="card p-4 text-danger">
-          {te.has(error) ? te(error) : te("INTERNAL")}
+          {errorText(te, error.code, error.detail)}
         </p>
       )}
       {result && (

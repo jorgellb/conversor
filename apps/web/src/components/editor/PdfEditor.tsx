@@ -5,7 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { ApiError } from "@/lib/api-client";
+import { askWorker, runInBrowser } from "@/lib/client-runner";
+import { errorText, toolErrorParts } from "@/lib/error-text";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
@@ -48,7 +50,7 @@ type Status =
   | { kind: "ready" }
   | { kind: "saving"; progress: number }
   | { kind: "done"; url: string; name: string; size: number; notes: string[] }
-  | { kind: "error"; code: string; message?: string };
+  | { kind: "error"; code: string; detail?: string; message?: string };
 
 interface Drag {
   mode: "move" | "resize" | "p1" | "p2" | "draft";
@@ -256,12 +258,12 @@ export function PdfEditor({
       setAskPassword(null);
       setStatus({ kind: "ready" });
     } catch (err) {
-      const code = err instanceof ClientToolError ? err.code : "INTERNAL";
+      const { code, detail } = toolErrorParts(err);
       if (code === "PASSWORD_REQUIRED" || code === "WRONG_PASSWORD") {
         setAskPassword(code);
         setStatus({ kind: "empty" });
       } else {
-        setStatus({ kind: "error", code });
+        setStatus({ kind: "error", code, detail });
       }
     }
   }, []);
@@ -845,10 +847,13 @@ export function PdfEditor({
         setStatus({ kind: "done", url: done.url, name: done.name, size: done.size, notes: done.notes });
         recordUse(spec.slug);
       } catch (err) {
-        // El texto de la API ya viene traducido y con el detalle (certificado caducado, campo firmado, límite del día…).
-        const code = (err as { code?: string }).code ?? "INTERNAL";
-        const message = (err as { message?: string }).message || (code.startsWith("p12_") ? tsign(code) : undefined);
-        setStatus({ kind: "error", code: code.startsWith("p12_") ? "INVALID_OPTIONS" : code, message });
+        // El texto de la API ya viene traducido y con el detalle (certificado caducado, campo firmado, límite del día…);
+        // el del certificado propio es de la firma («p12_password»…) y el de la firma insertada en el navegador, un
+        // detalle de client-tools que se traduce como los demás (D-336).
+        const { code, detail } = toolErrorParts(err);
+        if (code.startsWith("p12_")) setStatus({ kind: "error", code: "INVALID_OPTIONS", message: tsign(code) });
+        else if (err instanceof ApiError) setStatus({ kind: "error", code, message: err.message || undefined });
+        else setStatus({ kind: "error", code, detail });
       }
       return;
     }
@@ -865,7 +870,7 @@ export function PdfEditor({
       setStatus({ kind: "done", url, name: out.name, size: out.bytes.length, notes: result.notes });
       recordUse(spec.slug);
     } catch (err) {
-      setStatus({ kind: "error", code: err instanceof ClientToolError ? err.code : "INTERNAL" });
+      setStatus({ kind: "error", ...toolErrorParts(err) });
     }
   }
 
@@ -1038,7 +1043,7 @@ export function PdfEditor({
         )}
         {status.kind === "error" && (
           <p role="alert" className="card p-4 text-danger">
-            {status.message ?? (te.has(status.code) ? te(status.code) : te("INTERNAL"))}
+            {errorText(te, status.code, status.detail, status.message)}
           </p>
         )}
       </div>
@@ -1829,7 +1834,7 @@ export function PdfEditor({
       )}
       {status.kind === "error" && (
         <p role="alert" className="card p-4 text-danger">
-          {status.message ?? (te.has(status.code) ? te(status.code) : te("INTERNAL"))}
+          {errorText(te, status.code, status.detail, status.message)}
         </p>
       )}
       {status.kind === "done" && (

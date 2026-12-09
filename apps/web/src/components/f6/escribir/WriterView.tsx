@@ -30,6 +30,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
+import { detailText, toolErrorParts } from "@/lib/error-text";
 import { deleteVersion, listVersions, loadDraft, saveDraft, saveVersion, type SavedDoc } from "@/lib/escribir/drafts";
 import { exportHtml } from "@/lib/escribir/html";
 import { MAX_MERGE_ROWS, mergedHtml, rowFileNames } from "@/lib/escribir/merge";
@@ -538,8 +539,9 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
       setRecipients(list);
       setNameColumn(0);
       setStatus(t("listLoaded", { n: list.rows.length }));
-    } catch {
-      setBusy({ kind: "error", message: t("listUnreadable") });
+    } catch (err) {
+      // Sin destinatarios, demasiados o demasiado grande lo dice (D-336); si no, cómo tiene que ser la lista.
+      setBusy({ kind: "error", message: detailText(te, toolErrorParts(err).detail) ?? t("listUnreadable") });
     }
   }
 

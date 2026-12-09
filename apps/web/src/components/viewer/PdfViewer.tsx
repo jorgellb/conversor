@@ -9,7 +9,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
-import { askViewer, askWorker, ClientToolError } from "@/lib/client-runner";
+import { askViewer, askWorker } from "@/lib/client-runner";
+import { errorText, toolErrorParts, type ErrorParts } from "@/lib/error-text";
 import { acceptOf, extOf } from "@/lib/file-name";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { identityToken } from "@/lib/identity";
@@ -40,7 +41,7 @@ type Status =
   | { kind: "loading" }
   | { kind: "converting"; phase: Phase }
   | { kind: "ready" }
-  | { kind: "error"; code: string };
+  | ({ kind: "error" } & ErrorParts);
 
 function ViewerPage({
   docId,
@@ -379,13 +380,13 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
         setStatus({ kind: "ready" });
         recordUse(spec.slug);
       } catch (err) {
-        const code = err instanceof ClientToolError ? err.code : "INTERNAL";
+        const { code, detail } = toolErrorParts(err);
         if (code === "PASSWORD_REQUIRED" || code === "WRONG_PASSWORD") {
           setAskPassword(code);
           setPassword("");
           setStatus({ kind: "empty" });
         } else {
-          setStatus({ kind: "error", code });
+          setStatus({ kind: "error", code, detail });
         }
       }
     },
@@ -417,7 +418,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
           controller.signal,
         );
         if (job.status !== "succeeded" || !job.outputs[0]) {
-          setStatus({ kind: "error", code: job.error?.code ?? "INTERNAL" });
+          setStatus({ kind: "error", code: job.error?.code ?? "INTERNAL", message: job.error?.message });
           return;
         }
         const res = await fetch(job.outputs[0].url, { signal: controller.signal });
@@ -425,10 +426,12 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
         await openPdf(new File([await res.blob()], job.outputs[0].name, { type: "application/pdf" }));
       } catch (err) {
         if (controller.signal.aborted) return;
-        setStatus({
-          kind: "error",
-          code: err instanceof ApiError || err instanceof ClientToolError ? err.code : "INTERNAL",
-        });
+        // El texto del servidor viene traducido; el detalle de una herramienta del navegador se traduce aquí (D-336).
+        setStatus(
+          err instanceof ApiError
+            ? { kind: "error", code: err.code, message: err.message || undefined }
+            : { kind: "error", ...toolErrorParts(err) },
+        );
       }
     },
     [closeDoc, locale, openPdf, spec.slug],
@@ -558,7 +561,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
       setMatchIndex(0);
       if (found.length) showMatch(found, 0);
     } catch (err) {
-      setStatus({ kind: "error", code: err instanceof ClientToolError ? err.code : "INTERNAL" });
+      setStatus({ kind: "error", ...toolErrorParts(err) });
     } finally {
       setSearching(false);
     }
@@ -692,7 +695,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
         <div ref={turnstileBox} />
         {status.kind === "error" && (
           <p role="alert" className="card p-4 text-danger">
-            {te.has(status.code) ? te(status.code) : te("INTERNAL")}
+            {errorText(te, status.code, status.detail, status.message)}
           </p>
         )}
       </div>
@@ -949,7 +952,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
       </div>
       {status.kind === "error" && (
         <p role="alert" className="card p-4 text-danger">
-          {te.has(status.code) ? te(status.code) : te("INTERNAL")}
+          {errorText(te, status.code, status.detail, status.message)}
         </p>
       )}
       {nextTools.length > 0 && (

@@ -16,7 +16,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
-import { askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { askWorker, runInBrowser } from "@/lib/client-runner";
+import { detailText, errorText, toolErrorParts } from "@/lib/error-text";
 import { takeHandOff } from "@/lib/handoff";
 import { identityToken } from "@/lib/identity";
 import { recordUse } from "@/lib/prefs";
@@ -81,7 +82,7 @@ type Status =
   | { kind: "ready" }
   | { kind: "saving"; step: "browser" | "server" }
   | { kind: "done"; url: string; name: string; notes: string[] }
-  | { kind: "error"; code: string; message?: string };
+  | { kind: "error"; code: string; detail?: string; message?: string };
 
 interface Drag {
   moved?: boolean;
@@ -219,11 +220,11 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
       setAskPassword(null);
       setStatus({ kind: "ready" });
     } catch (err) {
-      const code = err instanceof ClientToolError ? err.code : "INTERNAL";
+      const { code, detail } = toolErrorParts(err);
       if (code === "PASSWORD_REQUIRED" || code === "WRONG_PASSWORD") {
         setAskPassword(code);
         setStatus({ kind: "empty" });
-      } else setStatus({ kind: "error", code });
+      } else setStatus({ kind: "error", code, detail });
     }
   }, []);
 
@@ -622,20 +623,21 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
       });
       recordUse(spec.slug);
     } catch (err) {
-      const code = err instanceof ClientToolError || err instanceof ApiError ? err.code : "INTERNAL";
-      // El detalle del motor (nombre repetido, dirección no válida…) va en español: se añade al mensaje traducido.
-      const detail =
-        err instanceof ClientToolError && err.message
-          ? `${te.has(code) ? te(code) : te("INTERNAL")} (${err.message})`
-          : undefined;
-      setStatus({ kind: "error", code, message: err instanceof ApiError && err.message ? err.message : detail });
+      if (err instanceof ApiError) {
+        setStatus({ kind: "error", code: err.code, message: err.message || undefined });
+        return;
+      }
+      // Un detalle con texto (D-336) se traduce; una frase del motor (nombre repetido, dirección no válida…) va en
+      // español y se añade entre paréntesis al texto del código.
+      const { code, detail } = toolErrorParts(err);
+      const note = detail && !detailText(te, detail) && /\s/.test(detail) ? detail : null;
+      setStatus({ kind: "error", code, detail, message: note ? `${errorText(te, code)} (${note})` : undefined });
     }
   }
 
   // --- Vistas ---
 
-  const errorText = (s: Extract<Status, { kind: "error" }>) =>
-    s.message ?? (te.has(s.code) ? te(s.code) : te("INTERNAL"));
+  const statusText = (s: Extract<Status, { kind: "error" }>) => errorText(te, s.code, s.detail, s.message);
 
   if (status.kind === "empty" || (status.kind === "error" && !pages.length)) {
     const blankCard = (
@@ -728,7 +730,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
         {!startBlank && blankCard}
         {status.kind === "error" && (
           <p role="alert" className="card p-4 text-danger">
-            {errorText(status)}
+            {statusText(status)}
           </p>
         )}
       </div>
@@ -989,7 +991,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
       <div ref={turnstileBox} aria-live="polite" />
       {status.kind === "error" && (
         <p role="alert" className="card p-4 text-danger">
-          {errorText(status)}
+          {statusText(status)}
         </p>
       )}
       {status.kind === "done" && (

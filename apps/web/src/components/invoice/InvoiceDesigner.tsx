@@ -20,7 +20,7 @@ import {
 
 import { ApiError } from "@/lib/api-client";
 import { ClientToolError, runInBrowser } from "@/lib/client-runner";
-import { errorText } from "@/lib/error-text";
+import { errorText, toolErrorParts } from "@/lib/error-text";
 import { identityToken } from "@/lib/identity";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob, type JobOutput } from "@/lib/server-job";
@@ -501,8 +501,9 @@ export function InvoiceDesigner({
       if (!fromPdf) write(STORE.issuer, inv.issuer); // los datos leídos de un PDF ajeno no son «tu» emisor
       recordUse(spec.slug);
     } catch (err) {
-      const code = err instanceof ApiError || err instanceof ClientToolError ? err.code : "INTERNAL";
-      setError(err instanceof ApiError && err.message ? err.message : te.has(code) ? te(code) : te("INTERNAL"));
+      // El texto del servidor viene traducido; el detalle de una herramienta del navegador se traduce aquí (D-336).
+      const { code, detail } = toolErrorParts(err);
+      setError(err instanceof ApiError ? errorText(te, code, undefined, err.message) : errorText(te, code, detail));
     } finally {
       setBusy(false);
     }
