@@ -28,13 +28,14 @@ def _pages_list(indexes: list[int]) -> str:
     return ", ".join(str(i + 1) for i in indexes)
 
 
-def ocr_pages(ctx: ToolContext, src: Path, indexes: list[int], languages: list[str]) -> dict[int, str]:
+def ocr_pages(ctx: ToolContext, src: Path, indexes: list[int], languages: list[str], password: str | None = None) -> dict[int, str]:
     """Texto de esas páginas con OCRmyPDF (rasterizador pypdfium2, sin Ghostscript) y su archivo de texto lateral."""
     import ocrmypdf
     from ocrmypdf import exceptions as ocr_exc
 
     subset = ctx.work / f"ocr-{src.stem}.pdf"
-    with open_pdf(src, None, ctx.plan.pdf_pages) as pdf:
+    # El subconjunto se guarda sin cifrar: OCRmyPDF no abre PDF con contraseña.
+    with open_pdf(src, password, ctx.plan.pdf_pages) as pdf:
         new = pikepdf.Pdf.new()
         for i in indexes:
             new.pages.append(pdf.pages[i])
@@ -56,11 +57,12 @@ def run(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     labels = NOTES.get(ctx.locale, NOTES["es"])
     charged = False
+    password = ctx.secrets.get("contrasena")
     outputs = []
     for n, inp in enumerate(ctx.inputs):
-        with open_pdf(inp.path, None, ctx.plan.pdf_pages):
+        with open_pdf(inp.path, password, ctx.plan.pdf_pages):
             pass
-        doc = pdfium_doc(inp.path)
+        doc = pdfium_doc(inp.path, password)
         try:
             try:
                 pages = parse_page_ranges(o.paginas, len(doc))
@@ -95,7 +97,7 @@ def run(ctx: ToolContext) -> list[dict]:
                 if not charged:
                     ctx.charge("heavy")
                     charged = True
-                texts.update(ocr_pages(ctx, inp.path, empty, o.idiomas))
+                texts.update(ocr_pages(ctx, inp.path, empty, o.idiomas, password))
                 notes.append(labels["ocr"].format(pages=_pages_list(empty)))
             except ToolError as exc:
                 if exc.code != ErrorCode.QUOTA_EXCEEDED:

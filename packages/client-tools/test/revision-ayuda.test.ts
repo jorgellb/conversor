@@ -3,11 +3,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { PDFDocument } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { runClientTool } from "../src/index";
 import { parsePageOrder } from "../src/ranges";
-import { makePdf, widths } from "./helpers";
+import { makePdf, open, widths } from "./helpers";
 import { JPEG_40x20, PNG_30x30, b64 } from "./images.fixture";
 
 type Tool = {
@@ -83,5 +84,34 @@ describe("las que devuelven un ZIP con varios archivos lo declaran en el registr
     const res = await runClientTool(slug, files, { ...defaults(slug), unir: false });
     expect(res.outputs.map((o) => o.name.split(".").pop())).toEqual(["pdf", "pdf", "zip"]);
     expect(REGISTRY.find((t) => t.slug_es === slug)!.outputs).toEqual(["pdf", "zip"]);
+  });
+});
+
+describe("la contraseña de las opciones también vale en el navegador", () => {
+  async function encrypted(): Promise<Uint8Array> {
+    const doc = await PDFDocument.load((await makePdf("c.pdf", 2)).bytes);
+    doc.encrypt({ userPassword: "abrir", ownerPassword: "dueno" });
+    return doc.save();
+  }
+
+  it("girar-pdf con «Contraseña del PDF» no vuelve a pedirla; la del archivo manda", async () => {
+    const opts = { ...defaults("girar-pdf"), angulo: 90 };
+    expect(opts).toHaveProperty("contrasena");
+    const locked = { name: "c.pdf", bytes: await encrypted() };
+    const plain = await makePdf("p.pdf", 1);
+    const res = await runClientTool("girar-pdf", [locked, plain], { ...opts, contrasena: "abrir" });
+    expect((await open(res.outputs[0].bytes)).getPage(0).getRotation().angle).toBe(90);
+    // El PDF sin contraseña no se toca antes de la herramienta.
+    expect((await open(res.outputs[1].bytes)).getPage(0).getRotation().angle).toBe(90);
+    await expect(runClientTool("girar-pdf", [locked], { ...opts, contrasena: "mala" })).rejects.toMatchObject({
+      code: "WRONG_PASSWORD",
+    });
+    const own = await runClientTool(
+      "girar-pdf",
+      [locked],
+      { ...opts, contrasena: "mala" },
+      { passwords: { "c.pdf": "abrir" } },
+    );
+    expect(own.outputs[0].name).toBe("c.pdf");
   });
 });

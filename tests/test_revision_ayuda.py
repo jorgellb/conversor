@@ -124,3 +124,70 @@ def test_word_mode_label_says_what_it_does():
     for path in (ROOT / "apps/web/content").glob("*/*.json"):
         text = path.read_text(encoding="utf-8")
         assert "vectoriales como imágenes" not in text and "vector graphics as images" not in text, path
+
+
+# --- Contraseña en el servidor: pdf-a-txt, girar-pdf y pdf-a-jpg (y sus hermanas) --------------------------------------
+
+
+@pytest.mark.parametrize("tool", ["pdf-a-txt", "girar-pdf", "pdf-a-jpg", "pdf-a-png", "pdf-a-webp", "pdf-a-imagenes"])
+def test_server_tools_take_the_pdf_password_as_a_secret(tool):
+    from core.jobs import validate_options
+    from core.registry import load_registry
+
+    spec = load_registry().require(tool)
+    assert spec.secret_fields == ("contrasena",)
+    prop = spec.to_public()["options_schema"]["properties"]["contrasena"]
+    assert prop["format"] == "password" and prop.get("x-advanced") is True
+    data, secrets = validate_options(spec, {"contrasena": PASSWORD})
+    assert "contrasena" not in data and secrets == {"contrasena": PASSWORD}
+
+
+def test_txt_reads_a_locked_pdf_with_its_password(make_ctx, tmp_path):
+    locked = _locked(_text_pdf(tmp_path / "t.pdf", "Hola cerrada"), tmp_path / "cerrado.pdf")
+    options = {"ocr_si_no_hay_texto": False}
+    with pytest.raises(ToolError) as err:
+        run("pdf-a-txt", make_ctx("pdf-a-txt", [locked], options))
+    assert err.value.code == "PASSWORD_REQUIRED"
+    with pytest.raises(ToolError) as err:
+        run("pdf-a-txt", make_ctx("pdf-a-txt", [locked], options, {"contrasena": "otra"}))
+    assert err.value.code == "WRONG_PASSWORD"
+    out = run("pdf-a-txt", make_ctx("pdf-a-txt", [locked], options, {"contrasena": PASSWORD}))
+    assert "Hola cerrada" in Path(out[0]["path"]).read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(not shutil.which("tesseract"), reason="sin Tesseract")
+def test_txt_ocr_of_a_locked_pdf(make_ctx, fixtures_dir, tmp_path):
+    locked = _locked(fixtures_dir / "escaneado.pdf", tmp_path / "escaneado-cerrado.pdf")
+    out = run("pdf-a-txt", make_ctx("pdf-a-txt", [locked], {}, {"contrasena": PASSWORD}))
+    assert len("".join(Path(out[0]["path"]).read_text(encoding="utf-8").split())) > 10
+
+
+def test_rotate_a_locked_pdf_on_the_server(make_ctx, tmp_path):
+    locked = _locked(_text_pdf(tmp_path / "g.pdf", "uno", "dos"), tmp_path / "cerrado.pdf")
+    with pytest.raises(ToolError) as err:
+        run("girar-pdf", make_ctx("girar-pdf", [locked], {"angulo": 90}))
+    assert err.value.code == "PASSWORD_REQUIRED"
+    out = run("girar-pdf", make_ctx("girar-pdf", [locked], {"angulo": 90}, {"contrasena": PASSWORD}))
+    with pikepdf.open(out[0]["path"]) as pdf:
+        assert [int(p.obj.get("/Rotate", 0)) for p in pdf.pages] == [90, 90]
+
+
+@pytest.mark.skipif(not shutil.which("tesseract"), reason="sin Tesseract")
+def test_autoorient_a_locked_pdf(make_ctx, fixtures_dir, tmp_path):
+    src = tmp_path / "torcido.pdf"
+    with pikepdf.open(fixtures_dir / "escaneado.pdf") as pdf:
+        pdf.pages[0].rotate(90, relative=True)
+        pdf.save(src)
+    locked = _locked(src, tmp_path / "torcido-cerrado.pdf")
+    out = run("girar-pdf", make_ctx("girar-pdf", [locked], {"autoorientar": True, "paginas": "1"}, {"contrasena": PASSWORD}))
+    with pikepdf.open(out[0]["path"]) as pdf:
+        assert int(pdf.pages[0].obj.get("/Rotate", 0)) % 360 == 0
+
+
+def test_pdf_to_jpg_of_a_locked_pdf(make_ctx, tmp_path):
+    locked = _locked(_text_pdf(tmp_path / "j.pdf", "uno"), tmp_path / "cerrado.pdf")
+    with pytest.raises(ToolError) as err:
+        run("pdf-a-jpg", make_ctx("pdf-a-jpg", [locked]))
+    assert err.value.code == "PASSWORD_REQUIRED"
+    out = run("pdf-a-jpg", make_ctx("pdf-a-jpg", [locked], {}, {"contrasena": PASSWORD}))
+    assert out[0]["name"].endswith(".jpg") and Path(out[0]["path"]).stat().st_size > 0

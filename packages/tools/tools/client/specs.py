@@ -65,6 +65,8 @@ class GirarOptions(BaseModel):
     # A.4 Extra (D-261): con Tesseract en el servidor; la web manda allí el trabajo cuando se marca.
     autoorientar: bool = opt(False, "Autoorientar (enderezar las páginas de lado o del revés; se hace en el servidor)",
                              "Auto-orient (straighten sideways or upside-down pages; done on the server)", advanced=True)
+    # Para el servidor (en el navegador también vale; si falta, se pide archivo por archivo).
+    contrasena: str | None = opt(None, "Contraseña del PDF", "PDF password", advanced=True)
 
 
 class EliminarOptions(BaseModel):
@@ -366,6 +368,7 @@ class PdfAImagenesOptions(BaseModel):
     organizacion: Literal["carpeta_por_archivo", "todas_juntas"] = opt("carpeta_por_archivo", "Organización", "Organization", advanced=True,
                                                                        labels={"carpeta_por_archivo": ("Una carpeta por archivo", "One folder per file"),
                                                                                "todas_juntas": ("Todas las imágenes en una carpeta", "All images in one folder")})
+    contrasena: str | None = opt(None, "Contraseña del PDF", "PDF password", advanced=True)
 
 
 def _fixed_image(name: str, color, quality: bool) -> type[BaseModel]:
@@ -795,7 +798,8 @@ SPECS: list[ToolSpec] = [
            related=("unir-pdf", "extraer-paginas-pdf")),
     client("girar-pdf", "rotate-pdf", "Girar PDF", "Rotate PDF", GirarOptions, PDF, (*PDF, "zip"),
            "Gira todas las páginas o solo algunas.", "Rotate all pages or only some of them.", related=("organizar-pdf",),
-           where="hybrid", worker_group="ocr", impl="tools.pdf.girar:run", cost_class="light", time_limit=1800),
+           where="hybrid", worker_group="ocr", impl="tools.pdf.girar:run", cost_class="light", time_limit=1800,
+           secret_fields=("contrasena",)),
     client("eliminar-paginas-pdf", "delete-pdf-pages", "Eliminar páginas de un PDF", "Delete PDF pages", EliminarOptions, PDF, (*PDF, "zip"),
            "Quita las páginas que no quieres.", "Remove the pages you don't want.", related=("extraer-paginas-pdf",)),
     client("extraer-paginas-pdf", "extract-pdf-pages", "Extraer páginas de un PDF", "Extract PDF pages", ExtraerOptions, PDF, ("pdf", "zip"),
@@ -906,16 +910,20 @@ SPECS: list[ToolSpec] = [
            where="hybrid", worker_group="pdf", impl="tools.pdf.imagenes_a_pdf:run", related=("pdf-a-png", "imagenes-a-pdf")),
     client("pdf-a-jpg", "pdf-to-jpg", "PDF a JPG", "PDF to JPG", PdfAJpgOptions, PDF, ("jpg", "zip"),
            "Convierte cada página del PDF en una imagen JPG.", "Turn each PDF page into a JPG image.",
-           where="hybrid", worker_group="pdf", impl="tools.pdf.pdf_a_imagenes:run", related=("jpg-a-pdf", "pdf-a-png")),
+           where="hybrid", worker_group="pdf", impl="tools.pdf.pdf_a_imagenes:run", secret_fields=("contrasena",),
+           related=("jpg-a-pdf", "pdf-a-png")),
     client("pdf-a-png", "pdf-to-png", "PDF a PNG", "PDF to PNG", PdfAPngOptions, PDF, ("png", "zip"),
            "Convierte cada página del PDF en una imagen PNG.", "Turn each PDF page into a PNG image.",
-           where="hybrid", worker_group="pdf", impl="tools.pdf.pdf_a_imagenes:run", related=("png-a-pdf", "pdf-a-jpg")),
+           where="hybrid", worker_group="pdf", impl="tools.pdf.pdf_a_imagenes:run", secret_fields=("contrasena",),
+           related=("png-a-pdf", "pdf-a-jpg")),
     client("pdf-a-webp", "pdf-to-webp", "PDF a WEBP", "PDF to WEBP", PdfAWebpOptions, PDF, ("webp", "zip"),
            "Convierte cada página del PDF en una imagen WEBP.", "Turn each PDF page into a WEBP image.", phase="F2",
-           where="hybrid", worker_group="pdf", impl="tools.pdf.pdf_a_imagenes:run", related=("webp-a-pdf", "pdf-a-jpg")),
+           where="hybrid", worker_group="pdf", impl="tools.pdf.pdf_a_imagenes:run", secret_fields=("contrasena",),
+           related=("webp-a-pdf", "pdf-a-jpg")),
     client("pdf-a-imagenes", "pdf-to-images", "PDF a imágenes", "PDF to images", PdfAImagenesOptions, PDF, ("zip",),
            "Pasa uno o varios PDF a imágenes JPG, PNG o WEBP.", "Turn one or more PDFs into JPG, PNG or WEBP images.",
-           where="hybrid", worker_group="pdf", impl="tools.pdf.pdf_a_imagenes:run", related=("imagenes-a-pdf",)),
+           where="hybrid", worker_group="pdf", impl="tools.pdf.pdf_a_imagenes:run", secret_fields=("contrasena",),
+           related=("imagenes-a-pdf",)),
     client("escaner-pdf", "pdf-scanner", "Escáner PDF", "PDF scanner", EscanerOptions, ("jpg", "png", "webp"), PDF,
            "Escanea documentos con la cámara del móvil: detecta los bordes, endereza la foto y crea el PDF en tu dispositivo.",
            "Scan documents with your phone camera: it finds the edges, straightens the photo and creates the PDF on your device.",
