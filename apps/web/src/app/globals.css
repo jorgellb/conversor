@@ -2935,7 +2935,7 @@ button.acc-link {
 .acc-chart-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; font-size: 0.8rem; color: var(--muted); }
 .acc-tip { color: var(--fg); font-variant-numeric: tabular-nums; }
 .acc-details { margin-top: 0.75rem; font-size: 0.9rem; }
-.acc-details summary { cursor: pointer; color: var(--muted); }
+.acc-details summary { cursor: pointer; padding-block: 0.15rem; color: var(--muted); }
 
 @media (forced-colors: active) {
   .acc-meter span, .acc-chart [data-series] { forced-color-adjust: none; }

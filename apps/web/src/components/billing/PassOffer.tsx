@@ -5,7 +5,7 @@ import Link from "@/components/Link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { passState, type PassState } from "@/lib/billing";
+import { formatEuros, passState, type PassState } from "@/lib/billing";
 
 /**
  * Lo que ve quien intenta usar una herramienta avanzada sin pase (`tool`): qué es, qué cuesta y el camino para tenerlo. Con
@@ -35,7 +35,8 @@ export function PassOffer({ compact = false, reason = "tool" }: { compact?: bool
       data-pass-offer={reason}
     >
       <div className="pass-offer-price" aria-hidden="true">
-        <span className="pass-offer-amount">1 €</span>
+        {/* «1 €» en español y «€1» en inglés, como en sus textos («Get the pass for €1»). */}
+        <span className="pass-offer-amount">{formatEuros(100, locale)}</span>
         <span className="pass-offer-unit">{t("perDay")}</span>
       </div>
       <div className="pass-offer-body">

@@ -243,7 +243,8 @@ export function PassCheckout() {
   const terms = `/${locale}/${locale === "en" ? "terms" : "terminos"}#pase`;
   const fmt = (iso: string) =>
     new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "es-ES", { dateStyle: "long", timeStyle: "short" });
-  const price = cfg ? formatEuros(cfg.price_cents, locale) : "1 €";
+  // Hasta que llega el precio (o si no llega), el de siempre con el formato del idioma: «1 €» o «€1».
+  const price = formatEuros(cfg?.price_cents ?? 100, locale);
 
   return (
     <div className="checkout">

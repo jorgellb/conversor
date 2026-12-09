@@ -99,13 +99,18 @@ export function ConfirmButton({
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(false);
+  // Al cerrar, el foco vuelve al botón; si la acción lo deja desactivado mientras trabaja, en cuanto vuelva a estar activo.
+  const refocus = useRef(false);
   const id = useId();
   useEffect(() => {
-    if (open) cancel.current?.focus();
-    else if (wasOpen.current) trigger.current?.focus();
-    wasOpen.current = open;
-  }, [open]);
+    if (open) {
+      cancel.current?.focus();
+      refocus.current = true;
+    } else if (refocus.current && !disabled && trigger.current) {
+      trigger.current.focus();
+      refocus.current = false;
+    }
+  }, [open, disabled]);
   if (!open)
     return (
       <button
