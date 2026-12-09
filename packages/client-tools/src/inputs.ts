@@ -45,11 +45,13 @@ function realType(b: Uint8Array): string | null {
 
 /**
  * Archivo vacío (`file_empty:nombre`) o con otro contenido que el de su extensión (`wrong_type:PNG>nombre`). Un PNG
- * llamado .jpg no es un error (el navegador lo decodifica por su contenido); un PNG llamado .pdf, sí.
+ * llamado .jpg no es un error (el navegador lo decodifica por su contenido); un PNG llamado .pdf, sí, salvo en las
+ * herramientas que deciden por el contenido (`byContent`: leer-codigo-qr lee igual una foto llamada .pdf).
  */
-export function checkInputs(files: InFile[]): void {
+export function checkInputs(files: InFile[], byContent = false): void {
   for (const file of files) {
     if (!file.bytes.length) throw new ToolError("CORRUPT_FILE", `file_empty:${file.name}`);
+    if (byContent) continue;
     const ext = extOf(file.name);
     if (ext !== "pdf" && !RASTER.has(ext)) continue;
     const real = realType(file.bytes);

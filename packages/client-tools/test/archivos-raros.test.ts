@@ -182,6 +182,15 @@ describe("tipo real y archivos vacíos antes de abrir nada", () => {
         expect.objectContaining({ code: "CORRUPT_FILE", message: `file_empty:${name}` }),
       );
   });
+
+  it("leer-codigo-qr decide por el contenido: una foto llamada .pdf no se rechaza por la extensión", () => {
+    const photo = { name: "foto.pdf", bytes: b64(PNG_30x30) };
+    expect(() => checkInputs([photo])).toThrow(expect.objectContaining({ message: "wrong_type:PNG>foto.pdf" }));
+    expect(() => checkInputs([photo], true)).not.toThrow();
+    expect(() => checkInputs([{ name: "v.pdf", bytes: new Uint8Array() }], true)).toThrow(
+      expect.objectContaining({ message: "file_empty:v.pdf" }),
+    );
+  });
 });
 
 describe("imágenes enormes: se rechazan por la cabecera, sin decodificarlas", () => {

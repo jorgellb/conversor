@@ -225,6 +225,9 @@ export async function unlockInputs(
   );
 }
 
+/** Herramientas que abren cada archivo según lo que es por dentro, no por su extensión. */
+const BY_CONTENT = new Set(["leer-codigo-qr"]);
+
 export async function runClientTool(
   slug: string,
   inputs: InFile[],
@@ -233,7 +236,7 @@ export async function runClientTool(
 ): Promise<ToolResult> {
   const p = env.progress;
   // Vacío o con otro contenido que el de su extensión: el motivo, antes de que el lector falle sin decir por qué.
-  checkInputs(inputs);
+  checkInputs(inputs, BY_CONTENT.has(slug));
   const common = typeof options?.contrasena === "string" ? options.contrasena : undefined;
   const files = await unlockInputs(inputs, env.passwords, common);
   // JPEG, PNG y WebP de las herramientas de imagen con MozJPEG, oxipng y libwebp (D-150); ninguna imagen se decodifica
