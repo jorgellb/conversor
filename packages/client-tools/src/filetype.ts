@@ -83,6 +83,8 @@ const EXT_ALIASES: Record<string, string> = {
   midi: "mid",
   kar: "mid",
   mermaid: "mmd",
+  gco: "gcode",
+  g: "gcode",
 };
 const ODF: Record<string, string> = {
   "application/vnd.oasis.opendocument.text": "odt",
@@ -95,6 +97,15 @@ const ODF: Record<string, string> = {
 export function normalizeExt(ext: string): string {
   const e = ext.toLowerCase().replace(/^\./, "");
   return EXT_ALIASES[e] ?? e;
+}
+
+/**
+ * Las extensiones que valen para una lista de formatos: cada una con sus alias (para «ass», también «ssa»). Es lo que
+ * debe ir en el `accept` del selector de archivos; antes los .ssa, .yml o .htm ni se podían elegir.
+ */
+export function withAliases(exts: readonly string[]): string[] {
+  const wanted = new Set(exts);
+  return [...exts, ...Object.keys(EXT_ALIASES).filter((alias) => wanted.has(EXT_ALIASES[alias]) && !wanted.has(alias))];
 }
 
 export function extOfName(name: string): string {

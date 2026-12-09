@@ -26,3 +26,14 @@ def test_server_detector_matches_the_shared_cases(case, tmp_path):
 def test_shared_cases_are_up_to_date():
     res = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "fixtures" / "filetype_cases.py"), "--check"], capture_output=True, text=True)
     assert res.returncode == 0, res.stdout + res.stderr
+
+
+def test_browser_aliases_match_the_server_ones():
+    # Los alias del navegador (ToolRunner los usa para aceptar .ssa, .yml, .htm…) son los mismos que traduce el servidor.
+    import re
+
+    from core.filetype import EXT_ALIASES
+
+    source = (ROOT / "packages/client-tools/src/filetype.ts").read_text(encoding="utf-8")
+    block = source.split("const EXT_ALIASES: Record<string, string> = {", 1)[1].split("};", 1)[0]
+    assert dict(re.findall(r'^\s*"?(\w+)"?: "(\w+)",', block, re.M)) == EXT_ALIASES

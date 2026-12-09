@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { askViewer, askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { acceptOf, extOf } from "@/lib/file-name";
 import type { ClientSpec } from "@/lib/registry";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
@@ -34,7 +35,6 @@ interface Source {
 let seq = 0;
 const uid = (p: string) => `${p}${Date.now().toString(36)}${(seq += 1)}`;
 const THUMB = 110;
-const extOf = (n: string) => n.split(".").pop()?.toLowerCase() ?? "";
 
 export function BoardEditor({ spec }: { spec: ClientSpec }) {
   const t = useTranslations("board");
@@ -64,7 +64,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
   async function addFiles(list: FileList | File[]) {
     setError(null);
     for (const file of Array.from(list)) {
-      if (!spec.inputs.includes(extOf(file.name).replace("jpeg", "jpg"))) continue;
+      if (!spec.inputs.includes(extOf(file.name))) continue;
       let src: Source;
       if (extOf(file.name) === "pdf") {
         try {
@@ -148,7 +148,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
     }
   }
 
-  const accept = useMemo(() => spec.inputs.map((e) => `.${e}`).join(","), [spec.inputs]);
+  const accept = useMemo(() => acceptOf(spec.inputs), [spec.inputs]);
 
   return (
     <div className="flex flex-col gap-4">

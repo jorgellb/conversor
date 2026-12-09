@@ -5,7 +5,7 @@ import path from "node:path";
 import { zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
-import { detectHead, detectType, extOfName, normalizeExt, zipEntries, type Reader } from "../src/filetype";
+import { detectHead, detectType, extOfName, normalizeExt, withAliases, zipEntries, type Reader } from "../src/filetype";
 
 const CASES = JSON.parse(
   readFileSync(path.join(import.meta.dirname, "../../../tests/fixtures/filetype-cases.json"), "utf-8"),
@@ -66,5 +66,15 @@ describe("lectura por tramos", () => {
     expect(extOfName("sin-extension")).toBe("");
     expect(detectHead(Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 0, 0]))).toEqual({ ext: "zip", family: "zip" });
     expect(detectHead(new Uint8Array(), "txt")).toBeNull();
+  });
+
+  it("los alias de una extensión también valen al elegir archivos (.ssa para ASS, .yml para YAML)", () => {
+    expect(withAliases(["ass", "srt"])).toEqual(["ass", "srt", "ssa"]);
+    expect(withAliases(["yaml", "html", "md"])).toEqual(["yaml", "html", "md", "htm", "markdown", "yml"]);
+    expect(withAliases(["aiff", "ogg"])).toEqual(["aiff", "ogg", "oga", "aif"]);
+    expect(withAliases(["jpg", "jpeg"])).toEqual(["jpg", "jpeg"]);
+    expect(withAliases(["pdf"])).toEqual(["pdf"]);
+    expect(normalizeExt("ssa")).toBe("ass");
+    expect(extOfName("pieza.gco")).toBe("gcode");
   });
 });
