@@ -11,6 +11,7 @@ import pytest
 from helpers import auth
 from test_ia import _model, _models, ai  # noqa: F401 - fixture compartida
 from test_ia_documentos import _out, _run
+from test_tools import make_ctx, run  # noqa: F401 - fixture
 
 pytestmark = pytest.mark.integration
 
@@ -296,3 +297,31 @@ def test_image_requests_never_use_the_text_router(monkeypatch):
     from core.ai import client
 
     assert "not needs.images" in inspect.getsource(client.AiClient._with_retries if hasattr(client, "AiClient") else client)
+
+
+def test_too_long_document_says_requests_not_pages(make_ctx, tmp_path, monkeypatch):
+    # El tope de traducir-word/-excel/-powerpoint es el de peticiones por tarea del plan (el de 400 000 caracteres no se
+    # alcanzaba): se dice antes de reservar nada y sin pedir «un rango de páginas», que aquí no existe.
+    import dataclasses
+    from types import SimpleNamespace
+
+    from docx import Document
+
+    from core.errors import ToolError, message
+    from tools.ai import comun
+
+    doc = Document()
+    for i in range(40):
+        doc.add_paragraph(f"Párrafo número {i} " + "con bastante texto que traducir " * 60)
+    path = tmp_path / "largo.docx"
+    doc.save(str(path))
+    reserved: list[int] = []
+    budget = SimpleNamespace(max_task=3, ensure=reserved.append)
+    ai = SimpleNamespace(smallest=lambda needs: SimpleNamespace(max_output=1000, context_length=8000), budget=budget)
+    monkeypatch.setattr(comun, "with_cache", lambda ctx, tool, options, make: (make(), False))
+    ctx = dataclasses.replace(make_ctx("traducir-word", [path], {"destino": "en"}), ai=ai)
+    with pytest.raises(ToolError) as err:
+        run("traducir-word", ctx)
+    assert err.value.code == "LIMIT_EXCEEDED" and err.value.detail.startswith("ai_doc:") and not reserved
+    text = message("LIMIT_EXCEEDED", "es", err.value.detail)
+    assert "tu plan permite 3 por tarea" in text and "páginas" not in text
