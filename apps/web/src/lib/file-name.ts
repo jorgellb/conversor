@@ -1,5 +1,5 @@
 // Nombre, extensión y tamaño de un archivo tal como se enseñan en la página (ToolRunner y la lista de archivos, D-316).
-import { normalizeExt, withAliases } from "@conversor/client-tools/filetype";
+import { normalizeExt, withAliases } from "@conversor/client-tools/ext";
 
 /** El nombre sin la extensión (con ella si no tiene, o si es todo extensión, como «.htaccess»). */
 export function stemOf(name: string): string {

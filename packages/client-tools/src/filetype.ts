@@ -1,7 +1,12 @@
 // Detección del tipo real por bytes en el navegador (convertir-archivo, 7.22): la misma lógica que core/filetype.py,
 // comprobada con los mismos casos (tests/fixtures/filetype-cases.json). Lee por tramos: la cabecera y, en los ZIP, solo
 // el directorio central del final, así que un vídeo grande no se carga entero en memoria.
-import { inflateSync } from "fflate";
+// fflate se importa solo si hace falta descomprimir «mimetype» (casi nunca: ODF lo guarda sin comprimir); con el import
+// estático, quien cargara este módulo descargaba fflate entero (unos 27 KB sin comprimir).
+import { extOfName, normalizeExt } from "./ext";
+
+// Las extensiones y sus alias viven en ext.ts, sin la detección por bytes: la plantilla de herramienta solo usa esos.
+export { extOfName, normalizeExt, withAliases } from "./ext";
 
 /** Lee los bytes [start, end) del archivo (en el navegador, `Blob.slice`). */
 export type Reader = (start: number, end: number) => Promise<Uint8Array>;
@@ -62,30 +67,6 @@ const WIDE_BOMS: [number[], number, boolean][] = [
   [[0xff, 0xfe], 2, true],
   [[0xfe, 0xff], 2, false],
 ];
-const EXT_ALIASES: Record<string, string> = {
-  jpeg: "jpg",
-  tif: "tiff",
-  htm: "html",
-  markdown: "md",
-  oga: "ogg",
-  aif: "aiff",
-  ssa: "ass",
-  yml: "yaml",
-  tgz: "gz",
-  tbz2: "bz2",
-  tbz: "bz2",
-  txz: "xz",
-  vcard: "vcf",
-  ical: "ics",
-  ifb: "ics",
-  dio: "drawio",
-  latex: "tex",
-  midi: "mid",
-  kar: "mid",
-  mermaid: "mmd",
-  gco: "gcode",
-  g: "gcode",
-};
 const ODF: Record<string, string> = {
   "application/vnd.oasis.opendocument.text": "odt",
   "application/vnd.oasis.opendocument.spreadsheet": "ods",
@@ -93,25 +74,6 @@ const ODF: Record<string, string> = {
   "application/vnd.oasis.opendocument.graphics": "odg",
   "application/epub+zip": "epub",
 };
-
-export function normalizeExt(ext: string): string {
-  const e = ext.toLowerCase().replace(/^\./, "");
-  return EXT_ALIASES[e] ?? e;
-}
-
-/**
- * Las extensiones que valen para una lista de formatos: cada una con sus alias (para «ass», también «ssa»). Es lo que
- * debe ir en el `accept` del selector de archivos; antes los .ssa, .yml o .htm ni se podían elegir.
- */
-export function withAliases(exts: readonly string[]): string[] {
-  const wanted = new Set(exts);
-  return [...exts, ...Object.keys(EXT_ALIASES).filter((alias) => wanted.has(EXT_ALIASES[alias]) && !wanted.has(alias))];
-}
-
-export function extOfName(name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? normalizeExt(name.slice(dot + 1)) : "";
-}
 
 const startsWith = (b: Uint8Array, sig: number[] | string, at = 0) => {
   const bytes = typeof sig === "string" ? Array.from(sig, (c) => c.charCodeAt(0)) : sig;
@@ -269,7 +231,7 @@ export async function zipEntries(
     if (header.length === 30 && hv.getUint32(0, true) === 0x04034b50) {
       const start = mimetypeEntry.local + 30 + hv.getUint16(26, true) + hv.getUint16(28, true);
       const raw = await read(start, start + mimetypeEntry.compressed);
-      const data = mimetypeEntry.method === 8 ? inflateSync(raw) : raw;
+      const data = mimetypeEntry.method === 8 ? (await import("fflate")).inflateSync(raw) : raw;
       mimetype = ascii(data, 0, 100).trim();
     }
   }

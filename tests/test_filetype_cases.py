@@ -34,6 +34,6 @@ def test_browser_aliases_match_the_server_ones():
 
     from core.filetype import EXT_ALIASES
 
-    source = (ROOT / "packages/client-tools/src/filetype.ts").read_text(encoding="utf-8")
-    block = source.split("const EXT_ALIASES: Record<string, string> = {", 1)[1].split("};", 1)[0]
+    source = (ROOT / "packages/client-tools/src/ext.ts").read_text(encoding="utf-8")
+    block = source.split("export const EXT_ALIASES: Record<string, string> = {", 1)[1].split("};", 1)[0]
     assert dict(re.findall(r'^\s*"?(\w+)"?: "(\w+)",', block, re.M)) == EXT_ALIASES
