@@ -481,15 +481,18 @@ export default async function SlugPage({ params, searchParams }: Params) {
             ))}
           </ol>
         </section>
-        <section>
-          <h2 className="mb-3 text-2xl font-bold">{t("formats")}</h2>
-          <p>
-            {t("input")}: {formats || "—"}
-          </p>
-          <p>
-            {t("output")}: {tool.outputs.map((e) => e.toUpperCase()).join(", ") || "—"}
-          </p>
-        </section>
+        {/* Sin archivos de entrada ni de salida (generar-contrasena), «Entrada: — · Salida: —» no decía nada. */}
+        {(formats || tool.outputs.length > 0) && (
+          <section>
+            <h2 className="mb-3 text-2xl font-bold">{t("formats")}</h2>
+            <p>
+              {t("input")}: {formats || "—"}
+            </p>
+            <p>
+              {t("output")}: {tool.outputs.map((e) => e.toUpperCase()).join(", ") || "—"}
+            </p>
+          </section>
+        )}
         {tool.where !== "client" && (
           <section>
             <h2 className="mb-3 text-2xl font-bold">{t("limits")}</h2>

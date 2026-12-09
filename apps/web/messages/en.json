@@ -202,7 +202,7 @@
     "turnstile": "Checking you are not a robot…",
     "tooBigForBrowser": "The file is larger than {mb} MB and may fail in the browser. Try a smaller file or use an account.",
     "notIndexed": "Page in preparation.",
-    "step1NoFiles": "Enter what the tool asks for (for example, the page address).",
+    "step1NoFiles": "Enter whatever the tool asks for, if anything (for example, the address of a web page).",
     "step3ClientNoFiles": "Press “Generate”. Everything happens in your browser.",
     "step3ServerNoFiles": "Press “Start”. It is processed on the server and you download the result; it is deleted when its time is up.",
     "print": "Print",

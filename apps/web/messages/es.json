@@ -202,7 +202,7 @@
     "turnstile": "Comprobando que no eres un robot…",
     "tooBigForBrowser": "El archivo pasa de {mb} MB; en el navegador puede fallar. Prueba con un archivo más pequeño o usa una cuenta.",
     "notIndexed": "Página en preparación.",
-    "step1NoFiles": "Escribe los datos que pide la herramienta (por ejemplo, la dirección de la página).",
+    "step1NoFiles": "Escribe los datos que pida la herramienta, si pide alguno (por ejemplo, la dirección de una página web).",
     "step3ClientNoFiles": "Pulsa «Generar». Todo se hace en tu navegador.",
     "step3ServerNoFiles": "Pulsa «Empezar». Se procesa en el servidor y descargas el resultado; se borra al vencer el plazo.",
     "print": "Imprimir",
