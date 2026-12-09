@@ -741,7 +741,9 @@ export function CardView({ spec }: { spec: ClientSpec }) {
                     </button>
                     <button
                       type="button"
-                      className="absolute right-0 top-0 rounded bg-white/90 px-1 text-xs dark:bg-gray-900/90"
+                      // Fondo del tema (D-274), no blanco y gris fijos, y del tamaño mínimo para el dedo (24 px).
+                      className="absolute right-0 top-0 min-h-6 min-w-6 rounded px-1 text-xs"
+                      style={{ background: "color-mix(in srgb, var(--card) 90%, transparent)" }}
                       aria-label={t("removePhoto", { name: p.id })}
                       onClick={() => dropPhoto(p)}
                     >
@@ -1029,8 +1031,18 @@ export function CardView({ spec }: { spec: ClientSpec }) {
                   aria-label={s[locale]}
                   onClick={() => addItem(newSticker(doc.size, s.id))}
                 >
+                  {/* Con contorno del color del texto: el bocadillo blanco no se veía sobre el botón blanco, ni la nota
+                      negra sobre el botón oscuro. */}
                   <svg viewBox="0 0 100 100" className="h-5 w-5" aria-hidden>
-                    <path d={s.path} fill={s.color} fillRule={s.evenodd ? "evenodd" : "nonzero"} />
+                    <path
+                      d={s.path}
+                      fill={s.color}
+                      fillRule={s.evenodd ? "evenodd" : "nonzero"}
+                      stroke="currentColor"
+                      strokeOpacity={0.45}
+                      strokeWidth={4}
+                      strokeLinejoin="round"
+                    />
                   </svg>
                 </button>
               ))}

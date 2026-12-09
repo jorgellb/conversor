@@ -2147,7 +2147,7 @@
     "toFront": "Traer al frente",
     "masks": {
       "rect": "Rectángulo",
-      "ellipse": "Círculo u óvalo",
+      "ellipse": "Elipse",
       "corazon": "Corazón",
       "estrella": "Estrella",
       "arco": "Arco"
@@ -2196,7 +2196,7 @@
     "stickers": "Adornos",
     "shapes": {
       "rect": "Rectángulo",
-      "ellipse": "Óvalo",
+      "ellipse": "Elipse",
       "line": "Línea"
     },
     "background": "Fondo de la cara: {face}",

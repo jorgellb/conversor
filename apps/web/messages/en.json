@@ -2147,7 +2147,7 @@
     "toFront": "Bring to front",
     "masks": {
       "rect": "Rectangle",
-      "ellipse": "Circle or oval",
+      "ellipse": "Ellipse",
       "corazon": "Heart",
       "estrella": "Star",
       "arco": "Arch"
@@ -2196,7 +2196,7 @@
     "stickers": "Stickers",
     "shapes": {
       "rect": "Rectangle",
-      "ellipse": "Oval",
+      "ellipse": "Ellipse",
       "line": "Line"
     },
     "background": "Background of side: {face}",
