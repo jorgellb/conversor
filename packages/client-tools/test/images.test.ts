@@ -129,6 +129,10 @@ describe("herramientas de imagen", () => {
     expect(targetSize(4000, 3000, { ...base, modo: "alto" })).toEqual({ width: 1333, height: 1000 });
     expect(targetSize(4000, 3000, { ...base, modo: "caja" })).toEqual({ width: 1000, height: 750 });
     expect(targetSize(400, 300, { ...base, modo: "caja" })).toEqual({ width: 400, height: 300 });
+    // Un resultado demasiado grande dice el tope, no un texto sin traducir.
+    expect(() => targetSize(4000, 3000, { ...base, modo: "ancho", ancho: 30000 })).toThrow(
+      expect.objectContaining({ code: "LIMIT_EXCEEDED", message: "resize_side:>20000" }),
+    );
   });
 
   it("webp-a-jpg con fondo, calidad y metadatos conservados", async () => {
