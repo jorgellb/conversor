@@ -97,15 +97,16 @@ export function AccountPage({ tools = {} }: { tools?: ToolMap }) {
       `/${locale}/${locale === "en" ? "sign-in" : "entrar"}?volver=${encodeURIComponent(window.location.pathname)}`,
     );
 
-  const deleteAccount = async () => {
-    // Better Auth solo borra la cuenta con una sesión de menos de 24 h: se comprueba antes de borrar los datos, para no
-    // dejar la cuenta a medias (D-277).
+  // Better Auth solo borra la cuenta con una sesión de menos de 24 h: se comprueba antes de preguntar y de borrar los
+  // datos, para no dejar la cuenta a medias (D-277).
+  const canDelete = () => {
     const created = session.data?.session.createdAt;
-    if (created && Date.now() - new Date(created).getTime() > FRESH_MS) {
-      setDanger("stale");
-      return;
-    }
-    if (!window.confirm(t("deleteConfirm"))) return;
+    const fresh = !created || Date.now() - new Date(created).getTime() <= FRESH_MS;
+    setDanger(fresh ? "" : "stale");
+    return fresh;
+  };
+  const deleteAccount = async () => {
+    if (!canDelete()) return;
     setDanger("busy");
     try {
       await mine("/v1/me", { method: "DELETE" });
@@ -194,6 +195,7 @@ export function AccountPage({ tools = {} }: { tools?: ToolMap }) {
             <PrivacyView
               account={user}
               deleteState={danger}
+              canDelete={canDelete}
               onDelete={() => void deleteAccount()}
               onAgain={signInAgain}
             />

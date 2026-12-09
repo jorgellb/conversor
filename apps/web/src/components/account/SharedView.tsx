@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { timeLeft, type ToolMap } from "@/lib/account";
 
-import { Card, Empty, Loaded, mine, useDates, useResource } from "./shared";
+import { Card, ConfirmButton, Empty, Loaded, mine, useDates, useResource } from "./shared";
 
 interface ShareRow {
   id: string;
@@ -33,7 +33,6 @@ export function SharedView({ tools }: { tools: ToolMap }) {
   const share = tools["compartir-pdf"];
   const sign = tools["solicitar-firmas"];
   const revoke = async (row: ShareRow) => {
-    if (!window.confirm(t("revokeConfirm", { name: row.filename }))) return;
     try {
       await mine(`/v1/shares/${row.id}`, { method: "DELETE" });
       setNote(t("revoked"));
@@ -89,14 +88,15 @@ export function SharedView({ tools }: { tools: ToolMap }) {
                           <td title={when(s.expires_at)}>{timeLeft(s.expires_at) || t("status.expired")}</td>
                           <td className="num">{s.downloads}</td>
                           <td className="num">
-                            <button
-                              type="button"
+                            <ConfirmButton
                               className="acc-link acc-danger"
-                              onClick={() => void revoke(s)}
-                              aria-label={`${t("revoke")}: ${s.filename}`}
+                              ariaLabel={`${t("revoke")}: ${s.filename}`}
+                              question={t("revokeConfirm", { name: s.filename })}
+                              yes={t("revokeYes")}
+                              onConfirm={() => void revoke(s)}
                             >
                               {t("revoke")}
-                            </button>
+                            </ConfirmButton>
                           </td>
                         </tr>
                       ))}

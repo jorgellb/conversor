@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import Link from "@/components/Link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { available, formatBytes, timeLeft, type JobRow, type ToolMap } from "@/lib/account";
 import { api } from "@/lib/api-client";
@@ -64,6 +64,91 @@ export function Card({
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * Botón que pide confirmación en la propia página antes de algo que no se deshace (borrar, quitar, devolver), en lugar de
+ * `window.confirm`: aquel cuadro sale con los botones en el idioma del navegador, no se puede leer con el diseño de la web
+ * y algunos navegadores lo bloquean. Al abrirse, el foco va a «Cancelar» (lo seguro); Escape o «Cancelar» lo cierran y
+ * devuelven el foco al botón. `beforeOpen` puede impedir que se abra (p. ej., la sesión es demasiado antigua).
+ */
+export function ConfirmButton({
+  children,
+  className,
+  ariaLabel,
+  question,
+  yes,
+  no,
+  onConfirm,
+  disabled,
+  beforeOpen,
+}: {
+  children: ReactNode;
+  className: string;
+  ariaLabel?: string;
+  question: string;
+  yes: string;
+  /** El botón que no hace nada; por defecto «No, déjalo». */
+  no?: string;
+  onConfirm: () => void;
+  disabled?: boolean;
+  beforeOpen?: () => boolean;
+}) {
+  const t = useTranslations("account");
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  const id = useId();
+  useEffect(() => {
+    if (open) cancel.current?.focus();
+    else if (wasOpen.current) trigger.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+  if (!open)
+    return (
+      <button
+        ref={trigger}
+        type="button"
+        className={className}
+        aria-label={ariaLabel}
+        disabled={disabled}
+        onClick={() => {
+          if (!beforeOpen || beforeOpen()) setOpen(true);
+        }}
+      >
+        {children}
+      </button>
+    );
+  return (
+    <div
+      className="acc-confirm"
+      role="group"
+      aria-labelledby={id}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.stopPropagation();
+        setOpen(false);
+      }}
+    >
+      <p id={id}>{question}</p>
+      <div className="acc-confirm-actions">
+        <button
+          type="button"
+          className="btn btn-sm acc-confirm-yes"
+          onClick={() => {
+            setOpen(false);
+            onConfirm();
+          }}
+        >
+          {yes}
+        </button>
+        <button ref={cancel} type="button" className="btn-secondary btn btn-sm" onClick={() => setOpen(false)}>
+          {no ?? t("confirmNo")}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -156,6 +241,7 @@ export function JobItem({
   const names = job.inputs.map((i) => i.name).filter(Boolean);
   const status = job.status === "succeeded" && !open ? "expired" : job.status;
   const outputs = job.outputs.map((o, i) => ({ ...o, i }));
+  const live = job.status === "queued" || job.status === "running";
   const shown = all ? outputs : outputs.slice(0, SHOWN);
   const get = async (i: number) => {
     if (await downloadOutput(job, i)) return;
@@ -208,14 +294,15 @@ export function JobItem({
           </button>
         )}
         {onDelete && status !== "expired" && (
-          <button
-            type="button"
+          <ConfirmButton
             className="acc-link acc-danger"
-            onClick={() => onDelete(job)}
-            aria-label={`${job.status === "queued" || job.status === "running" ? t("cancelTask") : t("deleteFiles")}: ${tool?.name ?? job.tool}`}
+            ariaLabel={`${live ? t("cancelTask") : t("deleteFiles")}: ${tool?.name ?? job.tool}`}
+            question={live ? t("cancelConfirm") : t("deleteFilesConfirm")}
+            yes={live ? t("cancelYes") : t("deleteYes")}
+            onConfirm={() => onDelete(job)}
           >
-            {job.status === "queued" || job.status === "running" ? t("cancelTask") : t("deleteFiles")}
-          </button>
+            {live ? t("cancelTask") : t("deleteFiles")}
+          </ConfirmButton>
         )}
       </div>
     </li>

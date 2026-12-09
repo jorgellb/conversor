@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { timeLeft } from "@/lib/account";
 
-import { useDates, useResource } from "./shared";
+import { LoadError, useDates, useResource } from "./shared";
 
 interface PassInfo {
   active: boolean;
@@ -52,7 +52,16 @@ export function PassCard() {
             {t("passUnlimited")}
           </p>
         ) : (
-          <p className="muted">{p ? t("passNone") : pass.failed ? t("loadError") : "…"}</p>
+          <>
+            {p && <p className="muted">{t("passNone")}</p>}
+            {!p && pass.failed && <LoadError onRetry={() => void pass.reload()} />}
+            {!p && !pass.failed && (
+              <p className="muted" role="status">
+                <span aria-hidden="true">…</span>
+                <span className="sr-only">{t("loading")}</span>
+              </p>
+            )}
+          </>
         )}
       </div>
       {p && !p.unlimited && (
