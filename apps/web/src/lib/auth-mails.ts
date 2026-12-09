@@ -27,14 +27,32 @@ export function localeOfReferer(referer: string | null | undefined): Locale {
   }
 }
 
-/** El token de verificación es un JWT: si lleva `updateTo`, confirma la dirección nueva de un cambio de correo. */
-function isNewAddress(token: string | undefined): boolean {
+/** Lo que lleva el token de verificación de Better Auth (un JWT), sin comprobar la firma: solo sirve para elegir el texto. */
+export type VerificationPayload = { email?: unknown; updateTo?: unknown; requestType?: unknown };
+
+export function verificationPayload(token: string | undefined): VerificationPayload | null {
   try {
     const payload = JSON.parse(Buffer.from((token ?? "").split(".")[1] ?? "", "base64url").toString("utf8"));
-    return typeof payload?.updateTo === "string" && payload.updateTo !== "";
+    return payload && typeof payload === "object" ? (payload as VerificationPayload) : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Si el token lleva `updateTo`, confirma la dirección nueva de un cambio de correo. */
+function isNewAddress(token: string | undefined): boolean {
+  const updateTo = verificationPayload(token)?.updateTo;
+  return typeof updateTo === "string" && updateTo !== "";
+}
+
+/**
+ * La dirección con solo la primera letra del nombre y el dominio («j•••@ejemplo.com»): quien la ve reconoce si es la
+ * suya, y quien ha perdido la cuenta no le da a nadie la dirección entera de quien se la ha quedado.
+ */
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf("@");
+  if (at < 1) return "•••";
+  return `${Array.from(email)[0]}•••${email.slice(at)}`;
 }
 
 const mail = (locale: Locale, subject: string, blocks: Block[], notes: Block[] = []) =>
@@ -173,30 +191,86 @@ export function resetMail(link: string, token: string): Mail {
       );
 }
 
-/** Aviso después de cambiar la contraseña con el enlace: si no ha sido la persona, que lo sepa y sepa qué hacer. */
-export function passwordChangedMail(locale: Locale): Mail {
+/**
+ * Aviso después de cambiar la contraseña, con el enlace de recuperarla o desde el perfil: si no ha sido la persona, que lo
+ * sepa y sepa qué hacer. Lo de las sesiones se dice solo si es verdad: al recuperarla se cierran siempre
+ * (`revokeSessionsOnPasswordReset`); desde el perfil, solo si se marcó cerrar las demás. Elegir otra contraseña con el
+ * enlace las cierra todas, así que es el remedio en los dos casos.
+ */
+export function passwordChangedMail(
+  locale: Locale,
+  { sessionsClosed = true }: { sessionsClosed?: boolean } = {},
+): Mail {
   const forgot = `${webUrl()}${pagePath(locale, "recuperar")}`;
   const contact = `${webUrl()}${pagePath(locale, "contacto")}`;
   return locale === "en"
     ? mail("en", `${SITE_NAME}: your password has been changed`, [
         {
           kind: "p",
-          text: `The password of your ${SITE_NAME} account has just been changed and your other sessions have been closed.`,
+          text: sessionsClosed
+            ? `The password of your ${SITE_NAME} account has just been changed and your other sessions have been closed.`
+            : `The password of your ${SITE_NAME} account has just been changed. Your other sessions are still open.`,
         },
         { kind: "p", text: "If it was you, there is nothing else to do." },
-        { kind: "p", text: "If it was not you, choose a new password right away and write to us." },
+        {
+          kind: "p",
+          text: sessionsClosed
+            ? "If it was not you, choose a new password right away and write to us."
+            : "If it was not you, choose a new password right away (that closes every session) and write to us.",
+        },
         { kind: "button", label: "Choose a new password", url: forgot },
         { kind: "link", label: "Contact", url: contact },
       ])
     : mail("es", `${SITE_NAME}: se ha cambiado tu contraseña`, [
         {
           kind: "p",
-          text: `Se acaba de cambiar la contraseña de tu cuenta de ${SITE_NAME} y se han cerrado tus otras sesiones.`,
+          text: sessionsClosed
+            ? `Se acaba de cambiar la contraseña de tu cuenta de ${SITE_NAME} y se han cerrado tus otras sesiones.`
+            : `Se acaba de cambiar la contraseña de tu cuenta de ${SITE_NAME}. Tus otras sesiones siguen abiertas.`,
         },
         { kind: "p", text: "Si has sido tú, no tienes que hacer nada más." },
-        { kind: "p", text: "Si no has sido tú, elige otra contraseña ahora mismo y escríbenos." },
+        {
+          kind: "p",
+          text: sessionsClosed
+            ? "Si no has sido tú, elige otra contraseña ahora mismo y escríbenos."
+            : "Si no has sido tú, elige otra contraseña ahora mismo (así se cierran todas las sesiones) y escríbenos.",
+        },
         { kind: "button", label: "Elegir una contraseña nueva", url: forgot },
         { kind: "link", label: "Contacto", url: contact },
+      ]);
+}
+
+/**
+ * Aviso a la dirección antigua cuando se confirma la nueva (D-279): la nueva va enmascarada. Desde ahora los enlaces para
+ * entrar y para recuperar la contraseña van a la nueva, así que quien no lo ha hecho solo puede escribirnos.
+ */
+export function emailChangedMail(locale: Locale, newEmail: string): Mail {
+  const contact = `${webUrl()}${pagePath(locale, "contacto")}`;
+  const masked = maskEmail(newEmail);
+  return locale === "en"
+    ? mail("en", `${SITE_NAME}: your account email has been changed`, [
+        {
+          kind: "p",
+          text: `The email of your ${SITE_NAME} account is now ${masked}. This address no longer has access.`,
+        },
+        { kind: "p", text: "If it was you, there is nothing else to do." },
+        {
+          kind: "p",
+          text: "If it was not you, write to us right away from this address so we can help you get your account back.",
+        },
+        { kind: "button", label: "Contact us", url: contact },
+      ])
+    : mail("es", `${SITE_NAME}: se ha cambiado el correo de tu cuenta`, [
+        {
+          kind: "p",
+          text: `El correo de tu cuenta de ${SITE_NAME} es ahora ${masked}. Con esta dirección ya no se puede entrar.`,
+        },
+        { kind: "p", text: "Si has sido tú, no tienes que hacer nada más." },
+        {
+          kind: "p",
+          text: "Si no has sido tú, escríbenos cuanto antes desde esta dirección para que te ayudemos a recuperar la cuenta.",
+        },
+        { kind: "button", label: "Escribirnos", url: contact },
       ]);
 }
 

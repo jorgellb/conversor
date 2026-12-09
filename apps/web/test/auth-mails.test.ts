@@ -1,17 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { APIError } from "better-auth/api";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   accountDeletedMail,
   changeEmailMail,
+  emailChangedMail,
   existingAccountMail,
   localeOfLink,
   localeOfReferer,
   magicMail,
+  maskEmail,
   passwordChangedMail,
   resetMail,
   verifyMail,
   type Mail,
 } from "../src/lib/auth-mails";
+import { noticeAfterRequest, noticeAfterUserUpdate, type AfterRequest } from "../src/lib/auth-notices";
 import { mailFrom } from "../src/lib/mail";
 import { compose, escapeHtml, headerValue } from "../src/lib/mail-template";
 
@@ -64,6 +68,8 @@ describe("correos de la cuenta (D-277)", () => {
         magicMail(link(back)),
         resetMail(resetLink(locale === "es" ? "/es/nueva-contrasena" : "/en/new-password"), "tok"),
         passwordChangedMail(locale),
+        passwordChangedMail(locale, { sessionsClosed: false }),
+        emailChangedMail(locale, "nuevo@ejemplo.test"),
         accountDeletedMail(locale),
         existingAccountMail(locale),
       ];
@@ -137,5 +143,111 @@ describe("plantilla de los correos", () => {
     );
     expect(mail.html).toContain('<a href="https://e.test/es/contacto"');
     expect(mail.html).not.toContain('href="https://otra.test"');
+  });
+});
+
+describe("avisos de seguridad sin gancho propio en Better Auth", () => {
+  const profile = (locale: "es" | "en") => `http://localhost:3000/${locale === "es" ? "es/cuenta" : "en/account"}`;
+  /** Contexto de `hooks.after` tras `/change-password`, como lo deja Better Auth. */
+  const afterChange = (returned: unknown, { revokeOtherSessions = false, locale = "es" as "es" | "en" } = {}) =>
+    ({
+      path: "/change-password",
+      body: { currentPassword: "vieja-contrasena", newPassword: "nueva-contrasena", revokeOtherSessions },
+      headers: new Headers({ referer: profile(locale) }),
+      request: new Request("http://localhost:3000/api/auth/change-password", {
+        method: "POST",
+        headers: { referer: profile(locale) },
+      }),
+      context: { returned },
+    }) satisfies AfterRequest;
+  const ok = (token: string | null = null) => ({ token, user: { id: "u1", email: "ana@ejemplo.test" } });
+
+  it("enmascara la dirección nueva", () => {
+    expect(maskEmail("jorge@ejemplo.com")).toBe("j•••@ejemplo.com");
+    expect(maskEmail("ñ@e.test")).toBe("ñ•••@e.test");
+    expect(maskEmail("sin-arroba")).toBe("•••");
+    expect(maskEmail("@e.test")).toBe("•••");
+  });
+
+  it("contraseña cambiada desde el perfil: avisa solo si Better Auth respondió bien", () => {
+    const send = vi.fn();
+    noticeAfterRequest(afterChange(ok()), send);
+    expect(send).toHaveBeenCalledTimes(1);
+    const [to, mail] = send.mock.calls[0] as [string, Mail];
+    expect(to).toBe("ana@ejemplo.test");
+    expect(mail.subject).toContain("se ha cambiado tu contraseña");
+    expect(mail.text).toContain("Tus otras sesiones siguen abiertas");
+    expect(mail.text).not.toContain("se han cerrado");
+    check(mail, "es");
+
+    send.mockClear();
+    noticeAfterRequest(afterChange(APIError.from("BAD_REQUEST", { code: "INVALID_PASSWORD", message: "x" })), send);
+    noticeAfterRequest(afterChange(new APIError("UNAUTHORIZED")), send);
+    noticeAfterRequest(afterChange(undefined), send);
+    noticeAfterRequest({ ...afterChange(ok()), path: "/update-user" }, send);
+    noticeAfterRequest({ ...afterChange(ok()), path: "/reset-password" }, send); // ya avisa `onPasswordReset`
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("dice que se han cerrado las demás sesiones solo si se pidió, y en el idioma del perfil", () => {
+    const send = vi.fn();
+    noticeAfterRequest(afterChange(ok("nuevo-token"), { revokeOtherSessions: true, locale: "en" }), send);
+    const [, mail] = send.mock.calls[0] as [string, Mail];
+    expect(mail.subject).toContain("your password has been changed");
+    expect(mail.text).toContain("your other sessions have been closed");
+    check(mail, "en");
+  });
+
+  /** Contexto de la petición a `/verify-email` cuando Better Auth guarda el correo nuevo. */
+  const verifying = (payload: object, back = "/es/cuenta?correo=1#perfil") => ({
+    path: "/verify-email",
+    query: { token: jwt(payload), callbackURL: back },
+    headers: new Headers(),
+  });
+  const change = { email: "ana@ejemplo.test", updateTo: "otra@nuevo.test", requestType: "change-email-verification" };
+
+  it("cambio de correo terminado: avisa a la dirección antigua, con la nueva enmascarada", () => {
+    for (const [locale, back] of [
+      ["es", "/es/cuenta?correo=1#perfil"],
+      ["en", "/en/account?correo=1#perfil"],
+    ] as const) {
+      const send = vi.fn();
+      noticeAfterUserUpdate({ email: "otra@nuevo.test" }, verifying(change, back), send);
+      expect(send).toHaveBeenCalledTimes(1);
+      const [to, mail] = send.mock.calls[0] as [string, Mail];
+      expect(to).toBe("ana@ejemplo.test");
+      expect(mail.text).toContain("o•••@nuevo.test");
+      expect(mail.text).not.toContain("otra@nuevo.test");
+      expect(mail.html).not.toContain("otra@nuevo.test");
+      expect(mail.text).toContain(`/${locale}/${locale === "es" ? "contacto" : "contact"}`);
+      check(mail, locale);
+    }
+  });
+
+  it("no avisa del cambio de correo en ningún otro caso", () => {
+    const send = vi.fn();
+    const user = { email: "otra@nuevo.test" };
+    // Primer paso (aceptar desde el correo de siempre): aún no ha cambiado nada.
+    noticeAfterUserUpdate(user, verifying({ ...change, requestType: "change-email-confirmation" }), send);
+    // Verificación normal de una cuenta nueva.
+    noticeAfterUserUpdate(user, verifying({ email: "otra@nuevo.test" }), send);
+    // Lo guardado no es la dirección del token, o no ha cambiado.
+    noticeAfterUserUpdate({ email: "tercera@nuevo.test" }, verifying(change), send);
+    noticeAfterUserUpdate(user, verifying({ ...change, email: "otra@nuevo.test" }), send);
+    // Otras rutas que actualizan el usuario, sin contexto o con un token que no es un JWT.
+    noticeAfterUserUpdate(user, { ...verifying(change), path: "/update-user" }, send);
+    noticeAfterUserUpdate(user, null, send);
+    noticeAfterUserUpdate(user, { path: "/verify-email", query: { token: "no-es-un-jwt" } }, send);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("si componer el aviso falla, no rompe la petición", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const send = vi.fn(() => {
+      throw new Error("SMTP");
+    });
+    expect(() => noticeAfterRequest(afterChange(ok()), send)).not.toThrow();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });
