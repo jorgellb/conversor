@@ -80,7 +80,7 @@ export function CameraDialog({ onCapture, onClose }: { onCapture: (file: File) =
             playsInline
             muted
             data-collage-camera
-            className={`max-h-[60vh] w-full rounded bg-black ${facing === "user" ? "-scale-x-100" : ""}`}
+            className={`max-h-[60dvh] w-full rounded bg-black ${facing === "user" ? "-scale-x-100" : ""}`}
           />
         )}
         <div className="flex flex-wrap gap-2">

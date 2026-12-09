@@ -27,7 +27,7 @@ describe("visores 3D en el servidor", () => {
     expect(html).toContain("data-visor-open");
     expect(html).toMatch(/<input[^>]*type="file"[^>]*data-visor-input/);
     expect(html).toContain(es.visor3d.drop);
-    expect(html).toContain("h-[min(70vh,40rem)] min-h-80");
+    expect(html).toContain("h-[min(70svh,40rem)] min-h-80");
     expect(html).toMatch(/<div class="h-full w-full" data-visor-canvas="true"><\/div>/);
     expect(html).not.toContain("<canvas");
     expect(html).not.toContain(es.visor3d.loading);
