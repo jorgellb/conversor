@@ -3,9 +3,9 @@
   "reviewed": false,
   "intro": [
     "Facturae to PDF turns invoices in the Facturae format, used by the Spanish public administrations and the FACe entry point, into an easy-to-read PDF. It accepts versions 3.2, 3.2.1 and 3.2.2, signed or unsigned, and shows the seller, customer, items, the taxable amounts and taxes of each rate, any personal income tax withholdings, the totals and the due date with its IBAN.",
-    "Before converting, the invoice is checked against its official schema from facturae.gob.es: if the XML does not meet it, the page tells you and suggests checking it with “Validate e-invoice” instead of drawing an invoice that might be incomplete. The representation language is the one the Facturae itself declares, unless you choose another.",
-    "The result is a PDF/A-3 with the original XML, signature included if it had one, embedded unchanged, so the signature can still be checked in the XML inside. If you prefer a PDF without attachments for printing, choose “Plain PDF”.",
-    "You can upload several Facturae files at once; you get one PDF per invoice and a ZIP with all of them."
+    "Before converting, the invoice is checked against its official schema from facturae.gob.es: if the XML does not meet it, the page tells you and suggests checking it with “Validate e-invoice” instead of drawing an invoice that might be incomplete. The representation comes out in Spanish or English: by default in the language the Facturae itself declares (if it is another one, in the page's language), or in the one you choose.",
+    "The result is a PDF/A-3 with the original XML, signature included if it had one, embedded unchanged, so the signature can still be checked in the XML inside. The PDF/A-3 is checked with veraPDF and the result note says whether it complies. If an invoice has more than 500 lines, the PDF shows the first 500 and says so; the embedded XML has all of them. If you prefer a PDF without attachments for printing, choose “Plain PDF”.",
+    "You can upload several Facturae files at once; you get one PDF per invoice and a ZIP with all of them. If one cannot be converted, the rest still are, and a text file explains what went wrong with each."
   ],
   "faq": [
     {

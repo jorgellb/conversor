@@ -4,8 +4,9 @@
   "intro": [
     "PDF to Excel pulls the tables out of a PDF into an Excel workbook (XLSX) so you can sort, filter, add up or chart the data without copying it cell by cell. Docling detects the tables on each page and rebuilds their rows and columns; the first row of every table is set in bold and column widths are adjusted to their content.",
     "The Sheets option decides how they are laid out. One sheet per table, the default, creates a tab for each table named after its number and the PDF page it comes from, for example Table 2 (p. 5). All tables in one sheet stacks them one below another, with that same title above each, which is handy for reviewing them at a glance.",
-    "Numbers written with separators become real numbers, so formulas work straight away. On the English page they are read as 1,234.56; on the Spanish page, as 1.234,56. If the tables contain codes that must stay as text, such as values with leading zeros, switch that option off under additional options.",
-    "If the PDF has no tables at all, you still get a sheet with the document's paragraphs, one per row, together with a notice. Automatic OCR handles scanned pages, and you can limit the conversion to a page range. Everything is processed on our server, offline, and deleted when your plan's retention period ends."
+    "Numbers written with separators become real numbers, so formulas work straight away. On the English page they are read as 1,234.56; on the Spanish page, as 1.234,56. If the tables contain codes that must stay as text, such as values with leading zeros, switch that option off under more options.",
+    "Besides Editable mode, which rebuilds the tables, there are two more. “Editable, with images and charts on a separate sheet” adds an “Images” sheet with the figures it finds in the PDF. “Faithful layout” creates one sheet per page and puts each piece of text in its row and column: it looks closer to the original, but the data is harder to work with.",
+    "If the PDF has no tables at all, the editable modes still give you a sheet with the document's paragraphs, one per row, together with a notice. Automatic OCR handles scanned pages in the editable modes, and you can limit the conversion to a page range. Everything is processed on our server, offline, and deleted when your plan's retention period ends. It is an advanced tool: it is included in the 24-hour pass, a one-off €1 PayPal payment."
   ],
   "steps": [
     "Upload the PDF with the tables.",
@@ -19,11 +20,11 @@
     },
     {
       "q": "Does it work with scanned tables?",
-      "a": "Yes, with automatic OCR, which is on by default. Quality depends on how sharp the scan is; small or blurry tables may need a few cells corrected."
+      "a": "Yes, in the editable modes, with automatic OCR, which is on by default; pick the document's languages under more options. Quality depends on how sharp the scan is; small or blurry tables may need a few cells corrected."
     },
     {
       "q": "Why does a code like 00123 show up as 123?",
-      "a": "Because it was read as a number. Turn off Turn numbers (1,234.56) into real numbers and those cells will stay as text, exactly as they appear in the PDF."
+      "a": "Because it was read as a number. Turn off “Turn numbers (1,234.56) into real numbers” and those cells will stay as text, exactly as they appear in the PDF."
     },
     {
       "q": "What if I only want the raw data?",

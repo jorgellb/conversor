@@ -17,7 +17,7 @@
     },
     {
       "q": "What if a PDF has a password?",
-      "a": "Remove it first with Unlock PDF using the open password, then merge it with the rest."
+      "a": "When you press “Start” we ask for that file's open password. It is only used in your browser to open the file and is never stored; the merged PDF has no password."
     }
   ]
 }

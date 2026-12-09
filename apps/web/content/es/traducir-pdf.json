@@ -4,13 +4,13 @@
   "intro": [
     "Traducir PDF pasa el texto de un documento a otro idioma con IA y te lo devuelve en Word, en PDF o en los dos. Puedes traducir al español, inglés, francés, alemán, italiano, portugués, catalán, neerlandés, polaco, rumano, gallego o euskera; el idioma del original se detecta solo o lo eliges en las opciones adicionales.",
     "La maquetación es sencilla: se reconstruyen los títulos y los párrafos de cada página, se unen las líneas cortadas y las palabras partidas con guion, y cada página del original empieza una página nueva con su número para que puedas cotejar. No se conservan las imágenes, las tablas ni la posición exacta de los elementos; si necesitas acercarte al diseño original, retoca el Word.",
-    "En «Términos que no se traducen» escribe, uno por línea, los nombres de marcas, productos o tecnicismos que deben quedar tal cual, hasta 1.000 caracteres. Los párrafos se envían al modelo por lotes y se piden alineados uno a uno, así que el orden del texto se respeta. El PDF se genera en nuestro servidor a partir del texto traducido.",
+    "En «Términos que no se traducen» escribe, uno por línea, los nombres de marcas, productos o tecnicismos que deben quedar tal cual, hasta 50 términos y 1.000 caracteres. Los párrafos se envían al modelo por lotes y se piden alineados uno a uno, así que el orden del texto se respeta. El PDF se genera en nuestro servidor a partir del texto traducido.",
     "Es una herramienta beta, sujeta al cupo diario de IA. Antes de la primera tarea aceptas un aviso: el texto del documento se envía a un proveedor externo a través de OpenRouter, posiblemente fuera de la Unión Europea. No la uses con documentos confidenciales y revisa la traducción antes de usarla en algo importante."
   ],
   "steps": [
     "Sube el PDF y, si es largo, elige el rango de páginas que quieres traducir.",
     "Elige el idioma de destino, el formato y, si hace falta, los términos que no se traducen.",
-    "Acepta el aviso de IA y descarga el Word, el PDF o los dos."
+    "Acepta el aviso de IA, pulsa «Empezar» y descarga el Word, el PDF o los dos."
   ],
   "faq": [
     {
