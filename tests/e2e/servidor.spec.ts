@@ -351,7 +351,10 @@ test("solicitar-firmas: invitación, código por correo, firma y documento sella
   await row.getByLabel("Nombre").fill("Eva Firmante");
   await row.getByLabel("Correo").fill(signer);
   await page.getByRole("button", { name: "Preparar y enviar las invitaciones" }).click();
-  await expect(page.getByRole("status")).toContainText("Solicitud de «texto.pdf» creada", { timeout: 120_000 });
+  await expect(page.getByRole("status").filter({ hasText: "Solicitud de" })).toContainText(
+    "Solicitud de «texto.pdf» creada",
+    { timeout: 120_000 },
+  );
 
   const invite = await mailText(page, signer, "te pide que firmes");
   const link = /https?:\/\/\S+#[A-Za-z0-9_-]+/.exec(invite)![0];
