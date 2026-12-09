@@ -242,7 +242,7 @@ test("editar-pdf abre el PDF de un enlace, y uno que no es PDF se queda en el ca
   await field.fill("https://ejemplo.org/contrato.pdf");
   await field.press("Enter");
   // El lienzo del editor con la página del PDF: ya no hay recuadro ni fila.
-  await expect(page.locator("svg.touch-none[viewBox]").first()).toBeVisible();
+  await expect(page.locator("svg[data-lienzo]").first()).toBeVisible();
   await expect(main.locator("[data-file-sources]")).toHaveCount(0);
   expect(asked.map((a) => a.url)).toEqual(["https://ejemplo.org/foto.png", "https://ejemplo.org/contrato.pdf"]);
 });

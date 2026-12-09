@@ -1,6 +1,6 @@
 "use client";
 
-import { bbox, textHeight, type Obj } from "./model";
+import { bbox, RESIZABLE, textHeight, type Obj } from "./model";
 
 const FONT_FAMILY = { sans: "NotoSansEditor", serif: "NotoSerifEditor", mono: "NotoMonoEditor" } as const;
 
@@ -246,47 +246,29 @@ export function ObjectView({ obj, editing, redaction = false }: { obj: Obj; edit
   }
 }
 
-/** Marco de selección con asas para mover el tamaño o los extremos de una línea. */
-export function SelectionView({ obj }: { obj: Obj }) {
+/**
+ * Marco de selección con asas para cambiar el tamaño o mover los extremos de una línea. `zone`: lado de la zona útil de
+ * cada asa en unidades de la página (24 px de pantalla, 32 con el dedo; WCAG 2.5.8), mayor que el asa que se ve.
+ */
+export function SelectionView({ obj, zone = 9 }: { obj: Obj; zone?: number }) {
   if (obj.type === "line" || obj.type === "arrow") {
     return (
       <g>
-        <circle
-          data-handle="p1"
-          cx={obj.x1}
-          cy={obj.y1}
-          r={5}
-          fill="#fff"
-          stroke="#c9620a"
-          strokeWidth={1.5}
-          style={{ cursor: "crosshair" }}
-        />
-        <circle
-          data-handle="p2"
-          cx={obj.x2}
-          cy={obj.y2}
-          r={5}
-          fill="#fff"
-          stroke="#c9620a"
-          strokeWidth={1.5}
-          style={{ cursor: "crosshair" }}
-        />
+        {(["p1", "p2"] as const).map((handle) => {
+          const [cx, cy] = handle === "p1" ? [obj.x1, obj.y1] : [obj.x2, obj.y2];
+          return (
+            <g key={handle} style={{ cursor: "crosshair" }}>
+              <circle cx={cx} cy={cy} r={5} fill="#fff" stroke="#c9620a" strokeWidth={1.5} pointerEvents="none" />
+              <circle data-handle={handle} cx={cx} cy={cy} r={Math.max(5, zone / 2)} fill="transparent" />
+            </g>
+          );
+        })}
       </g>
     );
   }
   const box = bbox(obj);
-  const resizable = [
-    "text",
-    "rect",
-    "ellipse",
-    "whiteout",
-    "image",
-    "check",
-    "cross",
-    "highlight",
-    "underline",
-    "strikeout",
-  ].includes(obj.type);
+  const resizable = RESIZABLE.includes(obj.type);
+  const half = Math.max(4.5, zone / 2);
   return (
     <g pointerEvents="none">
       <rect
@@ -300,16 +282,19 @@ export function SelectionView({ obj }: { obj: Obj }) {
         strokeDasharray="4 3"
       />
       {resizable && (
-        <rect
-          data-handle="resize"
-          x={box.x + box.width - 1}
-          y={box.y + box.height - 1}
-          width={9}
-          height={9}
-          fill="#c9620a"
-          pointerEvents="all"
-          style={{ cursor: "nwse-resize" }}
-        />
+        <>
+          <rect x={box.x + box.width - 1} y={box.y + box.height - 1} width={9} height={9} fill="#c9620a" />
+          <rect
+            data-handle="resize"
+            x={box.x + box.width + 3.5 - half}
+            y={box.y + box.height + 3.5 - half}
+            width={half * 2}
+            height={half * 2}
+            fill="transparent"
+            pointerEvents="all"
+            style={{ cursor: "nwse-resize" }}
+          />
+        </>
       )}
     </g>
   );
