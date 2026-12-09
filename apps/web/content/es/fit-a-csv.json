@@ -5,11 +5,11 @@
     "FIT a CSV exporta todos los registros de una actividad FIT a una tabla CSV que se abre en Excel, LibreOffice o Google Sheets, o se analiza con Python o R. Sirve para estudiar tu entrenamiento con detalle, segundo a segundo: ritmo, pulso, potencia, cadencia, altura o temperatura.",
     "Cada registro del FIT es una fila con su hora en formato ISO, y cada dato que graba el dispositivo es una columna: posición (en grados), altura, distancia acumulada, velocidad, frecuencia cardiaca, cadencia, potencia, temperatura y cualquier otro campo que tenga el FIT, en el orden en que aparecen. Las columnas son la unión de todos los registros, así que ningún dato se pierde aunque el sensor se conecte a mitad de la actividad.",
     "A diferencia de FIT a GPX, aquí entran también las actividades sin GPS, como las de rodillo, cinta o gimnasio: solo dejan vacías las columnas de posición. El CSV se escribe en UTF-8 con BOM, para que Excel lo abra con doble clic, y separado por comas.",
-    "Leemos el FIT con fitparse comprobando su suma de control, con un límite de 50 MB y 2 millones de registros. Puedes exportar hasta 20 actividades a la vez y descargarlas en un ZIP."
+    "Leemos el FIT con fitparse comprobando su suma de control, con un límite de 50 MB y 2 millones de registros. Puedes exportar hasta 20 actividades a la vez (cinco sin cuenta) y descargarlas en un ZIP."
   ],
   "steps": [
     "Sube uno o varios archivos .fit.",
-    "Espera a la exportación.",
+    "Pulsa «Empezar» y espera a la exportación.",
     "Descarga el CSV y ábrelo en tu hoja de cálculo."
   ],
   "faq": [

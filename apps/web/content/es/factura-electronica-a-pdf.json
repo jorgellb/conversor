@@ -14,7 +14,7 @@
     },
     {
       "q": "¿Comprueba si la factura es correcta?",
-      "a": "Solo lo justo para poder leerla. Para comprobar las reglas de EN 16931, XRechnung, Peppol o Facturae usa «Validar factura electrónica»."
+      "a": "Comprueba que el XML cumple el esquema oficial (XSD) de su formato: si no lo cumple, no se convierte y el motivo se indica (en un lote, en el archivo de facturas no convertidas). Las reglas de negocio no se revisan; para comprobar las reglas de EN 16931, XRechnung, Peppol o Facturae usa «Validar factura electrónica»."
     },
     {
       "q": "¿Qué formatos admite?",

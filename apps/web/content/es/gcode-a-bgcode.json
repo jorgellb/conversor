@@ -2,10 +2,10 @@
   "complete": true,
   "reviewed": false,
   "intro": [
-    "G-code a bgcode convierte un G-code de texto en el G-code binario de Prusa (bgcode), el formato que usan la MK4, la MK3.9, la XL, la CORE One y la MINI con su firmware actual. El archivo ocupa mucho menos, se copia antes a la memoria USB o por la red y la impresora lee de él las miniaturas y los datos del trabajo sin tener que recorrerlo entero.",
+    "G-code a bgcode convierte un G-code de texto en el G-code binario de Prusa (bgcode), el formato que usan la MK4, la MK3.9, la MK3.5, la XL, la CORE One y la MINI con su firmware actual. El archivo ocupa mucho menos, se copia antes a la memoria USB o por la red y la impresora lee de él las miniaturas y los datos del trabajo sin tener que recorrerlo entero.",
     "Las órdenes se empaquetan con MeatPack y se comprimen con Heatshrink de ventana 12, como hace PrusaSlicer, en bloques de 64 KB con su comprobación CRC32. Las miniaturas que el laminador guarda en comentarios pasan a sus propios bloques, y los datos del encabezado (modelo de impresora, filamento, boquilla) y del final (tiempo estimado, filamento usado, configuración) pasan a los bloques de metadatos.",
     "La conversión está escrita por nosotros a partir de la especificación que publica Prusa y se ha comprobado con archivos reales de PrusaSlicer. Si tu G-code viene de otro laminador, también se convierte, pero la impresora solo mostrará los datos que el laminador haya escrito con el formato de PrusaSlicer.",
-    "Puedes convertir hasta diez archivos por tarea. Se procesan en nuestro servidor de la Unión Europea y se borran solos al caducar."
+    "Puedes convertir hasta diez archivos por tarea (cinco sin cuenta). Se procesan en nuestro servidor de la Unión Europea y se borran solos al caducar."
   ],
   "steps": [
     "Sube el G-code.",

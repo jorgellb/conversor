@@ -14,7 +14,7 @@
     },
     {
       "q": "Does it check whether the invoice is correct?",
-      "a": "Only what is needed to read it. To check the EN 16931, XRechnung, Peppol or Facturae rules, use “Validate e-invoice”."
+      "a": "It checks that the XML meets the official schema (XSD) of its format: if it does not, it is not converted and the reason is given (in a batch, in the file listing the invoices not converted). Business rules are not checked; to check the EN 16931, XRechnung, Peppol or Facturae rules, use “Validate e-invoice”."
     },
     {
       "q": "Which formats does it accept?",

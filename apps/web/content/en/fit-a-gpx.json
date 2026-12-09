@@ -5,11 +5,11 @@
     "FIT to GPX turns activities in FIT, the format recorded by Garmin, Wahoo, Coros, Suunto, Hammerhead or Bryton watches and bike computers, into GPX. It is useful for uploading a ride to a platform that does not accept FIT, opening it in a mapping program or keeping your routes in an open format anyone understands.",
     "From the FIT we read the activity records, with their position (which FIT stores in “semicircles” and we convert to degrees), elevation, exact time and sensor data. Heart rate, cadence, power and temperature are written in Garmin's TrackPointExtension, which Strava and training apps read when importing.",
     "Points without a GPS position, such as those from a trainer, treadmill or indoor session, are left out of the GPX and we tell you how many. If the whole activity is indoors there is no route to convert; to keep its data, use FIT to CSV, which exports every record.",
-    "We read the FIT with fitparse, a free library, checking its checksum to detect damaged files. There is a limit of 50 MB and 2 million records, and you can convert up to 20 activities at once."
+    "We read the FIT with fitparse, a free library, checking its checksum to detect damaged files. There is a limit of 50 MB and 2 million records, and you can convert up to 20 activities at once (five without an account)."
   ],
   "steps": [
     "Upload one or more .fit files.",
-    "Wait for the conversion.",
+    "Press “Start” and wait for the conversion.",
     "Download the GPX."
   ],
   "faq": [

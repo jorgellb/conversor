@@ -2,14 +2,14 @@
   "complete": true,
   "reviewed": false,
   "intro": [
-    "EPUB a AZW3 convierte libros electrónicos en formato EPUB a AZW3 para leerlos en los Kindle de Amazon y la aplicación Kindle. El formato AZW3 es el de Amazon: AZW3 (también llamado KF8) mantiene mejor el diseño, las fuentes y las imágenes; puedes enviarlo a tu Kindle por cable o con «Enviar a Kindle».",
-    "Para pasar de EPUB a AZW3 usamos Calibre, el programa libre de referencia para libros electrónicos, que conserva los capítulos, el índice, la portada, las imágenes, los estilos y los metadatos (título, autor, idioma y editorial). Si quieres, puedes poner otro título u otro autor en las opciones avanzadas, por ejemplo cuando el libro lleva el nombre del archivo en lugar del título real.",
+    "EPUB a AZW3 convierte libros electrónicos en formato EPUB a AZW3 para leerlos en los Kindle de Amazon y la aplicación Kindle. AZW3 (también llamado KF8) es el formato moderno de Amazon y mantiene mejor el diseño, las fuentes y las imágenes que el MOBI clásico. Se copia al Kindle por cable USB: el servicio «Enviar a Kindle» de Amazon no admite AZW3 (sí admite EPUB directamente).",
+    "Para pasar de EPUB a AZW3 usamos Calibre, el programa libre de referencia para libros electrónicos, que conserva los capítulos, el índice, la portada, las imágenes, los estilos y los metadatos (título, autor, idioma y editorial). Si quieres, puedes poner otro título u otro autor en «Opciones adicionales», por ejemplo cuando el libro lleva el nombre del archivo en lugar del título real.",
     "Antes de convertir revisamos el EPUB: que no sea un archivo dañado, que no enlace archivos de fuera del propio libro y que no tenga DRM. Los libros comprados con protección contra copia no se pueden convertir, y te lo decimos sin intentarlo; los libros sin DRM, los de dominio público y los que has creado tú se convierten sin problema.",
     "La conversión a AZW3 se hace en nuestro servidor, con Calibre como programa aparte, sin conexión a internet y con tiempo y memoria limitados. Puedes convertir varios libros EPUB a la vez y descargarlos en un ZIP; se borran cuando caducan."
   ],
   "steps": [
     "Sube uno o varios libros EPUB.",
-    "Si quieres, cambia el título o el autor en las opciones avanzadas.",
+    "Si quieres, cambia el título o el autor en «Opciones adicionales».",
     "Descarga el libro en AZW3 o el ZIP."
   ],
   "faq": [
