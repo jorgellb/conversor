@@ -3,27 +3,27 @@
   "reviewed": false,
   "intro": [
     "STL to USDZ converts STL models to USDZ on the server, with nothing to install. It is useful, for example, to show a part in augmented reality on an iPhone before printing it, or send it to a client to see it at real size. USDZ is Apple's augmented reality format: on an iPhone or iPad it opens from Safari, Messages or Files and the model appears on the table at its real size.",
-    "STL is the format every slicer reads: it only stores triangles, with no units or colours. USDZ uses the Y axis up, so the STL model, with Z up as in 3D printing, is turned so it stands upright; the advanced options let you keep the axes. Choose the units of the STL and the USDZ.",
-    "The USDZ comes out as a single file with the mesh, its units in metres per unit and each face's colours, ready for Apple's Quick Look. You can apply a scale and keep the STL parts separate, merge them or get one per file in a ZIP.",
+    "STL is the format every slicer reads: it only stores triangles, with no units or colours. USDZ uses the Y axis up, so the STL model, with Z up as in 3D printing, is turned so it stands upright. Choose the units of the STL and the USDZ.",
+    "The USDZ comes out as a single file with the mesh and its units (in metres per unit), ready for Apple's Quick Look; since STL stores no colours, the model comes out without them. You can apply a scale in “More options”.",
     "The STL geometry is not simplified or repaired on its way to USDZ. Up to one million triangles are accepted without an account, two million with a free account and ten million with the 24-hour pass, and up to ten files per task. Each file is converted in an isolated process on our server in the European Union and deleted when it expires."
   ],
   "steps": [
     "Upload one or more STL files.",
-    "Choose the units and, optionally, the scale and parts.",
+    "Choose the units and, optionally, the scale.",
     "Download the USDZ."
   ],
   "faq": [
     {
       "q": "Why does the USDZ come out lying down?",
-      "a": "Because STL and USDZ do not use the same vertical axis. Tick or untick “Keep the original axes” in the advanced options."
+      "a": "The model is turned from the STL's Z-up axis to the USDZ's Y-up, and this conversion has no option to keep the axes. If it comes out lying down, your STL already had the Y axis up: turn it in your 3D program, export it again and convert it once more."
     },
     {
       "q": "Are the STL colours kept?",
-      "a": "Yes when the USDZ supports them (VRML, X3D and USDZ); STL stores no colours and the note says so."
+      "a": "There are no colours to keep: STL does not store them, so the USDZ comes out without them."
     },
     {
-      "q": "What if the STL has textures?",
-      "a": "STL textures are not converted: the geometry and each face's or material's colour go through."
+      "q": "Is the mesh repaired?",
+      "a": "No: the USDZ has the same geometry as the STL. To close holes or fix normals, use Repair STL first."
     }
   ]
 }

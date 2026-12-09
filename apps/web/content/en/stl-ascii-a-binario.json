@@ -23,7 +23,7 @@
     },
     {
       "q": "And the other way round?",
-      "a": "Use any conversion to STL and choose “ASCII (text)” as the STL type in the advanced options."
+      "a": "Use any conversion to STL and choose “ASCII (text)” under “STL type”, in “More options”."
     }
   ]
 }

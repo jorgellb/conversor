@@ -5,7 +5,7 @@
     "SCAD to 3MF generates an OpenSCAD model and saves it as 3MF, the modern 3D printing format, with its millimetres declared so the slicer does not open it at another scale. Upload the .scad or a ZIP with the model and the files it includes.",
     "You can adjust the design variables as in the OpenSCAD customizer, one per line with name = value, and choose the curve resolution ($fn) so roundings come out smooth. Variables only accept literals (numbers, true or false, quoted text and vectors of numbers), so they cannot run anything.",
     "OpenSCAD runs isolated, with no access to anything but your files, its libraries and fonts, with a five-minute rendering limit. The resulting mesh is converted to 3MF in another isolated process with bounded memory, like every other 3D conversion.",
-    "The 3MF carries the units you choose and you can apply a scale. It is the best option for PrusaSlicer, Bambu Studio and Cura, which open it directly. Files are processed on our server in the European Union and deleted when they expire."
+    "The 3MF carries the units you choose and you can apply a scale. It is the best option for PrusaSlicer, Bambu Studio and Cura, which open it directly. Files are processed on our server in the European Union, up to five models per task, and deleted when they expire. It is a heavy conversion: it is included in the 24-hour pass, a one-off payment of €1 with PayPal."
   ],
   "steps": [
     "Upload the .scad or a ZIP with its files.",

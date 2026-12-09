@@ -5,7 +5,7 @@
     "Reducir polígonos baja el número de triángulos de un modelo 3D conservando su forma, para que el archivo pese menos, se suba antes, se abra con fluidez en el laminador o en un visor web y quepa en los límites de otras herramientas. Es habitual con escaneos, fotogrametría y esculturas de millones de triángulos.",
     "Usa decimación cuádrica: va juntando las aristas que menos cambian la superficie, así que las zonas planas pierden muchos triángulos y los detalles se mantienen. Elige cuánto reducir en porcentaje o el número máximo de triángulos que quieres; la nota dice cuántos tenía y cuántos quedan.",
     "Para imprimir, una reducción del 50 al 80 % no suele notarse en piezas medianas, porque la impresora no llega a esa resolución. Para pasar una malla a STEP, que admite como mucho 50 000 triángulos, reduce antes aquí. Los colores no se conservan al reducir.",
-    "Entradas y salidas: Admite STL, OBJ, 3MF, PLY, AMF, GLB y OFF, hasta diez archivos por tarea, y el resultado sale en el mismo formato salvo que elijas otro. Cada archivo se procesa en un proceso aislado de nuestro servidor de la Unión Europea y se borra al caducar."
+    "Admite STL, OBJ, 3MF, PLY, AMF, GLB y OFF, hasta diez archivos por tarea, y el modelo reducido sale en el mismo formato salvo que elijas STL, 3MF u OBJ en «Opciones adicionales». Cada archivo se procesa en un proceso aislado de nuestro servidor de la Unión Europea y se borra al caducar."
   ],
   "steps": [
     "Sube el modelo.",
@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Puedo pedir un número exacto de triángulos?",
-      "a": "Sí: pon el máximo en las opciones avanzadas; saldrá ese número o muy cerca."
+      "a": "Sí: pon el máximo en «Opciones adicionales»; si el modelo tiene más, saldrá ese número o muy cerca."
     }
   ]
 }

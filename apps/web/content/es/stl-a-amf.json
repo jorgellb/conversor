@@ -3,23 +3,23 @@
   "reviewed": false,
   "intro": [
     "STL a AMF convierte modelos 3D de STL a AMF en el servidor, sin instalar nada. Sirve, por ejemplo, para guardar una pieza con sus unidades reales en un formato abierto de fabricación. AMF (ISO/ASTM 52915) es el formato XML de fabricación aditiva: guarda unidades, varias piezas, materiales con color y copias de un mismo objeto, y lo abren PrusaSlicer y Cura.",
-    "STL es el formato que leen todos los laminadores (PrusaSlicer, Cura, Bambu Studio, OrcaSlicer): solo guarda triángulos, sin unidades ni colores. STL y AMF usan el eje Z hacia arriba, como la impresión 3D, así que el modelo no se gira; las unidades del STL se leen del archivo y puedes elegir las del AMF.",
-    "Puedes aplicar una escala, elegir las unidades del original si el STL no las guarda y decidir qué hacer con las piezas: mantenerlas separadas dentro del AMF cuando el formato lo admite, fusionarlas en una sola malla o sacar un archivo por pieza en un ZIP.",
+    "STL es el formato que leen todos los laminadores (PrusaSlicer, Cura, Bambu Studio, OrcaSlicer): solo guarda triángulos, sin unidades ni colores. STL y AMF usan el eje Z hacia arriba, como la impresión 3D, así que el modelo no se gira. El STL no guarda unidades y se toma en milímetros salvo que indiques otras; el AMF declara las unidades que elijas para el resultado.",
+    "Puedes aplicar una escala en «Opciones adicionales». El STL llega como una sola malla sin colores, así que el AMF tendrá un único objeto sin materiales de color; si quieres separar sus piezas sueltas, usa antes Separar piezas.",
     "La geometría del STL llega al AMF sin simplificarse ni repararse. Se admiten hasta un millón de triángulos sin cuenta, dos millones con la cuenta gratuita y diez millones con el pase de 24 horas, y hasta diez archivos por tarea; se procesan en nuestro servidor de la Unión Europea y se borran al caducar."
   ],
   "steps": [
     "Sube uno o varios archivos STL.",
-    "Elige las unidades y, si quieres, la escala y las piezas.",
+    "Elige las unidades y, si quieres, la escala.",
     "Descarga el AMF."
   ],
   "faq": [
     {
-      "q": "¿Por qué el AMF sale girado o de lado?",
-      "a": "Porque STL y AMF pueden usar ejes distintos. Prueba a marcar o desmarcar «Conservar los ejes» en las opciones avanzadas."
+      "q": "¿Por qué el AMF sale muy pequeño o muy grande?",
+      "a": "Porque el STL no guarda unidades y se ha tomado en milímetros. Indica en «Unidades del original» las unidades en que se dibujó."
     },
     {
       "q": "¿Se conservan los colores del STL?",
-      "a": "Los colores de los materiales del STL pasan al AMF si el formato los admite; el STL no guarda colores y la nota lo avisa."
+      "a": "No hay colores que conservar: el STL no los guarda, así que el AMF sale sin ellos."
     },
     {
       "q": "¿Y si el modelo tiene agujeros?",

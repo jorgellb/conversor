@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Y al revés?",
-      "a": "Usa cualquier conversión a STL y elige «ASCII (texto)» en el tipo de STL de las opciones avanzadas."
+      "a": "Usa cualquier conversión a STL y elige «ASCII (texto)» en «Tipo de STL», dentro de «Opciones adicionales»."
     }
   ]
 }
