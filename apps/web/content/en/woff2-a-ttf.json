@@ -4,12 +4,12 @@
   "intro": [
     "WOFF2 to TTF turns WOFF2 web fonts into TrueType files (.ttf) you can install on Windows, macOS or Linux and use in Word, design programs or video editors. It is useful when you only have the web version of a typeface, such as the one a browser downloads or the one in a font's web kit.",
     "WOFF2 is a compressed font, so decompression recovers exactly the original font: the same glyphs, kerning, OpenType features and hinting. If it contains CFF outlines, which do not fit in a TTF, we convert them to TrueType, approximating the curves with a maximum error of one unit of the font's grid, invisible at any size, and we tell you.",
-    "Variable fonts, with weight or width axes, are decompressed as variable fonts, which current systems install without problems. The family and style names are kept, so the font appears in your programs under the same name as on the web.",
-    "We use fontTools and Brotli on our server and check that each TTF reads back. You can upload up to 20 files at once and download a ZIP with all of them."
+    "Variable fonts, with weight or width axes, are decompressed as variable fonts, which current systems install without problems; those with CFF2 outlines do not fit in a TTF and cannot be converted. The family and style names are kept, so the font appears in your programs under the same name as on the web.",
+    "We use fontTools and Brotli on our server and check that each TTF reads back. You can upload up to 20 files at once with an account (5 without one) and download a ZIP with all of them."
   ],
   "steps": [
     "Upload one or more .woff2 files.",
-    "Wait for the conversion.",
+    "Press “Start”.",
     "Download each .ttf or the ZIP."
   ],
   "faq": [

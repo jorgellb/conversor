@@ -2,10 +2,10 @@
   "complete": true,
   "reviewed": false,
   "intro": [
-    "Merge audio files joins two or more files into one, one after another, in the order you set with the arrows next to each file. Use it to put songs back to back, join the parts of a recording that got split, link several voice notes or prepare the audio for a presentation. You can mix different formats: MP3, WAV, OGG, OPUS, M4A, AAC, FLAC, AIFF, WMA and AMR.",
+    "Merge audio files joins two or more files into one, one after another, in the order you set by dragging them or with the arrows next to each file. Use it to put songs back to back, join the parts of a recording that got split, link several voice notes or prepare the audio for a presentation. You can mix different formats: MP3, WAV, OGG, OPUS, M4A, AAC, FLAC, AIFF, WMA and AMR.",
     "Between tracks you can leave a silence of up to 10 seconds. Under more options there is the crossfade, also up to 10 seconds, which fades one track out while the next one starts; when you turn it on, it replaces the silence. You can also normalize the volume of the final file to about −16 LUFS, the usual level for the web and podcasts. If the tracks have very different volumes, you can even them out one by one first with Normalize audio volume.",
     "So they can be joined, every track is converted to 44.1 kHz stereo; mono recordings play the same on both speakers. The result is MP3 by default, and you can also choose WAV or the same format as the first file in the list; if that format cannot be written, as happens with AMR, it comes out as MP3 and we tell you.",
-    "FFmpeg does the merge on our server and gives you a single file, named after the first one followed by «-unido». The total of the durations is limited by your plan: 10 minutes without an account, 30 with a free account and 4 hours with the 24-hour pass. The number of files per task also counts: 5 without an account, 20 with a free account and 100 with the 24-hour pass."
+    "FFmpeg does the merge on our server and gives you a single file, named after the first one followed by “-unido”. The total of the durations is limited by your plan: 10 minutes without an account, 30 with a free account and 4 hours with the 24-hour pass. The number of files per task also counts: 5 without an account, 20 with a free account and 100 with the 24-hour pass."
   ],
   "steps": [
     "Upload at least two audio files.",

@@ -10,7 +10,7 @@
   "steps": [
     "Upload the document (DOCX).",
     "Choose the target language and, optionally, the terms not to translate.",
-    "Download the translated document."
+    "Accept the AI notice, press “Start” and download the translated document."
   ],
   "faq": [
     {
@@ -19,7 +19,7 @@
     },
     {
       "q": "How much text can be translated?",
-      "a": "Up to about 400,000 characters per document, roughly 150 pages. If it is longer, split it first."
+      "a": "At most about 400,000 characters per document, and the translation has to fit in the pass's 20 AI requests per task (each one translates a batch of paragraphs). Requests are reserved before starting: if they do not fit, the task stops without using any and you should split the document."
     },
     {
       "q": "What happens to my data?",

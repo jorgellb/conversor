@@ -10,7 +10,7 @@
   "steps": [
     "Sube las fotos o los escaneos de los tickets, hasta 20 en una tarea.",
     "Elige Excel o CSV y, para el CSV, si quieres una fila por ticket o por concepto.",
-    "Acepta el aviso de IA y descarga la hoja con todos los tickets."
+    "Acepta el aviso de IA, pulsa «Empezar» y descarga la hoja con todos los tickets."
   ],
   "faq": [
     {
@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Sirve para tickets en otros idiomas?",
-      "a": "Sí. Por defecto el OCR lee español e inglés, y en las opciones adicionales puedes elegir francés, alemán, italiano, portugués o catalán. Las fechas salen siempre como fecha de verdad en Excel y la moneda con su código, como EUR o GBP."
+      "a": "Sí. Por defecto el OCR lee español e inglés, y en «Opciones adicionales» puedes elegir francés, alemán, italiano, portugués o catalán. Las fechas salen siempre como fecha de verdad en Excel y la moneda con su código, como EUR o GBP."
     },
     {
       "q": "¿Y si subo una imagen que no es un ticket?",

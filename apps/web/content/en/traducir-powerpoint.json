@@ -10,7 +10,7 @@
   "steps": [
     "Upload the presentation (PPTX).",
     "Choose the target language and, optionally, the terms not to translate.",
-    "Download the translated presentation."
+    "Accept the AI notice, press “Start” and download the translated presentation."
   ],
   "faq": [
     {
@@ -19,7 +19,7 @@
     },
     {
       "q": "How much text can be translated?",
-      "a": "Up to about 400,000 characters per presentation, roughly 150 pages. If it is longer, split it first."
+      "a": "At most about 400,000 characters per presentation, and the translation has to fit in the pass's 20 AI requests per task (each one translates a batch of text). Requests are reserved before starting: if they do not fit, the task stops without using any and you should split the presentation."
     },
     {
       "q": "What happens to my data?",

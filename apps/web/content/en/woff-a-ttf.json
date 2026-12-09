@@ -4,12 +4,12 @@
   "intro": [
     "WOFF to TTF turns WOFF web fonts, the first version of the web font format, into TrueType files that install on any operating system. Many websites and older font packages still distribute their fonts as .woff, and with this tool you can use them in your documents and programs.",
     "A WOFF is the original font compressed with zlib plus some added metadata, so decompressing it recovers it whole: glyphs, metrics, kerning, OpenType features and hinting. If the font carries CFF outlines, we turn them into TrueType with a curve approximation of at most one grid unit, and note it.",
-    "The font keeps its family and style names, so it installs alongside the other variants of the same family without conflicts. Variable fonts stay variable.",
-    "The conversion runs on our server with fontTools, and each TTF is reopened to check it is valid. Up to 20 fonts per batch, with a ZIP if you upload several."
+    "The font keeps its family and style names, so it installs alongside the other variants of the same family without conflicts. Variable fonts stay variable, except those with CFF2 outlines, which do not fit in a TTF.",
+    "The conversion runs on our server with fontTools, and each TTF is reopened to check it is valid. Up to 20 fonts per batch with an account (5 without one), with a ZIP if you upload several."
   ],
   "steps": [
     "Upload one or more .woff files.",
-    "Wait for the conversion.",
+    "Press “Start”.",
     "Download each .ttf or the ZIP."
   ],
   "faq": [

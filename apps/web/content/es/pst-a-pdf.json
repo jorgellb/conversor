@@ -4,8 +4,8 @@
   "intro": [
     "PST a PDF convierte los correos de un archivo de datos de Outlook (.pst u .ost) en un PDF con todos sus mensajes. Sirve para archivar la correspondencia de un buzón antiguo, entregarla a un tercero o consultarla sin tener Outlook instalado.",
     "Leemos el PST con readpst, del proyecto libpst, como programa aparte, y maquetamos cada mensaje como en EML a PDF: una página nueva por mensaje con sus cabeceras y su cuerpo saneado, las imágenes incrustadas y sin cargar nada de internet. El PDF lleva un marcador por mensaje con su asunto.",
-    "Los mensajes se ordenan por fecha o en el orden de sus carpetas, y puedes añadir los adjuntos convertibles tras cada mensaje. El PDF incluye hasta 200 mensajes; para buzones grandes, conviértelos antes a MBOX con PST a MBOX y sepáralos.",
-    "Si el PST es muy grande, conviene convertir antes a MBOX y separar los mensajes, porque un PDF de miles de páginas cuesta de abrir y de buscar. Los mensajes cifrados con S/MIME aparecen como un adjunto que no se puede leer.",
+    "Los mensajes se ordenan por fecha o en el orden de sus carpetas, y puedes añadir los adjuntos convertibles tras cada mensaje. El PDF incluye los 200 primeros mensajes y, si hay más, el aviso del resultado te dice cuántos quedan fuera.",
+    "Ese tope existe porque un PDF de miles de páginas cuesta de abrir y de buscar: para un buzón grande, conviértelo antes con PST a MBOX y saca cada mensaje con MBOX a EML. Los mensajes cifrados con S/MIME aparecen como un adjunto que no se puede leer.",
     "Esta herramienta está desactivada mientras la probamos con archivos PST reales, por la misma razón que PST a MBOX. Los correos se tratan en nuestro servidor, se borran al caducar y nunca se envían a servicios de inteligencia artificial."
   ],
   "steps": [

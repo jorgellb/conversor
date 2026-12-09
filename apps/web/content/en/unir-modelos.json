@@ -4,7 +4,7 @@
   "intro": [
     "Join 3D models puts several files into one: to prepare a print plate with all the parts of a project, combine a model with its base or stand, or send a single file to a printing service. Upload two to ten models in STL, OBJ, 3MF, PLY, AMF, GLB or OFF.",
     "By default each model stays where it is in its file; you can also place them side by side, resting on the bed and with a gap you choose. In 3MF each model is a named part, so the slicer lets you move them and assign materials separately.",
-    "If you tick fuse, a boolean union is made and a single watertight solid comes out, with no internal faces where they overlap, which is what you need for it to print as one part. For that every model must be closed; if one is not, repair it first with Repair STL.",
+    "If you tick “Fuse them into one solid” in “More options”, a boolean union is made and a single watertight solid comes out, with no internal faces where they overlap, which is what you need for it to print as one part. For that every model must be closed; if one is not, repair it first with Repair STL.",
     "The triangles of all the models together count towards your plan's limit. They are processed in an isolated process on our server in the European Union and deleted when they expire."
   ],
   "steps": [

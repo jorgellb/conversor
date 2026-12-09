@@ -4,12 +4,12 @@
   "intro": [
     "Rotate video straightens a video recorded sideways or upside down: turn it 90 degrees clockwise, 90 counter-clockwise or 180, and optionally flip it like a mirror, horizontally or vertically. It is for phone videos that come out lying down, recordings from cameras mounted upside down or webcams that mirror the picture.",
     "MP4 and MOV need no re-encoding: the orientation the video itself stores is changed, added to whatever it already had, so it takes seconds and the quality is the original's. Phones, browsers, Windows, macOS, VLC and current editors respect it.",
-    "For MKV, WebM and AVI, which do not store that orientation, or if you choose to rotate the pixels for an old player or TV that ignores it, the picture is re-encoded already rotated: WebM with VP9 and the rest with H.264 (if the server has it enabled) or AV1, as MP4. The sound is kept as is when it fits the output format.",
-    "Rotate video needs the 24-hour pass (€1): videos up to one hour and 1 GB, up to five at a time with a ZIP at the end. They are processed on our server in the European Union, with no location or date metadata in the result, and deleted automatically when they expire."
+    "For MKV, WebM and AVI, which do not store that orientation, or if you choose to rotate the pixels for an old player or TV that ignores it, the picture is re-encoded already rotated: WebM with VP9 and the rest with H.264 (if the server has it enabled) or AV1, as MP4. The sound is kept as is when it fits the output format. Re-encoding an HEVC video, such as those from iPhones, is only possible if the server has HEVC decoding enabled; if not, the task tells you.",
+    "Rotate video needs the 24-hour pass (€1): up to one hour of video per task across all files, files up to 1 GB (2 GB per task) and up to five videos at a time, with a ZIP at the end. They are processed on our server in the European Union, with no location or date metadata in the result, and deleted automatically when they expire."
   ],
   "steps": [
     "Upload the video.",
-    "Choose the rotation and, optionally, the flip.",
+    "Choose the rotation and, optionally, the flip; then press “Start”.",
     "Download the rotated video."
   ],
   "faq": [
@@ -19,7 +19,7 @@
     },
     {
       "q": "It still lies sideways on my TV",
-      "a": "Some old players ignore the stored orientation. Choose “rotate the pixels” in the advanced options."
+      "a": "Some old players ignore the stored orientation. In “More options”, choose the “Rotate the pixels” mode."
     },
     {
       "q": "Can I rotate only a part?",

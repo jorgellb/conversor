@@ -5,11 +5,11 @@
     "TTF to OTF turns TrueType fonts into OpenType fonts with CFF outlines, the format many print shops, professional layout programs and some design workflows prefer because they work with cubic curves, like PostScript ones.",
     "TrueType curves are quadratic and CFF ones cubic. Every quadratic curve can be written exactly as a cubic one, so the conversion changes the shape of no letter: the outlines are the same, point by point. Glyphs, their names, the character map, metrics, kerning and OpenType features are kept.",
     "What has no equivalent is TrueType hinting, the instructions that fit letters to the pixel grid on low-resolution screens. They are removed, and we warn you when the font had them; in print and on current screens the difference is not noticeable. Variable fonts cannot be converted this way, because they would need the CFF2 format.",
-    "We use fontTools on our server and check that the OTF reads back without errors. You can convert up to 20 fonts at once and download a ZIP."
+    "We use fontTools on our server and check that the OTF reads back without errors. You can convert up to 20 fonts at once with an account (5 without one) and download a ZIP."
   ],
   "steps": [
     "Upload one or more .ttf files.",
-    "Wait for the conversion.",
+    "Press “Start”.",
     "Download each .otf or the ZIP."
   ],
   "faq": [

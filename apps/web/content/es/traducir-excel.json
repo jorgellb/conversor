@@ -10,7 +10,7 @@
   "steps": [
     "Sube el libro (XLSX).",
     "Elige el idioma de destino y, si quieres, los términos que no se traducen.",
-    "Descarga el libro traducido."
+    "Acepta el aviso de IA, pulsa «Empezar» y descarga el libro traducido."
   ],
   "faq": [
     {
@@ -19,7 +19,7 @@
     },
     {
       "q": "¿Cuánto texto se puede traducir?",
-      "a": "Hasta unos 400 000 caracteres por libro, lo que equivale a unas 150 páginas. Si es más largo, divídelo antes."
+      "a": "Como mucho unos 400 000 caracteres por libro, y la traducción tiene que caber en las 20 peticiones de IA por tarea del pase (cada una traduce un lote de celdas). Las peticiones se reservan antes de empezar: si no caben, la tarea se detiene sin gastar ninguna y conviene dividir el libro."
     },
     {
       "q": "¿Qué pasa con mis datos?",

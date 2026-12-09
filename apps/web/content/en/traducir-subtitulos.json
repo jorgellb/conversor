@@ -10,7 +10,7 @@
   "steps": [
     "Upload the SRT, VTT or ASS file, or the audio or video if you do not have subtitles yet.",
     "Choose the target language, the output format and, if you like, the bilingual version or the terms not to translate.",
-    "Accept the AI notice and download the translated subtitles, with the language code in the file name."
+    "Accept the AI notice, press “Start” and download the translated subtitles, with the language code in the file name."
   ],
   "faq": [
     {
