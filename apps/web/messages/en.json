@@ -2534,7 +2534,7 @@
     "toolsCount": "{n, plural, one {# tool} other {# tools}}",
     "searchLabel": "Search {name}",
     "searchPlaceholder": "Search {n} tools…",
-    "noResults": "No tool in this category matches. Try another word or search all tools from the home page.",
+    "noResults": "No tool in this category matches. Try another word or search all tools with the magnifying glass at the top.",
     "others": "Other categories",
     "titles": {
       "pdf": "PDF tools",

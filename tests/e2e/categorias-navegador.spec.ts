@@ -20,6 +20,8 @@ test("el menú lleva a cada apartado y el apartado lista y filtra sus herramient
   await expect(cards.filter({ visible: true })).not.toHaveCount(total);
   await expect(page.getByRole("link", { name: /Comprimir PDF/ })).toBeVisible();
   await page.getByRole("searchbox").fill("zzzz-nada");
+  // La región de estado está siempre en la página (vacía), para que el aviso se anuncie al aparecer.
+  await expect(page.getByRole("status")).toHaveText(/^Ninguna herramienta de esta categoría coincide/);
   await expect(page.getByRole("status")).toBeVisible();
 });
 

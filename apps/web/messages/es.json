@@ -2534,7 +2534,7 @@
     "toolsCount": "{n, plural, one {# herramienta} other {# herramientas}}",
     "searchLabel": "Buscar en {name}",
     "searchPlaceholder": "Buscar entre {n} herramientas…",
-    "noResults": "Ninguna herramienta de esta categoría coincide. Prueba con otra palabra o busca en todas desde la portada.",
+    "noResults": "Ninguna herramienta de esta categoría coincide. Prueba con otra palabra o busca entre todas con la lupa de arriba.",
     "others": "Otras categorías",
     "titles": {
       "pdf": "Herramientas PDF",
