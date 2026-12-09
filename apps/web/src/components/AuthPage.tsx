@@ -93,7 +93,7 @@ export function AuthPage({ mode, limits = [] }: { mode: "signIn" | "signUp"; lim
     else router.push(account);
   };
   const magic = async () => {
-    if (!emailRef.current?.reportValidity()) return;
+    if (busy || !emailRef.current?.reportValidity()) return;
     setStatus("busy");
     const res = await authClient.signIn.magicLink({
       email,
@@ -186,7 +186,13 @@ export function AuthPage({ mode, limits = [] }: { mode: "signIn" | "signUp"; lim
                   </button>
                 )}
                 {signIn && (
-                  <button type="button" className="btn-secondary btn" disabled={busy} onClick={() => void magic()}>
+                  // Como el de enviar: sin deshabilitarlo, para que no pierda el foco mientras espera.
+                  <button
+                    type="button"
+                    className="btn-secondary btn"
+                    aria-disabled={busy || undefined}
+                    onClick={() => void magic()}
+                  >
                     <MailMark />
                     {t("magic")}
                   </button>
