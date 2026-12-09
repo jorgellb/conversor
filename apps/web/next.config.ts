@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
   transpilePackages: ["@conversor/client-tools", "@conversor/registry"],
   poweredByHeader: false,
+  // La barra final la quita src/proxy.ts en el mismo salto que las mayúsculas y el slug del otro idioma (D-342): con la
+  // de Next, /en/unir-pdf/ eran dos redirecciones. Las rutas que no pasan por el proxy (/api, /_next, archivos) se
+  // sirven con o sin ella.
+  skipTrailingSlashRedirect: true,
   reactStrictMode: true,
   typescript: {
     // La comprobación de tipos se hace con `npm run typecheck` (TypeScript 7) en la CI.
