@@ -25,7 +25,14 @@ import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob } from "@/lib/server-job";
-import { STICKY_BAR_END, STICKY_BAR_ROW, STICKY_BAR_TOP, stickyBarRef, useStickyScrollPadding } from "@/lib/sticky-bar";
+import {
+  STICKY_BAR_END,
+  STICKY_BAR_ROW,
+  STICKY_BAR_SCROLL,
+  STICKY_BAR_TOP,
+  stickyBarRef,
+  useStickyScrollPadding,
+} from "@/lib/sticky-bar";
 import { useCanvasArea } from "@/lib/use-canvas-area";
 import { useCoarsePointer } from "@/lib/use-coarse-pointer";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
@@ -849,50 +856,52 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
         aria-label={t("tools")}
         style={{ background: "var(--bg)" }}
       >
-        <button
-          type="button"
-          aria-pressed={kind === "select"}
-          aria-label={t("select")}
-          title={t("select")}
-          className={`${kind === "select" ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
-          onClick={() => setKind("select")}
-        >
-          ↖
-        </button>
-        {KINDS.map((k) => (
+        <div className={STICKY_BAR_SCROLL}>
           <button
-            key={k}
             type="button"
-            aria-pressed={kind === k}
-            aria-label={t(`kind_${k}`)}
-            title={t(`kind_${k}`)}
-            className={`${kind === k ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
-            onClick={(e) => (e.detail === 0 ? placeCentered(k) : setKind(k))}
+            aria-pressed={kind === "select"}
+            aria-label={t("select")}
+            title={t("select")}
+            className={`${kind === "select" ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
+            onClick={() => setKind("select")}
           >
-            <span aria-hidden>{ICON[k]}</span>
+            ↖
           </button>
-        ))}
-        <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} />
-        {/* Lo que con el ratón es Mayúsculas + clic: con el dedo cada toque añade o quita un campo de la selección. */}
-        <button
-          type="button"
-          aria-pressed={multi}
-          className={`${multi ? "btn" : "btn-secondary btn"} px-2 py-1 text-sm`}
-          onClick={() => {
-            setMulti(!multi);
-            setKind("select");
-          }}
-        >
-          {t("pickSeveral")}
-        </button>
-        <button
-          type="button"
-          className="btn-secondary btn px-2 py-1 text-sm"
-          onClick={() => void detect()}
-          disabled={detecting || !pages.some((p) => p.image)}
-        >
-          {detecting ? t("detecting") : t("detect")}
-        </button>
+          {KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={kind === k}
+              aria-label={t(`kind_${k}`)}
+              title={t(`kind_${k}`)}
+              className={`${kind === k ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
+              onClick={(e) => (e.detail === 0 ? placeCentered(k) : setKind(k))}
+            >
+              <span aria-hidden>{ICON[k]}</span>
+            </button>
+          ))}
+          <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} />
+          {/* Lo que con el ratón es Mayúsculas + clic: con el dedo cada toque añade o quita un campo de la selección. */}
+          <button
+            type="button"
+            aria-pressed={multi}
+            className={`${multi ? "btn" : "btn-secondary btn"} px-2 py-1 text-sm`}
+            onClick={() => {
+              setMulti(!multi);
+              setKind("select");
+            }}
+          >
+            {t("pickSeveral")}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary btn px-2 py-1 text-sm"
+            onClick={() => void detect()}
+            disabled={detecting || !pages.some((p) => p.image)}
+          >
+            {detecting ? t("detecting") : t("detect")}
+          </button>
+        </div>
         <span className={STICKY_BAR_END} style={{ background: "var(--bg)", borderColor: "var(--line)" }}>
           <button
             id="deshacer-formulario"

@@ -12,7 +12,15 @@ import { errorText, toolErrorParts } from "@/lib/error-text";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
-import { STICKY_BAR_END, STICKY_BAR_ROW, STICKY_BAR_TOP, STICKY_PANEL_LG, stickyBarRef } from "@/lib/sticky-bar";
+import {
+  STICKY_BAR_END,
+  STICKY_BAR_ROW,
+  STICKY_BAR_SCROLL,
+  STICKY_BAR_TOP,
+  STICKY_PANEL_LG,
+  stickyBarRef,
+  useStickyScrollPadding,
+} from "@/lib/sticky-bar";
 import { useCanvasArea } from "@/lib/use-canvas-area";
 import { useCoarsePointer } from "@/lib/use-coarse-pointer";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
@@ -215,6 +223,20 @@ export function PdfEditor({
   const [imageError, setImageError] = useState(false);
   // El botón «Guardar PDF» se desactiva mientras guarda y el foco se perdía: al terminar va a la descarga.
   const downloadLink = useFocusWhenLost<HTMLAnchorElement>(status.kind === "done" ? status : null);
+  // La barra fija de arriba tapaba lo que recibe el foco con Tab al subir por la página (WCAG 2.4.11): el documento
+  // reserva su alto en `scroll-padding` mientras está a la vista, como en el diseñador de formularios.
+  const bar = useRef<HTMLDivElement | null>(null);
+  const barRef = useCallback((el: HTMLDivElement | null) => {
+    bar.current = el;
+    const off = stickyBarRef(el);
+    return () => {
+      bar.current = null;
+      off?.();
+    };
+  }, []);
+  // Se recalcula cuando la barra aparece o desaparece: mismas condiciones que las vistas sin barra de más abajo.
+  const withoutBar = status.kind === "empty" || status.kind === "loading" || (status.kind === "error" && !pages.length);
+  useStickyScrollPadding(bar, null, withoutBar);
   const tools =
     mode === "editar"
       ? EDIT_TOOLS
@@ -1266,163 +1288,165 @@ export function PdfEditor({
 
       {/* Debajo de la cabecera fija y, en el móvil, en una sola fila que se desliza (lib/sticky-bar). */}
       <div
-        ref={stickyBarRef}
+        ref={barRef}
         className={`card sticky z-20 p-2 ${STICKY_BAR_TOP} ${STICKY_BAR_ROW}`}
         role="toolbar"
         aria-label={t("tools")}
         style={{ background: "var(--bg)" }}
       >
-        {tools.map((tl) => {
-          const name = t(mode === "redactar" && tl === "whiteout" ? "tool_redact" : `tool_${tl}`);
-          return (
-            <button
-              key={tl}
-              type="button"
-              title={name}
-              aria-pressed={tool === tl}
-              className={`${tool === tl ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
-              onClick={(e) => {
-                // Pulsado con el teclado (o el lector de pantalla), pone el objeto en el centro de la página; si había
-                // un polígono a medias, solo lo termina (las dos cosas parten de las mismas páginas).
-                if (polygon) finishPolygon();
-                else if (e.detail === 0 && placeCentered(tl)) return;
-                setTool(tl);
-                setEditing(null);
-                if (tl === "image") imageInput.current?.click();
-                if (tl === "signature" || tl === "initials") setDialog(tl);
-              }}
-            >
-              {/* El nombre va como texto oculto y no en aria-label: el icono («U̲», «S̶», «Aa») es texto visible que no
+        <div className={STICKY_BAR_SCROLL}>
+          {tools.map((tl) => {
+            const name = t(mode === "redactar" && tl === "whiteout" ? "tool_redact" : `tool_${tl}`);
+            return (
+              <button
+                key={tl}
+                type="button"
+                title={name}
+                aria-pressed={tool === tl}
+                className={`${tool === tl ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
+                onClick={(e) => {
+                  // Pulsado con el teclado (o el lector de pantalla), pone el objeto en el centro de la página; si había
+                  // un polígono a medias, solo lo termina (las dos cosas parten de las mismas páginas).
+                  if (polygon) finishPolygon();
+                  else if (e.detail === 0 && placeCentered(tl)) return;
+                  setTool(tl);
+                  setEditing(null);
+                  if (tl === "image") imageInput.current?.click();
+                  if (tl === "signature" || tl === "initials") setDialog(tl);
+                }}
+              >
+                {/* El nombre va como texto oculto y no en aria-label: el icono («U̲», «S̶», «Aa») es texto visible que no
                   coincide con «Subrayar» o «Tachar», y el control por voz no sabría a qué botón se refiere. */}
-              <span aria-hidden>{ICON[tl]}</span>
-              <span className="sr-only">{name}</span>
-            </button>
-          );
-        })}
-        <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} />
-        <label className="flex items-center gap-1 text-sm whitespace-nowrap">
-          {t("color")}
-          <input
-            type="color"
-            value={style.color}
-            onChange={(e) => changeStyle({ color: e.target.value.toUpperCase() })}
-          />
-        </label>
-        {(showShape || showText) && (
-          <span className="grid [&>*]:[grid-area:1/1]">
-            {showShape && (
-              <span className={`flex items-center gap-2 ${textGroup ? "invisible" : ""}`}>
-                {showFill && (
-                  <span className="flex items-center gap-1 text-sm whitespace-nowrap">
-                    <label className="flex items-center gap-1 has-disabled:opacity-50">
+                <span aria-hidden>{ICON[tl]}</span>
+                <span className="sr-only">{name}</span>
+              </button>
+            );
+          })}
+          <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} />
+          <label className="flex items-center gap-1 text-sm whitespace-nowrap">
+            {t("color")}
+            <input
+              type="color"
+              value={style.color}
+              onChange={(e) => changeStyle({ color: e.target.value.toUpperCase() })}
+            />
+          </label>
+          {(showShape || showText) && (
+            <span className="grid [&>*]:[grid-area:1/1]">
+              {showShape && (
+                <span className={`flex items-center gap-2 ${textGroup ? "invisible" : ""}`}>
+                  {showFill && (
+                    <span className="flex items-center gap-1 text-sm whitespace-nowrap">
+                      <label className="flex items-center gap-1 has-disabled:opacity-50">
+                        <input
+                          type="checkbox"
+                          checked={style.fill !== null}
+                          disabled={!fillOn}
+                          onChange={(e) => changeStyle({ fill: e.target.checked ? "#FFFFFF" : null })}
+                        />
+                        {t("fill")}
+                      </label>
+                      {/* Una etiqueta con dos campos solo nombra el primero: el color del relleno se quedaba sin nombre. */}
                       <input
-                        type="checkbox"
-                        checked={style.fill !== null}
-                        disabled={!fillOn}
-                        onChange={(e) => changeStyle({ fill: e.target.checked ? "#FFFFFF" : null })}
+                        type="color"
+                        aria-label={t("fillColor")}
+                        value={style.fill ?? "#FFFFFF"}
+                        className="disabled:opacity-50"
+                        disabled={!fillOn || style.fill === null}
+                        onChange={(e) => changeStyle({ fill: e.target.value.toUpperCase() })}
                       />
-                      {t("fill")}
+                    </span>
+                  )}
+                  {showStroke && (
+                    <label className="flex items-center gap-1 text-sm whitespace-nowrap has-disabled:opacity-50">
+                      {t("strokeWidth")}
+                      <input
+                        className="field w-16"
+                        type="number"
+                        min={0.5}
+                        max={30}
+                        step={0.5}
+                        value={style.strokeWidth}
+                        disabled={!strokeOn}
+                        onChange={(e) => changeStyle({ strokeWidth: Number(e.target.value) || 1 })}
+                      />
                     </label>
-                    {/* Una etiqueta con dos campos solo nombra el primero: el color del relleno se quedaba sin nombre. */}
-                    <input
-                      type="color"
-                      aria-label={t("fillColor")}
-                      value={style.fill ?? "#FFFFFF"}
-                      className="disabled:opacity-50"
-                      disabled={!fillOn || style.fill === null}
-                      onChange={(e) => changeStyle({ fill: e.target.value.toUpperCase() })}
-                    />
-                  </span>
-                )}
-                {showStroke && (
-                  <label className="flex items-center gap-1 text-sm whitespace-nowrap has-disabled:opacity-50">
-                    {t("strokeWidth")}
-                    <input
-                      className="field w-16"
-                      type="number"
-                      min={0.5}
-                      max={30}
-                      step={0.5}
-                      value={style.strokeWidth}
-                      disabled={!strokeOn}
-                      onChange={(e) => changeStyle({ strokeWidth: Number(e.target.value) || 1 })}
-                    />
-                  </label>
-                )}
-              </span>
-            )}
-            {showText && (
-              <span className={`flex items-center gap-2 ${textGroup ? "" : "invisible"}`}>
-                <select
-                  className="field w-auto disabled:opacity-50"
-                  aria-label={t("font")}
-                  value={style.font}
-                  disabled={!textOn}
-                  onChange={(e) => changeStyle({ font: e.target.value as Style["font"] })}
-                >
-                  <option value="sans">Sans</option>
-                  <option value="serif">Serif</option>
-                  <option value="mono">Mono</option>
-                </select>
-                <input
-                  className="field w-16 disabled:opacity-50"
-                  type="number"
-                  min={4}
-                  max={200}
-                  aria-label={t("size")}
-                  value={style.size}
-                  disabled={!textOn}
-                  onChange={(e) => changeStyle({ size: Number(e.target.value) || 12 })}
-                />
-                <button
-                  type="button"
-                  aria-pressed={style.bold}
-                  title={t("bold")}
-                  disabled={!textOn}
-                  className={`${style.bold ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
-                  onClick={() => changeStyle({ bold: !style.bold })}
-                >
-                  {/* Como en las herramientas: «B» no está en «Negrita». */}
-                  <b aria-hidden>B</b>
-                  <span className="sr-only">{t("bold")}</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={style.italic}
-                  title={t("italic")}
-                  disabled={!textOn}
-                  className={`${style.italic ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
-                  onClick={() => changeStyle({ italic: !style.italic })}
-                >
-                  <i aria-hidden>I</i>
-                  <span className="sr-only">{t("italic")}</span>
-                </button>
-                <select
-                  className="field w-auto disabled:opacity-50"
-                  aria-label={t("align")}
-                  value={style.align}
-                  disabled={!textOn}
-                  onChange={(e) => changeStyle({ align: e.target.value as Style["align"] })}
-                >
-                  <option value="left">{t("alignLeft")}</option>
-                  <option value="center">{t("alignCenter")}</option>
-                  <option value="right">{t("alignRight")}</option>
-                </select>
-              </span>
-            )}
-          </span>
-        )}
-        <label className="flex items-center gap-1 text-sm whitespace-nowrap">
-          {t("opacity")}
-          <input
-            type="range"
-            min={0.1}
-            max={1}
-            step={0.05}
-            value={style.opacity}
-            onChange={(e) => changeStyle({ opacity: Number(e.target.value) })}
-          />
-        </label>
+                  )}
+                </span>
+              )}
+              {showText && (
+                <span className={`flex items-center gap-2 ${textGroup ? "" : "invisible"}`}>
+                  <select
+                    className="field w-auto disabled:opacity-50"
+                    aria-label={t("font")}
+                    value={style.font}
+                    disabled={!textOn}
+                    onChange={(e) => changeStyle({ font: e.target.value as Style["font"] })}
+                  >
+                    <option value="sans">Sans</option>
+                    <option value="serif">Serif</option>
+                    <option value="mono">Mono</option>
+                  </select>
+                  <input
+                    className="field w-16 disabled:opacity-50"
+                    type="number"
+                    min={4}
+                    max={200}
+                    aria-label={t("size")}
+                    value={style.size}
+                    disabled={!textOn}
+                    onChange={(e) => changeStyle({ size: Number(e.target.value) || 12 })}
+                  />
+                  <button
+                    type="button"
+                    aria-pressed={style.bold}
+                    title={t("bold")}
+                    disabled={!textOn}
+                    className={`${style.bold ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
+                    onClick={() => changeStyle({ bold: !style.bold })}
+                  >
+                    {/* Como en las herramientas: «B» no está en «Negrita». */}
+                    <b aria-hidden>B</b>
+                    <span className="sr-only">{t("bold")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={style.italic}
+                    title={t("italic")}
+                    disabled={!textOn}
+                    className={`${style.italic ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
+                    onClick={() => changeStyle({ italic: !style.italic })}
+                  >
+                    <i aria-hidden>I</i>
+                    <span className="sr-only">{t("italic")}</span>
+                  </button>
+                  <select
+                    className="field w-auto disabled:opacity-50"
+                    aria-label={t("align")}
+                    value={style.align}
+                    disabled={!textOn}
+                    onChange={(e) => changeStyle({ align: e.target.value as Style["align"] })}
+                  >
+                    <option value="left">{t("alignLeft")}</option>
+                    <option value="center">{t("alignCenter")}</option>
+                    <option value="right">{t("alignRight")}</option>
+                  </select>
+                </span>
+              )}
+            </span>
+          )}
+          <label className="flex items-center gap-1 text-sm whitespace-nowrap">
+            {t("opacity")}
+            <input
+              type="range"
+              min={0.1}
+              max={1}
+              step={0.05}
+              value={style.opacity}
+              onChange={(e) => changeStyle({ opacity: Number(e.target.value) })}
+            />
+          </label>
+        </div>
         <span className={STICKY_BAR_END} style={{ background: "var(--bg)", borderColor: "var(--line)" }}>
           {/* Lo que con el ratón es un doble clic, con el dedo es un botón a la vista en el borde de la barra:
               «Cerrar el polígono» desde que se elige la herramienta (desactivado hasta el tercer vértice) y, si no,
