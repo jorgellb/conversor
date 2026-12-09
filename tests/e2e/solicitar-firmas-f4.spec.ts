@@ -160,7 +160,9 @@ test("solicitar-firmas: prepara el PDF, crea la solicitud en paralelo y la muest
   await expect(page.getByRole("button", { name: "Añadir firmante" })).toBeDisabled();
   await page.locator("[data-signer='2']").getByRole("button", { name: "Quitar" }).click();
   await page.getByRole("button", { name: "Preparar y enviar las invitaciones" }).click();
-  await expect(page.getByRole("status")).toContainText("Solicitud de «contrato.pdf» creada");
+  await expect(page.getByRole("status").filter({ hasText: "Solicitud de" })).toContainText(
+    "Solicitud de «contrato.pdf» creada",
+  );
   expect(sent.jobs).toEqual([
     {
       tool: "solicitar-firmas",
