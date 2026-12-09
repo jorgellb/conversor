@@ -284,6 +284,8 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
   const [letterhead, setLetterhead] = useState<File | null>(null);
   const [busy, setBusy] = useState<Busy>({ kind: "idle" });
   const [preview, setPreview] = useState<string | null>(null);
+  // En el móvil la hoja se ajusta al ancho de la pantalla; «Ver como página» la deja a su tamaño real (writer.css).
+  const [fitScreen, setFitScreen] = useState(true);
   const [status, setStatus] = useState("");
   const [saved, setSaved] = useState<number | null>(null);
   const [versions, setVersions] = useState<SavedDoc[]>([]);
@@ -868,241 +870,251 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div
-        role="toolbar"
-        aria-label={t("toolbar")}
-        className="card sticky top-[var(--header-h)] z-10 flex flex-wrap items-center gap-1 p-2"
-      >
-        <Tool label={t("undo")} disabled={!state.canUndo} onClick={() => editor.chain().focus().undo().run()}>
-          ↶
-        </Tool>
-        <Tool label={t("redo")} disabled={!state.canRedo} onClick={() => editor.chain().focus().redo().run()}>
-          ↷
-        </Tool>
-        <label className="sr-only" htmlFor="escribir-bloque">
-          {t("blockType")}
-        </label>
-        <select
-          id="escribir-bloque"
-          className="input w-auto py-1 text-sm"
-          value={state.block}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === "p") editor.chain().focus().setParagraph().run();
-            else
-              editor
-                .chain()
-                .focus()
-                .toggleHeading({ level: Number(v[1]) as 1 | 2 | 3 })
-                .run();
-          }}
-        >
-          <option value="p">{t("paragraph")}</option>
-          <option value="h1">{t("heading", { n: 1 })}</option>
-          <option value="h2">{t("heading", { n: 2 })}</option>
-          <option value="h3">{t("heading", { n: 3 })}</option>
-        </select>
-        <label className="sr-only" htmlFor="escribir-fuente">
-          {t("font")}
-        </label>
-        <select
-          id="escribir-fuente"
-          className="input w-auto py-1 text-sm"
-          value={state.font}
-          onChange={(e) =>
-            e.target.value
-              ? editor.chain().focus().setFontFamily(e.target.value).run()
-              : editor.chain().focus().unsetFontFamily().run()
-          }
-        >
-          {FONTS.map(([v, label]) => (
-            <option key={label} value={v}>
-              {v ? label : t("fontDefault")}
-            </option>
-          ))}
-        </select>
-        <label className="sr-only" htmlFor="escribir-tamano">
-          {t("size")}
-        </label>
-        <select
-          id="escribir-tamano"
-          className="input w-auto py-1 text-sm"
-          value={state.size}
-          onChange={(e) =>
-            e.target.value
-              ? editor.chain().focus().setFontSize(e.target.value).run()
-              : editor.chain().focus().unsetFontSize().run()
-          }
-        >
-          {SIZES.map((v) => (
-            <option key={v} value={v}>
-              {v || t("sizeDefault")}
-            </option>
-          ))}
-        </select>
-        <label className="flex items-center" title={t("color")}>
-          <span className="sr-only">{t("color")}</span>
-          <input
-            type="color"
-            className="h-7 w-8"
-            value={/^#[0-9a-f]{6}$/i.test(state.color) ? state.color : "#111827"}
-            onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
-          />
-        </label>
-        <Tool label={t("highlight")} onClick={() => editor.chain().focus().toggleHighlight({ color: "#fef08a" }).run()}>
-          <mark>A</mark>
-        </Tool>
-        <Tool
-          label={t("bold")}
-          active={state.bold}
-          onClick={() => editor.chain().focus().toggleBold().run()}
-          data="negrita"
-        >
-          <b>N</b>
-        </Tool>
-        <Tool label={t("italic")} active={state.italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
-          <i>K</i>
-        </Tool>
-        <Tool
-          label={t("underline")}
-          active={state.underline}
-          onClick={() => editor.chain().focus().toggleUnderline().run()}
-        >
-          <u>S</u>
-        </Tool>
-        <Tool label={t("strike")} active={state.strike} onClick={() => editor.chain().focus().toggleStrike().run()}>
-          <s>T</s>
-        </Tool>
-        <Tool label={t("subscript")} active={state.sub} onClick={() => editor.chain().focus().toggleSubscript().run()}>
-          x₂
-        </Tool>
-        <Tool
-          label={t("superscript")}
-          active={state.sup}
-          onClick={() => editor.chain().focus().toggleSuperscript().run()}
-        >
-          x²
-        </Tool>
-        {(["left", "center", "right", "justify"] as const).map((a) => (
-          <Tool
-            key={a}
-            label={t(`align.${a}`)}
-            active={state.align === a}
-            onClick={() => editor.chain().focus().setTextAlign(a).run()}
+      <div role="toolbar" aria-label={t("toolbar")} className="card sticky top-[var(--header-h)] z-10 p-2">
+        {/* En el móvil, una sola fila que se desliza (`fila-desliza`): en seis filas tapaba un tercio de la pantalla. */}
+        <div className="fila-desliza flex flex-wrap items-center gap-1">
+          <Tool label={t("undo")} disabled={!state.canUndo} onClick={() => editor.chain().focus().undo().run()}>
+            ↶
+          </Tool>
+          <Tool label={t("redo")} disabled={!state.canRedo} onClick={() => editor.chain().focus().redo().run()}>
+            ↷
+          </Tool>
+          <label className="sr-only" htmlFor="escribir-bloque">
+            {t("blockType")}
+          </label>
+          <select
+            id="escribir-bloque"
+            className="input w-auto py-1 text-sm"
+            value={state.block}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "p") editor.chain().focus().setParagraph().run();
+              else
+                editor
+                  .chain()
+                  .focus()
+                  .toggleHeading({ level: Number(v[1]) as 1 | 2 | 3 })
+                  .run();
+            }}
           >
-            {{ left: "⯇", center: "≡", right: "⯈", justify: "☰" }[a]}
+            <option value="p">{t("paragraph")}</option>
+            <option value="h1">{t("heading", { n: 1 })}</option>
+            <option value="h2">{t("heading", { n: 2 })}</option>
+            <option value="h3">{t("heading", { n: 3 })}</option>
+          </select>
+          <label className="sr-only" htmlFor="escribir-fuente">
+            {t("font")}
+          </label>
+          <select
+            id="escribir-fuente"
+            className="input w-auto py-1 text-sm"
+            value={state.font}
+            onChange={(e) =>
+              e.target.value
+                ? editor.chain().focus().setFontFamily(e.target.value).run()
+                : editor.chain().focus().unsetFontFamily().run()
+            }
+          >
+            {FONTS.map(([v, label]) => (
+              <option key={label} value={v}>
+                {v ? label : t("fontDefault")}
+              </option>
+            ))}
+          </select>
+          <label className="sr-only" htmlFor="escribir-tamano">
+            {t("size")}
+          </label>
+          <select
+            id="escribir-tamano"
+            className="input w-auto py-1 text-sm"
+            value={state.size}
+            onChange={(e) =>
+              e.target.value
+                ? editor.chain().focus().setFontSize(e.target.value).run()
+                : editor.chain().focus().unsetFontSize().run()
+            }
+          >
+            {SIZES.map((v) => (
+              <option key={v} value={v}>
+                {v || t("sizeDefault")}
+              </option>
+            ))}
+          </select>
+          <label className="flex items-center" title={t("color")}>
+            <span className="sr-only">{t("color")}</span>
+            <input
+              type="color"
+              className="h-7 w-8"
+              value={/^#[0-9a-f]{6}$/i.test(state.color) ? state.color : "#111827"}
+              onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
+            />
+          </label>
+          <Tool
+            label={t("highlight")}
+            onClick={() => editor.chain().focus().toggleHighlight({ color: "#fef08a" }).run()}
+          >
+            <mark>A</mark>
           </Tool>
-        ))}
-        <Tool
-          label={t("bulletList")}
-          active={state.bullet}
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-        >
-          •
-        </Tool>
-        <Tool
-          label={t("orderedList")}
-          active={state.ordered}
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-        >
-          1.
-        </Tool>
-        <Tool label={t("taskList")} active={state.task} onClick={() => editor.chain().focus().toggleTaskList().run()}>
-          ☑
-        </Tool>
-        <Tool label={t("quote")} active={state.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
-          ❝
-        </Tool>
-        <Tool label={t("codeBlock")} active={state.code} onClick={() => editor.chain().focus().toggleCodeBlock().run()}>
-          {"</>"}
-        </Tool>
-        <Tool
-          label={t("link")}
-          active={state.link}
-          onClick={() => {
-            setLinkUrl(String(editor.getAttributes("link").href ?? "https://"));
-            setPanel(panel === "link" ? null : "link");
-          }}
-        >
-          🔗
-        </Tool>
-        <Tool label={t("image")} onClick={() => imageInput.current?.click()} data="imagen">
-          🖼
-        </Tool>
-        <input
-          ref={imageInput}
-          type="file"
-          className="sr-only"
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          aria-label={t("image")}
-          onChange={(e) => {
-            void addImage(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
-        <Tool
-          label={t("table")}
-          onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
-          data="tabla"
-        >
-          ▦
-        </Tool>
-        <Tool label={t("formula")} onClick={() => setPanel(panel === "math" ? null : "math")} data="formula">
-          ∑
-        </Tool>
-        <Tool label={t("footnote")} onClick={() => setPanel(panel === "note" ? null : "note")} data="nota">
-          ¹
-        </Tool>
-        <Tool label={t("field")} onClick={() => setPanel(panel === "field" ? null : "field")} data="campo">
-          ⌸
-        </Tool>
-        <Tool label={t("columns")} onClick={() => editor.chain().focus().insertColumns(2).run()}>
-          ⫴
-        </Tool>
-        <Tool label={t("tocInsert")} onClick={() => editor.chain().focus().insertToc().run()} data="indice">
-          ☷
-        </Tool>
-        <Tool label={t("pageBreak")} onClick={() => editor.chain().focus().insertPageBreak().run()} data="salto">
-          ⤓
-        </Tool>
-        <Tool label={t("special")} onClick={() => setPanel(panel === "chars" ? null : "chars")}>
-          Ω
-        </Tool>
-        <Tool label={t("find")} onClick={() => setPanel(panel === "find" ? null : "find")} data="buscar">
-          🔍
-        </Tool>
-        {speech.dictate && (
-          <Tool label={listening ? t("dictationStop") : t("dictation")} active={listening} onClick={toggleDictation}>
-            🎤
+          <Tool
+            label={t("bold")}
+            active={state.bold}
+            onClick={() => editor.chain().focus().toggleBold().run()}
+            data="negrita"
+          >
+            <b>N</b>
           </Tool>
-        )}
-        {speech.read && (
-          <Tool label={speaking ? t("readStop") : t("readAloud")} active={speaking} onClick={toggleReading}>
-            🔊
+          <Tool label={t("italic")} active={state.italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
+            <i>K</i>
           </Tool>
-        )}
-        {inTable && (
-          <span className="flex flex-wrap gap-1 border-l pl-1" role="group" aria-label={t("tableTools")}>
-            <Tool label={t("rowAfter")} onClick={() => editor.chain().focus().addRowAfter().run()}>
-              +⎯
+          <Tool
+            label={t("underline")}
+            active={state.underline}
+            onClick={() => editor.chain().focus().toggleUnderline().run()}
+          >
+            <u>S</u>
+          </Tool>
+          <Tool label={t("strike")} active={state.strike} onClick={() => editor.chain().focus().toggleStrike().run()}>
+            <s>T</s>
+          </Tool>
+          <Tool
+            label={t("subscript")}
+            active={state.sub}
+            onClick={() => editor.chain().focus().toggleSubscript().run()}
+          >
+            x₂
+          </Tool>
+          <Tool
+            label={t("superscript")}
+            active={state.sup}
+            onClick={() => editor.chain().focus().toggleSuperscript().run()}
+          >
+            x²
+          </Tool>
+          {(["left", "center", "right", "justify"] as const).map((a) => (
+            <Tool
+              key={a}
+              label={t(`align.${a}`)}
+              active={state.align === a}
+              onClick={() => editor.chain().focus().setTextAlign(a).run()}
+            >
+              {{ left: "⯇", center: "≡", right: "⯈", justify: "☰" }[a]}
             </Tool>
-            <Tool label={t("colAfter")} onClick={() => editor.chain().focus().addColumnAfter().run()}>
-              +⏐
+          ))}
+          <Tool
+            label={t("bulletList")}
+            active={state.bullet}
+            onClick={() => editor.chain().focus().toggleBulletList().run()}
+          >
+            •
+          </Tool>
+          <Tool
+            label={t("orderedList")}
+            active={state.ordered}
+            onClick={() => editor.chain().focus().toggleOrderedList().run()}
+          >
+            1.
+          </Tool>
+          <Tool label={t("taskList")} active={state.task} onClick={() => editor.chain().focus().toggleTaskList().run()}>
+            ☑
+          </Tool>
+          <Tool label={t("quote")} active={state.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
+            ❝
+          </Tool>
+          <Tool
+            label={t("codeBlock")}
+            active={state.code}
+            onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+          >
+            {"</>"}
+          </Tool>
+          <Tool
+            label={t("link")}
+            active={state.link}
+            onClick={() => {
+              setLinkUrl(String(editor.getAttributes("link").href ?? "https://"));
+              setPanel(panel === "link" ? null : "link");
+            }}
+          >
+            🔗
+          </Tool>
+          <Tool label={t("image")} onClick={() => imageInput.current?.click()} data="imagen">
+            🖼
+          </Tool>
+          <input
+            ref={imageInput}
+            type="file"
+            className="sr-only"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            aria-label={t("image")}
+            onChange={(e) => {
+              void addImage(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <Tool
+            label={t("table")}
+            onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+            data="tabla"
+          >
+            ▦
+          </Tool>
+          <Tool label={t("formula")} onClick={() => setPanel(panel === "math" ? null : "math")} data="formula">
+            ∑
+          </Tool>
+          <Tool label={t("footnote")} onClick={() => setPanel(panel === "note" ? null : "note")} data="nota">
+            ¹
+          </Tool>
+          <Tool label={t("field")} onClick={() => setPanel(panel === "field" ? null : "field")} data="campo">
+            ⌸
+          </Tool>
+          <Tool label={t("columns")} onClick={() => editor.chain().focus().insertColumns(2).run()}>
+            ⫴
+          </Tool>
+          <Tool label={t("tocInsert")} onClick={() => editor.chain().focus().insertToc().run()} data="indice">
+            ☷
+          </Tool>
+          <Tool label={t("pageBreak")} onClick={() => editor.chain().focus().insertPageBreak().run()} data="salto">
+            ⤓
+          </Tool>
+          <Tool label={t("special")} onClick={() => setPanel(panel === "chars" ? null : "chars")}>
+            Ω
+          </Tool>
+          <Tool label={t("find")} onClick={() => setPanel(panel === "find" ? null : "find")} data="buscar">
+            🔍
+          </Tool>
+          {speech.dictate && (
+            <Tool label={listening ? t("dictationStop") : t("dictation")} active={listening} onClick={toggleDictation}>
+              🎤
             </Tool>
-            <Tool label={t("rowDelete")} onClick={() => editor.chain().focus().deleteRow().run()}>
-              −⎯
+          )}
+          {speech.read && (
+            <Tool label={speaking ? t("readStop") : t("readAloud")} active={speaking} onClick={toggleReading}>
+              🔊
             </Tool>
-            <Tool label={t("colDelete")} onClick={() => editor.chain().focus().deleteColumn().run()}>
-              −⏐
-            </Tool>
-            <Tool label={t("headerRow")} onClick={() => editor.chain().focus().toggleHeaderRow().run()}>
-              H
-            </Tool>
-            <Tool label={t("tableDelete")} onClick={() => editor.chain().focus().deleteTable().run()}>
-              ✕
-            </Tool>
-          </span>
-        )}
+          )}
+          {inTable && (
+            <span className="flex flex-wrap gap-1 border-l pl-1" role="group" aria-label={t("tableTools")}>
+              <Tool label={t("rowAfter")} onClick={() => editor.chain().focus().addRowAfter().run()}>
+                +⎯
+              </Tool>
+              <Tool label={t("colAfter")} onClick={() => editor.chain().focus().addColumnAfter().run()}>
+                +⏐
+              </Tool>
+              <Tool label={t("rowDelete")} onClick={() => editor.chain().focus().deleteRow().run()}>
+                −⎯
+              </Tool>
+              <Tool label={t("colDelete")} onClick={() => editor.chain().focus().deleteColumn().run()}>
+                −⏐
+              </Tool>
+              <Tool label={t("headerRow")} onClick={() => editor.chain().focus().toggleHeaderRow().run()}>
+                H
+              </Tool>
+              <Tool label={t("tableDelete")} onClick={() => editor.chain().focus().deleteTable().run()}>
+                ✕
+              </Tool>
+            </span>
+          )}
+        </div>
       </div>
 
       {panel && (
@@ -1327,9 +1339,20 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
       )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 overflow-x-auto rounded bg-[color:var(--line)] p-4">
+        <div className={`min-w-0 overflow-x-auto rounded bg-[color:var(--line)] p-4 ${fitScreen ? "max-sm:p-2" : ""}`}>
+          <div className="mb-2 flex justify-end sm:hidden">
+            <button
+              type="button"
+              className="btn-secondary btn px-3 py-1 text-sm"
+              aria-pressed={!fitScreen}
+              onClick={() => setFitScreen(!fitScreen)}
+            >
+              {t("pageView")}
+            </button>
+          </div>
           <div
             className="escribir-hoja"
+            data-ajustada={fitScreen ? "" : undefined}
             style={{
               width: sheetW,
               minHeight: sheetH,
@@ -1341,7 +1364,15 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
             <EditorContent editor={editor} />
           </div>
           <p className="muted mt-2 text-center text-xs">
-            {t("pageGuides")} · {t("words", { n: state.words })}
+            {fitScreen ? (
+              <>
+                <span className="sm:hidden">{t("fitHelp")}</span>
+                <span className="max-sm:hidden">{t("pageGuides")}</span>
+              </>
+            ) : (
+              t("pageGuides")
+            )}{" "}
+            · {t("words", { n: state.words })}
           </p>
         </div>
 
@@ -1596,7 +1627,7 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
           <iframe
             title={t("exactPreview")}
             src={preview}
-            className="h-[80vh] w-full rounded border"
+            className="h-[80svh] w-full rounded border"
             data-vista-previa
           />
         </section>

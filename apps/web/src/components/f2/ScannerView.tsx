@@ -66,6 +66,7 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
   // El OCR es ocr-pdf, que va con el pase: sin él se da el PDF sin texto y se ofrece el pase (antes fallaba al subirlo).
   const [needPass, setNeedPass] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  const cameraBox = useRef<HTMLElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const loop = useRef<number | null>(null);
   const detecting = useRef(false);
@@ -149,6 +150,12 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
       window.clearInterval(timer);
     };
   }, [camera]);
+
+  // En el móvil la cámara se abre debajo de las opciones, con «Capturar página» fuera de la pantalla: se acerca entera
+  // al abrirla y otra vez cuando se sabe la proporción del vídeo (en vertical es más alto que el 4:3 de partida).
+  useEffect(() => {
+    if (camera) cameraBox.current?.scrollIntoView({ block: "nearest" });
+  }, [camera, videoRatio]);
 
   async function addImage(image: ImageBitmap, replace: number | null) {
     const processed = await processImage(image, filter, 0, true);
@@ -394,10 +401,11 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
       )}
 
       {camera && (
-        <section className="card flex flex-col gap-2 p-2" aria-label={t("camera")}>
+        <section ref={cameraBox} className="card flex flex-col gap-2 p-2" aria-label={t("camera")}>
+          {/* Como mucho el 60 % del alto de la pantalla: un vídeo vertical a todo el ancho dejaba los botones debajo. */}
           <div
             className="relative mx-auto w-full max-w-2xl overflow-hidden rounded bg-black"
-            style={{ aspectRatio: String(videoRatio) }}
+            style={{ aspectRatio: String(videoRatio), maxWidth: `min(42rem, ${(60 * videoRatio).toFixed(2)}svh)` }}
           >
             <video ref={video} className="absolute inset-0 h-full w-full object-fill" playsInline muted />
             {quad && (

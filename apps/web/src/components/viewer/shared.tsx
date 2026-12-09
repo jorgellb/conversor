@@ -45,7 +45,10 @@ export function useWorkerDoc(
   return { doc, error };
 }
 
-/** Página renderizada a un ancho fijo en píxeles CSS. */
+/**
+ * Página renderizada a un ancho fijo en píxeles CSS. Con `fluid` se encoge, con sus proporciones, si el contenedor es
+ * más estrecho (marcadores-pdf en un móvil de 360 px).
+ */
 export function PageCanvas({
   docId,
   index,
@@ -53,6 +56,7 @@ export function PageCanvas({
   pageHeight,
   cssWidth,
   className,
+  fluid = false,
 }: {
   docId: string;
   index: number;
@@ -60,6 +64,7 @@ export function PageCanvas({
   pageHeight: number;
   cssWidth: number;
   className?: string;
+  fluid?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -84,7 +89,11 @@ export function PageCanvas({
     <canvas
       ref={canvas}
       className={className ?? "bg-white shadow"}
-      style={{ width: cssWidth, height: (cssWidth * pageHeight) / pageWidth }}
+      style={
+        fluid
+          ? { width: cssWidth, maxWidth: "100%", height: "auto", aspectRatio: `${pageWidth} / ${pageHeight}` }
+          : { width: cssWidth, height: (cssWidth * pageHeight) / pageWidth }
+      }
     />
   );
 }

@@ -1899,6 +1899,78 @@ html:not(.animado) .anim-parpadeo {
   content: attr(data-glyph);
 }
 
+/*
+ * Barra de herramientas que en el móvil pasa a una sola fila deslizable (escribir-pdf, lector-pdf). En cuatro o seis
+ * filas ocupaba de 200 a 500 px de una pantalla de 740 y, fija arriba, tapaba el documento. El borde por el que sigue
+ * la fila se funde (el lado izquierdo solo tras deslizar): así se ve que hay más herramientas sin una flecha que
+ * ocupe sitio. El fundido sigue al desplazamiento con una animación ligada al scroll; donde no la hay, la fila se
+ * desliza igual, sin fundido.
+ */
+@property --desliza-ini {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --desliza-fin {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes fila-desliza {
+  0% {
+    --desliza-ini: 0px;
+    --desliza-fin: 2rem;
+  }
+
+  8% {
+    --desliza-ini: 2rem;
+  }
+
+  92% {
+    --desliza-fin: 2rem;
+  }
+
+  100% {
+    --desliza-ini: 2rem;
+    --desliza-fin: 0px;
+  }
+}
+
+@media (max-width: 639.98px) {
+  /* Posicionada para que recorte también lo absoluto de dentro (los `sr-only` de las etiquetas): si no, se sale. */
+  .fila-desliza {
+    position: relative;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .fila-desliza::-webkit-scrollbar {
+    display: none;
+  }
+
+  .fila-desliza > * {
+    flex-shrink: 0;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .fila-desliza {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--desliza-ini),
+        #000 calc(100% - var(--desliza-fin)),
+        transparent
+      );
+      animation: fila-desliza linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
+
 /* Hueco con el alto de un texto que aún no ha llegado (sin que el texto esté en la página para leerlo o buscarlo). */
 .space-text {
   visibility: hidden;

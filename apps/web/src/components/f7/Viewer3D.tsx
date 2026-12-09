@@ -347,7 +347,7 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
       </div>
       <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
         <div
-          className="card relative h-[min(70vh,40rem)] min-h-80 overflow-hidden p-0"
+          className="card relative h-[min(70svh,40rem)] min-h-80 overflow-hidden p-0"
           onDragEnter={warmUp}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {

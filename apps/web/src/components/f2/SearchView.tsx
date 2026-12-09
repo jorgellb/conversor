@@ -28,7 +28,6 @@ function HitPage({
 }) {
   const { doc } = useWorkerDoc(file);
   const size = doc?.pages[hit.page];
-  const k = size ? W / size.width : 1;
   return (
     <div className="card flex flex-col gap-2 p-3" role="dialog" aria-label={`${file.name} · ${hit.page + 1}`}>
       <div className="flex items-center justify-between gap-2 text-sm">
@@ -40,18 +39,26 @@ function HitPage({
         </button>
       </div>
       {doc && size && (
-        <div className="relative self-start">
-          <PageCanvas docId={doc.id} index={hit.page} pageWidth={size.width} pageHeight={size.height} cssWidth={W} />
+        // En proporción a la página: en un móvil la página de 420 px se encoge al ancho de la pantalla.
+        <div className="relative max-w-full self-start">
+          <PageCanvas
+            docId={doc.id}
+            index={hit.page}
+            pageWidth={size.width}
+            pageHeight={size.height}
+            cssWidth={W}
+            fluid
+          />
           {hit.areas.map((a, i) => (
             <span
               key={i}
               data-hit
               className="pointer-events-none absolute"
               style={{
-                left: a.x * k,
-                top: a.y * k,
-                width: a.width * k,
-                height: a.height * k,
+                left: `${(a.x / size.width) * 100}%`,
+                top: `${(a.y / size.height) * 100}%`,
+                width: `${(a.width / size.width) * 100}%`,
+                height: `${(a.height / size.height) * 100}%`,
                 background: "rgb(250 204 21 / 0.45)",
                 outline: "2px solid rgb(234 88 12)",
               }}

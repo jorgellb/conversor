@@ -968,7 +968,13 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
           )}
         </div>
 
-        <aside className="card flex flex-col gap-2 p-3 text-sm lg:w-80" aria-label={t("properties")}>
+        {/* Bajo lg las propiedades iban después de todas las páginas: al colocar un campo en la primera había que bajar
+            hasta el final para nombrarlo. Con un campo elegido se quedan pegadas abajo, como una hoja, sin tapar más de
+            media pantalla. */}
+        <aside
+          className={`card flex flex-col gap-2 p-3 text-sm lg:w-80 ${primary ? "max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:max-h-[45dvh] max-lg:overflow-y-auto max-lg:shadow-lg" : ""}`}
+          aria-label={t("properties")}
+        >
           {!primary ? (
             <p className="muted">{t("noSelection")}</p>
           ) : (
