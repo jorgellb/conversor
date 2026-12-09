@@ -52,10 +52,35 @@ export const MIME: Record<string, string> = {
   txt: "text/plain",
 };
 
+/** Caracteres de control y los que Windows no admite en un nombre (dentro de un ZIP nadie los cambia al descargar). */
+const UNSAFE_NAME = /[\u0000-\u001f\u007f<>:"|?*]/g;
+/**
+ * Bytes (en UTF-8) del nombre sin la extensión: con el sufijo («-p12», «-folleto») y la extensión cabe en los 255 bytes
+ * que admiten los sistemas de archivos para un nombre.
+ */
+const MAX_STEM_BYTES = 200;
+
+const utf8Length = (char: string) => {
+  const cp = char.codePointAt(0)!;
+  return cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+};
+
+/**
+ * Nombre sin carpeta ni extensión, listo para nombrar un resultado: sin caracteres que Windows no admite, sin espacios ni
+ * puntos al final y con 200 bytes como mucho (sin partir un emoji por la mitad).
+ */
 export function stem(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? name;
   const dot = base.lastIndexOf(".");
-  return (dot > 0 ? base.slice(0, dot) : base) || "archivo";
+  const clean = (dot > 0 ? base.slice(0, dot) : base).replace(UNSAFE_NAME, "_").trim();
+  let short = "";
+  let bytes = 0;
+  for (const char of clean) {
+    bytes += utf8Length(char);
+    if (bytes > MAX_STEM_BYTES) break;
+    short += char;
+  }
+  return short.trimEnd().replace(/[. ]+$/, "") || "archivo";
 }
 
 export function extOf(name: string): string {

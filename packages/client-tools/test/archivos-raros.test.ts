@@ -8,7 +8,7 @@ import { PDFDocument } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { checkImagePixels, checkInputs, guardCodec } from "../src/inputs";
-import { ToolError, loadPdf, runClientTool, type InFile, type Raster, type RenderDoc } from "../src/index";
+import { ToolError, loadPdf, runClientTool, stem, type InFile, type Raster, type RenderDoc } from "../src/index";
 import { openPdfFile } from "../src/render";
 import { imageSize } from "../src/sniff";
 import { makePdf } from "./helpers";
@@ -300,3 +300,26 @@ describe("PDFium: nombre en el error y PDF sin páginas", () => {
   });
 });
 
+describe("nombres de los resultados", () => {
+  it("sin caracteres que Windows no admite, sin puntos ni espacios al final y con 200 bytes como mucho", () => {
+    expect(stem('informe: "final" <v2>?.pdf')).toBe("informe_ _final_ _v2__");
+    expect(stem("acta. .pdf")).toBe("acta");
+    expect(stem("tab\tnueva\nlínea.pdf")).toBe("tab_nueva_línea");
+    const bytes = (text: string) => new TextEncoder().encode(text).length;
+    // 10 emoji de 4 bytes y 160 equis: 200 bytes.
+    const cut = stem(`${"📄".repeat(10)}${"x".repeat(300)}.pdf`);
+    expect(cut).toBe(`${"📄".repeat(10)}${"x".repeat(160)}`);
+    // Un emoji que no cabe entero se queda fuera: no se parte por la mitad.
+    expect(stem(`${"x".repeat(198)}📄📄.pdf`)).toBe("x".repeat(198));
+    expect(bytes(stem(`${"ñ".repeat(300)}.pdf`))).toBe(200);
+    expect(stem("....pdf")).toBe("archivo");
+  });
+
+  it("un resultado con un nombre de más de 200 caracteres y emoji cabe en un nombre de archivo", async () => {
+    const file = await makePdf(`📄 informe ${"x".repeat(250)}.pdf`, 2);
+    const res = await runClientTool("girar-pdf", [file], defaults("girar-pdf"));
+    expect(res.outputs[0].name).toBe(`${stem(file.name)}.pdf`);
+    expect(res.outputs[0].name.startsWith("📄 informe xxx")).toBe(true);
+    expect(new TextEncoder().encode(res.outputs[0].name).length).toBeLessThanOrEqual(255);
+  });
+});
