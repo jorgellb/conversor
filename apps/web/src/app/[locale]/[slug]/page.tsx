@@ -247,7 +247,8 @@ function LimitsTable({
         <tr>
           <td className="py-1" />
           {plans.map((p) => (
-            <th key={p} scope="col" className="py-1">
+            // En el móvil, «Pase 24 h» se partía en dos líneas y las cifras iban pegadas a la columna de al lado.
+            <th key={p} scope="col" className="whitespace-nowrap py-1 pl-3">
               {t(p)}
             </th>
           ))}
@@ -260,7 +261,7 @@ function LimitsTable({
               {t(key)}
             </th>
             {plans.map((p) => (
-              <td key={p} className="py-1">
+              <td key={p} className="py-1 pl-3">
                 {value(PLANS[p] as Record<string, unknown>)}
               </td>
             ))}
