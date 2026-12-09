@@ -105,6 +105,17 @@ export function AiPanel({
         </span>
         {t("betaText")}
       </p>
+      {/* Mientras se sabe si hay sesión (y, con ella, el saldo), el hueco de la línea que vendrá: el aviso de entrar
+          aparecía después de hidratar y bajaba 60 px todo lo de debajo en el móvil (CLS 0,035 en chat-pdf). El texto
+          va en el `::before`, así que no se lee ni se encuentra en la página. */}
+      {(signedIn === null || (signedIn && !budget && !failed)) && (
+        <p
+          aria-hidden="true"
+          className="space-text"
+          data-text={`${t("account")} ${t("signIn")} · ${t("signUp")}`}
+          data-ai-placeholder
+        />
+      )}
       {signedIn === false && (
         <p role="status">
           {t("account")}{" "}
