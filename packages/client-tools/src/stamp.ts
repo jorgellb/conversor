@@ -21,6 +21,8 @@ import {
 import { embedFont, encodable, visibleBox, type FontKind, type FontLoader } from "./pdfutil";
 import { parsePageRanges } from "./ranges";
 import { notesFor, type Locale } from "./notes";
+import { checkImagePixels } from "./inputs";
+import { sniffImage } from "./sniff";
 
 export interface NumerarOptions {
   patron: string;
@@ -302,7 +304,10 @@ export async function marcaDeAgua(
 ): Promise<ToolResult> {
   const pdfs = files.filter((f) => extOf(f.name) === "pdf");
   const imageFile = files.find((f) => ["png", "jpg"].includes(extOf(f.name)));
-  if (!pdfs.length) throw new ToolError("UNSUPPORTED_FORMAT", "Hace falta al menos un PDF");
+  // Solo la imagen: decía «este formato no se admite» sin explicar que falta el PDF.
+  if (!pdfs.length) throw new ToolError("TOO_MANY_FILES", "watermark_pdf");
+  // pdf-lib decodifica el PNG entero para separar la transparencia: con 20 000 × 20 000 se quedaba sin memoria.
+  if (imageFile && o.tipo === "imagen") checkImagePixels(imageFile);
   const outputs: OutFile[] = [];
   const notes: string[] = [];
   for (const [fileIndex, file] of pdfs.entries()) {
@@ -311,8 +316,14 @@ export async function marcaDeAgua(
     let image: PDFImage | undefined;
     if (o.tipo === "imagen") {
       if (!imageFile) throw new ToolError("INVALID_OPTIONS", "watermark_image");
-      image =
-        extOf(imageFile.name) === "png" ? await doc.embedPng(imageFile.bytes) : await doc.embedJpg(imageFile.bytes);
+      try {
+        // Por el contenido: un PNG llamado .jpg también vale.
+        const png = (sniffImage(imageFile.bytes) ?? extOf(imageFile.name)) === "png";
+        image = png ? await doc.embedPng(imageFile.bytes) : await doc.embedJpg(imageFile.bytes);
+      } catch {
+        // Un PNG cortado o un JPG que no lo es: era «Algo ha fallado».
+        throw new ToolError("CORRUPT_FILE", `file_damaged:${imageFile.name}`);
+      }
     }
     const pages = doc.getPages();
     for (const i of parsePageRanges(o.paginas, pages.length)) await stampPage(doc, pages[i], o, font, image);

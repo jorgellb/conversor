@@ -128,6 +128,9 @@ const BROWSER_IMAGE = new Set(["jpg", "jpeg", "png", "webp", "gif", "bmp"]);
 /** Límites del plan que el pase amplía (D-300): tareas del día, tamaño, archivos por tarea y páginas o minutos. */
 const PLAN_LIMITS = new Set(["QUOTA_EXCEEDED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "LIMIT_EXCEEDED"]);
 
+/** «Archivo dañado» que reparar-pdf no arregla: uno vacío o una imagen que no se puede leer (client-tools, inputs.ts). */
+const UNREPAIRABLE = /^(file_empty|file_damaged):/;
+
 /** Tarea terminada del servidor → lo que enseña la página. */
 function stateOf(job: JobView, inputSize: number): State {
   if (job.status !== "succeeded")
@@ -523,7 +526,10 @@ export function ToolRunner({
       ? { label: t("fixPassword"), run: focusPassword }
       : failure.server && failure.code === "PASSWORD_REQUIRED" && fixTools?.unlock && pdfFiles.length
         ? { label: t("fixUnlock"), run: () => goFix(fixTools.unlock!) }
-        : failure.code === "CORRUPT_FILE" && fixTools?.repair && pdfFiles.length
+        : failure.code === "CORRUPT_FILE" &&
+            fixTools?.repair &&
+            pdfFiles.length &&
+            !UNREPAIRABLE.test(failure.detail ?? "")
           ? { label: t("fixRepair"), run: () => goFix(fixTools.repair!) }
           : failure.code === "NETWORK"
             ? { label: t("fixRetry"), run: () => void start() }

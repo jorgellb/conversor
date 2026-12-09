@@ -23,6 +23,8 @@ function fakeRenderer(pages = 3): PdfRenderer {
   };
 }
 
+// Solo la cabecera: el renderizador es falso, pero un archivo vacío se rechaza antes de abrirlo.
+const PDF = new TextEncoder().encode("%PDF-1.7\n");
 const encoder = async (img: Raster, format: string) =>
   new TextEncoder().encode(`${format}:${img.width}x${img.height}:${img.data[0]}`);
 const OPTS = {
@@ -39,7 +41,7 @@ describe("pdf-a-jpg / pdf-a-png", () => {
   it("una imagen por página, con rango y nombres como el servidor", async () => {
     const res = await runClientTool(
       "pdf-a-jpg",
-      [{ name: "texto.pdf", bytes: new Uint8Array() }],
+      [{ name: "texto.pdf", bytes: PDF }],
       { ...OPTS, paginas: "1, 3" },
       { renderer: fakeRenderer(), encoder },
     );
@@ -51,7 +53,7 @@ describe("pdf-a-jpg / pdf-a-png", () => {
   it("una sola página da una imagen suelta, en gris", async () => {
     const res = await runClientTool(
       "pdf-a-png",
-      [{ name: "a.pdf", bytes: new Uint8Array() }],
+      [{ name: "a.pdf", bytes: PDF }],
       { ...OPTS, paginas: "2", color: "gris" },
       { renderer: fakeRenderer(), encoder },
     );
@@ -62,8 +64,8 @@ describe("pdf-a-jpg / pdf-a-png", () => {
 
   it("varios PDF en carpetas, y una sola imagen apilada", async () => {
     const files = [
-      { name: "a.pdf", bytes: new Uint8Array() },
-      { name: "b.pdf", bytes: new Uint8Array() },
+      { name: "a.pdf", bytes: PDF },
+      { name: "b.pdf", bytes: PDF },
     ];
     const res = await runClientTool(
       "pdf-a-imagenes",
@@ -85,7 +87,7 @@ describe("pdf-a-jpg / pdf-a-png", () => {
   it("pdf-a-webp fuerza WEBP y CMYK no se hace en el navegador", async () => {
     const res = await runClientTool(
       "pdf-a-webp",
-      [{ name: "a.pdf", bytes: new Uint8Array() }],
+      [{ name: "a.pdf", bytes: PDF }],
       { ...OPTS, formato: "jpg", paginas: "1" },
       { renderer: fakeRenderer(), encoder },
     );
@@ -93,7 +95,7 @@ describe("pdf-a-jpg / pdf-a-png", () => {
     await expect(
       runClientTool(
         "pdf-a-jpg",
-        [{ name: "a.pdf", bytes: new Uint8Array() }],
+        [{ name: "a.pdf", bytes: PDF }],
         { ...OPTS, color: "cmyk" },
         { renderer: fakeRenderer(), encoder },
       ),

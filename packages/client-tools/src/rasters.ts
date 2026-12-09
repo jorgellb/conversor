@@ -10,9 +10,14 @@ export interface Rgba {
 /** Límite de píxeles por imagen decodificada (≈ 200 MB de RGBA): protege la memoria del navegador. */
 export const MAX_PIXELS = 50_000_000;
 
+/** «400>50»: megapíxeles (redondeados hacia arriba, para que nunca parezcan iguales al máximo) y máximo. */
+export function megapixels(width: number, height: number, max: number): string {
+  return `${Math.ceil((width * height) / 1e6)}>${Math.floor(max / 1e6)}`;
+}
+
 export function checkPixels(width: number, height: number, max = MAX_PIXELS): void {
   if (!(width > 0 && height > 0)) throw new ToolError("CORRUPT_FILE", "Dimensiones no válidas");
-  if (width * height > max) throw new ToolError("LIMIT_EXCEEDED", `${width}×${height} px`);
+  if (width * height > max) throw new ToolError("LIMIT_EXCEEDED", `image_pixels:${megapixels(width, height, max)}`);
 }
 
 export function rgba(width: number, height: number, data?: ArrayLike<number> | ArrayBufferLike): Rgba {

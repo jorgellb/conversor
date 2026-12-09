@@ -96,39 +96,51 @@ function dropStaleXrefStreams(doc: PDFDocument): void {
   }
 }
 
+/**
+ * Un PDF sin páginas no sirve a ninguna herramienta: pdf-lib abre así un PDF cortado (reconstruye lo que encuentra y el
+ * árbol de páginas apunta a objetos que no están) y después unir-pdf fallaba con «Algo ha fallado» y girar-pdf devolvía
+ * un PDF vacío. El detalle lleva el nombre: con varios archivos, dice cuál.
+ */
+function withPages(doc: PDFDocument, file: InFile): PDFDocument {
+  if (!doc.getPageCount()) throw new ToolError("CORRUPT_FILE", `pdf_no_pages:${file.name}`);
+  return doc;
+}
+
 export async function loadPdf(
   file: InFile,
   password?: string,
   opts: { preserveXFA?: boolean } = {},
 ): Promise<PDFDocument> {
+  let doc: PDFDocument;
   try {
-    const doc = await PDFDocument.load(file.bytes, { password, updateMetadata: false, preserveXFA: opts.preserveXFA });
+    doc = await PDFDocument.load(file.bytes, { password, updateMetadata: false, preserveXFA: opts.preserveXFA });
     if (password) dropStaleXrefStreams(doc);
     // pdf-lib abre sin quejarse un PDF sin árbol de páginas y falla después, con un error suyo que llegaba como «Algo ha
     // fallado»: se recorre aquí para que sea «archivo dañado», con su salida a reparar-pdf.
     doc.getPageCount();
-    return doc;
   } catch (err) {
     const text = String((err as Error)?.message);
     if (!password && (err instanceof EncryptedPDFError || /encrypt|password/i.test(text))) {
       // Solo con contraseña de permisos se abre sin ninguna, como en cualquier lector (y como en el servidor, D-198).
       try {
-        const doc = await PDFDocument.load(file.bytes, {
+        const opened = await PDFDocument.load(file.bytes, {
           password: "",
           updateMetadata: false,
           preserveXFA: opts.preserveXFA,
         });
-        dropStaleXrefStreams(doc);
-        return doc;
-      } catch {
+        dropStaleXrefStreams(opened);
+        return withPages(opened, file);
+      } catch (inner) {
+        if (inner instanceof ToolError) throw inner;
         throw new ToolError("PASSWORD_REQUIRED", file.name);
       }
     }
     if (err instanceof EncryptedPDFError || /encrypt|password/i.test(text)) {
       throw new ToolError(password ? "WRONG_PASSWORD" : "PASSWORD_REQUIRED", file.name);
     }
-    throw new ToolError("CORRUPT_FILE", file.name);
+    throw new ToolError("CORRUPT_FILE", `pdf_damaged:${file.name}`);
   }
+  return withPages(doc, file);
 }
 
 export async function savePdf(doc: PDFDocument): Promise<Uint8Array> {
