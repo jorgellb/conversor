@@ -3701,10 +3701,11 @@ progress:indeterminate::-moz-progress-bar {
   margin-bottom: 0.125rem;
 }
 
+/* Recortado por el medio (nameParts): «pre» y no «nowrap», para que un espacio justo en el corte no desaparezca. */
 .file-row-name {
   display: flex;
   min-width: 0;
-  white-space: nowrap;
+  white-space: pre;
   font-weight: 600;
 }
 
@@ -3758,7 +3759,7 @@ progress:indeterminate::-moz-progress-bar {
 .result-file-name > span:first-child {
   display: flex;
   min-width: 0;
-  white-space: nowrap;
+  white-space: pre;
   font-weight: 600;
 }
 

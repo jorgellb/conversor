@@ -14,7 +14,7 @@ import {
 } from "react";
 
 import { askViewer, askWorker, ClientToolError } from "@/lib/client-runner";
-import { extOf, formatSize, stemOf } from "@/lib/file-name";
+import { extOf, formatSize, nameParts } from "@/lib/file-name";
 
 interface Thumb {
   url: string | null;
@@ -426,8 +426,8 @@ export function FileList({
                 {badge && <span className="file-row-badge">{badge(f, i)}</span>}
                 {/* Si no cabe, se recorta el nombre y no la extensión. */}
                 <span className="file-row-name" title={f.name}>
-                  <span>{stemOf(f.name)}</span>
-                  <span>{f.name.slice(stemOf(f.name).length)}</span>
+                  <span>{nameParts(f.name)[0]}</span>
+                  <span>{nameParts(f.name)[1]}</span>
                 </span>
                 {/* Cada dato entero en su línea: en el móvil se partía «1600 × | 1200 px». */}
                 <span className="muted text-sm">

@@ -9,7 +9,7 @@ import { billingConfig, needsPass, passState } from "@/lib/billing";
 import { cancelBrowser, ClientToolError, prepareBrowser, runInBrowser } from "@/lib/client-runner";
 import { useEarlyInput } from "@/lib/early-input";
 import { handOff, takeHandOff } from "@/lib/handoff";
-import { extOf, formatSize, stemOf } from "@/lib/file-name";
+import { extOf, formatSize, nameParts } from "@/lib/file-name";
 import { existingToken, identityToken } from "@/lib/identity";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
@@ -903,8 +903,8 @@ export function ToolRunner({
                   <span className="result-file-name">
                     {/* Si no cabe, se recorta el nombre y no la extensión. */}
                     <span title={f.name}>
-                      <span>{stemOf(f.name)}</span>
-                      <span>{f.name.slice(stemOf(f.name).length)}</span>
+                      <span>{nameParts(f.name)[0]}</span>
+                      <span>{nameParts(f.name)[1]}</span>
                     </span>
                     <span className="muted text-sm">{formatSize(f.size, locale)}</span>
                   </span>
