@@ -122,6 +122,7 @@
     "choose": "Elegir archivos",
     "clientNotice": "Tu archivo no sale de tu dispositivo.",
     "serverNotice": "Se borra en {hours, plural, one {# hora} other {# horas}}.",
+    "hybridNotice": "En tu navegador siempre que se puede; si hace falta el servidor, se borra en {hours, plural, one {# hora} other {# horas}}.",
     "accepted": "Formatos admitidos: {formats}",
     "files": "Archivos elegidos",
     "remove": "Quitar",

@@ -380,9 +380,7 @@ export function FileList({
             thumb?.pages !== undefined ? t("pageCount", { count: thumb.pages }) : null,
             thumb?.width && thumb.height ? t("pixels", { width: thumb.width, height: thumb.height }) : null,
             thumb?.locked ? t("locked") : null,
-          ]
-            .filter(Boolean)
-            .join(" · ");
+          ].filter((part): part is string => Boolean(part));
           return (
             <li
               key={key}
@@ -431,7 +429,15 @@ export function FileList({
                   <span>{stemOf(f.name)}</span>
                   <span>{f.name.slice(stemOf(f.name).length)}</span>
                 </span>
-                <span className="muted text-sm">{meta}</span>
+                {/* Cada dato entero en su línea: en el móvil se partía «1600 × | 1200 px». */}
+                <span className="muted text-sm">
+                  {meta.map((part, j) => (
+                    <span key={j}>
+                      {j > 0 && " · "}
+                      <span className="whitespace-nowrap">{part}</span>
+                    </span>
+                  ))}
+                </span>
               </span>
               {extra?.(f, i)}
               <span className="file-row-actions">

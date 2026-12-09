@@ -626,7 +626,10 @@ export function ToolRunner({
             </p>
           )}
           <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>
-            {spec.where === "client" ? t("clientNotice") : t("serverNotice", { hours: retentionHours })}
+            {/* Las híbridas trabajan casi siempre en el navegador: «Se borra en 1 hora» a secas hacía creer que se subía. */}
+            {spec.where === "client"
+              ? t("clientNotice")
+              : t(spec.where === "hybrid" ? "hybridNotice" : "serverNotice", { hours: retentionHours })}
           </p>
           {fileNote && (
             <p role="alert" className="checkout-error text-sm">

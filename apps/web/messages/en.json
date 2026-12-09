@@ -122,6 +122,7 @@
     "choose": "Choose files",
     "clientNotice": "Your file never leaves your device.",
     "serverNotice": "Deleted within {hours, plural, one {# hour} other {# hours}}.",
+    "hybridNotice": "In your browser whenever possible; if the server is needed, it is deleted within {hours, plural, one {# hour} other {# hours}}.",
     "accepted": "Accepted formats: {formats}",
     "files": "Selected files",
     "remove": "Remove",
