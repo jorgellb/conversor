@@ -5,6 +5,8 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { sniffImage } from "@conversor/client-tools/sniff";
+
 import { askViewer, askWorker, runInBrowser } from "@/lib/client-runner";
 import { errorText, toolErrorParts, type ErrorParts } from "@/lib/error-text";
 import { acceptOf, extOf } from "@/lib/file-name";
@@ -36,6 +38,16 @@ interface Source {
 let seq = 0;
 const uid = (p: string) => `${p}${Date.now().toString(36)}${(seq += 1)}`;
 const THUMB = 110;
+
+/** Lo que le pasa a una imagen elegida, con los mismos detalles que da la herramienta al guardar. */
+async function imageProblem(file: File): Promise<ErrorParts | null> {
+  if (!file.size) return { code: "CORRUPT_FILE", detail: `file_empty:${file.name}` };
+  const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
+  if (sniffImage(head)) return null;
+  if (new TextDecoder("latin1").decode(head).includes("%PDF-"))
+    return { code: "UNSUPPORTED_FORMAT", detail: `wrong_type:PDF>${file.name}` };
+  return { code: "CORRUPT_FILE", detail: `file_damaged:${file.name}` };
+}
 
 export function BoardEditor({ spec }: { spec: ClientSpec }) {
   const t = useTranslations("board");
@@ -78,6 +90,12 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
           continue;
         }
       } else {
+        // Una imagen vacía o que no lo es se avisa al elegirla, no al guardar la columna.
+        const problem = await imageProblem(file);
+        if (problem) {
+          setError(problem);
+          continue;
+        }
         src = { file, docId: null, pages: [{ width: 1, height: 1 }], image: URL.createObjectURL(file) };
       }
       const fileIndex = sourcesRef.current.length;

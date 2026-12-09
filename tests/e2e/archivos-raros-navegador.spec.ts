@@ -149,3 +149,19 @@ test("el nombre del resultado sale sin los caracteres que Windows no admite", as
   expect(download.suggestedFilename()).toBe("acta_ _final_ v2_.pdf");
   expect((await PDFDocument.load(readFileSync(await download.path()))).getPageCount()).toBe(1);
 });
+
+test("montar-pdf avisa al elegir una imagen vacía o un PDF con extensión .png, sin añadir la columna", async ({
+  page,
+}) => {
+  await page.goto("/es/montar-pdf");
+  const input = page.locator('input[type="file"]').first();
+  await input.setInputFiles([file("vacia.png", Buffer.alloc(0))]);
+  await expect(page.getByRole("alert").filter({ hasText: "vacia.png" })).toHaveText(
+    "«vacia.png» está vacío (0 bytes): vuelve a descargarlo o a guardarlo.",
+  );
+  await input.setInputFiles([file("hoja.png", await pdf(1))]);
+  await expect(page.getByRole("alert").filter({ hasText: "hoja.png" })).toHaveText(
+    "«hoja.png» es en realidad un archivo PDF: elige el archivo correcto o conviértelo antes.",
+  );
+  await expect(page.locator("[data-column]")).toHaveCount(0);
+});
