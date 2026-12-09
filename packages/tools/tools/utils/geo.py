@@ -22,7 +22,7 @@ from tools.base import ToolContext, run_engine
 from tools.pdf.common import with_batch_zip
 
 MAX_BYTES = 25 * 1024 * 1024  # 50 MB de GPX llegaban a 1,7 GB en memoria (D-226)
-MAX_POINTS = 1_000_000
+MAX_POINTS = 1_000_000  # el mensaje geo_too_many_points de core/errors.py dice «1 millón»
 MAX_MEMBER_BYTES = 500 * 1024 * 1024  # cada archivo de un Shapefile en el ZIP
 MAX_DEPTH = 50
 SHP_MAGIC = b"\x00\x00\x27\x0a"
@@ -88,7 +88,7 @@ def _valid(lon: float, lat: float) -> bool:
 
 def _read(path: Path) -> bytes:
     if path.stat().st_size > MAX_BYTES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Archivo de más de 50 MB")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"geo_file_too_big:>{MAX_BYTES // 1048576}")
     return path.read_bytes()
 
 
@@ -321,10 +321,10 @@ def write_kml(features: list[Feature], name: str) -> bytes:
     ET.SubElement(doc, _q(KML_NS, "name")).text = _xml(name)
     style = ET.SubElement(doc, _q(KML_NS, "Style"), id="linea")
     line = ET.SubElement(style, _q(KML_NS, "LineStyle"))
-    ET.SubElement(line, _q(KML_NS, "color")).text = "ff2f6fd6"
+    ET.SubElement(line, _q(KML_NS, "color")).text = "ffd66f2f"  # aabbggrr: el azul #2F6FD6 de las líneas
     ET.SubElement(line, _q(KML_NS, "width")).text = "3"
     poly = ET.SubElement(style, _q(KML_NS, "PolyStyle"))
-    ET.SubElement(poly, _q(KML_NS, "color")).text = "552f6fd6"
+    ET.SubElement(poly, _q(KML_NS, "color")).text = "55d66f2f"
     for f in features:
         pm = ET.SubElement(doc, _q(KML_NS, "Placemark"))
         if f.name:
@@ -567,7 +567,7 @@ def _read_kmz(path: Path, budget: Budget) -> list[Feature]:
         main = "doc.kml" if "doc.kml" in names else next(n for n in names if n.count("/") == min(x.count("/") for x in names))
         info = zf.getinfo(main)
         if info.file_size > MAX_BYTES:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "KML de más de 50 MB")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"geo_file_too_big:>{MAX_BYTES // 1048576}")
         return read_kml(zf.read(info), budget)
 
 
