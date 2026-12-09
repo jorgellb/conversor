@@ -149,7 +149,7 @@ describe("escaner-pdf (A.4) con OpenCV.js", () => {
     img.data[0] = 99;  // píxel (0, 0)
     const r = rotateQuarter(img, 1);
     expect([r.width, r.height]).toEqual([2, 3]);
-    expect(r.data[(0 * 2 + 1) * 4]).toBe(99);  // (0, 0) pasa a (alto - 1, 0)
+    expect(r.data[1 * 4]).toBe(99);  // (0, 0) pasa a (alto - 1, 0): fila 0, columna 1 de la imagen girada (2 de ancho)
     expect(rotateQuarter(img, 4)).toBe(img);
     expect([rotateQuarter(img, 2).width, rotateQuarter(img, 3).height]).toEqual([3, 3]);
   });

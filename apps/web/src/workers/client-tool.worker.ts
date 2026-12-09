@@ -79,9 +79,9 @@ let pdfiumPromise: Promise<Pdfium> | null = null;
 function pdfium(): Promise<Pdfium> {
   pdfiumPromise ??= (async () => {
     const wasmBinary = await download(wasmUrl("pdfium"));
-    const module = await init({ wasmBinary });
-    module.PDFiumExt_Init();
-    return module;
+    const engine = await init({ wasmBinary });
+    engine.PDFiumExt_Init();
+    return engine;
   })();
   pdfiumPromise.catch(() => { pdfiumPromise = null; });
   return pdfiumPromise;

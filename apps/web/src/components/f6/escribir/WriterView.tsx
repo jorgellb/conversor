@@ -255,7 +255,7 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
     if (!editor) return;
     const tpl = template(key, locale);
     editor.commands.setContent(tpl.html);
-    setValues((v) => ({ ...defaultsOf(properties), idioma: locale, titulo: v.titulo, autor: v.autor, ...(tpl.page ?? {}) }));
+    setValues((v) => ({ ...defaultsOf(properties), idioma: locale, titulo: v.titulo, autor: v.autor, ...tpl.page }));
     editor.commands.focus("start");
     setStatus(t("templateApplied"));
   }

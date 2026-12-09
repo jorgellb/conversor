@@ -39,7 +39,6 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
       if (s.image) URL.revokeObjectURL(s.image);
     }
   // Solo al desmontar.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function addFiles(list: FileList | File[]) {
@@ -143,7 +142,6 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
                       {src?.docId ? (
                         <PageCanvas docId={src.docId} index={card.page} pageWidth={size.width} pageHeight={size.height} cssWidth={THUMB} />
                       ) : src?.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img src={src.image} alt="" style={{ width: THUMB }} />
                       ) : null}
                     </div>

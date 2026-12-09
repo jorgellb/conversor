@@ -597,7 +597,6 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
             <div key={page.key} className="relative w-full max-w-[900px] overflow-hidden bg-white shadow" style={{ aspectRatio: `${page.width} / ${page.height}` }}
               role="group" aria-label={t("page", { n: index + 1 })}>
               {page.image && (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={page.image} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none" />
               )}
               <svg viewBox={`0 0 ${page.width} ${page.height}`} className="absolute inset-0 h-full w-full touch-none"

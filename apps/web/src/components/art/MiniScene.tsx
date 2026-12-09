@@ -113,7 +113,7 @@ export function MiniScene({ kind, className = "" }: { kind: SceneKind; className
 }
 
 /** Cabecera de página con escena (conversores, crear PDF, ayuda y textos legales). */
-export function PageHero({ kind, title, intro, eyebrow, children }: {
+export function PageHero({ title, intro, eyebrow, children }: {
   kind: SceneKind; title: ReactNode; intro?: ReactNode; eyebrow?: ReactNode; children?: ReactNode;
 }) {
   return (

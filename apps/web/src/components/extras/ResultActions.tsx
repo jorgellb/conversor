@@ -65,7 +65,7 @@ export function ResultActions({ file, shareFiles, all }: { file: ActionFile; sha
   useEffect(() => {
     setAble({ share: shareable(shareFiles), copy: copyable(kind) });
     // shareKey resume shareFiles: el array es nuevo en cada render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [shareKey, kind]);
   if (!able || (!able.share && !able.copy)) return null;
   return (

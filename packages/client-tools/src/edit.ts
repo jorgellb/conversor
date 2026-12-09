@@ -591,7 +591,7 @@ export async function rellenarPdf(files: InFile[], options: RellenarOptions, loa
                                   locale?: Locale): Promise<ToolResult> {
   const file = files[0];
   if (!file) throw new ToolError("TOO_MANY_FILES", "Hace falta un PDF");
-  const model: EditModel = { ...(options.model ?? {}), flatten: options.guardar === "aplanado" };
+  const model: EditModel = { ...options.model, flatten: options.guardar === "aplanado" };
   delete model.pages;
   const objects = options.model?.pages;
   if (objects?.length) {

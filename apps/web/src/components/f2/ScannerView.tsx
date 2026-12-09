@@ -328,7 +328,6 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
           <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {pages.map((p, i) => (
               <li key={p.id} className="card flex flex-col gap-2 p-2" aria-label={t("page", { n: i + 1 })}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local (blob:) */}
                 <img src={p.url} alt={t("page", { n: i + 1 })} className="mx-auto max-h-48 w-auto border object-contain" />
                 <span className="muted text-xs">{t("page", { n: i + 1 })}{p.found ? "" : ` · ${t("whole")}`}</span>
                 <div className="flex flex-wrap gap-1">

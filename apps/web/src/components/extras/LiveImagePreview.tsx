@@ -85,10 +85,8 @@ export function LiveImagePreview({ slug, files, options, passwords, paused }: {
       {afterUrl && !after.broken && (
         <div className="live-image-compare" data-actual={actual ? "" : undefined} data-stale={failed ? "" : undefined}>
           {compare && (
-            // eslint-disable-next-line @next/next/no-img-element -- la imagen elegida (blob:)
             <img className="live-image-before" src={beforeUrl} alt="" onLoad={before.onLoad} onError={before.onError} />
           )}
-          {/* eslint-disable-next-line @next/next/no-img-element -- el resultado hecho aquí (blob:) */}
           <img className="live-image-after" src={afterUrl} alt={t("livePreviewImageAlt")} onLoad={after.onLoad} onError={after.onError}
             style={compare ? { clipPath: `inset(0 0 0 ${split}%)` } : undefined} />
           {compare && (

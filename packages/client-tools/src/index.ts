@@ -118,7 +118,6 @@ function need<T>(value: T | undefined, what: string): T {
 }
 
 // Las opciones llegan ya validadas por el formulario generado desde options_schema.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyOptions = any;
 
 /** Quita la contraseña de los PDF para los que el usuario la ha escrito (D-17); si es mala, WRONG_PASSWORD. */

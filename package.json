@@ -11,7 +11,8 @@
     "build": "npm run build -w @conversor/web",
     "test": "npm run test -w @conversor/client-tools && npm run test -w @conversor/web",
     "typecheck": "npm run typecheck -w @conversor/client-tools && npm run typecheck -w @conversor/web",
-    "e2e": "playwright test -c tests/e2e/playwright.config.ts"
+    "e2e": "playwright test -c tests/e2e/playwright.config.ts",
+    "lint": "oxlint --report-unused-disable-directives --deny-warnings ."
   },
   "engines": {
     "node": ">=22"
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@cantoo/pdf-lib": "2.11.1",
     "@lhci/cli": "0.16.1",
-    "@playwright/test": "1.65.1"
+    "@playwright/test": "1.65.1",
+    "oxlint": "1.97.0"
   }
 }

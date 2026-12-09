@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 
-import { addEnvironment, boundsOf, canvasPng, eachMaterial, formatMm, frameCamera, isModel, loadModel, ModelError, overrideColor, placeOnFloor,
+import { addEnvironment, canvasPng, eachMaterial, formatMm, frameCamera, isModel, loadModel, ModelError, overrideColor, placeOnFloor,
   type LoadedModel, type ViewAngle } from "./model3d";
 import { useThreeView } from "./useThreeView";
 
@@ -92,7 +92,7 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [view, files, current, up]);
 
   // Rejilla, caja con medidas y marcas de medición.
@@ -137,7 +137,7 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
       (m as THREE.MeshStandardMaterial).wireframe = wireframe;
     });
     view.invalidate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [model, view, color]);
 
   // Sección: el plano deja ver lo que queda por debajo de la posición elegida en el eje.

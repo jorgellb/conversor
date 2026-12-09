@@ -22,7 +22,7 @@ try {
   if (o.emulatedMediaType) await page.emulateMedia({ media: o.emulatedMediaType });
   await page.goto(job.url || `${base}index.html`, { waitUntil: o.skipNetworkIdleEvent === "true" ? "load" : "networkidle", timeout: 60000 });
   if (o.waitForExpression) await page.waitForFunction(o.waitForExpression, null, { timeout: 30000 });
-  if (o.waitDelay) await page.waitForTimeout(Math.min(10000, parseFloat(o.waitDelay) * (/ms$/.test(o.waitDelay) ? 1 : 1000)));
+  if (o.waitDelay) await page.waitForTimeout(Math.min(10000, parseFloat(o.waitDelay) * (o.waitDelay.endsWith("ms") ? 1 : 1000)));
   if (failed && o.failOnConsoleExceptions === "true") process.exit(9);
   const size = (v) => (v === undefined || v === "" ? undefined : /^[\d.]+$/.test(String(v)) ? `${v}in` : String(v));
   if (job.mode === "screenshot") {

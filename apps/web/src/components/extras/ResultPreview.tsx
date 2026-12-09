@@ -73,7 +73,6 @@ function ImagePreview({ file, compact }: { file: PreviewFile; compact: boolean }
   if (failed) return null;
   return (
     <figure className="result-preview" data-preview="image">
-      {/* eslint-disable-next-line @next/next/no-img-element -- resultado de la tarea (blob: o descarga firmada) */}
       <img src={file.url} alt={t("previewOf", { name: file.name })} className="result-preview-image" decoding="async"
         style={{ maxHeight: compact ? 128 : 240 }} onError={() => setFailed(true)} />
     </figure>
@@ -92,8 +91,11 @@ function MediaPreview({ kind, file, compact }: { kind: "audio" | "video"; file: 
   const label = t(kind === "audio" ? "previewListen" : "previewWatch", { name: file.name });
   return (
     <figure className="result-preview" data-preview={kind}>
+      {/* Es el propio resultado de la tarea: no tiene subtítulos que enlazar. */}
       {kind === "audio"
+        // oxlint-disable-next-line jsx-a11y/media-has-caption
         ? <audio controls preload={ready.preload} src={file.url} aria-label={label} onError={() => setFailed(true)} />
+        // oxlint-disable-next-line jsx-a11y/media-has-caption
         : <video controls playsInline preload={ready.preload} src={file.url} aria-label={label} onError={() => setFailed(true)}
             style={{ maxHeight: compact ? 160 : 280 }} />}
     </figure>

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { openP12, P12Error, signAttributes } from "../src/lib/p12";
+import { openP12, signAttributes } from "../src/lib/p12";
 
 // F4-B2b (D-199): los .p12 de test/fixtures los genera scripts/fixtures/p12.py (contraseña «clave»).
 const load = (name: string) => {

@@ -120,7 +120,7 @@ export function MermaidView({ spec }: { spec: ClientSpec }) {
       cancelled = true;
       clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [code, values.tema]);
 
   // Al salir se liberan la vista previa y el último resultado (los de ese momento, no los del primer render).
@@ -211,7 +211,6 @@ export function MermaidView({ spec }: { spec: ClientSpec }) {
           </div>
           <div className="flex min-h-48 items-center justify-center overflow-auto rounded border p-2"
             style={{ background: values.fondo === "transparente" ? "repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 50% / 16px 16px" : values.tema === "dark" && values.fondo !== "blanco" ? "#1f2020" : "#fff" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             {preview && <img src={preview.url} alt={t("previewAlt")} data-mermaid-preview className={`max-h-[36rem] max-w-full ${problem ? "opacity-40" : ""}`} />}
           </div>
           {problem && (

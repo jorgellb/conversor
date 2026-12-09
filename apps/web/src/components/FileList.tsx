@@ -318,7 +318,6 @@ export function FileList({ files, disabled, pdfThumbs, onReorder, onRemove, onCl
               )}
               <span className="file-row-thumb" aria-hidden="true" data-ext={ext}>
                 {thumb?.url
-                  // eslint-disable-next-line @next/next/no-img-element -- miniatura hecha aquí (blob:)
                   ? <img src={thumb.url} alt="" />
                   : <span>{ext.slice(0, 4).toUpperCase()}</span>}
               </span>

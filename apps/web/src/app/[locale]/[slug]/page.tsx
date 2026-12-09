@@ -155,7 +155,6 @@ function LimitsTable({ tool, locale, t }: { tool: ToolSpec; locale: Locale; t: A
       </tbody>
     </table>
   );
-  void locale;
 }
 
 export default async function SlugPage({ params, searchParams }: Params) {

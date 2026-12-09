@@ -61,7 +61,7 @@ export function SignerPage() {
       setView(null);
       setError(message(err));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

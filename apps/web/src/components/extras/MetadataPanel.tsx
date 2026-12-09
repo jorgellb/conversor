@@ -33,7 +33,7 @@ export function MetadataPanel({ file, mode, onPrefill }: {
       .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
     // onPrefill cambia en cada render del padre; solo importa el archivo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [file, mode]);
 
   if (failed) return <p className="muted text-sm">{t("unreadable")}</p>;

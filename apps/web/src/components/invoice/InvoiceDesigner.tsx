@@ -198,6 +198,8 @@ export function InvoiceDesigner({ spec, einvoiceHref, electronic = false, fromPd
       const p = splitNumber(v.number);
       return { ...v, issuer: issuer ? { ...emptyParty(), ...issuer } : v.issuer, number: p && s[p.series] !== undefined ? nextNumber(s, v.number) : v.number };
     });
+    // Solo al montar: lo guardado en el navegador y lo que llega de crear-factura se leen una vez.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);

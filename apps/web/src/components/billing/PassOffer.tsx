@@ -27,7 +27,7 @@ export function PassOffer({ compact = false, reason = "tool" }: { compact?: bool
   const signIn = `/${locale}/${locale === "en" ? "sign-in" : "entrar"}?volver=${encodeURIComponent(passHref)}`;
   const title = reason === "limit" ? t("limitTitle") : t("offerTitle");
   return (
-    <section className={`pass-offer ${compact ? "pass-offer-compact" : ""}`} role="region" aria-label={title} data-pass-offer={reason}>
+    <section className={`pass-offer ${compact ? "pass-offer-compact" : ""}`} aria-label={title} data-pass-offer={reason}>
       <div className="pass-offer-price" aria-hidden="true">
         <span className="pass-offer-amount">1 €</span>
         <span className="pass-offer-unit">{t("perDay")}</span>

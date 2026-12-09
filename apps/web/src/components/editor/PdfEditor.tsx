@@ -718,7 +718,6 @@ export function PdfEditor({ mode, spec, nextTools }: { mode: "editar" | "rellena
               <div key={page.key} id={`pagina-${page.key}`} className="relative w-full max-w-[900px] overflow-hidden bg-white shadow"
                 style={{ aspectRatio: `${W} / ${H}` }} role="group" aria-label={t("page", { n: i + 1 })}>
                 {page.image && (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={page.image} alt="" draggable={false} className="pointer-events-none absolute select-none" style={{
                     left: "50%", top: "50%",
                     width: `${((sideways ? page.baseWidth : W) / W) * 100}%`,
@@ -748,6 +747,8 @@ export function PdfEditor({ mode, spec, nextTools }: { mode: "editar" | "rellena
                     const value = obj.type === "text" || obj.type === "note" ? obj.text : "";
                     return (
                       <foreignObject key={obj.id} x={obj.type === "note" ? obj.x + 24 : bbox(obj).x} y={bbox(obj).y} width={width} height={height}>
+                        {/* Se crea al pulsar en la página para escribir en ella: el foco va al cuadro. */}
+                        {/* oxlint-disable-next-line jsx-a11y/no-autofocus */}
                         <textarea autoFocus aria-label={isNote ? t("tool_note") : t("tool_text")} value={value}
                           placeholder={isNote ? t("notePlaceholder") : t("textPlaceholder")}
                           style={obj.type === "text" ? { ...fontCss(obj), width: "100%", height: "100%", background: "rgba(255,255,255,0.85)", border: "1px dashed #c9620a", resize: "none", padding: 0 }

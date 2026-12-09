@@ -166,6 +166,8 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
     });
     const incoming = takeHandOff();
     if (incoming.length) setFiles(incoming);
+    // `properties` sale de `spec` y cambia con `spec.slug`.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [spec.slug, presetKey]);
 
   const addFiles = useCallback(
@@ -512,6 +514,8 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
         }}>
           <label className="flex flex-1 flex-col gap-1">
             <span role="alert">{askPassword.wrong ? te("WRONG_PASSWORD") : t("passwordFor", { name: askPassword.name })}</span>
+            {/* El cuadro sale al pedir la contraseña: se escribe en él directamente. */}
+            {/* oxlint-disable-next-line jsx-a11y/no-autofocus */}
             <input className="field" type="password" autoComplete="off" autoFocus value={passwordValue} onChange={(e) => setPasswordValue(e.target.value)} />
           </label>
           <button className="btn" type="submit">{t("run")}</button>

@@ -78,12 +78,12 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
       cancelled = true;
       clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [values, logo]);
 
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function generate() {
@@ -180,7 +180,6 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
             </label>
             {logo && (
               <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={logo} alt={t("logoAlt")} className="h-12 w-12 rounded border object-contain" />
                 <button type="button" className="btn-secondary btn" onClick={() => setLogo(null)}>{t("removeLogo")}</button>
               </>
@@ -203,7 +202,6 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
         <section aria-label={t("preview")} className="card flex flex-col items-center gap-3 p-4">
           <h2 className="self-start font-semibold">{t("preview")}</h2>
           <div className="flex aspect-square w-full items-center justify-center rounded" style={{ background: "repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 50% / 16px 16px" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             {preview && !problem && <img src={preview} alt={t("previewAlt")} data-qr-preview className="h-full w-full object-contain" />}
           </div>
           {problem && missing && <p data-qr-hint className="muted text-sm">{problem}</p>}

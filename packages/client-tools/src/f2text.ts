@@ -34,7 +34,7 @@ function text(obj: PDFObject | undefined): string {
   return "";
 }
 
-function nameTreeLookup(doc: PDFDocument, node: PDFDict | undefined, key: string, depth = 0): PDFObject | undefined {
+function nameTreeLookup(node: PDFDict | undefined, key: string, depth = 0): PDFObject | undefined {
   if (!node || depth > 20) return undefined;
   const names = node.lookupMaybe(PDFName.of("Names"), PDFArray);
   if (names) {
@@ -42,7 +42,7 @@ function nameTreeLookup(doc: PDFDocument, node: PDFDict | undefined, key: string
   }
   const kids = node.lookupMaybe(PDFName.of("Kids"), PDFArray);
   for (let i = 0; kids && i < kids.size(); i += 1) {
-    const found = nameTreeLookup(doc, kids.lookupMaybe(i, PDFDict), key, depth + 1);
+    const found = nameTreeLookup(kids.lookupMaybe(i, PDFDict), key, depth + 1);
     if (found) return found;
   }
   return undefined;
@@ -56,7 +56,7 @@ function resolveDest(doc: PDFDocument, dest: PDFObject | undefined): PDFArray | 
     const old = doc.catalog.lookupMaybe(PDFName.of("Dests"), PDFDict)?.lookup(PDFName.of(key));
     if (old) return resolveDest(doc, old);
     const tree = doc.catalog.lookupMaybe(PDFName.of("Names"), PDFDict)?.lookupMaybe(PDFName.of("Dests"), PDFDict);
-    return resolveDest(doc, nameTreeLookup(doc, tree, key));
+    return resolveDest(doc, nameTreeLookup(tree, key));
   }
   return undefined;
 }

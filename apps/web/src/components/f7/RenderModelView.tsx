@@ -166,7 +166,6 @@ export function RenderModelView({ spec }: { spec: ClientSpec }) {
             <ul className="grid grid-cols-2 gap-3">
               {results.map((r) => (
                 <li key={r.url} className="flex flex-col gap-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={r.url} alt={r.name} className="aspect-square w-full rounded border object-contain" style={{ background }} data-render-image />
                   <a className="text-sm underline" href={r.url} download={r.name}>{t("download", { name: r.name })}</a>
                 </li>

@@ -164,6 +164,8 @@ jobs:
           node-version: "22.23.4"
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Lint (oxlint)
+        run: npm run lint
       - name: Pruebas de las herramientas de navegador y de la web
         run: npm test
       - name: Tipos (TypeScript 7)

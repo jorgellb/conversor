@@ -2,7 +2,6 @@
 
 // Abrir desde y guardar en Google Drive y Dropbox (8.2.4), y abrir desde OneDrive (D-298). Los scripts de terceros se
 // cargan al pulsar el botón.
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { RuntimeConfig } from "./runtime";
 
 declare global {

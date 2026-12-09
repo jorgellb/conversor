@@ -41,7 +41,6 @@ export function useLiveRun(slug: string, inputs: File[] | null, options: Record<
     const timer = setTimeout(() => void kick(), DEBOUNCE_MS);
     return () => clearTimeout(timer);
     // `kick` lee lo último de `latest`; las opciones van por su texto (el objeto es nuevo en cada render).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, inputs, optionsKey, passwords, locale, paused]);
 
   async function kick() {

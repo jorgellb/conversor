@@ -6,7 +6,6 @@ import type { PdfRenderer, Raster, RenderDoc } from "./render";
 /** Lo que se usa del módulo de @embedpdf/pdfium (funciones envueltas y memoria de Emscripten). */
 export interface PdfiumModule {
   pdfium: unknown;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [fn: string]: any;
 }
 

@@ -206,7 +206,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
     setValues(next);
     const paper = paperSize(next.papel === "Letter" ? "Letter" : "A4", next.orientacion === "horizontal" ? "horizontal" : "vertical");
     editor.update((s) => (s.doc.paper.width === paper.width && s.doc.paper.height === paper.height ? s : { ...s, doc: changePaper(s.doc, paper, s.metas, new Map()) }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [spec.slug]);
 
   useEffect(() => {
@@ -481,7 +481,6 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                       className="block w-full overflow-hidden rounded border"
                       onDragStart={(e) => { e.dataTransfer.setData(PHOTO_MIME, p.id); e.dataTransfer.effectAllowed = "copy"; }}
                       onClick={() => clickPhoto(p.id)} aria-label={t("usePhoto", { name: p.id })}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.thumb} alt="" className="aspect-square w-full object-cover" />
                     </button>
                     <button type="button" className="absolute right-0 top-0 rounded-bl bg-black/60 px-1 text-xs text-white" aria-label={t("removePhoto", { name: p.id })}

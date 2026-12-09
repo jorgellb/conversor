@@ -25,7 +25,7 @@ import type { ClientSpec } from "@/lib/registry";
 import { OptionsForm, defaultsOf } from "../../OptionsForm";
 import { CameraDialog } from "../../f5/collage/CameraDialog";
 import { PHOTO_MIME, type Selection, type StagePhoto } from "../../f5/collage/CollageStage";
-import { Check, ColorInput, Range, Section, Select, TextArea, TextInput } from "../../f5/collage/controls";
+import { Check, ColorInput, Range, Section, Select, TextArea } from "../../f5/collage/controls";
 
 const CollageStage = dynamic(() => import("../../f5/collage/CollageStage").then((m) => m.CollageStage), {
   ssr: false,
@@ -457,7 +457,6 @@ export function CardView({ spec }: { spec: ClientSpec }) {
                   <li key={p.id} className="relative">
                     <button type="button" draggable onDragStart={(e) => e.dataTransfer.setData(PHOTO_MIME, p.id)} onClick={() => clickPhoto(p.id)}
                       className="block aspect-square w-full overflow-hidden rounded border" title={t("placePhoto", { name: p.id })} aria-label={t("placePhoto", { name: p.id })}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.thumb} alt="" className="h-full w-full object-cover" />
                     </button>
                     <button type="button" className="absolute right-0 top-0 rounded bg-white/90 px-1 text-xs dark:bg-gray-900/90" aria-label={t("removePhoto", { name: p.id })}
