@@ -45,9 +45,26 @@ function extOf(name: string): string {
   return e === "jpeg" ? "jpg" : e === "tif" ? "tiff" : e;
 }
 
-function ViewerPage({ docId, index, width, height, zoom, highlights, active, label, onGoTo }: {
-  docId: string; index: number; width: number; height: number; zoom: number;
-  highlights: Match["areas"]; active: Match["areas"]; label: string; onGoTo: (page: number) => void;
+function ViewerPage({
+  docId,
+  index,
+  width,
+  height,
+  zoom,
+  highlights,
+  active,
+  label,
+  onGoTo,
+}: {
+  docId: string;
+  index: number;
+  width: number;
+  height: number;
+  zoom: number;
+  highlights: Match["areas"];
+  active: Match["areas"];
+  label: string;
+  onGoTo: (page: number) => void;
 }) {
   const t = useTranslations("viewer");
   const box = useRef<HTMLDivElement>(null);
@@ -62,18 +79,28 @@ function ViewerPage({ docId, index, width, height, zoom, highlights, active, lab
     if (!visible || links) return;
     let cancelled = false;
     askViewer<{ links: PageLink[] }>("__page_links", { docId, index })
-      .then((data) => { if (!cancelled) setLinks(data.links); })
-      .catch(() => { if (!cancelled) setLinks([]); });
-    return () => { cancelled = true; };
+      .then((data) => {
+        if (!cancelled) setLinks(data.links);
+      })
+      .catch(() => {
+        if (!cancelled) setLinks([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [visible, links, docId, index]);
 
   useEffect(() => {
     if (!visible || runs) return;
     let cancelled = false;
     askViewer<{ pages: PageText[] }>("__page_text", { docId, from: index, to: index + 1 })
-      .then(({ pages }) => { if (!cancelled) setRuns(textRuns(pages[0]?.chars ?? [])); })
+      .then(({ pages }) => {
+        if (!cancelled) setRuns(textRuns(pages[0]?.chars ?? []));
+      })
       .catch(() => undefined);
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [visible, runs, docId, index]);
 
   useEffect(() => {
@@ -117,26 +144,75 @@ function ViewerPage({ docId, index, width, height, zoom, highlights, active, lab
   }, [visible, docId, index, k]);
 
   return (
-    <div ref={box} id={`vista-pagina-${index + 1}`} data-page={index + 1} role="group" aria-label={label}
-      className="relative mx-auto shrink-0 bg-white shadow" style={{ width: width * k, height: height * k }}>
+    <div
+      ref={box}
+      id={`vista-pagina-${index + 1}`}
+      data-page={index + 1}
+      role="group"
+      aria-label={label}
+      className="relative mx-auto shrink-0 bg-white shadow"
+      style={{ width: width * k, height: height * k }}
+    >
       <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
       {visible && runs && <TextLayer runs={runs} k={k} />}
-      {visible && links?.map((l, i) => {
-        const style = { left: l.x * k, top: l.y * k, width: l.width * k, height: l.height * k };
-        return l.page !== null ? (
-          <a key={`l${i}`} href={`#vista-pagina-${l.page + 1}`} data-pdf-link="internal" className="pdf-link absolute" style={style}
-            aria-label={t("linkToPage", { n: l.page + 1 })} title={t("linkToPage", { n: l.page + 1 })}
-            onClick={(e) => { e.preventDefault(); onGoTo(l.page! + 1); }} />
-        ) : (
-          <a key={`l${i}`} href={l.uri!} target="_blank" rel="noopener noreferrer nofollow" data-pdf-link="external"
-            className="pdf-link absolute" style={style} aria-label={t("externalLink", { url: l.uri! })} title={l.uri!} />
-        );
-      })}
+      {visible &&
+        links?.map((l, i) => {
+          const style = { left: l.x * k, top: l.y * k, width: l.width * k, height: l.height * k };
+          return l.page !== null ? (
+            <a
+              key={`l${i}`}
+              href={`#vista-pagina-${l.page + 1}`}
+              data-pdf-link="internal"
+              className="pdf-link absolute"
+              style={style}
+              aria-label={t("linkToPage", { n: l.page + 1 })}
+              title={t("linkToPage", { n: l.page + 1 })}
+              onClick={(e) => {
+                e.preventDefault();
+                onGoTo(l.page! + 1);
+              }}
+            />
+          ) : (
+            <a
+              key={`l${i}`}
+              href={l.uri!}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              data-pdf-link="external"
+              className="pdf-link absolute"
+              style={style}
+              aria-label={t("externalLink", { url: l.uri! })}
+              title={l.uri!}
+            />
+          );
+        })}
       {highlights.map((a, i) => (
-        <span key={`h${i}`} className="pointer-events-none absolute" style={{ left: a.x * k, top: a.y * k, width: a.width * k, height: a.height * k, background: "rgba(255, 213, 0, 0.4)" }} />
+        <span
+          key={`h${i}`}
+          className="pointer-events-none absolute"
+          style={{
+            left: a.x * k,
+            top: a.y * k,
+            width: a.width * k,
+            height: a.height * k,
+            background: "rgba(255, 213, 0, 0.4)",
+          }}
+        />
       ))}
       {active.map((a, i) => (
-        <span key={`a${i}`} data-active-match className="pointer-events-none absolute" style={{ left: a.x * k, top: a.y * k, width: a.width * k, height: a.height * k, background: "rgba(255, 120, 0, 0.45)", outline: "2px solid rgb(230, 90, 0)" }} />
+        <span
+          key={`a${i}`}
+          data-active-match
+          className="pointer-events-none absolute"
+          style={{
+            left: a.x * k,
+            top: a.y * k,
+            width: a.width * k,
+            height: a.height * k,
+            background: "rgba(255, 120, 0, 0.45)",
+            outline: "2px solid rgb(230, 90, 0)",
+          }}
+        />
       ))}
     </div>
   );
@@ -144,9 +220,24 @@ function ViewerPage({ docId, index, width, height, zoom, highlights, active, lab
 
 const THUMB_WIDTH = 120;
 
-function Thumb({ docId, index, width, height, current, label, onPick, root }: {
-  docId: string; index: number; width: number; height: number; current: boolean; label: string;
-  onPick: () => void; root: HTMLElement | null;
+function Thumb({
+  docId,
+  index,
+  width,
+  height,
+  current,
+  label,
+  onPick,
+  root,
+}: {
+  docId: string;
+  index: number;
+  width: number;
+  height: number;
+  current: boolean;
+  label: string;
+  onPick: () => void;
+  root: HTMLElement | null;
 }) {
   const box = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -156,7 +247,10 @@ function Thumb({ docId, index, width, height, current, label, onPick, root }: {
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { root, rootMargin: "400px 0px" });
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
+      root,
+      rootMargin: "400px 0px",
+    });
     io.observe(el);
     return () => io.disconnect();
   }, [root]);
@@ -176,12 +270,22 @@ function Thumb({ docId, index, width, height, current, label, onPick, root }: {
         bitmap.close();
       })
       .catch(() => undefined);
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [visible, docId, index, width]);
 
   return (
-    <button ref={box} type="button" onClick={onPick} aria-label={label} aria-current={current ? "page" : undefined} data-thumb={index + 1}
-      className="flex flex-col items-center gap-1 rounded p-1 text-xs" style={{ outline: current ? "2px solid var(--color-brand-600)" : undefined }}>
+    <button
+      ref={box}
+      type="button"
+      onClick={onPick}
+      aria-label={label}
+      aria-current={current ? "page" : undefined}
+      data-thumb={index + 1}
+      className="flex flex-col items-center gap-1 rounded p-1 text-xs"
+      style={{ outline: current ? "2px solid var(--color-brand-600)" : undefined }}
+    >
       <canvas ref={canvas} className="bg-white shadow" style={{ width: THUMB_WIDTH, height: h }} />
       <span>{index + 1}</span>
     </button>
@@ -194,7 +298,9 @@ function Outline({ items, onPick }: { items: OutlineItem[]; onPick: (page: numbe
       {items.map((item, i) => (
         <li key={i}>
           {item.page !== null ? (
-            <button type="button" className="text-left hover:underline" onClick={() => onPick(item.page! + 1)}>{item.title || "—"}</button>
+            <button type="button" className="text-left hover:underline" onClick={() => onPick(item.page! + 1)}>
+              {item.title || "—"}
+            </button>
           ) : (
             <span className="muted">{item.title || "—"}</span>
           )}
@@ -250,76 +356,100 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
     return () => URL.revokeObjectURL(u);
   }, [file]);
 
-  const openPdf = useCallback(async (f: File, pw: Record<string, string> = {}) => {
-    closeDoc();
-    setDoc(null);
-    setFile(f);
-    setText(null);
-    setMatches(null);
-    setOutline(null);
-    setStatus({ kind: "loading" });
-    try {
-      const data = await askWorker<{ docId: string; pages: { width: number; height: number }[] }>("__open", f, {}, pw);
-      const next = { id: data.docId, pages: data.pages };
-      docRef.current = next;
-      setDoc(next);
-      setAskPassword(null);
-      setCurrent(1);
-      setPageInput("1");
-      setFit("width");
-      setStatus({ kind: "ready" });
-      recordUse(spec.slug);
-    } catch (err) {
-      const code = err instanceof ClientToolError ? err.code : "INTERNAL";
-      if (code === "PASSWORD_REQUIRED" || code === "WRONG_PASSWORD") {
-        setAskPassword(code);
-        setPassword("");
-        setStatus({ kind: "empty" });
-      } else {
-        setStatus({ kind: "error", code });
+  const openPdf = useCallback(
+    async (f: File, pw: Record<string, string> = {}) => {
+      closeDoc();
+      setDoc(null);
+      setFile(f);
+      setText(null);
+      setMatches(null);
+      setOutline(null);
+      setStatus({ kind: "loading" });
+      try {
+        const data = await askWorker<{ docId: string; pages: { width: number; height: number }[] }>(
+          "__open",
+          f,
+          {},
+          pw,
+        );
+        const next = { id: data.docId, pages: data.pages };
+        docRef.current = next;
+        setDoc(next);
+        setAskPassword(null);
+        setCurrent(1);
+        setPageInput("1");
+        setFit("width");
+        setStatus({ kind: "ready" });
+        recordUse(spec.slug);
+      } catch (err) {
+        const code = err instanceof ClientToolError ? err.code : "INTERNAL";
+        if (code === "PASSWORD_REQUIRED" || code === "WRONG_PASSWORD") {
+          setAskPassword(code);
+          setPassword("");
+          setStatus({ kind: "empty" });
+        } else {
+          setStatus({ kind: "error", code });
+        }
       }
-    }
-  }, [closeDoc, spec.slug]);
+    },
+    [closeDoc, spec.slug],
+  );
 
   /** Lo que no es PDF se convierte en el servidor (parte híbrida de lector-pdf) y se abre el resultado. */
-  const convertAndOpen = useCallback(async (f: File) => {
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    closeDoc();
-    setDoc(null);
-    setFile(null);
-    setStatus({ kind: "converting", phase: { kind: "upload", percent: 0 } });
-    try {
-      const config = await getConfig();
-      const token = await identityToken(async () => {
-        if (!turnstileBox.current) throw new ApiError("TURNSTILE_FAILED", "", 403);
-        return solveTurnstile(turnstileBox.current, config.turnstileSiteKey, locale);
-      });
-      const job = await runServerJob(spec.slug, [f], {}, token, (phase) => setStatus({ kind: "converting", phase }), controller.signal);
-      if (job.status !== "succeeded" || !job.outputs[0]) {
-        setStatus({ kind: "error", code: job.error?.code ?? "INTERNAL" });
+  const convertAndOpen = useCallback(
+    async (f: File) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      closeDoc();
+      setDoc(null);
+      setFile(null);
+      setStatus({ kind: "converting", phase: { kind: "upload", percent: 0 } });
+      try {
+        const config = await getConfig();
+        const token = await identityToken(async () => {
+          if (!turnstileBox.current) throw new ApiError("TURNSTILE_FAILED", "", 403);
+          return solveTurnstile(turnstileBox.current, config.turnstileSiteKey, locale);
+        });
+        const job = await runServerJob(
+          spec.slug,
+          [f],
+          {},
+          token,
+          (phase) => setStatus({ kind: "converting", phase }),
+          controller.signal,
+        );
+        if (job.status !== "succeeded" || !job.outputs[0]) {
+          setStatus({ kind: "error", code: job.error?.code ?? "INTERNAL" });
+          return;
+        }
+        const res = await fetch(job.outputs[0].url, { signal: controller.signal });
+        if (!res.ok) throw new ApiError("NOT_FOUND", "", res.status);
+        await openPdf(new File([await res.blob()], job.outputs[0].name, { type: "application/pdf" }));
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setStatus({
+          kind: "error",
+          code: err instanceof ApiError || err instanceof ClientToolError ? err.code : "INTERNAL",
+        });
+      }
+    },
+    [closeDoc, locale, openPdf, spec.slug],
+  );
+
+  const openAny = useCallback(
+    (f: File) => {
+      const ext = extOf(f.name);
+      if (!spec.inputs.includes(ext)) {
+        setStatus({ kind: "error", code: "UNSUPPORTED_FORMAT" });
         return;
       }
-      const res = await fetch(job.outputs[0].url, { signal: controller.signal });
-      if (!res.ok) throw new ApiError("NOT_FOUND", "", res.status);
-      await openPdf(new File([await res.blob()], job.outputs[0].name, { type: "application/pdf" }));
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      setStatus({ kind: "error", code: err instanceof ApiError || err instanceof ClientToolError ? err.code : "INTERNAL" });
-    }
-  }, [closeDoc, locale, openPdf, spec.slug]);
-
-  const openAny = useCallback((f: File) => {
-    const ext = extOf(f.name);
-    if (!spec.inputs.includes(ext)) {
-      setStatus({ kind: "error", code: "UNSUPPORTED_FORMAT" });
-      return;
-    }
-    setPasswords({});
-    if (ext === "pdf") void openPdf(f);
-    else void convertAndOpen(f);
-  }, [convertAndOpen, openPdf, spec.inputs]);
+      setPasswords({});
+      if (ext === "pdf") void openPdf(f);
+      else void convertAndOpen(f);
+    },
+    [convertAndOpen, openPdf, spec.inputs],
+  );
 
   useEffect(() => {
     const incoming = takeHandOff();
@@ -368,14 +498,17 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
     };
   }, [doc]);
 
-  const goTo = useCallback((n: number) => {
-    if (!doc) return;
-    const page = Math.min(doc.pages.length, Math.max(1, Math.round(n)));
-    const el = scroller.current?.querySelector<HTMLElement>(`[data-page="${page}"]`);
-    if (el && scroller.current) scroller.current.scrollTo({ top: el.offsetTop - GAP });
-    setCurrent(page);
-    setPageInput(String(page));
-  }, [doc]);
+  const goTo = useCallback(
+    (n: number) => {
+      if (!doc) return;
+      const page = Math.min(doc.pages.length, Math.max(1, Math.round(n)));
+      const el = scroller.current?.querySelector<HTMLElement>(`[data-page="${page}"]`);
+      if (el && scroller.current) scroller.current.scrollTo({ top: el.offsetTop - GAP });
+      setCurrent(page);
+      setPageInput(String(page));
+    },
+    [doc],
+  );
 
   useEffect(() => {
     if (panel !== "outline" || !doc || outline) return;
@@ -394,14 +527,17 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
     setManualZoom(next ?? zoom);
   };
 
-  const showMatch = useCallback((list: Match[], i: number) => {
-    const m = list[i];
-    const el = m && scroller.current?.querySelector<HTMLElement>(`[data-page="${m.page + 1}"]`);
-    if (!el || !scroller.current) return;
-    const area = m.areas[0];
-    const y = area ? area.y * zoom * PX_PER_PT : 0;
-    scroller.current.scrollTo({ top: Math.max(0, el.offsetTop + y - scroller.current.clientHeight / 3) });
-  }, [zoom]);
+  const showMatch = useCallback(
+    (list: Match[], i: number) => {
+      const m = list[i];
+      const el = m && scroller.current?.querySelector<HTMLElement>(`[data-page="${m.page + 1}"]`);
+      if (!el || !scroller.current) return;
+      const area = m.areas[0];
+      const y = area ? area.y * zoom * PX_PER_PT : 0;
+      scroller.current.scrollTo({ top: Math.max(0, el.offsetTop + y - scroller.current.clientHeight / 3) });
+    },
+    [zoom],
+  );
 
   async function search() {
     if (!doc || !query.trim()) {
@@ -456,16 +592,33 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
   const activeMatch = matches?.[matchIndex];
 
   const dropZone = (
-    <div className="card flex flex-col items-center gap-3 dropzone p-8 text-center"
+    <div
+      className="card flex flex-col items-center gap-3 dropzone p-8 text-center"
       onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openAny(f); }}>
+      onDrop={(e) => {
+        e.preventDefault();
+        const f = e.dataTransfer.files[0];
+        if (f) openAny(f);
+      }}
+    >
       <p className="drop-title">{t("dropFile")}</p>
       <label className="btn cursor-pointer">
         {tt("choose")}
-        <input type="file" accept={accept} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openAny(f); }} />
+        <input
+          type="file"
+          accept={accept}
+          className="sr-only"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) openAny(f);
+          }}
+        />
       </label>
       <FileSources accept={spec.inputs} multiple={false} onFiles={(list) => openAny(list[0])} />
-      <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
+      <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>
+        {tt("clientNotice")}
+      </p>
       <p className="muted text-sm">{t("otherFormats")}</p>
     </div>
   );
@@ -476,117 +629,321 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
       <div className="flex flex-col gap-4">
         {status.kind !== "converting" && status.kind !== "loading" && dropZone}
         {askPassword && file && (
-          <form className="card flex flex-wrap items-end gap-2 p-4" onSubmit={(e) => {
-            e.preventDefault();
-            const pw = { ...passwords, [file.name]: password };
-            setPasswords(pw);
-            void openPdf(file, pw);
-          }}>
+          <form
+            className="card flex flex-wrap items-end gap-2 p-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const pw = { ...passwords, [file.name]: password };
+              setPasswords(pw);
+              void openPdf(file, pw);
+            }}
+          >
             <label className="flex flex-1 flex-col gap-1">
               {askPassword === "WRONG_PASSWORD" ? te("WRONG_PASSWORD") : tt("passwordFor", { name: file.name })}
-              <input className="field" type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <input
+                className="field"
+                type="password"
+                autoComplete="off"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </label>
-            <button className="btn" type="submit">{t("open")}</button>
+            <button className="btn" type="submit">
+              {t("open")}
+            </button>
           </form>
         )}
-        {status.kind === "loading" && <p className="card p-4" role="status">{t("loading")}</p>}
+        {status.kind === "loading" && (
+          <p className="card p-4" role="status">
+            {t("loading")}
+          </p>
+        )}
         {phase && (
           <div className="card flex flex-col gap-2 p-4" role="status">
             <p>{t("converting")}</p>
             <p className="muted text-sm">{t("serverNotice")}</p>
-            <progress className="w-full" max={1} aria-label={tt("progress")}
-              value={phase.kind === "upload" ? phase.percent / 100 : phase.kind === "running" ? phase.progress : undefined} />
-            <p className="muted text-sm">{phase.kind === "upload" ? tt("uploading", { percent: Math.round(phase.percent) }) : phase.kind === "queued" ? tt("queued") : tt("running")}</p>
-            <button type="button" className="btn-secondary btn self-start" onClick={() => { abortRef.current?.abort(); setStatus({ kind: "empty" }); }}>{tt("cancel")}</button>
+            <progress
+              className="w-full"
+              max={1}
+              aria-label={tt("progress")}
+              value={
+                phase.kind === "upload" ? phase.percent / 100 : phase.kind === "running" ? phase.progress : undefined
+              }
+            />
+            <p className="muted text-sm">
+              {phase.kind === "upload"
+                ? tt("uploading", { percent: Math.round(phase.percent) })
+                : phase.kind === "queued"
+                  ? tt("queued")
+                  : tt("running")}
+            </p>
+            <button
+              type="button"
+              className="btn-secondary btn self-start"
+              onClick={() => {
+                abortRef.current?.abort();
+                setStatus({ kind: "empty" });
+              }}
+            >
+              {tt("cancel")}
+            </button>
           </div>
         )}
         <div ref={turnstileBox} />
-        {status.kind === "error" && <p role="alert" className="card p-4 text-danger">{te.has(status.code) ? te(status.code) : te("INTERNAL")}</p>}
+        {status.kind === "error" && (
+          <p role="alert" className="card p-4 text-danger">
+            {te.has(status.code) ? te(status.code) : te("INTERNAL")}
+          </p>
+        )}
       </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="card sticky top-0 z-20 flex flex-wrap items-center gap-2 p-2 text-sm" role="toolbar" aria-label={t("toolbar")} style={{ background: "var(--bg)" }}>
-        <button type="button" className="btn-secondary btn px-2" aria-pressed={panel !== null} aria-label={t("panel")} title={t("panel")}
-          onClick={() => setPanel(panel ? null : "thumbs")}>☰</button>
-        <button type="button" className="btn-secondary btn px-2" onClick={() => goTo(current - 1)} disabled={current <= 1} aria-label={t("prev")}>‹</button>
-        <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); goTo(Number(pageInput) || 1); }}>
-          <label className="sr-only" htmlFor="lector-pagina">{t("page")}</label>
-          <input id="lector-pagina" className="field w-16 text-center" inputMode="numeric" value={pageInput} onChange={(e) => setPageInput(e.target.value)} />
+      <div
+        className="card sticky top-0 z-20 flex flex-wrap items-center gap-2 p-2 text-sm"
+        role="toolbar"
+        aria-label={t("toolbar")}
+        style={{ background: "var(--bg)" }}
+      >
+        <button
+          type="button"
+          className="btn-secondary btn px-2"
+          aria-pressed={panel !== null}
+          aria-label={t("panel")}
+          title={t("panel")}
+          onClick={() => setPanel(panel ? null : "thumbs")}
+        >
+          ☰
+        </button>
+        <button
+          type="button"
+          className="btn-secondary btn px-2"
+          onClick={() => goTo(current - 1)}
+          disabled={current <= 1}
+          aria-label={t("prev")}
+        >
+          ‹
+        </button>
+        <form
+          className="flex items-center gap-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            goTo(Number(pageInput) || 1);
+          }}
+        >
+          <label className="sr-only" htmlFor="lector-pagina">
+            {t("page")}
+          </label>
+          <input
+            id="lector-pagina"
+            className="field w-16 text-center"
+            inputMode="numeric"
+            value={pageInput}
+            onChange={(e) => setPageInput(e.target.value)}
+          />
           <span aria-live="polite">{t("of", { total: doc.pages.length })}</span>
         </form>
-        <button type="button" className="btn-secondary btn px-2" onClick={() => goTo(current + 1)} disabled={current >= doc.pages.length} aria-label={t("next")}>›</button>
+        <button
+          type="button"
+          className="btn-secondary btn px-2"
+          onClick={() => goTo(current + 1)}
+          disabled={current >= doc.pages.length}
+          aria-label={t("next")}
+        >
+          ›
+        </button>
         <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} aria-hidden />
-        <button type="button" className="btn-secondary btn px-2" onClick={() => stepZoom(-1)} aria-label={t("zoomOut")}>−</button>
-        <label className="sr-only" htmlFor="lector-zoom">{t("zoom")}</label>
-        <select id="lector-zoom" className="field w-auto" value={fit ?? String(zoom)}
-          onChange={(e) => (e.target.value === "width" || e.target.value === "page" ? setFit(e.target.value) : setManualZoom(Number(e.target.value)))}>
+        <button type="button" className="btn-secondary btn px-2" onClick={() => stepZoom(-1)} aria-label={t("zoomOut")}>
+          −
+        </button>
+        <label className="sr-only" htmlFor="lector-zoom">
+          {t("zoom")}
+        </label>
+        <select
+          id="lector-zoom"
+          className="field w-auto"
+          value={fit ?? String(zoom)}
+          onChange={(e) =>
+            e.target.value === "width" || e.target.value === "page"
+              ? setFit(e.target.value)
+              : setManualZoom(Number(e.target.value))
+          }
+        >
           <option value="width">{t("fitWidth")}</option>
           <option value="page">{t("fitPage")}</option>
           {!fit && !ZOOMS.includes(zoom) && <option value={String(zoom)}>{Math.round(zoom * 100)} %</option>}
-          {ZOOMS.map((z) => <option key={z} value={String(z)}>{Math.round(z * 100)} %</option>)}
+          {ZOOMS.map((z) => (
+            <option key={z} value={String(z)}>
+              {Math.round(z * 100)} %
+            </option>
+          ))}
         </select>
-        <button type="button" className="btn-secondary btn px-2" onClick={() => stepZoom(1)} aria-label={t("zoomIn")}>+</button>
+        <button type="button" className="btn-secondary btn px-2" onClick={() => stepZoom(1)} aria-label={t("zoomIn")}>
+          +
+        </button>
         <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} aria-hidden />
-        <form className="flex items-center gap-1" role="search" onSubmit={(e) => { e.preventDefault(); void search(); }}>
-          <input className="field w-40" type="search" aria-label={t("search")} placeholder={t("search")} value={query} onChange={(e) => setQuery(e.target.value)} />
-          <button type="submit" className="btn-secondary btn" disabled={searching}>{searching ? t("searching") : t("searchButton")}</button>
+        <form
+          className="flex items-center gap-1"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void search();
+          }}
+        >
+          <input
+            className="field w-40"
+            type="search"
+            aria-label={t("search")}
+            placeholder={t("search")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <button type="submit" className="btn-secondary btn" disabled={searching}>
+            {searching ? t("searching") : t("searchButton")}
+          </button>
         </form>
         {matches && (
           <span className="flex items-center gap-1" aria-live="polite">
             {matches.length ? t("matches", { current: matchIndex + 1, total: matches.length }) : t("noMatches")}
-            <button type="button" className="btn-secondary btn px-2" onClick={() => stepMatch(-1)} disabled={!matches.length} aria-label={t("prevMatch")}>↑</button>
-            <button type="button" className="btn-secondary btn px-2" onClick={() => stepMatch(1)} disabled={!matches.length} aria-label={t("nextMatch")}>↓</button>
+            <button
+              type="button"
+              className="btn-secondary btn px-2"
+              onClick={() => stepMatch(-1)}
+              disabled={!matches.length}
+              aria-label={t("prevMatch")}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className="btn-secondary btn px-2"
+              onClick={() => stepMatch(1)}
+              disabled={!matches.length}
+              aria-label={t("nextMatch")}
+            >
+              ↓
+            </button>
           </span>
         )}
         <span className="flex-1" />
-        {url && file && <a className="btn-secondary btn" href={url} download={file.name}>{tt("download")}</a>}
-        <button type="button" className="btn-secondary btn" onClick={print} disabled={!url}>{t("print")}</button>
+        {url && file && (
+          <a className="btn-secondary btn" href={url} download={file.name}>
+            {tt("download")}
+          </a>
+        )}
+        <button type="button" className="btn-secondary btn" onClick={print} disabled={!url}>
+          {t("print")}
+        </button>
         <label className="btn-secondary btn cursor-pointer">
           {t("openOther")}
-          <input type="file" accept={accept} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openAny(f); }} />
+          <input
+            type="file"
+            accept={accept}
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) openAny(f);
+            }}
+          />
         </label>
       </div>
       {matches && !matches.length && text && text.every((p) => !p.chars.some((c) => c.ch.trim())) && (
         <p className="muted text-sm">{t("noText")}</p>
       )}
       <div className="flex gap-3">
-      {panel && (
-        <aside ref={setAside} className="card flex h-[78vh] w-44 shrink-0 flex-col gap-2 overflow-auto p-2" aria-label={t("panel")}>
-          <div className="flex gap-1" role="tablist">
-            <button type="button" role="tab" aria-selected={panel === "thumbs"} className={panel === "thumbs" ? "btn px-2 py-1 text-xs" : "btn-secondary btn px-2 py-1 text-xs"}
-              onClick={() => setPanel("thumbs")}>{t("thumbnails")}</button>
-            <button type="button" role="tab" aria-selected={panel === "outline"} className={panel === "outline" ? "btn px-2 py-1 text-xs" : "btn-secondary btn px-2 py-1 text-xs"}
-              onClick={() => setPanel("outline")}>{t("outline")}</button>
-          </div>
-          {panel === "thumbs" && doc.pages.map((p, i) => (
-            <Thumb key={`${doc.id}-t${i}`} docId={doc.id} index={i} width={p.width} height={p.height} current={current === i + 1}
-              label={t("pageLabel", { n: i + 1, total: doc.pages.length })} onPick={() => goTo(i + 1)} root={aside} />
+        {panel && (
+          <aside
+            ref={setAside}
+            className="card flex h-[78vh] w-44 shrink-0 flex-col gap-2 overflow-auto p-2"
+            aria-label={t("panel")}
+          >
+            <div className="flex gap-1" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={panel === "thumbs"}
+                className={panel === "thumbs" ? "btn px-2 py-1 text-xs" : "btn-secondary btn px-2 py-1 text-xs"}
+                onClick={() => setPanel("thumbs")}
+              >
+                {t("thumbnails")}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={panel === "outline"}
+                className={panel === "outline" ? "btn px-2 py-1 text-xs" : "btn-secondary btn px-2 py-1 text-xs"}
+                onClick={() => setPanel("outline")}
+              >
+                {t("outline")}
+              </button>
+            </div>
+            {panel === "thumbs" &&
+              doc.pages.map((p, i) => (
+                <Thumb
+                  key={`${doc.id}-t${i}`}
+                  docId={doc.id}
+                  index={i}
+                  width={p.width}
+                  height={p.height}
+                  current={current === i + 1}
+                  label={t("pageLabel", { n: i + 1, total: doc.pages.length })}
+                  onPick={() => goTo(i + 1)}
+                  root={aside}
+                />
+              ))}
+            {panel === "outline" &&
+              (outline === null ? (
+                <p className="muted text-sm">{t("loading")}</p>
+              ) : outline.length ? (
+                <Outline items={outline} onPick={goTo} />
+              ) : (
+                <p className="muted text-sm">{t("noOutline")}</p>
+              ))}
+          </aside>
+        )}
+        <div
+          ref={scroller}
+          className="relative flex h-[78vh] min-w-0 flex-1 flex-col overflow-auto rounded-lg p-4"
+          style={{ gap: GAP, background: "var(--line)" }}
+          role="region"
+          aria-label={file?.name ?? ""}
+          tabIndex={0}
+        >
+          {doc.pages.map((p, i) => (
+            <ViewerPage
+              key={`${doc.id}-${i}`}
+              docId={doc.id}
+              index={i}
+              width={p.width}
+              height={p.height}
+              zoom={zoom}
+              label={t("pageLabel", { n: i + 1, total: doc.pages.length })}
+              highlights={byPage.get(i) ?? []}
+              active={activeMatch && activeMatch.page === i ? activeMatch.areas : []}
+              onGoTo={goTo}
+            />
           ))}
-          {panel === "outline" && (outline === null
-            ? <p className="muted text-sm">{t("loading")}</p>
-            : outline.length ? <Outline items={outline} onPick={goTo} /> : <p className="muted text-sm">{t("noOutline")}</p>)}
-        </aside>
+        </div>
+      </div>
+      {status.kind === "error" && (
+        <p role="alert" className="card p-4 text-danger">
+          {te.has(status.code) ? te(status.code) : te("INTERNAL")}
+        </p>
       )}
-      <div ref={scroller} className="relative flex h-[78vh] min-w-0 flex-1 flex-col overflow-auto rounded-lg p-4" style={{ gap: GAP, background: "var(--line)" }}
-        role="region" aria-label={file?.name ?? ""} tabIndex={0}>
-        {doc.pages.map((p, i) => (
-          <ViewerPage key={`${doc.id}-${i}`} docId={doc.id} index={i} width={p.width} height={p.height} zoom={zoom}
-            label={t("pageLabel", { n: i + 1, total: doc.pages.length })}
-            highlights={byPage.get(i) ?? []} active={activeMatch && activeMatch.page === i ? activeMatch.areas : []} onGoTo={goTo} />
-        ))}
-      </div>
-      </div>
-      {status.kind === "error" && <p role="alert" className="card p-4 text-danger">{te.has(status.code) ? te(status.code) : te("INTERNAL")}</p>}
       {nextTools.length > 0 && (
         <details>
           <summary className="cursor-pointer font-medium">{tt("continueWith")}</summary>
           <div className="mt-2 flex flex-wrap gap-2">
-            {nextTools.filter((n) => n.inputs.includes("pdf")).map((n) => (
-              <button key={n.slug} type="button" className="btn-secondary btn" onClick={() => void continueWith(n)}>{n.name}</button>
-            ))}
+            {nextTools
+              .filter((n) => n.inputs.includes("pdf"))
+              .map((n) => (
+                <button key={n.slug} type="button" className="btn-secondary btn" onClick={() => void continueWith(n)}>
+                  {n.name}
+                </button>
+              ))}
           </div>
         </details>
       )}

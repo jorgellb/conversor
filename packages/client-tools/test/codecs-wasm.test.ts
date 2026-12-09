@@ -27,8 +27,14 @@ function photo(w = 96, h = 64, alpha = false): Rgba {
 /** Cuatro colores planos: oxipng tiene que guardarla con paleta. */
 function flat(w = 64, h = 48): Rgba {
   const img = rgba(w, h);
-  const colors = [[200, 30, 30], [30, 200, 30], [30, 30, 200], [250, 250, 250]];
-  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) img.data.set([...colors[(x >> 4) % 4], 255], (y * w + x) * 4);
+  const colors = [
+    [200, 30, 30],
+    [30, 200, 30],
+    [30, 30, 200],
+    [250, 250, 250],
+  ];
+  for (let y = 0; y < h; y += 1)
+    for (let x = 0; x < w; x += 1) img.data.set([...colors[(x >> 4) % 4], 255], (y * w + x) * 4);
   return img;
 }
 
@@ -71,16 +77,28 @@ describe("MozJPEG y oxipng en las herramientas de imagen (D-150)", () => {
   it("jpg-a-png pasa por oxipng: sin pérdida y con paleta cuando bastan 256 colores", async () => {
     const source = flat();
     const plain = await png(source);
-    const jpgInput = (await runClientTool("png-a-jpg", [{ name: "plano.png", bytes: plain }],
-      { calidad: 100, fondo: "#FFFFFF", conservar_metadatos: false }, env())).outputs[0];
+    const jpgInput = (
+      await runClientTool(
+        "png-a-jpg",
+        [{ name: "plano.png", bytes: plain }],
+        { calidad: 100, fondo: "#FFFFFF", conservar_metadatos: false },
+        env(),
+      )
+    ).outputs[0];
     // Desde PNG (sin pérdida en la entrada) el resultado de convertir-imagen a PNG es idéntico píxel a píxel.
-    const res = await runClientTool("convertir-imagen", [{ name: "plano.png", bytes: plain }], { formato: "png" }, env());
+    const res = await runClientTool(
+      "convertir-imagen",
+      [{ name: "plano.png", bytes: plain }],
+      { formato: "png" },
+      env(),
+    );
     const out = res.outputs[0].bytes;
     expect(pngColorType(out)).toBe(3);
     expect(out.length).toBeLessThan(plain.length);
     expect(Array.from((await readImage(out)).data)).toEqual(Array.from(source.data));
     // jpg-a-png (atajo de formato fijo) también sale de oxipng.
-    const fromJpg = (await runClientTool("jpg-a-png", [{ name: "plano.jpg", bytes: jpgInput.bytes }], {}, env())).outputs[0];
+    const fromJpg = (await runClientTool("jpg-a-png", [{ name: "plano.jpg", bytes: jpgInput.bytes }], {}, env()))
+      .outputs[0];
     expect(fromJpg.name).toBe("plano.png");
     expect(Array.from(fromJpg.bytes.slice(1, 4))).toEqual([0x50, 0x4e, 0x47]);
     const decoded = await readImage(jpgInput.bytes);
@@ -88,8 +106,17 @@ describe("MozJPEG y oxipng en las herramientas de imagen (D-150)", () => {
   });
 
   it("comprimir-imagen: JPEG de MozJPEG más pequeño con menos calidad y WebP de libwebp", async () => {
-    const input = { name: "foto.jpg", bytes: (await runClientTool("png-a-jpg", [{ name: "foto.png", bytes: await png(photo(160, 120)) }],
-      { calidad: 100, fondo: "#FFFFFF", conservar_metadatos: false }, env())).outputs[0].bytes };
+    const input = {
+      name: "foto.jpg",
+      bytes: (
+        await runClientTool(
+          "png-a-jpg",
+          [{ name: "foto.png", bytes: await png(photo(160, 120)) }],
+          { calidad: 100, fondo: "#FFFFFF", conservar_metadatos: false },
+          env(),
+        )
+      ).outputs[0].bytes,
+    };
     const base = { formato: "mismo", ancho_maximo: null, quitar_metadatos: true };
     const log: NodeCodecLog = { encodes: [], via: [] };
     const q80 = (await runClientTool("comprimir-imagen", [input], { ...base, calidad: 80 }, env(log))).outputs[0];
@@ -99,14 +126,22 @@ describe("MozJPEG y oxipng en las herramientas de imagen (D-150)", () => {
     expect(hasMarker(q80.bytes, 0xc2)).toBe(true);
     expect(q40.bytes.length).toBeLessThan(q80.bytes.length);
     expect(q80.bytes.length).toBeLessThan(input.bytes.length);
-    const webp = (await runClientTool("comprimir-imagen", [input], { ...base, calidad: 80, formato: "webp" }, env())).outputs[0];
+    const webp = (await runClientTool("comprimir-imagen", [input], { ...base, calidad: 80, formato: "webp" }, env()))
+      .outputs[0];
     expect(new TextDecoder().decode(webp.bytes.slice(8, 12))).toBe("WEBP");
   });
 
   it("redimensionar-imagen a PNG con oxipng y lote en ZIP (A.0)", async () => {
-    const files = [{ name: "a.png", bytes: await png(flat(256, 192)) }, { name: "b.png", bytes: await png(flat(128, 128)) }];
-    const res = await runClientTool("redimensionar-imagen", files,
-      { modo: "porcentaje", porcentaje: 50, ancho: 1, alto: 1, formato: "mismo", calidad: 90 }, env());
+    const files = [
+      { name: "a.png", bytes: await png(flat(256, 192)) },
+      { name: "b.png", bytes: await png(flat(128, 128)) },
+    ];
+    const res = await runClientTool(
+      "redimensionar-imagen",
+      files,
+      { modo: "porcentaje", porcentaje: 50, ancho: 1, alto: 1, formato: "mismo", calidad: 90 },
+      env(),
+    );
     const zip = res.outputs.find((o) => o.name.endsWith(".zip"))!;
     const entries = unzipSync(zip.bytes);
     expect(Object.keys(entries).sort()).toEqual(["a-128x96.png", "b-64x64.png"]);
@@ -124,11 +159,23 @@ describe("MozJPEG y oxipng en las herramientas de imagen (D-150)", () => {
     expect(hasMarker(jpg, 0xc2)).toBe(false);
     // Hasta el límite, MozJPEG.
     const atLimit = wasmEncoding(nodeCodec(log), nodeWasm, 96 * 64);
-    expect(hasMarker(await atLimit.encode(decoded, { width: 96, height: 64, format: "jpg", quality: 0.8 }), 0xc2)).toBe(true);
+    expect(hasMarker(await atLimit.encode(decoded, { width: 96, height: 64, format: "jpg", quality: 0.8 }), 0xc2)).toBe(
+      true,
+    );
     expect(log.via).toEqual(["lienzo", "wasm"]);
     // Sin memoria para copiar los píxeles (o un módulo que aborta) no deja la tarea en un error opaco.
-    const tight = { ...nodeCodec(log), rgba: async () => { throw new RangeError("Array buffer allocation failed"); } };
-    const viaCanvas = await wasmEncoding(tight, nodeWasm).encode(decoded, { width: 96, height: 64, format: "png", quality: 1 });
+    const tight = {
+      ...nodeCodec(log),
+      rgba: async () => {
+        throw new RangeError("Array buffer allocation failed");
+      },
+    };
+    const viaCanvas = await wasmEncoding(tight, nodeWasm).encode(decoded, {
+      width: 96,
+      height: 64,
+      format: "png",
+      quality: 1,
+    });
     expect(Array.from(viaCanvas.slice(1, 4))).toEqual([0x50, 0x4e, 0x47]);
     expect(log.via?.at(-1)).toBe("lienzo");
   });
@@ -140,10 +187,19 @@ describe("MozJPEG y oxipng en las herramientas de imagen (D-150)", () => {
   });
 
   it("los avisos de comprimir-imagen salen en el idioma de la página", async () => {
-    const tiny = (await runClientTool("png-a-jpg", [{ name: "x.png", bytes: await png(photo(64, 64)) }],
-      { calidad: 5, fondo: "#FFFFFF", conservar_metadatos: false }, env())).outputs[0];
+    const tiny = (
+      await runClientTool(
+        "png-a-jpg",
+        [{ name: "x.png", bytes: await png(photo(64, 64)) }],
+        { calidad: 5, fondo: "#FFFFFF", conservar_metadatos: false },
+        env(),
+      )
+    ).outputs[0];
     const opts = { calidad: 100, formato: "mismo", ancho_maximo: null, quitar_metadatos: false };
-    const en = await runClientTool("comprimir-imagen", [{ name: "x.jpg", bytes: tiny.bytes }], opts, { ...env(), locale: "en" });
+    const en = await runClientTool("comprimir-imagen", [{ name: "x.jpg", bytes: tiny.bytes }], opts, {
+      ...env(),
+      locale: "en",
+    });
     expect(en.outputs[0].note).toBe("NOT_SMALLER");
     expect(en.notes).toEqual(["x.jpg: it was already optimised; it is returned unchanged."]);
     const es = await runClientTool("comprimir-imagen", [{ name: "x.jpg", bytes: tiny.bytes }], opts, env());

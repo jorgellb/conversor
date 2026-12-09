@@ -29,6 +29,8 @@ test("accessible-word-to-pdf en inglés: etiquetas e idiomas", async ({ page }) 
   await page.goto("/en/accessible-word-to-pdf");
   await expect(page.getByRole("heading", { level: 1, name: "Accessible Word to PDF" })).toBeVisible();
   await expect(page.getByLabel("Main text language")).toHaveValue("documento");
-  await expect(page.getByLabel("Main text language").locator("option").first()).toHaveText("The one the document declares");
+  await expect(page.getByLabel("Main text language").locator("option").first()).toHaveText(
+    "The one the document declares",
+  );
   await expect(page.getByLabel("Document title (if the file has none)")).toBeVisible();
 });

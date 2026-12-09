@@ -40,9 +40,17 @@ describe("compartir y copiar el resultado (D-315)", () => {
 
   it("el texto se lee en UTF-8 o, con su marca, en UTF-16, y la marca no se copia", () => {
     expect(decodeText(new TextEncoder().encode("﻿Ñandú"))).toBe("Ñandú");
-    const le = new Uint8Array([0xff, 0xfe, ...[..."Ñu"].flatMap((c) => [c.charCodeAt(0) & 0xff, c.charCodeAt(0) >> 8])]);
+    const le = new Uint8Array([
+      0xff,
+      0xfe,
+      ...[..."Ñu"].flatMap((c) => [c.charCodeAt(0) & 0xff, c.charCodeAt(0) >> 8]),
+    ]);
     expect(decodeText(le)).toBe("Ñu");
-    const be = new Uint8Array([0xfe, 0xff, ...[..."Ñu"].flatMap((c) => [c.charCodeAt(0) >> 8, c.charCodeAt(0) & 0xff])]);
+    const be = new Uint8Array([
+      0xfe,
+      0xff,
+      ...[..."Ñu"].flatMap((c) => [c.charCodeAt(0) >> 8, c.charCodeAt(0) & 0xff]),
+    ]);
     expect(decodeText(be)).toBe("Ñu");
   });
 });

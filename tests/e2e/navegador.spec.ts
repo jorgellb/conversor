@@ -6,7 +6,8 @@ import { expect, test, type Page, type Request } from "@playwright/test";
 async function pdf(pages: number, text: string): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  for (let i = 0; i < pages; i += 1) doc.addPage([400, 500]).drawText(`${text} ${i + 1}`, { x: 40, y: 250, size: 18, font });
+  for (let i = 0; i < pages; i += 1)
+    doc.addPage([400, 500]).drawText(`${text} ${i + 1}`, { x: 40, y: 250, size: 18, font });
   return Buffer.from(await doc.save());
 }
 
@@ -29,7 +30,9 @@ async function runAndDownload(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`));
+    document.addEventListener("securitypolicyviolation", (e) =>
+      console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`),
+    );
   });
   page.on("console", (m) => {
     if (m.type() === "error" && m.text().startsWith("CSP")) throw new Error(m.text());
@@ -51,7 +54,9 @@ test("unir-pdf en el navegador no envía el archivo", async ({ page }) => {
 
 test("pdf-a-jpg con PDFium en WebAssembly", async ({ page }) => {
   await page.goto("/es/pdf-a-jpg");
-  await page.locator('input[type="file"]').setInputFiles([{ name: "doc.pdf", mimeType: "application/pdf", buffer: await pdf(2, "Hoja") }]);
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles([{ name: "doc.pdf", mimeType: "application/pdf", buffer: await pdf(2, "Hoja") }]);
   const sent = watchUploads(page);
   const download = await runAndDownload(page);
   expect(download.suggestedFilename()).toBe("doc-imagenes.zip");
@@ -60,7 +65,9 @@ test("pdf-a-jpg con PDFium en WebAssembly", async ({ page }) => {
 
 test("numerar-paginas-pdf con Noto Sans y tildes", async ({ page }) => {
   await page.goto("/es/numerar-paginas-pdf");
-  await page.locator('input[type="file"]').setInputFiles([{ name: "n.pdf", mimeType: "application/pdf", buffer: await pdf(3, "Texto") }]);
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles([{ name: "n.pdf", mimeType: "application/pdf", buffer: await pdf(3, "Texto") }]);
   await page.getByLabel("Patrón").fill("Página {NUM} de {CNT}");
   const download = await runAndDownload(page);
   const doc = await PDFDocument.load(readFileSync(await download.path()));
@@ -79,7 +86,11 @@ test("generar-contrasena y página en inglés con hreflang", async ({ page }) =>
 test("al compartir un enlace sale su imagen, en su idioma y con lo que dice la página (D-311)", async ({ page }) => {
   const og = (name: string) => page.locator(`meta[property="og:${name}"]`);
   for (const [path, title, alt] of [
-    ["/es", "Herramientas PDF y conversor de archivos gratis | ", /^Herramientas PDF y conversor de archivos gratis · Une, divide/],
+    [
+      "/es",
+      "Herramientas PDF y conversor de archivos gratis | ",
+      /^Herramientas PDF y conversor de archivos gratis · Une, divide/,
+    ],
     ["/en/compress-pdf", "Compress PDF | ", /^Compress PDF · Make your PDFs smaller/],
     ["/es/herramientas-pdf", "Herramientas PDF | ", /^Herramientas PDF · /],
     ["/es/ayuda", "Ayuda | ", /^Ayuda · /],
@@ -123,13 +134,20 @@ test("seguir con otra herramienta pasa el resultado del navegador a la siguiente
   const doc = await PDFDocument.create();
   for (let i = 0; i < 2; i += 1) doc.addPage([300, 300]);
   await page.goto("/es/girar-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "dos.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "dos.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
   await page.getByRole("button", { name: "Empezar" }).click();
   await expect(page.locator("a[download]").first()).toBeVisible({ timeout: 30_000 });
   await page.getByText("Seguir con otra herramienta").click();
   await page.getByRole("button", { name: "Numerar páginas de un PDF" }).click();
   await expect(page).toHaveURL(/\/es\/numerar-paginas-pdf$/);
-  await expect(page.getByText("dos-girado.pdf").or(page.getByText(/dos.*\.pdf/)).first()).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page
+      .getByText("dos-girado.pdf")
+      .or(page.getByText(/dos.*\.pdf/))
+      .first(),
+  ).toBeVisible({ timeout: 15_000 });
 });
 
 test("Google Drive y Dropbox apagados por defecto: ni botones ni dominios en la CSP", async ({ page }) => {
@@ -141,33 +159,47 @@ test("Google Drive y Dropbox apagados por defecto: ni botones ni dominios en la 
   expect(config.dropbox).toBeNull();
 });
 
-test("metadatos-pdf rellena el formulario y eliminar-metadatos-pdf enseña lo que borrará, sin subir nada", async ({ page }) => {
+test("metadatos-pdf rellena el formulario y eliminar-metadatos-pdf enseña lo que borrará, sin subir nada", async ({
+  page,
+}) => {
   const doc = await PDFDocument.create();
   doc.addPage([200, 200]);
   doc.setTitle("Informe anual");
   doc.setAuthor("Ana García");
   const bytes = Buffer.from(await doc.save());
   const sent: string[] = [];
-  page.on("request", (r) => { if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url()); });
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url());
+  });
   await page.goto("/es/metadatos-pdf");
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "informe.pdf", mimeType: "application/pdf", buffer: bytes });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({ name: "informe.pdf", mimeType: "application/pdf", buffer: bytes });
   await expect(page.getByLabel("Título")).toHaveValue("Informe anual", { timeout: 15_000 });
   await expect(page.getByLabel("Autor")).toHaveValue("Ana García");
   await page.goto("/es/eliminar-metadatos-pdf");
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "informe.pdf", mimeType: "application/pdf", buffer: bytes });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({ name: "informe.pdf", mimeType: "application/pdf", buffer: bytes });
   const panel = page.getByRole("status", { name: "Se va a borrar:" });
   await expect(panel).toContainText("Informe anual", { timeout: 15_000 });
   await expect(panel).toContainText("Ana García");
   expect(sent).toEqual([]);
 });
 
-test("lote C: el alias pub-a-pdf apunta a publisher-a-pdf y HEIC apagado explica cómo pasar a JPEG", async ({ page }) => {
+test("lote C: el alias pub-a-pdf apunta a publisher-a-pdf y HEIC apagado explica cómo pasar a JPEG", async ({
+  page,
+}) => {
   await page.goto("/es/pub-a-pdf");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/es\/publisher-a-pdf$/);
   await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute("href", /\/en\/publisher-to-pdf$/);
   await page.goto("/es/heic-a-pdf");
   await expect(page.getByRole("heading", { name: "Cómo pasar fotos HEIC a JPEG" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Cómo pasar fotos HEIC a JPEG" }).getByRole("link", { name: "JPG a PDF" })).toHaveAttribute("href", "/es/jpg-a-pdf");
+  await expect(
+    page.getByRole("region", { name: "Cómo pasar fotos HEIC a JPEG" }).getByRole("link", { name: "JPG a PDF" }),
+  ).toHaveAttribute("href", "/es/jpg-a-pdf");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await page.goto("/en/heic-to-pdf");
   await expect(page.getByRole("heading", { name: "How to turn HEIC photos into JPEG" })).toBeVisible();
@@ -175,7 +207,11 @@ test("lote C: el alias pub-a-pdf apunta a publisher-a-pdf y HEIC apagado explica
 
 test("lote C: solicitud-de-empleo-pdf marca carta, CV y adjuntos", async ({ page }) => {
   await page.goto("/es/solicitud-de-empleo-pdf");
-  const files = ["carta.pdf", "cv.pdf", "titulo.pdf"].map((name) => ({ name, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") }));
+  const files = ["carta.pdf", "cv.pdf", "titulo.pdf"].map((name) => ({
+    name,
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\n%%EOF\n"),
+  }));
   await page.locator('input[type="file"]').setInputFiles(files);
   const items = page.getByRole("region", { name: "Archivos elegidos" }).getByRole("listitem");
   await expect(items.nth(0)).toContainText("Carta de presentación");
@@ -183,9 +219,13 @@ test("lote C: solicitud-de-empleo-pdf marca carta, CV y adjuntos", async ({ page
   await expect(items.nth(2)).toContainText("Adjunto");
 });
 
-test("lote D: pdf-a-webp en el navegador sin subir nada; CMYK se ofrece solo como opción de servidor", async ({ page }) => {
+test("lote D: pdf-a-webp en el navegador sin subir nada; CMYK se ofrece solo como opción de servidor", async ({
+  page,
+}) => {
   await page.goto("/es/pdf-a-webp");
-  await page.locator('input[type="file"]').setInputFiles([{ name: "uno.pdf", mimeType: "application/pdf", buffer: await pdf(1, "Hoja") }]);
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles([{ name: "uno.pdf", mimeType: "application/pdf", buffer: await pdf(1, "Hoja") }]);
   const sent = watchUploads(page);
   const download = await runAndDownload(page);
   expect(download.suggestedFilename()).toBe("uno-1.webp");
@@ -197,7 +237,9 @@ test("lote D: pdf-a-webp en el navegador sin subir nada; CMYK se ofrece solo com
   await expect(page.getByRole("option", { name: "CMYK con perfil ICC (en el servidor)" })).toHaveCount(1);
   await expect(page.getByLabel("Formato", { exact: true })).toHaveCount(0);
   // Una opción recordada que ya no existe no hace fallar la tarea (D-284).
-  await page.evaluate(() => localStorage.setItem("conversor:opciones:pdf-a-jpg", JSON.stringify({ formato: "png", color: "bn", calidad: 60 })));
+  await page.evaluate(() =>
+    localStorage.setItem("conversor:opciones:pdf-a-jpg", JSON.stringify({ formato: "png", color: "bn", calidad: 60 })),
+  );
   await page.reload();
   await expect(page.getByLabel("Calidad (%)")).toHaveValue("60");
   await expect(page.getByLabel("Color", { exact: true })).toHaveValue("color");

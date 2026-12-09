@@ -22,7 +22,9 @@ describe("secciones del submenú", () => {
     }
     const missing = TOOLS.filter((t) => !t.canonical_of && !placed.has(t.slug_es)).map((t) => t.slug_es);
     expect(missing).toEqual([]);
-    const wrong = [...placed].filter(([slug, category]) => TOOLS.find((t) => t.slug_es === slug)?.category !== category);
+    const wrong = [...placed].filter(
+      ([slug, category]) => TOOLS.find((t) => t.slug_es === slug)?.category !== category,
+    );
     expect(wrong).toEqual([]);
   });
 
@@ -36,7 +38,8 @@ describe("secciones del submenú", () => {
 
   it("con la configuración por defecto ninguna categoría se queda sin secciones", () => {
     for (const cat of CATEGORIES) {
-      for (const locale of ["es", "en"] as const) expect(categoryGroups(cat.id, locale).length, cat.id).toBeGreaterThan(0);
+      for (const locale of ["es", "en"] as const)
+        expect(categoryGroups(cat.id, locale).length, cat.id).toBeGreaterThan(0);
     }
     expect(categoryGroups("pdf", "en")[0].label).toBe("Convert from PDF");
     expect(categoryGroups("pdf", "en")[0].tools[0].href).toBe("/en/pdf-to-word");

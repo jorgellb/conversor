@@ -1,16 +1,29 @@
 // Vigilancia de las tareas de servidor (D-287): un corte de red no es un fallo, y el permiso se renueva.
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-vi.mock("../src/lib/runtime", () => ({ getConfig: async () => ({ apiUrl: "http://api.test", uploadUrl: "http://up.test" }) }));
+vi.mock("../src/lib/runtime", () => ({
+  getConfig: async () => ({ apiUrl: "http://api.test", uploadUrl: "http://up.test" }),
+}));
 vi.mock("../src/lib/identity", () => ({ renewedToken: vi.fn(async (t: string) => t) }));
 
 const { runServerJob } = await import("../src/lib/server-job");
 const { renewedToken } = await import("../src/lib/identity");
 const { ApiError } = await import("../src/lib/api-client");
 
-const job = (status: string, outputs: unknown[] = []) => ({ id: "j1", tool: "web-a-pdf", status, progress: 0, message: null, error: null, expires_at: null, inputs: [], outputs });
+const job = (status: string, outputs: unknown[] = []) => ({
+  id: "j1",
+  tool: "web-a-pdf",
+  status,
+  progress: 0,
+  message: null,
+  error: null,
+  expires_at: null,
+  inputs: [],
+  outputs,
+});
 const OUT = [{ name: "a.pdf", size: 1, mime: "application/pdf", note: null, url: "x", url_expires_in: 1 }];
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const down = () => Promise.reject(new TypeError("Failed to fetch"));
 
 type Reply = () => Promise<Response> | Response;
@@ -20,7 +33,9 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.mocked(renewedToken).mockImplementation(async (t) => t);
   vi.stubGlobal("document", { documentElement: { lang: "es" } });
-  vi.stubGlobal("window", { sessionStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } });
+  vi.stubGlobal("window", {
+    sessionStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined },
+  });
   creates = [() => json(job("queued"), 201)];
   reads = [() => json(job("succeeded", OUT))];
   events = down;
@@ -41,7 +56,10 @@ afterEach(() => {
 });
 
 async function run(ms: number, signal = new AbortController().signal) {
-  const result = runServerJob("web-a-pdf", [], {}, "t", () => undefined, signal).then((v) => ({ ok: v }), (e: unknown) => ({ error: e as InstanceType<typeof ApiError> }));
+  const result = runServerJob("web-a-pdf", [], {}, "t", () => undefined, signal).then(
+    (v) => ({ ok: v }),
+    (e: unknown) => ({ error: e as InstanceType<typeof ApiError> }),
+  );
   await vi.advanceTimersByTimeAsync(ms);
   return result;
 }
@@ -73,7 +91,15 @@ test("se corta al crear la tarea: se repite; «cola llena», no", async () => {
 });
 
 test("una conexión muda no deja esperando para siempre", async () => {
-  events = () => new Response(new ReadableStream({ start() { /* nunca manda nada ni se cierra */ } }), { status: 200 });
+  events = () =>
+    new Response(
+      new ReadableStream({
+        start() {
+          /* nunca manda nada ni se cierra */
+        },
+      }),
+      { status: 200 },
+    );
   expect(await run(60_000)).toMatchObject({ ok: { status: "succeeded" } });
 });
 

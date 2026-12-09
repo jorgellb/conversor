@@ -29,7 +29,13 @@ export interface PageOptions {
   idioma: "es" | "en";
 }
 
-export const PAPER_MM: Record<string, [number, number]> = { A3: [297, 420], A4: [210, 297], A5: [148, 210], Letter: [215.9, 279.4], Legal: [215.9, 355.6] };
+export const PAPER_MM: Record<string, [number, number]> = {
+  A3: [297, 420],
+  A4: [210, 297],
+  A5: [148, 210],
+  Letter: [215.9, 279.4],
+  Legal: [215.9, 355.6],
+};
 
 export const FONT_NAMES = { serif: "Noto Serif", sans: "Noto Sans", mono: "Noto Sans Mono" } as const;
 

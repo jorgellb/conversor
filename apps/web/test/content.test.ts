@@ -12,7 +12,9 @@ const messages = {
 };
 
 function keys(obj: Record<string, unknown>, prefix = ""): string[] {
-  return Object.entries(obj).flatMap(([k, v]) => (v && typeof v === "object" ? keys(v as Record<string, unknown>, `${prefix}${k}.`) : [`${prefix}${k}`]));
+  return Object.entries(obj).flatMap(([k, v]) =>
+    v && typeof v === "object" ? keys(v as Record<string, unknown>, `${prefix}${k}.`) : [`${prefix}${k}`],
+  );
 }
 
 describe("contenido propio (8.2)", () => {
@@ -33,7 +35,9 @@ describe("contenido propio (8.2)", () => {
       for (const file of readdirSync(path.join(ROOT, locale))) {
         const data = JSON.parse(readFileSync(path.join(ROOT, locale, file), "utf-8"));
         if (!data.complete) continue;
-        const words = [...data.intro, ...data.faq.flatMap((f: { q: string; a: string }) => [f.q, f.a])].join(" ").split(/\s+/).length;
+        const words = [...data.intro, ...data.faq.flatMap((f: { q: string; a: string }) => [f.q, f.a])]
+          .join(" ")
+          .split(/\s+/).length;
         expect(words, `${locale}/${file}`).toBeGreaterThanOrEqual(250);
       }
     }
@@ -42,7 +46,8 @@ describe("contenido propio (8.2)", () => {
   it("cada archivo de contenido corresponde a una herramienta del registro", () => {
     const slugs = new Set((registry as { tools: { slug_es: string }[] }).tools.map((t) => t.slug_es));
     for (const locale of ["es", "en"]) {
-      for (const file of readdirSync(path.join(ROOT, locale))) expect(slugs.has(file.replace(/\.json$/, ""))).toBe(true);
+      for (const file of readdirSync(path.join(ROOT, locale)))
+        expect(slugs.has(file.replace(/\.json$/, ""))).toBe(true);
     }
   });
 });
@@ -50,8 +55,31 @@ describe("contenido propio (8.2)", () => {
 describe("registro y mensajes", () => {
   it("los slugs son únicos por idioma y no chocan con las páginas fijas", () => {
     const tools = (registry as { tools: { slug_es: string; slug_en: string }[] }).tools;
-    const fixed = ["precios", "privacidad", "terminos", "aviso-legal", "ayuda", "contacto", "cuenta", "admin", "entrar", "registro", "conversor-pdf", "convertir-archivo",
-      "pricing", "privacy", "terms", "legal-notice", "help", "contact", "account", "sign-in", "sign-up", "pdf-converter", "file-converter"];
+    const fixed = [
+      "precios",
+      "privacidad",
+      "terminos",
+      "aviso-legal",
+      "ayuda",
+      "contacto",
+      "cuenta",
+      "admin",
+      "entrar",
+      "registro",
+      "conversor-pdf",
+      "convertir-archivo",
+      "pricing",
+      "privacy",
+      "terms",
+      "legal-notice",
+      "help",
+      "contact",
+      "account",
+      "sign-in",
+      "sign-up",
+      "pdf-converter",
+      "file-converter",
+    ];
     const es = tools.map((t) => t.slug_es);
     const en = tools.map((t) => t.slug_en);
     expect(new Set(es).size).toBe(es.length);
@@ -64,7 +92,16 @@ describe("registro y mensajes", () => {
   });
 
   it("cada código de error de la API tiene mensaje en la web", () => {
-    for (const code of ["PASSWORD_REQUIRED", "WRONG_PASSWORD", "QUOTA_EXCEEDED", "QUEUE_FULL", "DISK_FULL", "TIMEOUT", "WORKER_LOST", "UNSUPPORTED_FORMAT"]) {
+    for (const code of [
+      "PASSWORD_REQUIRED",
+      "WRONG_PASSWORD",
+      "QUOTA_EXCEEDED",
+      "QUEUE_FULL",
+      "DISK_FULL",
+      "TIMEOUT",
+      "WORKER_LOST",
+      "UNSUPPORTED_FORMAT",
+    ]) {
       expect(messages.es.errors[code]).toBeTruthy();
       expect(messages.en.errors[code]).toBeTruthy();
     }

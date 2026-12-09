@@ -39,13 +39,18 @@ function wrapMarks(raw: string, marks: PMMark[] = []): string {
   if (marks.some((m) => m.type === "subscript")) out = `<sub>${out}</sub>`;
   if (marks.some((m) => m.type === "highlight")) out = `<mark>${out}</mark>`;
   const link = marks.find((m) => m.type === "link")?.attrs?.href;
-  if (typeof link === "string" && /^(https?:|mailto:|#)/i.test(link)) out = `[${out}](${link.replace(/[()\s]/g, encodeURIComponent)})`;
+  if (typeof link === "string" && /^(https?:|mailto:|#)/i.test(link))
+    out = `[${out}](${link.replace(/[()\s]/g, encodeURIComponent)})`;
   return `${lead}${out}${trail}`;
 }
 
 /** Ancla como la de GitHub: minúsculas, sin signos (las letras con tilde se quedan) y espacios a guiones. */
 export function slug(text: string): string {
-  return text.toLowerCase().trim().replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, "").replace(/\s/g, "-");
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, "")
+    .replace(/\s/g, "-");
 }
 
 export function toMarkdown(doc: PMNode, texts: { toc: string; notes: string }): string {
@@ -66,15 +71,18 @@ export function toMarkdown(doc: PMNode, texts: { toc: string; notes: string }): 
 
   const image = (n: PMNode) => `![${String(n.attrs?.alt ?? "").replace(/[[\]]/g, "")}](${String(n.attrs?.src ?? "")})`;
 
-  const inline = (nodes: PMNode[] = []): string => nodes.map((n) => {
-    if (n.type === "text") return wrapMarks(n.text ?? "", n.marks);
-    if (n.type === "hardBreak") return "  \n";
-    if (n.type === "inlineMath") return `$${String(n.attrs?.latex ?? "")}$`;
-    if (n.type === "footnote") return `[^${notes.push(String(n.attrs?.text ?? ""))}]`;
-    if (n.type === "formField") return n.attrs?.tipo === "casilla" ? "☐" : "\\_".repeat(8);
-    if (n.type === "image") return image(n);
-    return inline(n.content);
-  }).join("");
+  const inline = (nodes: PMNode[] = []): string =>
+    nodes
+      .map((n) => {
+        if (n.type === "text") return wrapMarks(n.text ?? "", n.marks);
+        if (n.type === "hardBreak") return "  \n";
+        if (n.type === "inlineMath") return `$${String(n.attrs?.latex ?? "")}$`;
+        if (n.type === "footnote") return `[^${notes.push(String(n.attrs?.text ?? ""))}]`;
+        if (n.type === "formField") return n.attrs?.tipo === "casilla" ? "☐" : "\\_".repeat(8);
+        if (n.type === "image") return image(n);
+        return inline(n.content);
+      })
+      .join("");
 
   const block = (n: PMNode, indent = ""): string => {
     switch (n.type) {
@@ -85,17 +93,29 @@ export function toMarkdown(doc: PMNode, texts: { toc: string; notes: string }): 
       case "bulletList":
       case "orderedList":
       case "taskList":
-        return (n.content ?? []).map((item, i) => {
-          const marker = n.type === "orderedList" ? `${Number(n.attrs?.start ?? 1) + i}.` : n.type === "taskList" ? `- [${item.attrs?.checked ? "x" : " "}]` : "-";
-          const [first, ...rest] = item.content ?? [];
-          const head = `${indent}${marker} ${first ? block(first).trimStart() : ""}`;
-          // Lo anidado se sangra hasta donde empieza el texto del elemento: «1. » son 3 espacios y «10. », 4.
-          const child = indent + " ".repeat((n.type === "taskList" ? 2 : marker.length + 1));
-          const tail = rest.map((c) => block(c, child)).join("\n");
-          return tail ? `${head}\n${tail}` : head;
-        }).join("\n");
+        return (n.content ?? [])
+          .map((item, i) => {
+            const marker =
+              n.type === "orderedList"
+                ? `${Number(n.attrs?.start ?? 1) + i}.`
+                : n.type === "taskList"
+                  ? `- [${item.attrs?.checked ? "x" : " "}]`
+                  : "-";
+            const [first, ...rest] = item.content ?? [];
+            const head = `${indent}${marker} ${first ? block(first).trimStart() : ""}`;
+            // Lo anidado se sangra hasta donde empieza el texto del elemento: «1. » son 3 espacios y «10. », 4.
+            const child = indent + " ".repeat(n.type === "taskList" ? 2 : marker.length + 1);
+            const tail = rest.map((c) => block(c, child)).join("\n");
+            return tail ? `${head}\n${tail}` : head;
+          })
+          .join("\n");
       case "blockquote":
-        return (n.content ?? []).map((c) => block(c)).join("\n\n").split("\n").map((l) => `> ${l}`).join("\n");
+        return (n.content ?? [])
+          .map((c) => block(c))
+          .join("\n\n")
+          .split("\n")
+          .map((l) => `> ${l}`)
+          .join("\n");
       case "codeBlock": {
         const code = plainText(n);
         const f = fence(code, 3);
@@ -112,20 +132,41 @@ export function toMarkdown(doc: PMNode, texts: { toc: string; notes: string }): 
       case "columns":
         return (n.content ?? []).map((c) => block(c)).join("\n\n");
       case "tableOfContents":
-        return [`**${texts.toc}**`, "", ...headings.filter((h) => h.level <= 3 && h.text).map((h) => `${"  ".repeat(h.level - 1)}- [${escapeText(h.text)}](#${h.anchor})`)].join("\n");
+        return [
+          `**${texts.toc}**`,
+          "",
+          ...headings
+            .filter((h) => h.level <= 3 && h.text)
+            .map((h) => `${"  ".repeat(h.level - 1)}- [${escapeText(h.text)}](#${h.anchor})`),
+        ].join("\n");
       case "table": {
-        const rows = (n.content ?? []).map((row) => (row.content ?? []).map((cell) => (cell.content ?? []).map((c) => block(c)).join(" ").replace(/\|/g, "\\|").replace(/\n+/g, " ")));
+        const rows = (n.content ?? []).map((row) =>
+          (row.content ?? []).map((cell) =>
+            (cell.content ?? [])
+              .map((c) => block(c))
+              .join(" ")
+              .replace(/\|/g, "\\|")
+              .replace(/\n+/g, " "),
+          ),
+        );
         if (!rows.length) return "";
         const width = Math.max(...rows.map((r) => r.length));
         const pad = (r: string[]) => `| ${Array.from({ length: width }, (_, i) => r[i] ?? "").join(" | ")} |`;
-        return [pad(rows[0]), `| ${Array.from({ length: width }, () => "---").join(" | ")} |`, ...rows.slice(1).map(pad)].join("\n");
+        return [
+          pad(rows[0]),
+          `| ${Array.from({ length: width }, () => "---").join(" | ")} |`,
+          ...rows.slice(1).map(pad),
+        ].join("\n");
       }
       default:
         return (n.content ?? []).map((c) => block(c, indent)).join("\n\n");
     }
   };
 
-  const body = (doc.content ?? []).map((n) => block(n)).filter((s) => s !== "").join("\n\n");
+  const body = (doc.content ?? [])
+    .map((n) => block(n))
+    .filter((s) => s !== "")
+    .join("\n\n");
   const footer = notes.length ? `\n\n${notes.map((t, i) => `[^${i + 1}]: ${t.replace(/\n/g, " ")}`).join("\n")}` : "";
   return `${body}${footer}\n`;
 }

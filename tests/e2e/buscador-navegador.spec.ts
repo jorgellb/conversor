@@ -16,7 +16,9 @@ async function shortcut(page: Page, keys: string) {
   return dialog;
 }
 
-test("desde una herramienta, «/» lo abre con las más usadas, corrige la errata y con las flechas y Enter lleva a la elegida", async ({ page }) => {
+test("desde una herramienta, «/» lo abre con las más usadas, corrige la errata y con las flechas y Enter lleva a la elegida", async ({
+  page,
+}) => {
   await page.goto("/es/comprimir-pdf");
   const dialog = await shortcut(page, "/");
   const input = dialog.getByRole("combobox", { name: "Buscar una herramienta" });
@@ -60,8 +62,12 @@ test("en inglés con Ctrl+K; Esc lo cierra y el foco vuelve al botón; lo que no
   await expect(button).toBeFocused();
 });
 
-test("propone las usadas hace poco, el clic lleva a la herramienta y no salta al escribir en un campo", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("conversor:recientes", JSON.stringify(["pdf-a-jpg", "girar-pdf"])));
+test("propone las usadas hace poco, el clic lleva a la herramienta y no salta al escribir en un campo", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("conversor:recientes", JSON.stringify(["pdf-a-jpg", "girar-pdf"])),
+  );
   await page.goto("/es");
   // En el buscador de la portada «/» es un carácter más.
   const home = page.locator("#buscar");
@@ -81,7 +87,9 @@ test("propone las usadas hace poco, el clic lleva a la herramienta y no salta al
   await expect(page).toHaveURL(/\/es\/girar-pdf$/);
 });
 
-test("en el móvil es una lupa con nombre, el diálogo ocupa el ancho y no hay fallos de accesibilidad", async ({ page }) => {
+test("en el móvil es una lupa con nombre, el diálogo ocupa el ancho y no hay fallos de accesibilidad", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/es/pdf-a-word");
   const button = page.getByRole("button", { name: "Buscar herramientas" });
@@ -96,7 +104,11 @@ test("en el móvil es una lupa con nombre, el diálogo ocupa el ancho y no hay f
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.evaluate(AXE);
   const violations = await page.evaluate(async () => {
-    const axe = (window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<{ violations: { id: string; nodes: unknown[] }[] }> } }).axe;
+    const axe = (
+      window as unknown as {
+        axe: { run: (c: unknown, o: unknown) => Promise<{ violations: { id: string; nodes: unknown[] }[] }> };
+      }
+    ).axe;
     const result = await axe.run(document.querySelector("dialog"), { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] });
     return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
   });

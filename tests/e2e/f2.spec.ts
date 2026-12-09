@@ -5,7 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 function watchUploads(page: Page): string[] {
   const sent: string[] = [];
-  page.on("request", (r) => { if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url()); });
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url());
+  });
   return sent;
 }
 
@@ -27,14 +29,28 @@ async function download(page: Page, link: ReturnType<Page["locator"]>): Promise<
 test("cortar-paginas-por-la-mitad e imprimir-pdf con asistente de doble cara", async ({ page }) => {
   const sent = watchUploads(page);
   await page.goto("/es/cortar-paginas-por-la-mitad");
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "escaneo.pdf", mimeType: "application/pdf", buffer: await textPdf([["A"], ["B"]], [800, 500]) });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: "escaneo.pdf",
+      mimeType: "application/pdf",
+      buffer: await textPdf([["A"], ["B"]], [800, 500]),
+    });
   await page.getByRole("button", { name: "Empezar" }).click();
   const link = page.locator("a[download]").first();
   await expect(link).toBeVisible({ timeout: 30_000 });
   expect((await PDFDocument.load(await download(page, link))).getPageCount()).toBe(4);
 
   await page.goto("/es/imprimir-pdf");
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "cinco.pdf", mimeType: "application/pdf", buffer: await textPdf([["1"], ["2"], ["3"], ["4"], ["5"]]) });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: "cinco.pdf",
+      mimeType: "application/pdf",
+      buffer: await textPdf([["1"], ["2"], ["3"], ["4"], ["5"]]),
+    });
   await page.getByLabel("Doble cara").selectOption("manual");
   await page.getByRole("button", { name: "Empezar" }).click();
   const assistant = page.getByRole("list", { name: "Asistente de doble cara" });
@@ -49,10 +65,13 @@ test("cortar-paginas-por-la-mitad e imprimir-pdf con asistente de doble cara", a
 test("montar-pdf: mover páginas entre documentos y guardar cada uno", async ({ page }) => {
   const sent = watchUploads(page);
   await page.goto("/es/montar-pdf");
-  await page.locator('input[type="file"]').first().setInputFiles([
-    { name: "uno.pdf", mimeType: "application/pdf", buffer: await textPdf([["U1"], ["U2"], ["U3"]]) },
-    { name: "dos.pdf", mimeType: "application/pdf", buffer: await textPdf([["D1"]]) },
-  ]);
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles([
+      { name: "uno.pdf", mimeType: "application/pdf", buffer: await textPdf([["U1"], ["U2"], ["U3"]]) },
+      { name: "dos.pdf", mimeType: "application/pdf", buffer: await textPdf([["D1"]]) },
+    ]);
   const uno = page.locator('[data-column="uno"]');
   const dos = page.locator('[data-column="dos"]');
   await expect(uno.locator("[data-card]")).toHaveCount(3, { timeout: 30_000 });
@@ -71,7 +90,11 @@ test("montar-pdf: mover páginas entre documentos y guardar cada uno", async ({ 
 
 test("marcadores-pdf: crear un árbol y guardarlo", async ({ page }) => {
   await page.goto("/es/marcadores-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "libro.pdf", mimeType: "application/pdf", buffer: await textPdf([["Uno"], ["Dos"], ["Tres"]]) });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "libro.pdf",
+    mimeType: "application/pdf",
+    buffer: await textPdf([["Uno"], ["Dos"], ["Tres"]]),
+  });
   await expect(page.getByText("Este PDF no tiene marcadores.")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Añadir", exact: true }).click();
   await page.getByLabel("Título").fill("Capítulo 1");
@@ -94,8 +117,16 @@ test("marcadores-pdf: crear un árbol y guardarlo", async ({ page }) => {
 test("comparar-pdf: lista de cambios, superposición, deslizador e informe", async ({ page }) => {
   const sent = watchUploads(page);
   await page.goto("/es/comparar-pdf");
-  await page.getByLabel("Archivo A (original)").setInputFiles({ name: "a.pdf", mimeType: "application/pdf", buffer: await textPdf([["El precio es 100 euros", "Entrega en Madrid"]]) });
-  await page.getByLabel("Archivo B (nuevo)").setInputFiles({ name: "b.pdf", mimeType: "application/pdf", buffer: await textPdf([["El precio es 120 euros", "Entrega en Madrid"]]) });
+  await page.getByLabel("Archivo A (original)").setInputFiles({
+    name: "a.pdf",
+    mimeType: "application/pdf",
+    buffer: await textPdf([["El precio es 100 euros", "Entrega en Madrid"]]),
+  });
+  await page.getByLabel("Archivo B (nuevo)").setInputFiles({
+    name: "b.pdf",
+    mimeType: "application/pdf",
+    buffer: await textPdf([["El precio es 120 euros", "Entrega en Madrid"]]),
+  });
   const changes = page.getByRole("complementary", { name: "Cambios" });
   await expect(changes).toContainText("1 cambio", { timeout: 30_000 });
   await expect(changes).toContainText("Cambiado");
@@ -115,7 +146,11 @@ test("buscar-en-pdf: varios archivos, página resaltada y CSV", async ({ page })
   const sent = watchUploads(page);
   await page.goto("/es/buscar-en-pdf");
   await page.locator('input[type="file"]').setInputFiles([
-    { name: "contrato.pdf", mimeType: "application/pdf", buffer: await textPdf([["Contrato de alquiler"], ["Cláusula del contrato"]]) },
+    {
+      name: "contrato.pdf",
+      mimeType: "application/pdf",
+      buffer: await textPdf([["Contrato de alquiler"], ["Cláusula del contrato"]]),
+    },
     { name: "factura.pdf", mimeType: "application/pdf", buffer: await textPdf([["Factura sin nada"]]) },
   ]);
   await page.getByLabel("Texto a buscar").fill("contrato");
@@ -124,43 +159,87 @@ test("buscar-en-pdf: varios archivos, página resaltada y CSV", async ({ page })
   await expect(results).toContainText("2 resultados", { timeout: 30_000 });
   await results.locator("[data-result]").nth(1).click();
   await expect(page.getByRole("dialog").locator("[data-hit]")).toHaveCount(1, { timeout: 30_000 });
-  const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exportar a CSV" }).click()]);
+  const [csv] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Exportar a CSV" }).click(),
+  ]);
   const text = readFileSync(await csv.path(), "utf8");
   expect(text).toContain('"contrato.pdf";"2"');
   expect(sent).toEqual([]);
 });
 
-test("copiar-de-pdf: selección libre sin subir nada y bloques reconocidos en el servidor que se copian con un clic", async ({ page, context }) => {
+test("copiar-de-pdf: selección libre sin subir nada y bloques reconocidos en el servidor que se copian con un clic", async ({
+  page,
+  context,
+}) => {
   // El servidor se simula: subida tus, creación del trabajo y descarga de bloques.json (la parte de Docling tiene sus
   // propias pruebas en tests/test_desde_pdf_docling.py).
-  const WEB = "http://127.0.0.1:3100", API = "http://127.0.0.1:8100", UP = "http://127.0.0.1:8180", FILES = "http://127.0.0.1:8190";
+  const WEB = "http://127.0.0.1:3100",
+    API = "http://127.0.0.1:8100",
+    UP = "http://127.0.0.1:8180",
+    FILES = "http://127.0.0.1:8190";
   const cors = {
-    "Access-Control-Allow-Origin": WEB, "Access-Control-Allow-Methods": "GET, POST, PATCH, HEAD, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type, Tus-Resumable, Upload-Length, Upload-Offset, Upload-Metadata, Upload-Defer-Length, X-Requested-With",
+    "Access-Control-Allow-Origin": WEB,
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, HEAD, OPTIONS",
+    "Access-Control-Allow-Headers":
+      "Authorization, Content-Type, Tus-Resumable, Upload-Length, Upload-Offset, Upload-Metadata, Upload-Defer-Length, X-Requested-With",
     "Access-Control-Expose-Headers": "Location, Upload-Offset, Upload-Length, Tus-Resumable",
   };
   const blocks = {
-    version: 1, source: "informe.pdf", pages: [{ number: 1, width: 400, height: 500 }],
+    version: 1,
+    source: "informe.pdf",
+    pages: [{ number: 1, width: 400, height: 500 }],
     blocks: [
-      { id: "b1", page: 1, type: "titulo", bbox: [38, 44, 220, 66], text: "Informe de ventas", html: "<h2>Informe de ventas</h2>", markdown: "## Informe de ventas" },
-      { id: "b2", page: 1, type: "tabla", bbox: [38, 92, 360, 140], text: "Producto\tUnidades\nManzanas\t12",
+      {
+        id: "b1",
+        page: 1,
+        type: "titulo",
+        bbox: [38, 44, 220, 66],
+        text: "Informe de ventas",
+        html: "<h2>Informe de ventas</h2>",
+        markdown: "## Informe de ventas",
+      },
+      {
+        id: "b2",
+        page: 1,
+        type: "tabla",
+        bbox: [38, 92, 360, 140],
+        text: "Producto\tUnidades\nManzanas\t12",
         html: "<table><thead><tr><th>Producto</th><th>Unidades</th></tr></thead><tbody><tr><td>Manzanas</td><td>12</td></tr></tbody></table>",
-        markdown: "| Producto | Unidades |\n|---|---|\n| Manzanas | 12 |", header: ["Producto", "Unidades"], rows: [["Manzanas", "12"]] },
+        markdown: "| Producto | Unidades |\n|---|---|\n| Manzanas | 12 |",
+        header: ["Producto", "Unidades"],
+        rows: [["Manzanas", "12"]],
+      },
     ],
   };
   let offset = 0;
   let created: { tool?: string; upload_ids?: string[] } = {};
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: WEB });
-  await page.addInitScript(() => window.localStorage.setItem("conversor:anon", JSON.stringify({ token: "anon-e2e", until: Date.now() + 86_400_000 })));
+  await page.addInitScript(() =>
+    window.localStorage.setItem(
+      "conversor:anon",
+      JSON.stringify({ token: "anon-e2e", until: Date.now() + 86_400_000 }),
+    ),
+  );
   await page.route(`${UP}/**`, (route) => {
     const req = route.request();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-    if (req.method() === "POST") return route.fulfill({ status: 201, headers: { ...cors, Location: `${UP}/files/subida1`, "Tus-Resumable": "1.0.0" } });
+    if (req.method() === "POST")
+      return route.fulfill({
+        status: 201,
+        headers: { ...cors, Location: `${UP}/files/subida1`, "Tus-Resumable": "1.0.0" },
+      });
     if (req.method() === "PATCH") {
       offset += req.postDataBuffer()?.length ?? 0;
-      return route.fulfill({ status: 204, headers: { ...cors, "Upload-Offset": String(offset), "Tus-Resumable": "1.0.0" } });
+      return route.fulfill({
+        status: 204,
+        headers: { ...cors, "Upload-Offset": String(offset), "Tus-Resumable": "1.0.0" },
+      });
     }
-    return route.fulfill({ status: 200, headers: { ...cors, "Upload-Offset": String(offset), "Upload-Length": String(offset), "Tus-Resumable": "1.0.0" } });
+    return route.fulfill({
+      status: 200,
+      headers: { ...cors, "Upload-Offset": String(offset), "Upload-Length": String(offset), "Tus-Resumable": "1.0.0" },
+    });
   });
   await page.route(`${API}/**`, (route) => {
     const req = route.request();
@@ -168,27 +247,66 @@ test("copiar-de-pdf: selección libre sin subir nada y bloques reconocidos en el
     if (req.method() === "POST" && req.url().endsWith("/v1/jobs")) {
       created = req.postDataJSON();
       const outputs = [
-        { name: "bloques.json", size: 1, mime: "application/json", note: null, url: `${FILES}/d/t1/bloques.json?t=x`, url_expires_in: 900 },
-        { name: "informe.md", size: 1, mime: "text/markdown", note: null, url: `${FILES}/d/t1/informe.md?t=x`, url_expires_in: 900 },
+        {
+          name: "bloques.json",
+          size: 1,
+          mime: "application/json",
+          note: null,
+          url: `${FILES}/d/t1/bloques.json?t=x`,
+          url_expires_in: 900,
+        },
+        {
+          name: "informe.md",
+          size: 1,
+          mime: "text/markdown",
+          note: null,
+          url: `${FILES}/d/t1/informe.md?t=x`,
+          url_expires_in: 900,
+        },
       ];
-      return route.fulfill({ status: 201, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({
-        id: "t1", tool: "copiar-de-pdf", status: "succeeded", progress: 1, message: null, error: null, expires_at: null,
-        inputs: [{ name: "informe.pdf", size: offset }], outputs }) });
+      return route.fulfill({
+        status: 201,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: "t1",
+          tool: "copiar-de-pdf",
+          status: "succeeded",
+          progress: 1,
+          message: null,
+          error: null,
+          expires_at: null,
+          inputs: [{ name: "informe.pdf", size: offset }],
+          outputs,
+        }),
+      });
     }
     return route.fulfill({ status: 404, headers: cors });
   });
-  await page.route(`${FILES}/**`, (route) => route.fulfill({
-    status: 200, headers: { ...cors, "Content-Type": route.request().url().includes(".json") ? "application/json" : "text/markdown" },
-    body: route.request().url().includes(".json") ? JSON.stringify(blocks) : "## Informe de ventas\n",
-  }));
+  await page.route(`${FILES}/**`, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: {
+        ...cors,
+        "Content-Type": route.request().url().includes(".json") ? "application/json" : "text/markdown",
+      },
+      body: route.request().url().includes(".json") ? JSON.stringify(blocks) : "## Informe de ventas\n",
+    }),
+  );
 
   const sent = watchUploads(page);
   await page.goto("/es/copiar-de-pdf");
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "informe.pdf", mimeType: "application/pdf", buffer: await textPdf([["Informe de ventas", "Producto Unidades"]]) });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: "informe.pdf",
+      mimeType: "application/pdf",
+      buffer: await textPdf([["Informe de ventas", "Producto Unidades"]]),
+    });
   const pageBox = page.getByRole("group", { name: "Página 1" });
   await expect(pageBox.locator("canvas")).toHaveAttribute("data-rendered", "1");
   await expect(pageBox.locator(".text-layer span").first()).toBeVisible();
-  expect(sent).toEqual([]);  // ver y seleccionar no sube nada
+  expect(sent).toEqual([]); // ver y seleccionar no sube nada
 
   await page.getByRole("button", { name: "Reconocer los bloques" }).click();
   const table = page.getByRole("button", { name: "Tabla: Producto · Unidades" });
@@ -199,7 +317,8 @@ test("copiar-de-pdf: selección libre sin subir nada y bloques reconocidos en el
   await expect(page.locator("[data-toast]")).toHaveText("Copiado: Tabla de la página 1.");
   const clip = await page.evaluate(async () => {
     const out: Record<string, string> = {};
-    for (const item of await navigator.clipboard.read()) for (const type of item.types) out[type] = await (await item.getType(type)).text();
+    for (const item of await navigator.clipboard.read())
+      for (const type of item.types) out[type] = await (await item.getType(type)).text();
     return out;
   });
   expect(clip["text/plain"]).toBe("Producto\tUnidades\r\nManzanas\t12");

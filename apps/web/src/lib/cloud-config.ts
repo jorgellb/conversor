@@ -37,7 +37,12 @@ export function cloudConfig(): CloudConfig {
 
 export function fileSources(): FileSourcesAvailable {
   const cloud = cloudConfig();
-  return { gdrive: Boolean(cloud.gdrive), dropbox: Boolean(cloud.dropbox), onedrive: Boolean(cloud.onedrive), link: cloud.importUrl };
+  return {
+    gdrive: Boolean(cloud.gdrive),
+    dropbox: Boolean(cloud.dropbox),
+    onedrive: Boolean(cloud.onedrive),
+    link: cloud.importUrl,
+  };
 }
 
 /** Orígenes que la CSP añade cuando cada servicio está activo. */

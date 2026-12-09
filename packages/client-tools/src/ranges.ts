@@ -15,7 +15,8 @@ export function parsePageRanges(spec: string | null | undefined, total: number):
   for (const part of s.split(",")) {
     if (!part.trim()) continue;
     const m = RANGE_RE.exec(part);
-    if (!m || (m[1] === undefined && m[3] === undefined)) throw new ToolError("INVALID_OPTIONS", `Rango no válido: ${part.trim()}`);
+    if (!m || (m[1] === undefined && m[3] === undefined))
+      throw new ToolError("INVALID_OPTIONS", `Rango no válido: ${part.trim()}`);
     const [, startS, dash, endS] = m;
     let start: number;
     let end: number;

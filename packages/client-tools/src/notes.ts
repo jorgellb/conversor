@@ -9,10 +9,12 @@ export const NOTES = {
     annotations: (n: number) => `${n} anotaciones estándar, editables en otros lectores.`,
     changes: (n: number) => `${n} cambios entre los dos documentos.`,
     printActualSize: "Al imprimir, elige «Tamaño real» en el diálogo.",
-    printManualDuplex: "Imprime los anversos, da la vuelta al montón sin girarlo e imprime los reversos. Elige «Tamaño real».",
+    printManualDuplex:
+      "Imprime los anversos, da la vuelta al montón sin girarlo e imprime los reversos. Elige «Tamaño real».",
     resizeLosesLinks: "Los enlaces y los campos de formulario no se conservan al cambiar el tamaño.",
     bookletPdf: "Imprime a doble cara volteando por el borde corto y dobla las hojas por la mitad.",
-    bookletManual: "Imprime primero los anversos, da la vuelta al montón sin girarlo e imprime los reversos; después dobla las hojas por la mitad.",
+    bookletManual:
+      "Imprime primero los anversos, da la vuelta al montón sin girarlo e imprime los reversos; después dobla las hojas por la mitad.",
     blankNotCropped: (page: number) => `Página ${page + 1}: en blanco, no se recorta.`,
     noAnnotations: (file: string) => `${file}: no tenía anotaciones que aplanar.`,
     pageOverSize: "Alguna página supera por sí sola el tamaño máximo.",
@@ -23,24 +25,33 @@ export const NOTES = {
     notFlattened: "Algunos campos no se han podido aplanar y siguen siendo editables.",
     imagesToPng: "Las imágenes WEBP, GIF y BMP se han convertido a PNG sin pérdida.",
     results: (n: number) => `${n} resultados.`,
-    rasterized: (list: number[]) => `Páginas convertidas en imagen: ${pages(list)}. Su texto ya no se puede seleccionar; puedes pasarlas por OCR.`,
-    removedUnder: (list: number[]) => `Se ha eliminado el contenido bajo las áreas en las páginas ${pages(list)}; el resto del texto sigue siendo seleccionable.`,
-    objectsAsImage: (n: number) => `${n} dibujo(s), imagen(es) o grupo(s) que tocaban un área se han convertido en imagen para borrar su parte tapada.`,
+    rasterized: (list: number[]) =>
+      `Páginas convertidas en imagen: ${pages(list)}. Su texto ya no se puede seleccionar; puedes pasarlas por OCR.`,
+    removedUnder: (list: number[]) =>
+      `Se ha eliminado el contenido bajo las áreas en las páginas ${pages(list)}; el resto del texto sigue siendo seleccionable.`,
+    objectsAsImage: (n: number) =>
+      `${n} dibujo(s), imagen(es) o grupo(s) que tocaban un área se han convertido en imagen para borrar su parte tapada.`,
     annotationsRemoved: (n: number) => `Se han quitado ${n} anotación(es), enlace(s) o campo(s) que tocaban un área.`,
     metadataRemoved: "Se han quitado los metadatos del documento.",
-    textAsImage: (list: number[]) => `Páginas ${pages(list)}: el contenido bajo las áreas se ha eliminado, pero parte del texto de alrededor estaba en un mismo grupo con lo tapado y se ha convertido en imagen con él; ese texto ya no se puede seleccionar. Puedes pasar esas páginas por OCR.`,
-    structureRemoved: "Se han quitado las etiquetas de accesibilidad y la capa XFA del documento, que podían repetir el texto tapado.",
-    attachmentsRemoved: (n: number) => `Se han quitado ${n} archivo(s) adjunto(s) del PDF, que podían repetir el texto tapado.`,
-    scrubbed: (n: number) => `Se ha tapado el texto redactado en ${n} texto(s) del archivo que no se ven en la página (marcadores, comentarios, enlaces o campos).`,
+    textAsImage: (list: number[]) =>
+      `Páginas ${pages(list)}: el contenido bajo las áreas se ha eliminado, pero parte del texto de alrededor estaba en un mismo grupo con lo tapado y se ha convertido en imagen con él; ese texto ya no se puede seleccionar. Puedes pasar esas páginas por OCR.`,
+    structureRemoved:
+      "Se han quitado las etiquetas de accesibilidad y la capa XFA del documento, que podían repetir el texto tapado.",
+    attachmentsRemoved: (n: number) =>
+      `Se han quitado ${n} archivo(s) adjunto(s) del PDF, que podían repetir el texto tapado.`,
+    scrubbed: (n: number) =>
+      `Se ha tapado el texto redactado en ${n} texto(s) del archivo que no se ven en la página (marcadores, comentarios, enlaces o campos).`,
   },
   en: {
     annotations: (n: number) => `${n} standard annotations, editable in other readers.`,
     changes: (n: number) => `${n} changes between the two documents.`,
     printActualSize: "When printing, choose “Actual size” in the dialog.",
-    printManualDuplex: "Print the fronts, turn the stack over without rotating it and print the backs. Choose “Actual size”.",
+    printManualDuplex:
+      "Print the fronts, turn the stack over without rotating it and print the backs. Choose “Actual size”.",
     resizeLosesLinks: "Links and form fields are not kept when the size changes.",
     bookletPdf: "Print double-sided flipping on the short edge and fold the sheets in half.",
-    bookletManual: "Print the fronts first, turn the stack over without rotating it and print the backs; then fold the sheets in half.",
+    bookletManual:
+      "Print the fronts first, turn the stack over without rotating it and print the backs; then fold the sheets in half.",
     blankNotCropped: (page: number) => `Page ${page + 1}: blank, not cropped.`,
     noAnnotations: (file: string) => `${file}: it had no annotations to flatten.`,
     pageOverSize: "Some page is larger than the maximum size on its own.",
@@ -51,15 +62,22 @@ export const NOTES = {
     notFlattened: "Some fields could not be flattened and are still editable.",
     imagesToPng: "WEBP, GIF and BMP images were converted to lossless PNG.",
     results: (n: number) => `${n} results.`,
-    rasterized: (list: number[]) => `Pages turned into images: ${pages(list)}. Their text can no longer be selected; you can run them through OCR.`,
-    removedUnder: (list: number[]) => `The content under the areas was removed on pages ${pages(list)}; the rest of the text can still be selected.`,
-    objectsAsImage: (n: number) => `${n} drawing(s), image(s) or group(s) touching an area were turned into an image to erase their covered part.`,
+    rasterized: (list: number[]) =>
+      `Pages turned into images: ${pages(list)}. Their text can no longer be selected; you can run them through OCR.`,
+    removedUnder: (list: number[]) =>
+      `The content under the areas was removed on pages ${pages(list)}; the rest of the text can still be selected.`,
+    objectsAsImage: (n: number) =>
+      `${n} drawing(s), image(s) or group(s) touching an area were turned into an image to erase their covered part.`,
     annotationsRemoved: (n: number) => `${n} annotation(s), link(s) or field(s) touching an area were removed.`,
     metadataRemoved: "The document metadata was removed.",
-    textAsImage: (list: number[]) => `Pages ${pages(list)}: the content under the areas was removed, but part of the text around it was in the same group as the covered content and was turned into an image with it; that text can no longer be selected. You can run those pages through OCR.`,
-    structureRemoved: "The document's accessibility tags and XFA layer were removed, as they could repeat the covered text.",
-    attachmentsRemoved: (n: number) => `${n} file attachment(s) were removed from the PDF, as they could repeat the covered text.`,
-    scrubbed: (n: number) => `The redacted text was covered in ${n} piece(s) of text in the file that are not shown on the page (bookmarks, comments, links or fields).`,
+    textAsImage: (list: number[]) =>
+      `Pages ${pages(list)}: the content under the areas was removed, but part of the text around it was in the same group as the covered content and was turned into an image with it; that text can no longer be selected. You can run those pages through OCR.`,
+    structureRemoved:
+      "The document's accessibility tags and XFA layer were removed, as they could repeat the covered text.",
+    attachmentsRemoved: (n: number) =>
+      `${n} file attachment(s) were removed from the PDF, as they could repeat the covered text.`,
+    scrubbed: (n: number) =>
+      `The redacted text was covered in ${n} piece(s) of text in the file that are not shown on the page (bookmarks, comments, links or fields).`,
   },
 } satisfies Record<Locale, Record<string, unknown>>;
 

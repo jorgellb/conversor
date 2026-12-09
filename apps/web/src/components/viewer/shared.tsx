@@ -12,7 +12,10 @@ export interface OpenDoc {
 }
 
 /** Abre un PDF en el worker mientras el componente está montado; `null` mientras carga o si falla. */
-export function useWorkerDoc(file: File | null, passwords?: Record<string, string>): { doc: OpenDoc | null; error: string | null } {
+export function useWorkerDoc(
+  file: File | null,
+  passwords?: Record<string, string>,
+): { doc: OpenDoc | null; error: string | null } {
   const [doc, setDoc] = useState<OpenDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -30,7 +33,9 @@ export function useWorkerDoc(file: File | null, passwords?: Record<string, strin
         }
         setDoc({ id: d.docId, pages: d.pages });
       })
-      .catch((err: { code?: string }) => { if (!cancelled) setError(err?.code ?? "INTERNAL"); });
+      .catch((err: { code?: string }) => {
+        if (!cancelled) setError(err?.code ?? "INTERNAL");
+      });
     return () => {
       cancelled = true;
       if (opened) void askViewer("__close", { docId: opened }).catch(() => undefined);
@@ -40,8 +45,20 @@ export function useWorkerDoc(file: File | null, passwords?: Record<string, strin
 }
 
 /** Página renderizada a un ancho fijo en píxeles CSS. */
-export function PageCanvas({ docId, index, pageWidth, pageHeight, cssWidth, className }: {
-  docId: string; index: number; pageWidth: number; pageHeight: number; cssWidth: number; className?: string;
+export function PageCanvas({
+  docId,
+  index,
+  pageWidth,
+  pageHeight,
+  cssWidth,
+  className,
+}: {
+  docId: string;
+  index: number;
+  pageWidth: number;
+  pageHeight: number;
+  cssWidth: number;
+  className?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -58,9 +75,17 @@ export function PageCanvas({ docId, index, pageWidth, pageHeight, cssWidth, clas
         bitmap.close();
       })
       .catch(() => undefined);
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [docId, index, cssWidth, pageWidth]);
-  return <canvas ref={canvas} className={className ?? "bg-white shadow"} style={{ width: cssWidth, height: (cssWidth * pageHeight) / pageWidth }} />;
+  return (
+    <canvas
+      ref={canvas}
+      className={className ?? "bg-white shadow"}
+      style={{ width: cssWidth, height: (cssWidth * pageHeight) / pageWidth }}
+    />
+  );
 }
 
 let measureCtx: CanvasRenderingContext2D | null = null;

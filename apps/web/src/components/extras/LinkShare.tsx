@@ -44,13 +44,18 @@ export function LinkShare({ jobId, position }: { jobId: string; position: number
     let cancelled = false;
     void (async () => {
       const token = await userToken().catch(() => null);
-      if (!token) { if (!cancelled) setMe(null); return; }
+      if (!token) {
+        if (!cancelled) setMe(null);
+        return;
+      }
       const data = await api<{ plan: string }>("/v1/me", { token }).catch(() => null);
       if (cancelled) return;
       setMe({ pro: data?.plan === "pro", token });
       await refresh(token);
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [refresh]);
 
   if (me === undefined) return null;
@@ -64,7 +69,11 @@ export function LinkShare({ jobId, position }: { jobId: string; position: number
       const config = await getConfig();
       if (!box.current) throw new ApiError("TURNSTILE_FAILED", "", 403);
       const turnstile = await solveTurnstile(box.current, config.turnstileSiteKey, locale);
-      const share = await api<ShareView>("/v1/shares", { method: "POST", token: account.token, body: { job_id: jobId, position, hours, turnstile_token: turnstile } });
+      const share = await api<ShareView>("/v1/shares", {
+        method: "POST",
+        token: account.token,
+        body: { job_id: jobId, position, hours, turnstile_token: turnstile },
+      });
       setCreated(share);
       setCopied(false);
       await refresh(account.token);
@@ -83,27 +92,45 @@ export function LinkShare({ jobId, position }: { jobId: string; position: number
   }
 
   const max = account.pro ? 168 : 24;
-  const when = (iso: string) => new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "es-ES", { dateStyle: "medium", timeStyle: "short" });
+  const when = (iso: string) =>
+    new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "es-ES", { dateStyle: "medium", timeStyle: "short" });
   return (
     <section className="flex w-full flex-col gap-2 rounded border p-3 text-sm" aria-label={t("title")}>
       <p className="font-semibold">{t("title")}</p>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1">{t("expires")}
+        <label className="flex flex-col gap-1">
+          {t("expires")}
           <select className="field w-auto" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
-            {HOURS.map((h) => <option key={h} value={h} disabled={h > max}>{t(`h${h}`)}{h > max ? ` (${t("proOnly")})` : ""}</option>)}
+            {HOURS.map((h) => (
+              <option key={h} value={h} disabled={h > max}>
+                {t(`h${h}`)}
+                {h > max ? ` (${t("proOnly")})` : ""}
+              </option>
+            ))}
           </select>
         </label>
-        <button type="button" className="btn" disabled={busy} onClick={() => void create()}>{busy ? t("creating") : t("create")}</button>
+        <button type="button" className="btn" disabled={busy} onClick={() => void create()}>
+          {busy ? t("creating") : t("create")}
+        </button>
       </div>
       <div ref={box} aria-live="polite" />
-      {error && <p role="alert" className="text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="text-danger">
+          {error}
+        </p>
+      )}
       {created?.url && (
         <div className="flex flex-col gap-1">
-          <label className="flex flex-col gap-1">{t("link")}
+          <label className="flex flex-col gap-1">
+            {t("link")}
             <input className="field" readOnly value={created.url} onFocus={(e) => e.currentTarget.select()} />
           </label>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="btn-secondary btn" onClick={() => void navigator.clipboard.writeText(created.url!).then(() => setCopied(true))}>
+            <button
+              type="button"
+              className="btn-secondary btn"
+              onClick={() => void navigator.clipboard.writeText(created.url!).then(() => setCopied(true))}
+            >
               {copied ? t("copied") : t("copy")}
             </button>
             <span className="muted">{t("until", { date: when(created.expires_at) })}</span>
@@ -117,8 +144,15 @@ export function LinkShare({ jobId, position }: { jobId: string; position: number
           <ul className="mt-2 flex flex-col gap-1">
             {mine.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span>{s.filename} · {t("until", { date: when(s.expires_at) })} · {t("downloads", { n: s.downloads })}{s.revoked ? ` · ${t("revoked")}` : ""}</span>
-                {!s.revoked && <button type="button" className="btn-secondary btn px-2 py-0" onClick={() => void revoke(s.id)}>{t("revoke")}</button>}
+                <span>
+                  {s.filename} · {t("until", { date: when(s.expires_at) })} · {t("downloads", { n: s.downloads })}
+                  {s.revoked ? ` · ${t("revoked")}` : ""}
+                </span>
+                {!s.revoked && (
+                  <button type="button" className="btn-secondary btn px-2 py-0" onClick={() => void revoke(s.id)}>
+                    {t("revoke")}
+                  </button>
+                )}
               </li>
             ))}
           </ul>

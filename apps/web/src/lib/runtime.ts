@@ -19,9 +19,13 @@ let configPromise: Promise<RuntimeConfig> | null = null;
 
 export function getConfig(): Promise<RuntimeConfig> {
   if (!configPromise) {
-    configPromise = fetch("/api/config").then((r) => (r.ok ? (r.json() as Promise<RuntimeConfig>) : Promise.reject(new Error(String(r.status)))));
+    configPromise = fetch("/api/config").then((r) =>
+      r.ok ? (r.json() as Promise<RuntimeConfig>) : Promise.reject(new Error(String(r.status))),
+    );
     // Un fallo de red no se queda para siempre: la próxima vez se vuelve a pedir.
-    configPromise.catch(() => { configPromise = null; });
+    configPromise.catch(() => {
+      configPromise = null;
+    });
   }
   return configPromise;
 }

@@ -11,19 +11,27 @@ export function normalizeLink(text: string): string | null {
   if (!value || /\s/.test(value)) return null;
   try {
     const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`);
-    return (url.protocol === "http:" || url.protocol === "https:") && url.hostname.includes(".") ? url.toString() : null;
+    return (url.protocol === "http:" || url.protocol === "https:") && url.hostname.includes(".")
+      ? url.toString()
+      : null;
   } catch {
     return null;
   }
 }
 
 export async function importFromUrl(url: string, token: string, signal?: AbortSignal): Promise<File> {
-  const { apiUrl } = await getConfig().catch(() => { throw new ApiError("NETWORK", "", 0); });
+  const { apiUrl } = await getConfig().catch(() => {
+    throw new ApiError("NETWORK", "", 0);
+  });
   let res: Response;
   try {
     res = await fetch(`${apiUrl}/v1/import/url`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Accept-Language": document.documentElement.lang || "es" },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "Accept-Language": document.documentElement.lang || "es",
+      },
       body: JSON.stringify({ url }),
       signal,
     });

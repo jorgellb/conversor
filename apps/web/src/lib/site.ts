@@ -54,7 +54,16 @@ export function categoryOfSlug(slug: string, locale: Locale): string | undefined
 }
 
 /** Páginas privadas o de servicio: nunca indexables. */
-export const PRIVATE_PAGES: StaticKey[] = ["cuenta", "admin", "entrar", "registro", "recuperar", "nuevaContrasena", "firmarDocumento", "pase"];
+export const PRIVATE_PAGES: StaticKey[] = [
+  "cuenta",
+  "admin",
+  "entrar",
+  "registro",
+  "recuperar",
+  "nuevaContrasena",
+  "firmarDocumento",
+  "pase",
+];
 
 export function staticKeyOf(slug: string, locale: Locale): StaticKey | undefined {
   return (Object.keys(STATIC_PAGES) as StaticKey[]).find((k) => STATIC_PAGES[k][locale] === slug);

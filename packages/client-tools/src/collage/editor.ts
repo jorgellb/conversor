@@ -1,6 +1,23 @@
 // crear-collage (A.1): operaciones del editor sobre el documento, sin DOM (las usa la página y se prueban con vitest).
-import { MAX_PHOTOS, contentArea, layoutCells, realSizeGrid, type LayoutPhoto, type RealSize, type Template } from "./layouts";
-import { freshFraming, type Cell, type CollageDoc, type CollagePage, type CollagePhoto, type Item, type ShapeName, type TextItem } from "./model";
+import {
+  MAX_PHOTOS,
+  contentArea,
+  layoutCells,
+  realSizeGrid,
+  type LayoutPhoto,
+  type RealSize,
+  type Template,
+} from "./layouts";
+import {
+  freshFraming,
+  type Cell,
+  type CollageDoc,
+  type CollagePage,
+  type CollagePhoto,
+  type Item,
+  type ShapeName,
+  type TextItem,
+} from "./model";
 import { STICKER_BY_ID } from "./stickers";
 
 /** Plantilla de cada página (no va en el documento: las celdas ya llevan su sitio). */
@@ -18,7 +35,16 @@ export interface PageMeta {
 export type Photos = Map<string, Pick<CollagePhoto, "width" | "height">>;
 
 /** Plantillas cuyas celdas se recolocan solas al cambiar la separación, el margen o el papel. */
-export const STRUCTURED: Template[] = ["cuadricula", "mosaico", "filas", "corazon", "circulo", "estrella", "tamano", "documentacion"];
+export const STRUCTURED: Template[] = [
+  "cuadricula",
+  "mosaico",
+  "filas",
+  "corazon",
+  "circulo",
+  "estrella",
+  "tamano",
+  "documentacion",
+];
 
 /** Plantillas con un número fijo de huecos por página: lo que no cabe va a páginas nuevas. */
 export const FIXED_SLOTS: Template[] = ["tamano", "documentacion"];
@@ -33,7 +59,8 @@ export function defaultMeta(count = 4, template: Template = "cuadricula"): PageM
   return { template, count: clampCount(count, template), seed: 1 };
 }
 
-const clampCount = (n: number, template: Template = "cuadricula") => Math.max(1, Math.min(maxSlots(template), Math.round(n) || 1));
+const clampCount = (n: number, template: Template = "cuadricula") =>
+  Math.max(1, Math.min(maxSlots(template), Math.round(n) || 1));
 
 /** Cuántas copias de tamaño real caben en la página con su medida, el giro, el margen y la separación. */
 export function realSizeCapacity(doc: CollageDoc, meta: PageMeta): number {
@@ -46,7 +73,9 @@ export function realSizeCapacity(doc: CollageDoc, meta: PageMeta): number {
 
 /** Proporción media (geométrica) de las fotos, o 4:3 si no hay ninguna. */
 function meanAspect(ids: (string | null)[], photos: Photos): number {
-  const list = ids.map((id) => (id ? photos.get(id) : undefined)).filter((p): p is { width: number; height: number } => Boolean(p));
+  const list = ids
+    .map((id) => (id ? photos.get(id) : undefined))
+    .filter((p): p is { width: number; height: number } => Boolean(p));
   if (!list.length) return 4 / 3;
   return Math.exp(list.reduce((s, p) => s + Math.log(p.width / p.height), 0) / list.length);
 }
@@ -62,24 +91,32 @@ export function slotsOf(page: CollagePage, count: number): (string | null)[] {
  * Celdas nuevas con la plantilla para estas fotos (null = hueco vacío). Conservan el encuadre y la forma de la celda
  * que ocupaba el mismo hueco.
  */
-export function layoutPage(doc: CollageDoc, meta: PageMeta, slots: (string | null)[], previous: Cell[] = [], photos: Photos = new Map()): Cell[] {
+export function layoutPage(
+  doc: CollageDoc,
+  meta: PageMeta,
+  slots: (string | null)[],
+  previous: Cell[] = [],
+  photos: Photos = new Map(),
+): Cell[] {
   const area = contentArea(doc, meta.template === "documentacion");
   const fallback = meanAspect(slots, photos);
   const list: LayoutPhoto[] = slots.map((id, i) => {
     const p = id ? photos.get(id) : undefined;
     return { id: `${i}`, aspect: p ? p.width / p.height : fallback };
   });
-  return layoutCells(meta.template, list, area, doc.gap, meta.seed, { size: meta.size, rotate: meta.rotate }).map((c) => {
-    const slot = Number(c.photo);
-    const before = previous[slot];
-    const cell: Cell = { ...c, photo: slots[slot] ?? null };
-    if (before && before.photo === cell.photo) {
-      Object.assign(cell, { zoom: before.zoom, panX: before.panX, panY: before.panY });
-      if (before.caption) cell.caption = before.caption;
-    }
-    if (before && !["corazon", "circulo", "estrella", "tamano"].includes(meta.template)) cell.shape = before.shape;
-    return cell;
-  });
+  return layoutCells(meta.template, list, area, doc.gap, meta.seed, { size: meta.size, rotate: meta.rotate }).map(
+    (c) => {
+      const slot = Number(c.photo);
+      const before = previous[slot];
+      const cell: Cell = { ...c, photo: slots[slot] ?? null };
+      if (before && before.photo === cell.photo) {
+        Object.assign(cell, { zoom: before.zoom, panX: before.panX, panY: before.panY });
+        if (before.caption) cell.caption = before.caption;
+      }
+      if (before && !["corazon", "circulo", "estrella", "tamano"].includes(meta.template)) cell.shape = before.shape;
+      return cell;
+    },
+  );
 }
 
 /** Marca la página como de tamaño real (con marcas de corte por defecto) o de documentación, o le quita la marca. */
@@ -110,7 +147,13 @@ export function relayoutStructured(doc: CollageDoc, metas: PageMeta[], photos: P
  * Añade fotos a la página: primero en los huecos vacíos, después en huecos nuevos (hasta 30 por página) y lo que no
  * cabe, en páginas nuevas con la misma plantilla. En las plantillas libres, las celdas que ya había no se mueven.
  */
-export function addPhotos(doc: CollageDoc, metas: PageMeta[], index: number, ids: string[], photos: Photos): { doc: CollageDoc; metas: PageMeta[] } {
+export function addPhotos(
+  doc: CollageDoc,
+  metas: PageMeta[],
+  index: number,
+  ids: string[],
+  photos: Photos,
+): { doc: CollageDoc; metas: PageMeta[] } {
   let pending = [...ids];
   let page = doc.pages[index];
   let meta = metas[index];
@@ -121,13 +164,31 @@ export function addPhotos(doc: CollageDoc, metas: PageMeta[], index: number, ids
     meta = { ...meta, count: Math.min(MAX_PHOTOS, pending.length) };
     const first = pending.splice(0, meta.count);
     const fitted = withPage(doc, index, { ...page, cells: layoutPage(doc, meta, first, [], photos) });
-    return addPhotos(fitted, metas.map((m, i) => (i === index ? meta : m)), index, pending, photos);
+    return addPhotos(
+      fitted,
+      metas.map((m, i) => (i === index ? meta : m)),
+      index,
+      pending,
+      photos,
+    );
   }
   // Tamaño real: una sola foto en una hoja vacía llena todas las copias.
   if (meta.template === "tamano" && empty && pending.length === 1 && page.cells.length) {
-    return { doc: withPage(doc, index, fillAll({ ...page, cells: page.cells.map((c, i) => (i === 0 ? { ...c, photo: pending[0], ...freshFraming(c) } : c)) }, 0)), metas };
+    return {
+      doc: withPage(
+        doc,
+        index,
+        fillAll(
+          { ...page, cells: page.cells.map((c, i) => (i === 0 ? { ...c, photo: pending[0], ...freshFraming(c) } : c)) },
+          0,
+        ),
+      ),
+      metas,
+    };
   }
-  const cells = page.cells.map((c) => (c.photo === null && pending.length ? { ...c, photo: pending.shift()!, ...freshFraming(c) } : c));
+  const cells = page.cells.map((c) =>
+    c.photo === null && pending.length ? { ...c, photo: pending.shift()!, ...freshFraming(c) } : c,
+  );
   page = { ...page, cells };
   let next = withPage(doc, index, page);
   const nextMetas = [...metas];
@@ -137,13 +198,19 @@ export function addPhotos(doc: CollageDoc, metas: PageMeta[], index: number, ids
     const slots = [...slotsOf(page, meta.count), ...extra];
     const laid = layoutPage(next, grown, slots, page.cells, photos);
     // Libres e instantáneas: las celdas que ya estaban se quedan donde el usuario las puso.
-    const merged = STRUCTURED.includes(meta.template) ? laid : [...page.cells.slice(0, meta.count), ...laid.slice(meta.count)];
+    const merged = STRUCTURED.includes(meta.template)
+      ? laid
+      : [...page.cells.slice(0, meta.count), ...laid.slice(meta.count)];
     next = withPage(next, index, { ...page, cells: merged });
     nextMetas[index] = grown;
   }
   while (pending.length && next.pages.length < 50) {
     // Huecos fijos (tamaño real y documentación): páginas nuevas con la misma plantilla y el mismo número de huecos.
-    const slotsPerPage = !fixed ? MAX_PHOTOS : meta.template === "tamano" ? Math.min(meta.count, realSizeCapacity(next, meta)) : meta.count;
+    const slotsPerPage = !fixed
+      ? MAX_PHOTOS
+      : meta.template === "tamano"
+        ? Math.min(meta.count, realSizeCapacity(next, meta))
+        : meta.count;
     if (slotsPerPage < 1) break;
     const chunk = pending.splice(0, slotsPerPage);
     const pageMeta: PageMeta = fixed ? { ...meta } : { ...meta, count: chunk.length };
@@ -161,21 +228,31 @@ export function addPhotos(doc: CollageDoc, metas: PageMeta[], index: number, ids
 export function fillAll(page: CollagePage, index: number): CollagePage {
   const src = page.cells[index];
   if (!src?.photo) return page;
-  return { ...page, cells: page.cells.map((c) => ({ ...c, photo: src.photo, zoom: src.zoom, panX: src.panX, panY: src.panY })) };
+  return {
+    ...page,
+    cells: page.cells.map((c) => ({ ...c, photo: src.photo, zoom: src.zoom, panX: src.panX, panY: src.panY })),
+  };
 }
 
 /** El encuadre de la celda en todas las de la página con la misma foto (copias de carné iguales). */
 export function syncFraming(page: CollagePage, index: number): CollagePage {
   const src = page.cells[index];
   if (!src?.photo) return page;
-  return { ...page, cells: page.cells.map((c) => (c.photo === src.photo ? { ...c, zoom: src.zoom, panX: src.panX, panY: src.panY } : c)) };
+  return {
+    ...page,
+    cells: page.cells.map((c) =>
+      c.photo === src.photo ? { ...c, zoom: src.zoom, panX: src.panX, panY: src.panY } : c,
+    ),
+  };
 }
 
 /** Intercambia las fotos (con su encuadre y su pie) de dos celdas. */
 export function swapCells(page: CollagePage, a: number, b: number): CollagePage {
   if (a === b || !page.cells[a] || !page.cells[b]) return page;
   const pick = (c: Cell) => ({ photo: c.photo, zoom: c.zoom, panX: c.panX, panY: c.panY, caption: c.caption });
-  const cells = page.cells.map((c, i) => (i === a ? { ...c, ...pick(page.cells[b]) } : i === b ? { ...c, ...pick(page.cells[a]) } : c));
+  const cells = page.cells.map((c, i) =>
+    i === a ? { ...c, ...pick(page.cells[b]) } : i === b ? { ...c, ...pick(page.cells[a]) } : c,
+  );
   return { ...page, cells };
 }
 
@@ -189,7 +266,10 @@ export function cellAt(page: CollagePage, x: number, y: number, except = -1): nu
     const a = (-c.rotation * Math.PI) / 180;
     const u = (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a);
     const v = (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a);
-    const inside = c.shape === "ellipse" ? (u / (c.w / 2)) ** 2 + (v / (c.h / 2)) ** 2 <= 1 : Math.abs(u) <= c.w / 2 && Math.abs(v) <= c.h / 2;
+    const inside =
+      c.shape === "ellipse"
+        ? (u / (c.w / 2)) ** 2 + (v / (c.h / 2)) ** 2 <= 1
+        : Math.abs(u) <= c.w / 2 && Math.abs(v) <= c.h / 2;
     if (inside) return i;
   }
   return -1;
@@ -202,7 +282,12 @@ export function toLocal(dx: number, dy: number, rotation: number): [number, numb
 }
 
 /** Cambia el papel: las páginas de plantilla fija se recolocan; las libres y los adornos se escalan. */
-export function changePaper(doc: CollageDoc, paper: { width: number; height: number }, metas: PageMeta[], photos: Photos): CollageDoc {
+export function changePaper(
+  doc: CollageDoc,
+  paper: { width: number; height: number },
+  metas: PageMeta[],
+  photos: Photos,
+): CollageDoc {
   const sx = paper.width / doc.paper.width;
   const sy = paper.height / doc.paper.height;
   const s = Math.min(sx, sy);
@@ -244,8 +329,14 @@ export function uniqueName(name: string, taken: Set<string>): string {
 export function removePhoto(doc: CollageDoc, id: string): CollageDoc {
   return {
     ...doc,
-    background: doc.background.image === id ? { ...doc.background, image: null, kind: doc.background.kind === "imagen" ? "color" : doc.background.kind } : doc.background,
-    pages: doc.pages.map((p) => ({ ...p, cells: p.cells.map((c) => (c.photo === id ? { ...c, photo: null, ...freshFraming(c) } : c)) })),
+    background:
+      doc.background.image === id
+        ? { ...doc.background, image: null, kind: doc.background.kind === "imagen" ? "color" : doc.background.kind }
+        : doc.background,
+    pages: doc.pages.map((p) => ({
+      ...p,
+      cells: p.cells.map((c) => (c.photo === id ? { ...c, photo: null, ...freshFraming(c) } : c)),
+    })),
   };
 }
 
@@ -257,19 +348,45 @@ function centered(paper: { width: number; height: number }, w: number, h: number
 
 export function newText(paper: { width: number; height: number }, text: string): TextItem {
   const size = Math.max(4, Math.round(Math.min(paper.width, paper.height) / 21));
-  return { id: newId("t"), kind: "text", ...centered(paper, paper.width * 0.7, size * 1.6), shadow: false, text, font: "sans", bold: true,
-    italic: false, size, color: "#111827", align: "middle" };
+  return {
+    id: newId("t"),
+    kind: "text",
+    ...centered(paper, paper.width * 0.7, size * 1.6),
+    shadow: false,
+    text,
+    font: "sans",
+    bold: true,
+    italic: false,
+    size,
+    color: "#111827",
+    align: "middle",
+  };
 }
 
 export function newSticker(paper: { width: number; height: number }, sticker: string): Item {
   const side = Math.round(Math.min(paper.width, paper.height) / 6);
-  return { id: newId("s"), kind: "sticker", ...centered(paper, side, side), shadow: false, sticker, color: STICKER_BY_ID.get(sticker)?.color ?? "#F59E0B" };
+  return {
+    id: newId("s"),
+    kind: "sticker",
+    ...centered(paper, side, side),
+    shadow: false,
+    sticker,
+    color: STICKER_BY_ID.get(sticker)?.color ?? "#F59E0B",
+  };
 }
 
 export function newShape(paper: { width: number; height: number }, shape: ShapeName): Item {
   const side = Math.round(Math.min(paper.width, paper.height) / 4);
-  return { id: newId("f"), kind: "shape", ...centered(paper, side, shape === "line" ? 4 : side), shadow: false, shape, fill: null,
-    stroke: "#111827", strokeWidth: 1 };
+  return {
+    id: newId("f"),
+    kind: "shape",
+    ...centered(paper, side, shape === "line" ? 4 : side),
+    shadow: false,
+    shape,
+    fill: null,
+    stroke: "#111827",
+    strokeWidth: 1,
+  };
 }
 
 /** Sube o baja un adorno en el orden de dibujo. */

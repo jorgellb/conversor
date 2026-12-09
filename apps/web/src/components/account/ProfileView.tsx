@@ -10,7 +10,15 @@ import { authClient } from "@/lib/auth-client";
 import { PasswordField } from "../AuthParts";
 import { Card, LoadError, useDates } from "./shared";
 
-interface SessionRow { id: string; token: string; createdAt: Date | string; updatedAt: Date | string; expiresAt: Date | string; ipAddress?: string | null; userAgent?: string | null }
+interface SessionRow {
+  id: string;
+  token: string;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+  expiresAt: Date | string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+}
 type Result = "" | "busy" | "ok" | "error" | "tooMany" | "stale" | "wrong" | "same";
 
 /** Respuesta de Better Auth → resultado que se enseña. */
@@ -25,11 +33,31 @@ function resultOf(error: { status?: number; code?: string } | null | undefined):
 function Status({ value, ok, onAgain }: { value: Result; ok: string; onAgain: () => void }) {
   const t = useTranslations("account");
   if (!value || value === "busy") return null;
-  if (value === "ok") return <p role="status" className="text-sm">{ok}</p>;
+  if (value === "ok")
+    return (
+      <p role="status" className="text-sm">
+        {ok}
+      </p>
+    );
   return (
     <p role="alert" className="checkout-error text-sm">
-      {value === "tooMany" ? t("tooMany") : value === "wrong" ? t("wrongPassword") : value === "same" ? t("sameEmail") : value === "stale" ? t("staleSession") : t("actionError")}
-      {value === "stale" && <>{" "}<button type="button" className="underline" onClick={onAgain}>{t("signInAgain")}</button></>}
+      {value === "tooMany"
+        ? t("tooMany")
+        : value === "wrong"
+          ? t("wrongPassword")
+          : value === "same"
+            ? t("sameEmail")
+            : value === "stale"
+              ? t("staleSession")
+              : t("actionError")}
+      {value === "stale" && (
+        <>
+          {" "}
+          <button type="button" className="underline" onClick={onAgain}>
+            {t("signInAgain")}
+          </button>
+        </>
+      )}
     </p>
   );
 }
@@ -42,46 +70,103 @@ function Sessions({ current, onAgain }: { current: string; onAgain: () => void }
   const load = useCallback(async () => {
     const res = await authClient.listSessions();
     if (res.error) setState(resultOf(res.error));
-    else { setRows(res.data as SessionRow[]); setState(""); }
+    else {
+      setRows(res.data as SessionRow[]);
+      setState("");
+    }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
   const close = async (row: SessionRow | null) => {
     setState("busy");
     const res = row ? await authClient.revokeSession({ token: row.token }) : await authClient.revokeOtherSessions();
     if (res.error) setState(resultOf(res.error));
-    else { await load(); setState("ok"); }
+    else {
+      await load();
+      setState("ok");
+    }
   };
   const others = (rows ?? []).filter((r) => r.id !== current);
   return (
-    <Card id="sesiones" title={t("sessions")}
-      aside={others.length > 0 && <button type="button" className="acc-link acc-danger" disabled={state === "busy"} onClick={() => void close(null)}>{t("closeOthers")}</button>}>
+    <Card
+      id="sesiones"
+      title={t("sessions")}
+      aside={
+        others.length > 0 && (
+          <button
+            type="button"
+            className="acc-link acc-danger"
+            disabled={state === "busy"}
+            onClick={() => void close(null)}
+          >
+            {t("closeOthers")}
+          </button>
+        )
+      }
+    >
       <p className="muted text-sm">{t("sessionsIntro")}</p>
       {!rows && state === "error" && <LoadError onRetry={() => void load()} />}
       {!rows && state === "stale" && <Status value="stale" ok="" onAgain={onAgain} />}
       {rows && (
         <ul className="acc-sessions">
-          {[...rows].sort((a, b) => Number(b.id === current) - Number(a.id === current) || +new Date(b.updatedAt) - +new Date(a.updatedAt)).map((r) => {
-            const { browser, os } = parseDevice(r.userAgent);
-            const name = [browser, os].filter(Boolean).join(" · ") || t("unknownDevice");
-            return (
-              <li key={r.id}>
-                <div>
-                  <p className="acc-job-title">{name}{r.id === current && <span className="acc-badge acc-badge-paid">{t("thisDevice")}</span>}</p>
-                  <p className="acc-job-meta">{t("sessionSince", { date: when(String(r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt)) })}{r.ipAddress ? ` · ${r.ipAddress}` : ""}</p>
-                </div>
-                {r.id !== current && <button type="button" className="acc-link acc-danger" disabled={state === "busy"} onClick={() => void close(r)} aria-label={`${t("closeSession")}: ${name}`}>{t("closeSession")}</button>}
-              </li>
-            );
-          })}
+          {[...rows]
+            .sort(
+              (a, b) =>
+                Number(b.id === current) - Number(a.id === current) || +new Date(b.updatedAt) - +new Date(a.updatedAt),
+            )
+            .map((r) => {
+              const { browser, os } = parseDevice(r.userAgent);
+              const name = [browser, os].filter(Boolean).join(" · ") || t("unknownDevice");
+              return (
+                <li key={r.id}>
+                  <div>
+                    <p className="acc-job-title">
+                      {name}
+                      {r.id === current && <span className="acc-badge acc-badge-paid">{t("thisDevice")}</span>}
+                    </p>
+                    <p className="acc-job-meta">
+                      {t("sessionSince", {
+                        date: when(String(r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt)),
+                      })}
+                      {r.ipAddress ? ` · ${r.ipAddress}` : ""}
+                    </p>
+                  </div>
+                  {r.id !== current && (
+                    <button
+                      type="button"
+                      className="acc-link acc-danger"
+                      disabled={state === "busy"}
+                      onClick={() => void close(r)}
+                      aria-label={`${t("closeSession")}: ${name}`}
+                    >
+                      {t("closeSession")}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
         </ul>
       )}
-      {rows && <div className="mt-3"><Status value={state} ok={t("sessionsClosed")} onAgain={onAgain} /></div>}
+      {rows && (
+        <div className="mt-3">
+          <Status value={state} ok={t("sessionsClosed")} onAgain={onAgain} />
+        </div>
+      )}
     </Card>
   );
 }
 
-export function ProfileView({ user, sessionId, onAgain, onUser }: {
-  user: { name: string; email: string }; sessionId: string; onAgain: () => void; onUser: () => void;
+export function ProfileView({
+  user,
+  sessionId,
+  onAgain,
+  onUser,
+}: {
+  user: { name: string; email: string };
+  sessionId: string;
+  onAgain: () => void;
+  onUser: () => void;
 }) {
   const t = useTranslations("account");
   const { locale } = useDates();
@@ -97,7 +182,10 @@ export function ProfileView({ user, sessionId, onAgain, onUser }: {
   const [round, setRound] = useState(0);
 
   useEffect(() => {
-    void authClient.listAccounts().then((res) => setProviders(res.data ? res.data.map((a) => a.providerId) : ["credential"]), () => setProviders(["credential"]));
+    void authClient.listAccounts().then(
+      (res) => setProviders(res.data ? res.data.map((a) => a.providerId) : ["credential"]),
+      () => setProviders(["credential"]),
+    );
   }, []);
 
   const saveName = async (e: React.FormEvent) => {
@@ -109,16 +197,26 @@ export function ProfileView({ user, sessionId, onAgain, onUser }: {
   };
   const saveEmail = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.trim().toLowerCase() === user.email.toLowerCase()) { setEmailState("same"); return; }
+    if (email.trim().toLowerCase() === user.email.toLowerCase()) {
+      setEmailState("same");
+      return;
+    }
     setEmailState("busy");
-    const res = await authClient.changeEmail({ newEmail: email.trim(), callbackURL: `${window.location.pathname}?correo=1#perfil` });
+    const res = await authClient.changeEmail({
+      newEmail: email.trim(),
+      callbackURL: `${window.location.pathname}?correo=1#perfil`,
+    });
     setEmailState(resultOf(res.error));
     if (!res.error) setEmail("");
   };
   const savePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordState("busy");
-    const res = await authClient.changePassword({ currentPassword: oldPassword, newPassword, revokeOtherSessions: others });
+    const res = await authClient.changePassword({
+      currentPassword: oldPassword,
+      newPassword,
+      revokeOtherSessions: others,
+    });
     setPasswordState(resultOf(res.error));
     if (!res.error) {
       setOldPassword("");
@@ -134,34 +232,99 @@ export function ProfileView({ user, sessionId, onAgain, onUser }: {
     <>
       <Card id="nombre" title={t("profileTitle")}>
         <form className="acc-inline" onSubmit={(e) => void saveName(e)}>
-          <label className="acc-field"><span>{t("name")}</span>
-            <input className="field" required maxLength={100} autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); setNameState(""); }} /></label>
-          <button type="submit" className="btn-secondary btn" disabled={nameState === "busy" || !name.trim() || name.trim() === user.name}>{t("billingSave")}</button>
+          <label className="acc-field">
+            <span>{t("name")}</span>
+            <input
+              className="field"
+              required
+              maxLength={100}
+              autoComplete="name"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setNameState("");
+              }}
+            />
+          </label>
+          <button
+            type="submit"
+            className="btn-secondary btn"
+            disabled={nameState === "busy" || !name.trim() || name.trim() === user.name}
+          >
+            {t("billingSave")}
+          </button>
         </form>
         <Status value={nameState} ok={t("billingSaved")} onAgain={onAgain} />
       </Card>
       <Card id="correo" title={t("emailTitle")}>
-        <p className="text-sm">{t("emailNow")} <strong className="acc-break">{user.email}</strong></p>
+        <p className="text-sm">
+          {t("emailNow")} <strong className="acc-break">{user.email}</strong>
+        </p>
         <p className="muted text-sm">{t("emailIntro")}</p>
         <form className="acc-inline" onSubmit={(e) => void saveEmail(e)}>
-          <label className="acc-field"><span>{t("newEmail")}</span>
-            <input className="field" type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setEmailState(""); }} /></label>
-          <button type="submit" className="btn-secondary btn" disabled={emailState === "busy"}>{t("changeEmail")}</button>
+          <label className="acc-field">
+            <span>{t("newEmail")}</span>
+            <input
+              className="field"
+              type="email"
+              required
+              maxLength={254}
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setEmailState("");
+              }}
+            />
+          </label>
+          <button type="submit" className="btn-secondary btn" disabled={emailState === "busy"}>
+            {t("changeEmail")}
+          </button>
         </form>
         <Status value={emailState} ok={t("emailSent", { email: user.email })} onAgain={onAgain} />
       </Card>
       <Card id="contrasena" title={t("passwordTitle")}>
         {providers && !hasPassword && (
-          <p className="text-sm">{t("noPassword")} <Link className="acc-link" href={forgot}>{t("setPassword")}</Link></p>
+          <p className="text-sm">
+            {t("noPassword")}{" "}
+            <Link className="acc-link" href={forgot}>
+              {t("setPassword")}
+            </Link>
+          </p>
         )}
         {hasPassword && (
           <form className="acc-stack-form" onSubmit={(e) => void savePassword(e)}>
-            <PasswordField id="acc-old" label={t("oldPassword")} value={oldPassword} onChange={(v) => { setOldPassword(v); setPasswordState(""); }} isNew={false} />
-            <PasswordField id="acc-new" label={t("newPassword")} value={newPassword} onChange={(v) => { setNewPassword(v); setPasswordState(""); }} isNew />
-            <label className="acc-check"><input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} /> {t("closeOthersToo")}</label>
+            <PasswordField
+              id="acc-old"
+              label={t("oldPassword")}
+              value={oldPassword}
+              onChange={(v) => {
+                setOldPassword(v);
+                setPasswordState("");
+              }}
+              isNew={false}
+            />
+            <PasswordField
+              id="acc-new"
+              label={t("newPassword")}
+              value={newPassword}
+              onChange={(v) => {
+                setNewPassword(v);
+                setPasswordState("");
+              }}
+              isNew
+            />
+            <label className="acc-check">
+              <input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} />{" "}
+              {t("closeOthersToo")}
+            </label>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" className="btn-secondary btn" disabled={passwordState === "busy"}>{t("changePassword")}</button>
-              <Link className="acc-link text-sm" href={forgot}>{t("forgotPassword")}</Link>
+              <button type="submit" className="btn-secondary btn" disabled={passwordState === "busy"}>
+                {t("changePassword")}
+              </button>
+              <Link className="acc-link text-sm" href={forgot}>
+                {t("forgotPassword")}
+              </Link>
             </div>
           </form>
         )}

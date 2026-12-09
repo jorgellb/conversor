@@ -5,24 +5,43 @@ import { expect, test } from "vitest";
 
 const SRC = resolve(__dirname, "../src");
 const TOOLS = resolve(__dirname, "../../../packages/client-tools/src");
-const HEAVY = ["@cantoo/pdf-lib", "@cantoo/fontkit", "zxing-wasm", "utif2", "gifenc", "@gltf-transform", "@jsquash", "@resvg"];
+const HEAVY = [
+  "@cantoo/pdf-lib",
+  "@cantoo/fontkit",
+  "zxing-wasm",
+  "utif2",
+  "gifenc",
+  "@gltf-transform",
+  "@jsquash",
+  "@resvg",
+];
 const IMPORT = /^\s*(?:import|export)\s+(?!type\b)([^;]*?)\s+from\s+["']([^"']+)["']|^\s*import\s+["']([^"']+)["']/gm;
 
 function file(path: string): string | null {
-  return ["", ".ts", ".tsx", "/index.ts"].map((ext) => path + ext).find((p) => existsSync(p) && statSync(p).isFile()) ?? null;
+  return (
+    ["", ".ts", ".tsx", "/index.ts"].map((ext) => path + ext).find((p) => existsSync(p) && statSync(p).isFile()) ?? null
+  );
 }
 
 function resolveImport(from: string, spec: string): string | null {
   if (spec.startsWith(".")) return file(resolve(dirname(from), spec));
   if (spec.startsWith("@/")) return file(join(SRC, spec.slice(2)));
   if (spec === "@conversor/client-tools") return file(join(TOOLS, "index"));
-  return spec.startsWith("@conversor/client-tools/") ? file(join(TOOLS, spec.slice("@conversor/client-tools/".length))) : null;
+  return spec.startsWith("@conversor/client-tools/")
+    ? file(join(TOOLS, spec.slice("@conversor/client-tools/".length)))
+    : null;
 }
 
 function imports(path: string): string[] {
   const found: string[] = [];
   for (const [, what, spec, side] of readFileSync(path, "utf8").matchAll(IMPORT)) {
-    const names = what?.trim().startsWith("{") ? what.replace(/[{}]/g, "").split(",").map((n) => n.trim()).filter(Boolean) : [];
+    const names = what?.trim().startsWith("{")
+      ? what
+          .replace(/[{}]/g, "")
+          .split(",")
+          .map((n) => n.trim())
+          .filter(Boolean)
+      : [];
     if (names.length && names.every((n) => n.startsWith("type "))) continue;
     found.push(spec ?? side);
   }
@@ -67,6 +86,8 @@ test("los colores de estado son los que cambian en modo oscuro", () => {
 });
 
 test("los enlaces no precargan páginas que se generan en cada visita", () => {
-  const direct = walk(SRC).filter((p) => !p.endsWith("components/Link.tsx") && /from ["']next\/link["']/.test(readFileSync(p, "utf8")));
+  const direct = walk(SRC).filter(
+    (p) => !p.endsWith("components/Link.tsx") && /from ["']next\/link["']/.test(readFileSync(p, "utf8")),
+  );
   expect(direct).toEqual([]);
 });

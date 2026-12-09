@@ -42,7 +42,11 @@ export function isConverter(tool: ToolSpec): boolean {
 export function targets(tool: ToolSpec): { to: string; preset: Record<string, string> }[] {
   const option = FORMAT_OPTION[tool.slug_es];
   const values = option ? tool.options_schema.properties[option]?.enum : undefined;
-  if (option && values) return values.map(String).filter((v) => !SEVERAL.has(v)).map((v) => ({ to: v, preset: { [option]: v } }));
+  if (option && values)
+    return values
+      .map(String)
+      .filter((v) => !SEVERAL.has(v))
+      .map((v) => ({ to: v, preset: { [option]: v } }));
   if (tool.slug_es === "pdf-a-pdfa") return [{ to: "pdfa", preset: {} }];
   if (tool.slug_es === "imagen-a-base64") return [{ to: "base64", preset: {} }];
   return tool.outputs.filter((o) => o !== "zip").map((to) => ({ to, preset: {} }));
@@ -51,7 +55,13 @@ export function targets(tool: ToolSpec): { to: string; preset: Record<string, st
 /** Orden de preferencia: concreta antes que genérica, la que se llama como la entrada (ogg-a-mp3 para un OGG, aunque
  * opus-a-mp3 también lo admita), la del navegador, y la que admite menos entradas y da menos salidas. */
 function rank(tool: ToolSpec, from: string, count: number): number[] {
-  return [GENERIC.has(tool.slug_es) ? 1 : 0, tool.slug_es.startsWith(`${from}-a-`) ? 0 : 1, WHERE_RANK[tool.where], tool.inputs.length, count];
+  return [
+    GENERIC.has(tool.slug_es) ? 1 : 0,
+    tool.slug_es.startsWith(`${from}-a-`) ? 0 : 1,
+    WHERE_RANK[tool.where],
+    tool.inputs.length,
+    count,
+  ];
 }
 
 const before = (a: number[], b: number[]) => {
@@ -71,7 +81,8 @@ export function buildRoutes(tools: ToolSpec[], disabled: Set<string> = new Set()
         const key = `${from}>${to}`;
         const r = rank(tool, from, outs.length);
         const current = best.get(key);
-        if (!current || before(r, current.rank)) best.set(key, { route: { from, to, tool: tool.slug_es, where: tool.where, preset }, rank: r });
+        if (!current || before(r, current.rank))
+          best.set(key, { route: { from, to, tool: tool.slug_es, where: tool.where, preset }, rank: r });
       }
     }
   }
@@ -94,7 +105,23 @@ export function routeKind(detected: string, declared: string): string {
 export type Group = "document" | "image" | "audio" | "subtitles" | "other";
 
 export const GROUPS: Record<Group, string[]> = {
-  document: ["pdf", "pdfa", "docx", "odt", "rtf", "txt", "md", "html", "epub", "xlsx", "ods", "csv", "json", "pptx", "odp"],
+  document: [
+    "pdf",
+    "pdfa",
+    "docx",
+    "odt",
+    "rtf",
+    "txt",
+    "md",
+    "html",
+    "epub",
+    "xlsx",
+    "ods",
+    "csv",
+    "json",
+    "pptx",
+    "odp",
+  ],
   image: ["jpg", "png", "webp", "avif", "gif", "bmp", "tiff", "ico", "svg"],
   audio: ["mp3", "wav"],
   subtitles: ["srt", "vtt"],
@@ -108,8 +135,15 @@ export function groupOf(to: string): Group {
 }
 
 const NAMES: Record<string, string> = {
-  pdfa: "PDF/A", docx: "Word (DOCX)", xlsx: "Excel (XLSX)", pptx: "PowerPoint (PPTX)", odt: "ODT", ods: "ODS", odp: "ODP",
-  md: "Markdown", base64: "Base64",
+  pdfa: "PDF/A",
+  docx: "Word (DOCX)",
+  xlsx: "Excel (XLSX)",
+  pptx: "PowerPoint (PPTX)",
+  odt: "ODT",
+  ods: "ODS",
+  odp: "ODP",
+  md: "Markdown",
+  base64: "Base64",
 };
 
 /** Nombre visible de un formato («Word (DOCX)», «PNG»). */

@@ -110,13 +110,17 @@ test("una dirección que no existe propone herramientas parecidas", async ({ pag
 
   // Varios tramos: la misma página, con su cabecera, en vez de la de fuera de /es y /en.
   expect((await page.goto("/es/pdf/a/excel"))?.status()).toBe(404);
-  await expect(page.getByRole("region", { name: "¿Buscabas alguna de estas?" }).getByRole("link").first()).toHaveAttribute("href", "/es/pdf-a-excel");
+  await expect(
+    page.getByRole("region", { name: "¿Buscabas alguna de estas?" }).getByRole("link").first(),
+  ).toHaveAttribute("href", "/es/pdf-a-excel");
   await expect(page.getByRole("navigation", { name: "Categorías" })).toBeVisible();
 
   // Nada parecido: las más usadas y los apartados.
   await page.goto("/en/zzzz");
   await expect(page.getByRole("region", { name: "Most used" }).getByRole("link")).toHaveCount(4);
-  await expect(page.getByRole("navigation", { name: "Or start from a section" }).getByRole("link", { name: "PDF", exact: true })).toHaveAttribute("href", "/en/pdf-tools");
+  await expect(
+    page.getByRole("navigation", { name: "Or start from a section" }).getByRole("link", { name: "PDF", exact: true }),
+  ).toHaveAttribute("href", "/en/pdf-tools");
 
   await page.goto("/es/merge-pdf?origen=x");
   await expect(page).toHaveURL(/\/es\/unir-pdf\?origen=x$/);
@@ -139,7 +143,10 @@ test("la ayuda lleva a lo que resuelve cada duda y el contacto da el correo", as
   await page.getByRole("link", { name: "Ir a Contacto" }).click();
   await expect(page).toHaveURL(/\/es\/contacto$/);
   await expect(page.getByRole("link", { name: /^Escribir a / })).toHaveAttribute("href", /^mailto:[^@]+@/);
-  await expect(page.getByRole("link", { name: "Mi cuenta › Pase y compras" })).toHaveAttribute("href", "/es/cuenta#compras");
+  await expect(page.getByRole("link", { name: "Mi cuenta › Pase y compras" })).toHaveAttribute(
+    "href",
+    "/es/cuenta#compras",
+  );
 
   await page.goto("/en/help#scanned");
   await expect(page.locator("#scanned").getByRole("link", { name: "OCR PDF" })).toHaveAttribute("href", "/en/ocr-pdf");
@@ -162,14 +169,24 @@ test("las páginas legales tienen índice, anclas y enlaces de verdad (D-304)", 
 
   // La ayuda y el contacto llevan al apartado que toca.
   await page.goto("/es/contacto");
-  await expect(page.getByRole("link", { name: "política de privacidad" })).toHaveAttribute("href", "/es/privacidad#derechos");
+  await expect(page.getByRole("link", { name: "política de privacidad" })).toHaveAttribute(
+    "href",
+    "/es/privacidad#derechos",
+  );
 
   await page.goto("/en/terms#pase");
   await expect(page.getByRole("heading", { level: 2, name: "24-hour pass" })).toBeInViewport();
-  await expect(page.locator(".legal-prose").getByRole("link", { name: "Pricing" })).toHaveAttribute("href", "/en/pricing#comparar");
+  await expect(page.locator(".legal-prose").getByRole("link", { name: "Pricing" })).toHaveAttribute(
+    "href",
+    "/en/pricing#comparar",
+  );
 
   // Sin apartados no hay índice.
   await page.goto("/es/aviso-legal");
   await expect(page.getByRole("navigation", { name: "En esta página" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Ver también" }).getByRole("link")).toHaveText(["Política de privacidad", "Términos de uso", "Contacto"]);
+  await expect(page.getByRole("navigation", { name: "Ver también" }).getByRole("link")).toHaveText([
+    "Política de privacidad",
+    "Términos de uso",
+    "Contacto",
+  ]);
 });

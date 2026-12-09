@@ -8,7 +8,9 @@ test.use({ serviceWorkers: "block" });
 
 async function slow(page: Page, path: string): Promise<() => Promise<void>> {
   let release = () => {};
-  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route("**/_next/static/**/*.js", async (route) => {
     await gate;
     await route.continue().catch(() => {});
@@ -30,7 +32,11 @@ test("entrar con la página a medio cargar: no se envía antes de tiempo ni con 
   let sent: unknown = null;
   await page.route("**/api/auth/sign-in/email", (route) => {
     sent = route.request().postDataJSON();
-    return route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ code: "INVALID_EMAIL_OR_PASSWORD" }) });
+    return route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ code: "INVALID_EMAIL_OR_PASSWORD" }),
+    });
   });
   const release = await slow(page, "/es/entrar");
   await page.getByLabel("Correo electrónico").fill("ana@ejemplo.test");
@@ -60,9 +66,14 @@ test("una herramienta conserva el archivo (una vez) y las opciones puestos antes
   const release = await slow(page, "/es/jpg-a-png");
   const box = page.locator("main input[type=checkbox]").first();
   const before = await box.isChecked();
-  await box.evaluate((el: HTMLInputElement) => { el.closest("details")?.setAttribute("open", ""); });
+  await box.evaluate((el: HTMLInputElement) => {
+    el.closest("details")?.setAttribute("open", "");
+  });
   await box.setChecked(!before);
-  await page.locator("main input[type=file]").first().setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+  await page
+    .locator("main input[type=file]")
+    .first()
+    .setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
   await release();
   await expect(page.locator("main").getByText("foto.jpg", { exact: true })).toBeVisible();
   await expect(box).toBeChecked({ checked: !before });
@@ -73,7 +84,10 @@ test("una herramienta conserva el archivo (una vez) y las opciones puestos antes
 
 test("el editor abre el PDF elegido antes de cargar", async ({ page }) => {
   const release = await slow(page, "/es/marcadores-pdf");
-  await page.locator("main input[type=file]").first().setInputFiles({ name: "tres.pdf", mimeType: "application/pdf", buffer: await pdf(3) });
+  await page
+    .locator("main input[type=file]")
+    .first()
+    .setInputFiles({ name: "tres.pdf", mimeType: "application/pdf", buffer: await pdf(3) });
   await release();
   await expect(page.locator("main canvas").first()).toBeVisible();
 });
@@ -88,16 +102,21 @@ test("el buscador de la portada filtra con lo escrito antes de cargar", async ({
   await expect(page.locator("main a[href='/es/png-a-ico']:visible")).toHaveCount(0);
 });
 
-test("si falta el código de una vista (hay una web nueva desplegada), se recarga sola una vez y luego lo explica (D-305)", async ({ page }) => {
+test("si falta el código de una vista (hay una web nueva desplegada), se recarga sola una vez y luego lo explica (D-305)", async ({
+  page,
+}) => {
   // El editor de escribir-pdf solo se pinta en el navegador: su código se pide después y no viene en el HTML. Se deja
   // pasar lo que trae el HTML y se corta lo demás, como cuando la página abierta es de la versión anterior.
   const path = "/es/escribir-pdf";
   const html = await (await page.request.get(path)).text();
   const initial = new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/chunks\/[^"]+)"/g)].map((m) => m[1]));
   await page.route("**/_next/static/chunks/**", (route) =>
-    initial.has(new URL(route.request().url()).pathname) ? route.continue() : route.abort());
+    initial.has(new URL(route.request().url()).pathname) ? route.continue() : route.abort(),
+  );
   let loads = 0;
-  page.on("load", () => { loads += 1; });
+  page.on("load", () => {
+    loads += 1;
+  });
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hay una versión nueva de la web");
   await expect.poll(() => loads).toBe(2);

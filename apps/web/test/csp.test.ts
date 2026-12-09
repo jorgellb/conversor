@@ -45,8 +45,16 @@ describe("Vista previa del resultado en la CSP (D-314)", () => {
 });
 
 describe("Google Drive, Dropbox y OneDrive en la CSP (8.2.4 y D-298)", () => {
-  const keys = ["GDRIVE_ENABLED", "GOOGLE_PICKER_CLIENT_ID", "GOOGLE_PICKER_API_KEY", "DROPBOX_ENABLED", "DROPBOX_APP_KEY", "ONEDRIVE_ENABLED",
-    "ONEDRIVE_CLIENT_ID", "IMPORT_URL_ENABLED"];
+  const keys = [
+    "GDRIVE_ENABLED",
+    "GOOGLE_PICKER_CLIENT_ID",
+    "GOOGLE_PICKER_API_KEY",
+    "DROPBOX_ENABLED",
+    "DROPBOX_APP_KEY",
+    "ONEDRIVE_ENABLED",
+    "ONEDRIVE_CLIENT_ID",
+    "IMPORT_URL_ENABLED",
+  ];
   const reset = () => keys.forEach((k) => delete process.env[k]);
 
   it("sin flags no aparece ningún dominio de terceros", () => {
@@ -59,8 +67,13 @@ describe("Google Drive, Dropbox y OneDrive en la CSP (8.2.4 y D-298)", () => {
 
   it("con el flag y las claves se permiten solo en las páginas de herramientas", () => {
     reset();
-    Object.assign(process.env, { GDRIVE_ENABLED: "true", GOOGLE_PICKER_CLIENT_ID: "id", GOOGLE_PICKER_API_KEY: "clave",
-      DROPBOX_ENABLED: "true", DROPBOX_APP_KEY: "app" });
+    Object.assign(process.env, {
+      GDRIVE_ENABLED: "true",
+      GOOGLE_PICKER_CLIENT_ID: "id",
+      GOOGLE_PICKER_API_KEY: "clave",
+      DROPBOX_ENABLED: "true",
+      DROPBOX_APP_KEY: "app",
+    });
     const tool = buildCsp("abc", "/es/unir-pdf");
     expect(tool).toMatch(/script-src [^;]*https:\/\/apis\.google\.com[^;]*https:\/\/www\.dropbox\.com/);
     expect(tool).toMatch(/connect-src [^;]*https:\/\/www\.googleapis\.com/);

@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "trailingComma": "all",
+  "ignorePatterns": [
+    "**/*.json",
+    "**/*.jsonc",
+    "**/*.md",
+    "**/*.yml",
+    "**/*.yaml",
+    "**/*.toml",
+    "**/*.html",
+    "**/*.css",
+    "apps/web/public/**",
+    "test-results/**",
+    ".lighthouseci/**"
+  ]
+}

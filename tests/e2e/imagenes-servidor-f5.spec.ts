@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 // F5, lote C: las páginas de las herramientas de imagen en el servidor (el proceso real lo prueban pytest y el proyecto
 // «servidor» con la pila completa).
 
-test("heic-a-jpg y heic-a-png apagadas explican cómo pasar a JPEG; raw-a-jpg acepta RAW de cámara", async ({ page }) => {
+test("heic-a-jpg y heic-a-png apagadas explican cómo pasar a JPEG; raw-a-jpg acepta RAW de cámara", async ({
+  page,
+}) => {
   for (const slug of ["heic-a-jpg", "heic-a-png"]) {
     await page.goto(`/es/${slug}`);
     await expect(page.getByRole("heading", { name: "Cómo pasar fotos HEIC a JPEG" })).toBeVisible();

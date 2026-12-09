@@ -10,9 +10,16 @@ import { categoryOfSlug, SITE_NAME, staticKeyOf, type StaticKey } from "./site";
 
 /** Título (y descripción) de las demás páginas fijas, de sus propios mensajes; las legales, de legal.ts (D-277). */
 const PAGE_TITLES: Partial<Record<StaticKey, [namespace: string, title: string, description?: string]>> = {
-  precios: ["pricing", "metaTitle", "intro"], pase: ["pass", "eyebrow"], cuenta: ["account", "title"], admin: ["admin", "title"],
-  entrar: ["auth", "signInTitle"], registro: ["auth", "signUpTitle"], recuperar: ["auth", "forgotTitle"], nuevaContrasena: ["auth", "resetTitle"],
-  ayuda: ["help", "title", "description"], contacto: ["contact", "title", "description"],
+  precios: ["pricing", "metaTitle", "intro"],
+  pase: ["pass", "eyebrow"],
+  cuenta: ["account", "title"],
+  admin: ["admin", "title"],
+  entrar: ["auth", "signInTitle"],
+  registro: ["auth", "signUpTitle"],
+  recuperar: ["auth", "forgotTitle"],
+  nuevaContrasena: ["auth", "resetTitle"],
+  ayuda: ["help", "title", "description"],
+  contacto: ["contact", "title", "description"],
 };
 
 export type PageText =
@@ -30,7 +37,16 @@ export async function pageText(locale: Locale, slug: string): Promise<PageText |
   }
   const key = staticKeyOf(slug, locale);
   if (!key) return null;
-  const namespace = key === "crearPdf" ? "createPdf" : key === "conversorPdf" ? "converter" : key === "convertirArchivo" ? "fileConverter" : key === "firmarDocumento" ? "signerPage" : null;
+  const namespace =
+    key === "crearPdf"
+      ? "createPdf"
+      : key === "conversorPdf"
+        ? "converter"
+        : key === "convertirArchivo"
+          ? "fileConverter"
+          : key === "firmarDocumento"
+            ? "signerPage"
+            : null;
   const text: { kind: "page"; key: StaticKey; title?: string; description?: string } = { kind: "page", key };
   if (namespace) {
     const titled = await getTranslations({ locale, namespace });

@@ -18,13 +18,15 @@ function loadFonts(): Promise<void> {
       new FontFace("Noto Sans", "url(/fonts/NotoSans-Bold.ttf)", { weight: "700" }),
       new FontFace("Noto Sans", "url(/fonts/NotoSans-Italic.ttf)", { weight: "400", style: "italic" }),
     ];
-    await Promise.all(faces.map(async (face) => {
-      try {
-        document.fonts.add(await face.load());
-      } catch {
-        // Sin la fuente se mide con la del sistema; el PNG puede salir algo más justo.
-      }
-    }));
+    await Promise.all(
+      faces.map(async (face) => {
+        try {
+          document.fonts.add(await face.load());
+        } catch {
+          // Sin la fuente se mide con la del sistema; el PNG puede salir algo más justo.
+        }
+      }),
+    );
   })();
   return fontsPromise;
 }
@@ -82,7 +84,13 @@ export async function renderMermaid(code: string, theme: string): Promise<string
     await mermaid.parse(code);
   } catch (err) {
     if (/ELK/.test(String((err as Error)?.message ?? err))) throw new MermaidSyntaxError("elk", null);
-    throw new MermaidSyntaxError(String((err as Error)?.message ?? err).split("\n").slice(0, 4).join("\n"), lineOf(err));
+    throw new MermaidSyntaxError(
+      String((err as Error)?.message ?? err)
+        .split("\n")
+        .slice(0, 4)
+        .join("\n"),
+      lineOf(err),
+    );
   }
   counter += 1;
   const id = `mermaid-diagrama-${counter}`;
@@ -91,7 +99,13 @@ export async function renderMermaid(code: string, theme: string): Promise<string
     return svg;
   } catch (err) {
     if (/ELK/.test(String((err as Error)?.message ?? err))) throw new MermaidSyntaxError("elk", null);
-    throw new MermaidSyntaxError(String((err as Error)?.message ?? err).split("\n").slice(0, 4).join("\n"), lineOf(err));
+    throw new MermaidSyntaxError(
+      String((err as Error)?.message ?? err)
+        .split("\n")
+        .slice(0, 4)
+        .join("\n"),
+      lineOf(err),
+    );
   } finally {
     document.getElementById(id)?.remove();
     document.getElementById(`d${id}`)?.remove();

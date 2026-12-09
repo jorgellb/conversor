@@ -28,10 +28,25 @@ describe("panel de la cuenta (D-279)", () => {
   });
 
   it("reconoce el navegador y el sistema", () => {
-    expect(parseDevice("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 Edg/140.0")).toEqual({ browser: "Edge", os: "Windows" });
-    expect(parseDevice("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")).toEqual({ browser: "Safari", os: "iOS" });
-    expect(parseDevice("Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36")).toEqual({ browser: "Chrome", os: "Android" });
-    expect(parseDevice("Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0")).toEqual({ browser: "Firefox", os: "Linux" });
+    expect(
+      parseDevice(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 Edg/140.0",
+      ),
+    ).toEqual({ browser: "Edge", os: "Windows" });
+    expect(
+      parseDevice(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+      ),
+    ).toEqual({ browser: "Safari", os: "iOS" });
+    expect(
+      parseDevice(
+        "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36",
+      ),
+    ).toEqual({ browser: "Chrome", os: "Android" });
+    expect(parseDevice("Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0")).toEqual({
+      browser: "Firefox",
+      os: "Linux",
+    });
     expect(parseDevice(null)).toEqual({ browser: "", os: "" });
   });
 
@@ -41,7 +56,11 @@ describe("panel de la cuenta (D-279)", () => {
 
   it("solo se ofrece descargar lo que sigue guardado", () => {
     const now = Date.now();
-    const job = { status: "succeeded", outputs: [{}], expires_at: new Date(now + 1000).toISOString() } as unknown as JobRow;
+    const job = {
+      status: "succeeded",
+      outputs: [{}],
+      expires_at: new Date(now + 1000).toISOString(),
+    } as unknown as JobRow;
     expect(available(job, now)).toBe(true);
     expect(available({ ...job, expires_at: new Date(now - 1000).toISOString() }, now)).toBe(false);
     expect(available({ ...job, outputs: [] }, now)).toBe(false);
@@ -62,13 +81,17 @@ describe("panel de la cuenta (D-279)", () => {
   });
 
   it("el cambio de correo dice a qué dirección y en el idioma de la página", () => {
-    const link = (page: string) => `https://x.test/api/auth/verify-email?token=t&callbackURL=${encodeURIComponent(page)}`;
+    const link = (page: string) =>
+      `https://x.test/api/auth/verify-email?token=t&callbackURL=${encodeURIComponent(page)}`;
     expect(changeEmailMail(link("/en/account?correo=1#perfil"), "new@x.test").text).toContain("to new@x.test");
-    expect(changeEmailMail(link("/es/cuenta?correo=1#perfil"), "nuevo@x.test").subject).toContain("confirma el cambio de correo");
+    expect(changeEmailMail(link("/es/cuenta?correo=1#perfil"), "nuevo@x.test").subject).toContain(
+      "confirma el cambio de correo",
+    );
   });
 
   it("los dos idiomas tienen los mismos textos", () => {
-    const keys = (o: object, pre = ""): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" && v ? keys(v, `${pre}${k}.`) : [`${pre}${k}`]));
+    const keys = (o: object, pre = ""): string[] =>
+      Object.entries(o).flatMap(([k, v]) => (typeof v === "object" && v ? keys(v, `${pre}${k}.`) : [`${pre}${k}`]));
     expect(keys(en.account).sort()).toEqual(keys(es.account).sort());
   });
 });

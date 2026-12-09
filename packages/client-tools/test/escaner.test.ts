@@ -4,7 +4,19 @@ import { PDFDocument } from "@cantoo/pdf-lib";
 import { zlibSync } from "fflate";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { applyFilter, coverage, detectQuad, orderCorners, rotateQuarter, scanPageSize, scanToPdf, warpQuad, type OpenCv, type Point, type Quad } from "../src/escaner";
+import {
+  applyFilter,
+  coverage,
+  detectQuad,
+  orderCorners,
+  rotateQuarter,
+  scanPageSize,
+  scanToPdf,
+  warpQuad,
+  type OpenCv,
+  type Point,
+  type Quad,
+} from "../src/escaner";
 import type { Raster } from "../src/render";
 
 let cv: OpenCv;
@@ -13,7 +25,12 @@ beforeAll(async () => {
   cv = await (createRequire(import.meta.url)("@techstark/opencv-js") as Promise<OpenCv>);
 }, 60_000);
 
-const DOC: Quad = [{ x: 120, y: 80 }, { x: 520, y: 110 }, { x: 500, y: 560 }, { x: 100, y: 520 }];
+const DOC: Quad = [
+  { x: 120, y: 80 },
+  { x: 520, y: 110 },
+  { x: 500, y: 560 },
+  { x: 100, y: 520 },
+];
 
 function inside(q: Point[], x: number, y: number): boolean {
   let hit = false;
@@ -61,7 +78,8 @@ function crc32(bytes: Uint8Array): number {
 /** PNG RGBA mínimo (en la web lo codifica OffscreenCanvas). */
 function png(img: Raster): Uint8Array {
   const raw = new Uint8Array((img.width * 4 + 1) * img.height);
-  for (let y = 0; y < img.height; y++) raw.set(img.data.subarray(y * img.width * 4, (y + 1) * img.width * 4), y * (img.width * 4 + 1) + 1);
+  for (let y = 0; y < img.height; y++)
+    raw.set(img.data.subarray(y * img.width * 4, (y + 1) * img.width * 4), y * (img.width * 4 + 1) + 1);
   const chunk = (type: string, body: Uint8Array) => {
     const out = new Uint8Array(12 + body.length);
     const view = new DataView(out.buffer);
@@ -76,7 +94,12 @@ function png(img: Raster): Uint8Array {
   v.setUint32(0, img.width);
   v.setUint32(4, img.height);
   ihdr.set([8, 6, 0, 0, 0], 8);
-  const parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlibSync(raw)), chunk("IEND", new Uint8Array())];
+  const parts = [
+    new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", zlibSync(raw)),
+    chunk("IEND", new Uint8Array()),
+  ];
   const total = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let off = 0;
   for (const p of parts) {
@@ -89,14 +112,19 @@ function png(img: Raster): Uint8Array {
 /** Media de la ventana de `size` píxeles más oscura dentro de la zona: la marca, esté donde esté tras enderezar. */
 function darkest(img: Raster, x0: number, y0: number, x1: number, y1: number, size = 16): number {
   let best = 255;
-  for (let y = y0; y + size <= y1; y += 4) for (let x = x0; x + size <= x1; x += 4) best = Math.min(best, mean(img, x, y, x + size, y + size));
+  for (let y = y0; y + size <= y1; y += 4)
+    for (let x = x0; x + size <= x1; x += 4) best = Math.min(best, mean(img, x, y, x + size, y + size));
   return best;
 }
 
 function mean(img: Raster, x0 = 0, y0 = 0, x1 = img.width, y1 = img.height): number {
   let sum = 0;
   let n = 0;
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { sum += img.data[(y * img.width + x) * 4]; n++; }
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      sum += img.data[(y * img.width + x) * 4];
+      n++;
+    }
   return sum / n;
 }
 
@@ -118,9 +146,9 @@ describe("escaner-pdf (A.4) con OpenCV.js", () => {
     const flat = warpQuad(cv, img, quad!);
     expect(Math.abs(flat.width - 402)).toBeLessThan(8);
     expect(Math.abs(flat.height - 450)).toBeLessThan(8);
-    expect(mean(flat)).toBeGreaterThan(180);  // casi todo papel, sin la mesa
-    expect(darkest(flat, 0, 0, 120, 120)).toBeLessThan(40);  // la marca sigue arriba a la izquierda…
-    expect(darkest(flat, flat.width - 120, 0, flat.width, 120)).toBeGreaterThan(200);  // …y no arriba a la derecha
+    expect(mean(flat)).toBeGreaterThan(180); // casi todo papel, sin la mesa
+    expect(darkest(flat, 0, 0, 120, 120)).toBeLessThan(40); // la marca sigue arriba a la izquierda…
+    expect(darkest(flat, flat.width - 120, 0, flat.width, 120)).toBeGreaterThan(200); // …y no arriba a la derecha
   });
 
   it("sin documento no inventa uno", () => {
@@ -135,7 +163,7 @@ describe("escaner-pdf (A.4) con OpenCV.js", () => {
     for (let i = 0; i < doc.data.length; i += 4) values.add(doc.data[i]);
     expect([...values].sort((a, b) => a - b)).toEqual([0, 255]);
     expect(darkest(doc, 0, 0, 120, 120)).toBeLessThan(30);
-    expect(mean(doc)).toBeGreaterThan(200);  // el papel queda blanco
+    expect(mean(doc)).toBeGreaterThan(200); // el papel queda blanco
     const gray = applyFilter(cv, flat, "gris");
     expect(gray.data[0]).toBe(gray.data[1]);
     expect(gray.data[1]).toBe(gray.data[2]);
@@ -146,10 +174,10 @@ describe("escaner-pdf (A.4) con OpenCV.js", () => {
 
   it("gira por cuartos de vuelta", () => {
     const img: Raster = { width: 3, height: 2, data: new Uint8ClampedArray(24) };
-    img.data[0] = 99;  // píxel (0, 0)
+    img.data[0] = 99; // píxel (0, 0)
     const r = rotateQuarter(img, 1);
     expect([r.width, r.height]).toEqual([2, 3]);
-    expect(r.data[1 * 4]).toBe(99);  // (0, 0) pasa a (alto - 1, 0): fila 0, columna 1 de la imagen girada (2 de ancho)
+    expect(r.data[1 * 4]).toBe(99); // (0, 0) pasa a (alto - 1, 0): fila 0, columna 1 de la imagen girada (2 de ancho)
     expect(rotateQuarter(img, 4)).toBe(img);
     expect([rotateQuarter(img, 2).width, rotateQuarter(img, 3).height]).toEqual([3, 3]);
   });
@@ -161,8 +189,13 @@ describe("escaner-pdf (A.4) con OpenCV.js", () => {
     expect(scanPageSize(900, 1600, "Letter")).toEqual([612, 792]);
     const flat = warpQuad(cv, photo(), orderCorners(DOC));
     const doc = applyFilter(cv, flat, "documento");
-    const bytes = await scanToPdf([{ bytes: png(doc), kind: "png", width: doc.width, height: doc.height },
-      { bytes: png(flat), kind: "png", width: flat.width, height: flat.height }], "A4");
+    const bytes = await scanToPdf(
+      [
+        { bytes: png(doc), kind: "png", width: doc.width, height: doc.height },
+        { bytes: png(flat), kind: "png", width: flat.width, height: flat.height },
+      ],
+      "A4",
+    );
     const pdf = await PDFDocument.load(bytes);
     expect(pdf.getPageCount()).toBe(2);
     expect(pdf.getPage(0).getSize()).toEqual({ width: 595.28, height: 841.89 });

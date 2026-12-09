@@ -71,7 +71,9 @@ interface Box {
 export function displayedBox(page: PDFPage): Box {
   const box = visibleBox(page);
   const r = (((page.getRotation().angle % 360) + 360) % 360) as 0 | 90 | 180 | 270;
-  return r === 90 || r === 270 ? { x: 0, y: 0, width: box.height, height: box.width } : { x: 0, y: 0, width: box.width, height: box.height };
+  return r === 90 || r === 270
+    ? { x: 0, y: 0, width: box.height, height: box.width }
+    : { x: 0, y: 0, width: box.width, height: box.height };
 }
 
 /** Pasa un punto de la página vista a coordenadas del PDF y devuelve el giro para que el texto se vea derecho. */
@@ -95,8 +97,19 @@ export function formatNumber(n: number, style: NumerarOptions["estilo"]): string
   if (style === "romano") {
     if (n <= 0 || n >= 4000) return String(n);
     const table: [number, string][] = [
-      [1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"],
-      [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"],
+      [1000, "m"],
+      [900, "cm"],
+      [500, "d"],
+      [400, "cd"],
+      [100, "c"],
+      [90, "xc"],
+      [50, "l"],
+      [40, "xl"],
+      [10, "x"],
+      [9, "ix"],
+      [5, "v"],
+      [4, "iv"],
+      [1, "i"],
     ];
     let rest = n;
     let out = "";
@@ -122,8 +135,16 @@ export function formatNumber(n: number, style: NumerarOptions["estilo"]): string
   return String(n);
 }
 
-function drawTextAt(page: PDFPage, text: string, font: PDFFont, size: number, position: string, mx: number, my: number,
-                    o: { color: string; opacidad: number; angulo: number }): void {
+function drawTextAt(
+  page: PDFPage,
+  text: string,
+  font: PDFFont,
+  size: number,
+  position: string,
+  mx: number,
+  my: number,
+  o: { color: string; opacidad: number; angulo: number },
+): void {
   const w = font.widthOfTextAtSize(text, size);
   const h = font.heightAtSize(size, { descender: false });
   const shown = displayedBox(page);
@@ -140,7 +161,12 @@ function drawTextAt(page: PDFPage, text: string, font: PDFFont, size: number, po
   });
 }
 
-export async function numerar(files: InFile[], o: NumerarOptions, fonts?: FontLoader, progress?: Progress): Promise<ToolResult> {
+export async function numerar(
+  files: InFile[],
+  o: NumerarOptions,
+  fonts?: FontLoader,
+  progress?: Progress,
+): Promise<ToolResult> {
   const outputs: OutFile[] = [];
   for (const [fileIndex, file] of files.entries()) {
     const doc = await loadPdf(file);
@@ -149,7 +175,7 @@ export async function numerar(files: InFile[], o: NumerarOptions, fonts?: FontLo
     const first = Math.max(1, o.primera_pagina || 1);
     const last = Math.min(pages.length, o.ultima_pagina ?? pages.length);
     const numbered = Math.max(0, last - first + 1);
-    const count = o.total_fijo ?? (o.primer_numero + numbered - 1);
+    const count = o.total_fijo ?? o.primer_numero + numbered - 1;
     pages.forEach((page, i) => {
       const pageNo = i + 1;
       if (pageNo < first || pageNo > last) return;
@@ -181,11 +207,21 @@ function sendLastStreamBack(page: PDFPage): void {
 
 function rotatedSize(w: number, h: number, angle: number): { w: number; h: number } {
   const a = (angle * Math.PI) / 180;
-  return { w: Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)), h: Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)) };
+  return {
+    w: Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)),
+    h: Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)),
+  };
 }
 
 /** Número de copias que dibuja el mosaico en una caja (también lo usan las pruebas). */
-export function tilePositions(box: Box, itemW: number, itemH: number, angle: number, gapX: number, gapY: number): { x: number; y: number }[] {
+export function tilePositions(
+  box: Box,
+  itemW: number,
+  itemH: number,
+  angle: number,
+  gapX: number,
+  gapY: number,
+): { x: number; y: number }[] {
   const { w, h } = rotatedSize(itemW, itemH, angle);
   const stepX = Math.max(1, w + gapX);
   const stepY = Math.max(1, h + gapY);
@@ -196,7 +232,13 @@ export function tilePositions(box: Box, itemW: number, itemH: number, angle: num
   return out;
 }
 
-async function stampPage(doc: PDFDocument, page: PDFPage, o: MarcaAguaOptions, font: PDFFont | undefined, image: PDFImage | undefined): Promise<void> {
+async function stampPage(
+  doc: PDFDocument,
+  page: PDFPage,
+  o: MarcaAguaOptions,
+  font: PDFFont | undefined,
+  image: PDFImage | undefined,
+): Promise<void> {
   const shown = displayedBox(page);
   const angle = o.angulo || 0;
   let w: number;
@@ -228,11 +270,20 @@ async function stampPage(doc: PDFDocument, page: PDFPage, o: MarcaAguaOptions, f
     if (o.tipo === "imagen" && image) {
       page.drawImage(image, { x: user.x, y: user.y, width: w, height: h, opacity: o.opacidad, rotate });
     } else if (font) {
-      page.drawText(text, { x: user.x, y: user.y, size: o.tamano, font, color: hexColor(o.color), opacity: o.opacidad, rotate });
+      page.drawText(text, {
+        x: user.x,
+        y: user.y,
+        size: o.tamano,
+        font,
+        color: hexColor(o.color),
+        opacity: o.opacidad,
+        rotate,
+      });
     }
   };
   if (o.posicion === "mosaico") {
-    for (const p of tilePositions(shown, w, h, angle, o.espacio_x * MM_TO_PT, o.espacio_y * MM_TO_PT)) draw(p.x, p.y, false);
+    for (const p of tilePositions(shown, w, h, angle, o.espacio_x * MM_TO_PT, o.espacio_y * MM_TO_PT))
+      draw(p.x, p.y, false);
   } else {
     const pos = anchor(o.posicion, shown, w, h, 10 * MM_TO_PT, 10 * MM_TO_PT);
     draw(pos.x, pos.y, true);
@@ -241,8 +292,14 @@ async function stampPage(doc: PDFDocument, page: PDFPage, o: MarcaAguaOptions, f
   void doc;
 }
 
-export async function marcaDeAgua(files: InFile[], o: MarcaAguaOptions, fonts?: FontLoader, rasterize?: Rasterizer,
-                                  progress?: Progress, locale?: Locale): Promise<ToolResult> {
+export async function marcaDeAgua(
+  files: InFile[],
+  o: MarcaAguaOptions,
+  fonts?: FontLoader,
+  rasterize?: Rasterizer,
+  progress?: Progress,
+  locale?: Locale,
+): Promise<ToolResult> {
   const pdfs = files.filter((f) => extOf(f.name) === "pdf");
   const imageFile = files.find((f) => ["png", "jpg"].includes(extOf(f.name)));
   if (!pdfs.length) throw new ToolError("UNSUPPORTED_FORMAT", "Hace falta al menos un PDF");
@@ -254,7 +311,8 @@ export async function marcaDeAgua(files: InFile[], o: MarcaAguaOptions, fonts?: 
     let image: PDFImage | undefined;
     if (o.tipo === "imagen") {
       if (!imageFile) throw new ToolError("INVALID_OPTIONS", "Añade una imagen PNG o JPG para la marca de agua");
-      image = extOf(imageFile.name) === "png" ? await doc.embedPng(imageFile.bytes) : await doc.embedJpg(imageFile.bytes);
+      image =
+        extOf(imageFile.name) === "png" ? await doc.embedPng(imageFile.bytes) : await doc.embedJpg(imageFile.bytes);
     }
     const pages = doc.getPages();
     for (const i of parsePageRanges(o.paginas, pages.length)) await stampPage(doc, pages[i], o, font, image);

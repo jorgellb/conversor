@@ -8,7 +8,11 @@ import { timeLeft } from "@/lib/account";
 
 import { useDates, useResource } from "./shared";
 
-interface PassInfo { active: boolean; expires_at: string | null; unlimited: boolean }
+interface PassInfo {
+  active: boolean;
+  expires_at: string | null;
+  unlimited: boolean;
+}
 
 export function PassCard() {
   const t = useTranslations("account");
@@ -22,21 +26,40 @@ export function PassCard() {
   }, []);
   const p = pass.data;
   return (
-    <section id="pase" className="acc-card acc-pass" aria-labelledby="pase-t" data-pass-state={p?.active ? "active" : "none"}>
+    <section
+      id="pase"
+      className="acc-card acc-pass"
+      aria-labelledby="pase-t"
+      data-pass-state={p?.active ? "active" : "none"}
+    >
       <div className="acc-pass-text">
-        <h3 id="pase-t" className="acc-h2">{t("passTitle")}</h3>
+        <h3 id="pase-t" className="acc-h2">
+          {t("passTitle")}
+        </h3>
         {p?.active && p.expires_at ? (
           <>
-            <p className="acc-pass-status"><span className="acc-dot" aria-hidden="true" />{t("passActive", { date: when(p.expires_at) })}</p>
-            <p className="muted text-sm">{timeLeft(p.expires_at) && t("remaining", { time: timeLeft(p.expires_at) })}</p>
+            <p className="acc-pass-status">
+              <span className="acc-dot" aria-hidden="true" />
+              {t("passActive", { date: when(p.expires_at) })}
+            </p>
+            <p className="muted text-sm">
+              {timeLeft(p.expires_at) && t("remaining", { time: timeLeft(p.expires_at) })}
+            </p>
           </>
         ) : p?.unlimited ? (
-          <p className="acc-pass-status"><span className="acc-dot" aria-hidden="true" />{t("passUnlimited")}</p>
+          <p className="acc-pass-status">
+            <span className="acc-dot" aria-hidden="true" />
+            {t("passUnlimited")}
+          </p>
         ) : (
           <p className="muted">{p ? t("passNone") : pass.failed ? t("loadError") : "…"}</p>
         )}
       </div>
-      {p && !p.unlimited && <Link className="btn" href={`/${locale}/${locale === "en" ? "pass" : "pase"}`}>{p.active ? t("passExtend") : t("passBuy")}</Link>}
+      {p && !p.unlimited && (
+        <Link className="btn" href={`/${locale}/${locale === "en" ? "pass" : "pase"}`}>
+          {p.active ? t("passExtend") : t("passBuy")}
+        </Link>
+      )}
     </section>
   );
 }

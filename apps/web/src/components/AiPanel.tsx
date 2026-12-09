@@ -38,7 +38,15 @@ function storedConsent(): string | null {
   }
 }
 
-export function AiPanel({ slug, refresh, onChange }: { slug: string; refresh: number; onChange: (state: AiReady) => void }) {
+export function AiPanel({
+  slug,
+  refresh,
+  onChange,
+}: {
+  slug: string;
+  refresh: number;
+  onChange: (state: AiReady) => void;
+}) {
   const t = useTranslations("ai");
   const locale = useLocale() as Locale;
   const version = t("consentVersion");
@@ -65,7 +73,9 @@ export function AiPanel({ slug, refresh, onChange }: { slug: string; refresh: nu
         if (alive) setFailed(true);
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [refresh, locale]);
 
   const toolReady = Boolean(budget && budget.tools[slug] !== false && budget.user.remaining > 0);
@@ -87,7 +97,10 @@ export function AiPanel({ slug, refresh, onChange }: { slug: string; refresh: nu
   return (
     <section className="card flex flex-col gap-3 p-4" aria-label={t("title")} data-ai-panel>
       <p className="text-sm font-medium">
-        <span className="mr-2 rounded px-2 py-0.5 text-xs" style={{ background: "var(--color-brand-100)", color: "var(--color-brand-700)" }}>
+        <span
+          className="mr-2 rounded px-2 py-0.5 text-xs"
+          style={{ background: "var(--color-brand-100)", color: "var(--color-brand-700)" }}
+        >
           {t("beta")}
         </span>
         {t("betaText")}
@@ -95,16 +108,22 @@ export function AiPanel({ slug, refresh, onChange }: { slug: string; refresh: nu
       {signedIn === false && (
         <p role="status">
           {t("account")}{" "}
-          <Link className="underline" href={pagePath(locale, "entrar")}>{t("signIn")}</Link>
+          <Link className="underline" href={pagePath(locale, "entrar")}>
+            {t("signIn")}
+          </Link>
           {" · "}
-          <Link className="underline" href={pagePath(locale, "registro")}>{t("signUp")}</Link>
+          <Link className="underline" href={pagePath(locale, "registro")}>
+            {t("signUp")}
+          </Link>
         </p>
       )}
       {failed && <p role="status">{t("unknown")}</p>}
       {budget && (
         <>
           {budget.tools[slug] === false ? (
-            <p role="status" data-ai-unavailable>{t("unavailable")}</p>
+            <p role="status" data-ai-unavailable>
+              {t("unavailable")}
+            </p>
           ) : budget.user.remaining > 0 ? (
             <p data-ai-remaining={budget.user.remaining}>
               {t("remaining", { count: budget.user.remaining, time: budget.reset_local })}{" "}

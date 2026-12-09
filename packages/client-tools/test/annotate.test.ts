@@ -11,15 +11,32 @@ const OBJECTS: EditObject[] = [
   { type: "text", x: 20, y: 40, width: 150, text: "Comentario libre", font: "sans", size: 12, color: "#003399" },
   { type: "rect", x: 20, y: 200, width: 60, height: 40, stroke: "#FF0000", fill: null, strokeWidth: 2 },
   { type: "arrow", x1: 100, y1: 220, x2: 180, y2: 260, stroke: "#000000", strokeWidth: 2 },
-  { type: "ink", paths: [[[30, 270], [60, 280], [90, 270]]], stroke: "#008800", strokeWidth: 3 },
+  {
+    type: "ink",
+    paths: [
+      [
+        [30, 270],
+        [60, 280],
+        [90, 270],
+      ],
+    ],
+    stroke: "#008800",
+    strokeWidth: 3,
+  },
   { type: "underline", x: 20, y: 100, width: 80, height: 14, color: "#0000FF" },
 ];
 
 async function annotated(guardar: "anotaciones" | "aplanadas") {
-  return runClientTool("anotar-pdf", [await makePdf("doc.pdf", 1)], { guardar, autor: "Ana", model: { pages: [{ source: 0, objects: OBJECTS }] } });
+  return runClientTool("anotar-pdf", [await makePdf("doc.pdf", 1)], {
+    guardar,
+    autor: "Ana",
+    model: { pages: [{ source: 0, objects: OBJECTS }] },
+  });
 }
 
-function annotsOf(page: Awaited<ReturnType<typeof open>>["getPage"] extends (i: number) => infer P ? P : never): PDFDict[] {
+function annotsOf(
+  page: Awaited<ReturnType<typeof open>>["getPage"] extends (i: number) => infer P ? P : never,
+): PDFDict[] {
   const arr = page.node.Annots() as PDFArray | undefined;
   return arr ? arr.asArray().map((_, i) => arr.lookup(i, PDFDict)) : [];
 }
@@ -69,7 +86,10 @@ describe("anotar-pdf", () => {
     const pages = await importXfdf(await makePdf("doc.pdf", 1), xfdf);
     expect(pages).toHaveLength(1);
     const objs = pages[0].objects!;
-    const hl = objs.find((o) => o.type === "highlight") as Extract<EditObject, { type: "highlight" | "underline" | "strikeout" }>;
+    const hl = objs.find((o) => o.type === "highlight") as Extract<
+      EditObject,
+      { type: "highlight" | "underline" | "strikeout" }
+    >;
     expect(hl.x).toBeCloseTo(20, 0);
     expect(hl.y).toBeCloseTo(140, 0);
     expect(hl.width).toBeCloseTo(120, 0);
@@ -78,16 +98,32 @@ describe("anotar-pdf", () => {
     const arrow = objs.find((o) => o.type === "arrow") as Extract<EditObject, { type: "line" | "arrow" }>;
     expect([arrow.x1, arrow.y1, arrow.x2, arrow.y2].map(Math.round)).toEqual([100, 220, 180, 260]);
     const ink = objs.find((o) => o.type === "ink") as Extract<EditObject, { type: "ink" }>;
-    expect(ink.paths[0].map(([x, y]) => [Math.round(x), Math.round(y)])).toEqual([[30, 270], [60, 280], [90, 270]]);
+    expect(ink.paths[0].map(([x, y]) => [Math.round(x), Math.round(y)])).toEqual([
+      [30, 270],
+      [60, 280],
+      [90, 270],
+    ]);
   });
 
   it("en una página girada el resaltado queda sobre la zona vista", async () => {
-    const rotated = await runClientTool("girar-pdf", [await makePdf("g.pdf", 1)], { angulo: 90, paginas: "todas", por_pagina: {} });
+    const rotated = await runClientTool("girar-pdf", [await makePdf("g.pdf", 1)], {
+      angulo: 90,
+      paginas: "todas",
+      por_pagina: {},
+    });
     const res = await runClientTool("anotar-pdf", [{ name: "g.pdf", bytes: rotated.outputs[0].bytes }], {
-      guardar: "anotaciones", model: { pages: [{ source: 0, objects: [{ type: "highlight", x: 10, y: 10, width: 100, height: 20, color: "#FFFF00" }] }] },
+      guardar: "anotaciones",
+      model: {
+        pages: [
+          { source: 0, objects: [{ type: "highlight", x: 10, y: 10, width: 100, height: 20, color: "#FFFF00" }] },
+        ],
+      },
     });
     const annot = annotsOf((await open(res.outputs[0].bytes)).getPage(0))[0];
-    const rect = annot.lookup(PDFName.of("Rect"), PDFArray).asArray().map((v) => (v as PDFNumber).asNumber());
+    const rect = annot
+      .lookup(PDFName.of("Rect"), PDFArray)
+      .asArray()
+      .map((v) => (v as PDFNumber).asNumber());
     // Vista 300 × 200 (girada 90°): la zona de arriba a la izquierda corresponde al borde izquierdo del espacio de usuario.
     expect(rect[0]).toBeGreaterThanOrEqual(0);
     expect(rect[2]).toBeLessThanOrEqual(40);

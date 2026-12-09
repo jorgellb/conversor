@@ -7,8 +7,13 @@ import { describe, expect, it } from "vitest";
 
 import { detectHead, detectType, extOfName, normalizeExt, zipEntries, type Reader } from "../src/filetype";
 
-const CASES = JSON.parse(readFileSync(path.join(import.meta.dirname, "../../../tests/fixtures/filetype-cases.json"), "utf-8")).cases as {
-  id: string; declared: string; expected: string | null; b64: string;
+const CASES = JSON.parse(
+  readFileSync(path.join(import.meta.dirname, "../../../tests/fixtures/filetype-cases.json"), "utf-8"),
+).cases as {
+  id: string;
+  declared: string;
+  expected: string | null;
+  b64: string;
 }[];
 
 function reader(bytes: Uint8Array, log?: [number, number][]): Reader {
@@ -29,8 +34,11 @@ describe("detección por bytes, igual que el servidor (casos compartidos)", () =
 describe("lectura por tramos", () => {
   it("de un ZIP grande solo lee la cabecera, el final y el directorio central", async () => {
     // 20 MB de una entrada guardada sin comprimir y un documento de Word.
-    const big = zipSync({ "[Content_Types].xml": new TextEncoder().encode("<Types/>"), "word/document.xml": new Uint8Array(1),
-      "word/media/video.bin": [new Uint8Array(20 * 1024 * 1024), { level: 0 }] });
+    const big = zipSync({
+      "[Content_Types].xml": new TextEncoder().encode("<Types/>"),
+      "word/document.xml": new Uint8Array(1),
+      "word/media/video.bin": [new Uint8Array(20 * 1024 * 1024), { level: 0 }],
+    });
     const log: [number, number][] = [];
     const found = await detectType(reader(big, log), big.length, "docx");
     expect(found).toEqual({ ext: "docx", family: "zip" });
@@ -39,9 +47,15 @@ describe("lectura por tramos", () => {
   });
 
   it("entradas y «mimetype» de un ODF; un ZIP roto se queda en «zip»", async () => {
-    const odt = zipSync({ mimetype: [new TextEncoder().encode("application/vnd.oasis.opendocument.text"), { level: 0 }], "content.xml": new Uint8Array(4) });
+    const odt = zipSync({
+      mimetype: [new TextEncoder().encode("application/vnd.oasis.opendocument.text"), { level: 0 }],
+      "content.xml": new Uint8Array(4),
+    });
     const entries = await zipEntries(reader(odt), odt.length);
-    expect(entries).toEqual({ names: ["mimetype", "content.xml"], mimetype: "application/vnd.oasis.opendocument.text" });
+    expect(entries).toEqual({
+      names: ["mimetype", "content.xml"],
+      mimetype: "application/vnd.oasis.opendocument.text",
+    });
     const broken = Uint8Array.from([0x50, 0x4b, 0x03, 0x04, ...new Uint8Array(60)]);
     expect(await detectType(reader(broken), broken.length, "docx")).toEqual({ ext: "zip", family: "zip" });
   });

@@ -37,8 +37,12 @@ export default async function LocaleNotFound() {
   }));
   const path = (await headers()).get("x-pathname") ?? "";
   const similar = suggestFromPath(path, tools, 6);
-  const shown = similar.length ? similar : POPULAR.map((slug) => tools.find((x) => x.tool.slug_es === slug)).filter((x) => x !== undefined);
-  const categories = CATEGORIES.filter((cat) => CATEGORY_PAGES[cat.id] && tools.some((x) => x.tool.category === cat.id));
+  const shown = similar.length
+    ? similar
+    : POPULAR.map((slug) => tools.find((x) => x.tool.slug_es === slug)).filter((x) => x !== undefined);
+  const categories = CATEGORIES.filter(
+    (cat) => CATEGORY_PAGES[cat.id] && tools.some((x) => x.tool.category === cat.id),
+  );
   return (
     <div className="mx-auto max-w-3xl px-4 py-14 sm:py-16">
       <div className="text-center">
@@ -48,12 +52,19 @@ export default async function LocaleNotFound() {
       </div>
       {shown.length > 0 && (
         <section className="mt-10" aria-labelledby="nf-tools" data-not-found={similar.length ? "similar" : "popular"}>
-          <h2 id="nf-tools" className="eyebrow mb-3">{t(similar.length ? "similar" : "popular")}</h2>
+          <h2 id="nf-tools" className="eyebrow mb-3">
+            {t(similar.length ? "similar" : "popular")}
+          </h2>
           <ul className="grid gap-3 sm:grid-cols-2">
             {shown.map(({ tool, name, summary }) => (
               <li key={tool.slug_es} className="tool-card p-4" style={categoryColor(tool.category)}>
-                <span className="icon-tile" style={categoryColor(tool.category)}><CategoryIcon id={tool.category} size={18} /></span>
-                <PageLink href={toolPath(locale, tool)} className="flex-1 after:absolute after:inset-0 after:content-['']">
+                <span className="icon-tile" style={categoryColor(tool.category)}>
+                  <CategoryIcon id={tool.category} size={18} />
+                </span>
+                <PageLink
+                  href={toolPath(locale, tool)}
+                  className="flex-1 after:absolute after:inset-0 after:content-['']"
+                >
                   <span className="display block font-semibold">{name}</span>
                   <span className="muted mt-1 block text-sm">{summary}</span>
                 </PageLink>
@@ -63,17 +74,23 @@ export default async function LocaleNotFound() {
         </section>
       )}
       <nav className="mt-10" aria-labelledby="nf-sections">
-        <h2 id="nf-sections" className="eyebrow mb-3">{t("sections")}</h2>
+        <h2 id="nf-sections" className="eyebrow mb-3">
+          {t("sections")}
+        </h2>
         <ul className="flex flex-wrap gap-2">
           {categories.map((cat) => (
             <li key={cat.id}>
-              <PageLink href={categoryPath(locale, cat.id)} className="chip no-underline">{locale === "en" ? cat.en : cat.es}</PageLink>
+              <PageLink href={categoryPath(locale, cat.id)} className="chip no-underline">
+                {locale === "en" ? cat.en : cat.es}
+              </PageLink>
             </li>
           ))}
         </ul>
       </nav>
       <div className="mt-10 text-center">
-        <Link className="btn-secondary btn" href="/">{t("back")}</Link>
+        <Link className="btn-secondary btn" href="/">
+          {t("back")}
+        </Link>
       </div>
     </div>
   );

@@ -23,12 +23,32 @@ export type FontStyle = "regular" | "bold" | "italic" | "bolditalic";
 export type FontLoader = (kind: FontKind, style?: FontStyle) => Promise<Uint8Array | null>;
 
 const STANDARD: Record<FontKind, Record<FontStyle, StandardFonts>> = {
-  sans: { regular: StandardFonts.Helvetica, bold: StandardFonts.HelveticaBold, italic: StandardFonts.HelveticaOblique, bolditalic: StandardFonts.HelveticaBoldOblique },
-  serif: { regular: StandardFonts.TimesRoman, bold: StandardFonts.TimesRomanBold, italic: StandardFonts.TimesRomanItalic, bolditalic: StandardFonts.TimesRomanBoldItalic },
-  mono: { regular: StandardFonts.Courier, bold: StandardFonts.CourierBold, italic: StandardFonts.CourierOblique, bolditalic: StandardFonts.CourierBoldOblique },
+  sans: {
+    regular: StandardFonts.Helvetica,
+    bold: StandardFonts.HelveticaBold,
+    italic: StandardFonts.HelveticaOblique,
+    bolditalic: StandardFonts.HelveticaBoldOblique,
+  },
+  serif: {
+    regular: StandardFonts.TimesRoman,
+    bold: StandardFonts.TimesRomanBold,
+    italic: StandardFonts.TimesRomanItalic,
+    bolditalic: StandardFonts.TimesRomanBoldItalic,
+  },
+  mono: {
+    regular: StandardFonts.Courier,
+    bold: StandardFonts.CourierBold,
+    italic: StandardFonts.CourierOblique,
+    bolditalic: StandardFonts.CourierBoldOblique,
+  },
 };
 
-export async function embedFont(doc: PDFDocument, kind: FontKind, loader?: FontLoader, style: FontStyle = "regular"): Promise<PDFFont> {
+export async function embedFont(
+  doc: PDFDocument,
+  kind: FontKind,
+  loader?: FontLoader,
+  style: FontStyle = "regular",
+): Promise<PDFFont> {
   const bytes = loader ? await loader(kind, style) : null;
   if (bytes) {
     doc.registerFontkit(fontkit);

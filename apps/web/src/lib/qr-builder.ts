@@ -2,14 +2,28 @@
 
 // generar-codigo-qr (A.1): compone el SVG con qr-code-styling en la página (necesita DOM). El worker lo convierte en
 // PNG o PDF y lo lee con zxing-cpp para comprobarlo.
-import { QR_MODES, QrInputError, checkMode, qrPayload, type QrContent, type QrMode } from "@conversor/client-tools/qrdata";
+import {
+  QR_MODES,
+  QrInputError,
+  checkMode,
+  qrPayload,
+  type QrContent,
+  type QrMode,
+} from "@conversor/client-tools/qrdata";
 import type { QrCorrection as Correction, QrMatrix } from "@conversor/client-tools/qrmatrix";
 import { normalizeSvgRefs } from "@conversor/client-tools/svgrefs";
 import type { Gradient, Options } from "qr-code-styling";
 
 export type QrValues = Record<string, unknown>;
 
-const DOTS = { cuadrado: "square", puntos: "dots", redondeado: "rounded", muy_redondeado: "extra-rounded", elegante: "classy", elegante_redondeado: "classy-rounded" } as const;
+const DOTS = {
+  cuadrado: "square",
+  puntos: "dots",
+  redondeado: "rounded",
+  muy_redondeado: "extra-rounded",
+  elegante: "classy",
+  elegante_redondeado: "classy-rounded",
+} as const;
 const OUTER = { cuadrado: "square", punto: "dot", muy_redondeado: "extra-rounded" } as const;
 const INNER = { cuadrado: "square", punto: "dot" } as const;
 
@@ -22,7 +36,10 @@ function gradient(v: QrValues, key: string, base: string): Gradient | undefined 
   return {
     type: kind === "lineal" ? "linear" : "radial",
     rotation: (Number(v[`${key}_angulo`] ?? 0) * Math.PI) / 180,
-    colorStops: [{ offset: 0, color: base }, { offset: 1, color: color(v[`${key}_color2`], base) }],
+    colorStops: [
+      { offset: 0, color: base },
+      { offset: 1, color: color(v[`${key}_color2`], base) },
+    ],
   };
 }
 
@@ -62,7 +79,9 @@ export async function buildQrSvg(v: QrValues, logo: string | null): Promise<Buil
   const gap = v.borde ? clamp(Math.round(Number(v.borde_espaciado) || 0), 0, 500) : 0;
   const inner = size - 2 * (border + gap);
   if (inner < 60) throw new QrInputError("border_too_big", {});
-  const correction: Correction = logo ? "H" : (["L", "M", "Q", "H"].includes(String(v.correccion)) ? String(v.correccion) : "Q") as Correction;
+  const correction: Correction = logo
+    ? "H"
+    : ((["L", "M", "Q", "H"].includes(String(v.correccion)) ? String(v.correccion) : "Q") as Correction);
   const typeNumber = clamp(Math.trunc(Number(v.version) || 0), 0, 40);
   // qrcode-generator solo se descarga al generar el primer código.
   const { qrMatrix, utf8Binary } = await import("@conversor/client-tools/qrmatrix");
@@ -80,22 +99,38 @@ export async function buildQrSvg(v: QrValues, logo: string | null): Promise<Buil
     margin,
     data: mode === "byte" ? utf8Binary(payload) : payload,
     shape: circle ? "circle" : "square",
-    qrOptions: { typeNumber: typeNumber as NonNullable<Options["qrOptions"]>["typeNumber"], mode: QR_MODES[mode], errorCorrectionLevel: correction },
-    dotsOptions: { type: DOTS[v.forma_modulos as keyof typeof DOTS] ?? "square", color: dots, gradient: gradient(v, "modulos", dots) },
-    cornersSquareOptions: { type: OUTER[v.forma_ojos_exteriores as keyof typeof OUTER] ?? "square", color: outer, gradient: gradient(v, "ojos_exteriores", outer) },
-    cornersDotOptions: { type: INNER[v.forma_ojos_interiores as keyof typeof INNER] ?? "square", color: innerEye, gradient: gradient(v, "ojos_interiores", innerEye) },
+    qrOptions: {
+      typeNumber: typeNumber as NonNullable<Options["qrOptions"]>["typeNumber"],
+      mode: QR_MODES[mode],
+      errorCorrectionLevel: correction,
+    },
+    dotsOptions: {
+      type: DOTS[v.forma_modulos as keyof typeof DOTS] ?? "square",
+      color: dots,
+      gradient: gradient(v, "modulos", dots),
+    },
+    cornersSquareOptions: {
+      type: OUTER[v.forma_ojos_exteriores as keyof typeof OUTER] ?? "square",
+      color: outer,
+      gradient: gradient(v, "ojos_exteriores", outer),
+    },
+    cornersDotOptions: {
+      type: INNER[v.forma_ojos_interiores as keyof typeof INNER] ?? "square",
+      color: innerEye,
+      gradient: gradient(v, "ojos_interiores", innerEye),
+    },
     backgroundOptions: { color: bg, gradient: gradient(v, "fondo", bg), round: circle ? 1 : 0 },
     ...(logo
       ? {
-        image: logo,
-        imageOptions: {
-          hideBackgroundDots: Boolean(v.logo_quitar_fondo),
-          imageSize: clamp(Number(v.logo_tamano) || 0.4, 0.1, 1),
-          margin: clamp(Math.round(Number(v.logo_margen) || 0), 0, 100),
-          // El logotipo ya es un data URL: así qr-code-styling no lo vuelve a descargar con fetch (CSP connect-src).
-          saveAsBlob: false,
-        },
-      }
+          image: logo,
+          imageOptions: {
+            hideBackgroundDots: Boolean(v.logo_quitar_fondo),
+            imageSize: clamp(Number(v.logo_tamano) || 0.4, 0.1, 1),
+            margin: clamp(Math.round(Number(v.logo_margen) || 0), 0, 100),
+            // El logotipo ya es un data URL: así qr-code-styling no lo vuelve a descargar con fetch (CSP connect-src).
+            saveAsBlob: false,
+          },
+        }
       : {}),
   };
   const raw = await styled(options, mode === "kanji" ? qr : null);

@@ -85,11 +85,21 @@ const AFFINE_SCALE = 1024;
 
 type Affine = [number, number, number, number, number, number];
 
-const apply = (m: Affine, x: number, y: number): [number, number] => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+const apply = (m: Affine, x: number, y: number): [number, number] => [
+  m[0] * x + m[2] * y + m[4],
+  m[1] * x + m[3] * y + m[5],
+];
 
 function invert(m: Affine): Affine {
   const det = m[0] * m[3] - m[1] * m[2];
-  return [m[3] / det, -m[1] / det, -m[2] / det, m[0] / det, (m[2] * m[5] - m[3] * m[4]) / det, (m[1] * m[4] - m[0] * m[5]) / det];
+  return [
+    m[3] / det,
+    -m[1] / det,
+    -m[2] / det,
+    m[0] / det,
+    (m[2] * m[5] - m[3] * m[4]) / det,
+    (m[1] * m[4] - m[0] * m[5]) / det,
+  ];
 }
 
 /** Caja que contiene un rectángulo transformado: [x0, y0, x1, y1]. */
@@ -161,7 +171,8 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
       };
       return {
         pageCount: m.FPDF_GetPageCount(doc),
-        pageSize: (index) => withPage(index, (page) => ({ width: m.FPDF_GetPageWidthF(page), height: m.FPDF_GetPageHeightF(page) })),
+        pageSize: (index) =>
+          withPage(index, (page) => ({ width: m.FPDF_GetPageWidthF(page), height: m.FPDF_GetPageHeightF(page) })),
         async render(index, scale): Promise<Raster> {
           return withPage(index, (page) => {
             const width = Math.max(1, Math.round(m.FPDF_GetPageWidthF(page) * scale));
@@ -207,11 +218,19 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
                 const right = rt.getValue(buf + 8, "double");
                 const bottom = rt.getValue(buf + 16, "double");
                 const top = rt.getValue(buf + 24, "double");
-                const corners = [toDevice(left, top), toDevice(right, bottom), toDevice(left, bottom), toDevice(right, top)];
+                const corners = [
+                  toDevice(left, top),
+                  toDevice(right, bottom),
+                  toDevice(left, bottom),
+                  toDevice(right, top),
+                ];
                 const xs = corners.map((c) => c[0]);
                 const ys = corners.map((c) => c[1]);
                 const empty = right <= left && top <= bottom;
-                chars.push({ ch, box: empty ? null : [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] });
+                chars.push({
+                  ch,
+                  box: empty ? null : [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+                });
               }
               return chars;
             } finally {
@@ -230,7 +249,9 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
             try {
               m.FPDFBookmark_GetTitle(bm, buf, bytes);
               const u16 = new Uint16Array(rt.HEAPU8.slice(buf, buf + bytes - 2).buffer);
-              return String.fromCharCode(...u16).replace(/\s+/g, " ").trim();
+              return String.fromCharCode(...u16)
+                .replace(/\s+/g, " ")
+                .trim();
             } finally {
               rt.wasmExports.free(buf);
             }
@@ -276,7 +297,8 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
                 let uri: string | null = null;
                 let dest = m.FPDFLink_GetDest(doc, link);
                 const action = m.FPDFLink_GetAction(link);
-                if (!dest && action && m.FPDFAction_GetType(action) === PDFACTION_GOTO) dest = m.FPDFAction_GetDest(doc, action);
+                if (!dest && action && m.FPDFAction_GetType(action) === PDFACTION_GOTO)
+                  dest = m.FPDFAction_GetDest(doc, action);
                 if (dest) {
                   const i = m.FPDFDest_GetDestPageIndex(doc, dest);
                   target = i >= 0 ? i : null;
@@ -292,7 +314,8 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
                     }
                   }
                 }
-                if ((target !== null || uri) && x1 > x0 && y1 > y0) out.push({ x: x0, y: y0, width: x1 - x0, height: y1 - y0, page: target, uri });
+                if ((target !== null || uri) && x1 > x0 && y1 > y0)
+                  out.push({ x: x0, y: y0, width: x1 - x0, height: y1 - y0, page: target, uri });
               }
             } finally {
               rt.wasmExports.free(buf);
@@ -306,7 +329,8 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
             const toView = invert(toPage);
             const viewW = m.FPDF_GetPageWidthF(page);
             const viewH = m.FPDF_GetPageHeightF(page);
-            const rects = areas.filter((a) => a.width > 0 && a.height > 0)
+            const rects = areas
+              .filter((a) => a.width > 0 && a.height > 0)
               .map((a) => boxOf(toPage, a.x, a.y, a.x + a.width, a.y + a.height));
             const buf = rt.wasmExports.malloc(64);
             let rasterized = 0;
@@ -325,13 +349,20 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
                 const obj = m.FPDFPage_GetObject(page, i);
                 objects.push(obj);
                 const type = m.FPDFPageObj_GetType(obj);
-                if (type !== FPDF_PAGEOBJ_PATH && type !== FPDF_PAGEOBJ_IMAGE && type !== FPDF_PAGEOBJ_SHADING && type !== FPDF_PAGEOBJ_FORM) continue;
+                if (
+                  type !== FPDF_PAGEOBJ_PATH &&
+                  type !== FPDF_PAGEOBJ_IMAGE &&
+                  type !== FPDF_PAGEOBJ_SHADING &&
+                  type !== FPDF_PAGEOBJ_FORM
+                )
+                  continue;
                 if (!m.FPDFPageObj_GetBounds(obj, buf, buf + 4, buf + 8, buf + 12)) continue;
                 const dv = view32(buf);
                 const [l, b, r, t] = [0, 1, 2, 3].map((k) => dv.getFloat32(4 * k, true));
                 if (rects.some(([x0, y0, x1, y1]) => l < x1 && r > x0 && b < y1 && t > y0)) hits.push(i);
               }
-              if (hits.length > REDACT_MAX_OBJECTS) throw new ToolError("LIMIT_EXCEEDED", `Demasiados objetos bajo las áreas en la página ${index + 1}`);
+              if (hits.length > REDACT_MAX_OBJECTS)
+                throw new ToolError("LIMIT_EXCEEDED", `Demasiados objetos bajo las áreas en la página ${index + 1}`);
               const scale = dpi / 72;
               // De atrás adelante: los índices de los anteriores no cambian al sustituir. `objects` sigue siempre la
               // lista viva de la página (las imágenes nuevas entran en el lugar del objeto que sustituyen).
@@ -346,7 +377,8 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
                 vx1 = Math.min(viewW, Math.ceil(vx1) + 1);
                 vy1 = Math.min(viewH, Math.ceil(vy1) + 1);
                 let k = scale;
-                if ((vx1 - vx0) * (vy1 - vy0) * k * k > REDACT_MAX_PIXELS) k = Math.sqrt(REDACT_MAX_PIXELS / ((vx1 - vx0) * (vy1 - vy0)));
+                if ((vx1 - vx0) * (vy1 - vy0) * k * k > REDACT_MAX_PIXELS)
+                  k = Math.sqrt(REDACT_MAX_PIXELS / ((vx1 - vx0) * (vy1 - vy0)));
                 const w = Math.max(1, Math.ceil((vx1 - vx0) * k));
                 const h = Math.max(1, Math.ceil((vy1 - vy0) * k));
                 const bitmap = m.FPDFBitmap_Create(w, h, 1);
@@ -372,7 +404,8 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
                     const py0 = Math.max(0, Math.floor((a.y - vy0) * k) - 1);
                     const px1 = Math.min(w, Math.ceil((a.x + a.width - vx0) * k) + 1);
                     const py1 = Math.min(h, Math.ceil((a.y + a.height - vy0) * k) + 1);
-                    for (let y = py0; y < py1; y += 1) heap.fill(0, ptr + y * stride + px0 * 4, ptr + y * stride + Math.max(px0, px1) * 4);
+                    for (let y = py0; y < py1; y += 1)
+                      heap.fill(0, ptr + y * stride + px0 * 4, ptr + y * stride + Math.max(px0, px1) * 4);
                   }
                   for (let y = 0; y < h && !visible; y += 1) {
                     for (let x = 3; x < w * 4; x += 4) {
@@ -384,7 +417,8 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
                   }
                   if (visible) {
                     const image = m.FPDFPageObj_NewImageObj(doc);
-                    if (!image || !m.FPDFImageObj_SetBitmap(0, 0, image, bitmap)) throw new ToolError("REDACTION_FAILED", "No se ha podido crear la imagen");
+                    if (!image || !m.FPDFImageObj_SetBitmap(0, 0, image, bitmap))
+                      throw new ToolError("REDACTION_FAILED", "No se ha podido crear la imagen");
                     // Cuadrado unidad de la imagen → página: esquina inferior izquierda, vector del ancho y del alto.
                     const ex = vx0 + w / k;
                     const ey = vy0 + h / k;
@@ -403,11 +437,13 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
                 } finally {
                   m.FPDFBitmap_Destroy(bitmap);
                 }
-                if (!m.FPDFPage_RemoveObject(page, obj)) throw new ToolError("REDACTION_FAILED", "No se ha podido quitar un objeto");
+                if (!m.FPDFPage_RemoveObject(page, obj))
+                  throw new ToolError("REDACTION_FAILED", "No se ha podido quitar un objeto");
                 m.FPDFPageObj_Destroy(obj);
                 rasterized += 1;
               }
-              if (!m.FPDFPage_GenerateContent(page)) throw new ToolError("REDACTION_FAILED", "No se ha podido regenerar la página");
+              if (!m.FPDFPage_GenerateContent(page))
+                throw new ToolError("REDACTION_FAILED", "No se ha podido regenerar la página");
             } finally {
               rt.wasmExports.free(buf);
             }

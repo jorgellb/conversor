@@ -5,7 +5,14 @@ import { describe, expect, it } from "vitest";
 
 import { VIEW_NAMESPACES } from "../src/components/ViewMessages";
 import { CATEGORIES, TOOLS } from "../src/lib/registry";
-import { alternatePaths, CATEGORY_PAGES, categoryOfSlug, categoryPath, languageMap, STATIC_PAGES } from "../src/lib/site";
+import {
+  alternatePaths,
+  CATEGORY_PAGES,
+  categoryOfSlug,
+  categoryPath,
+  languageMap,
+  STATIC_PAGES,
+} from "../src/lib/site";
 
 // Apartados de categoría (D-271): cada categoría tiene su página, enlazada desde el menú, y la portada ya no lista
 // todas las herramientas.
@@ -50,7 +57,10 @@ describe("apartados de categoría", () => {
     for (const id of ids) {
       expect(map[categoryPath("es", id)]).toBe(categoryPath("en", id));
       expect(map[categoryPath("en", id)]).toBe(categoryPath("es", id));
-      expect(alternatePaths("es", CATEGORY_PAGES[id].es)).toEqual({ es: categoryPath("es", id), en: categoryPath("en", id) });
+      expect(alternatePaths("es", CATEGORY_PAGES[id].es)).toEqual({
+        es: categoryPath("es", id),
+        en: categoryPath("en", id),
+      });
     }
   });
 

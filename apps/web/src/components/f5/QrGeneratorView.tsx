@@ -38,8 +38,14 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
   const [status, setStatus] = useState("");
   const importRef = useRef<HTMLInputElement>(null);
 
-  const mainProps = useMemo(() => Object.fromEntries(Object.entries(properties).filter(([k]) => !LOGO_KEYS.includes(k))), [properties]);
-  const logoProps = useMemo(() => Object.fromEntries(Object.entries(properties).filter(([k]) => LOGO_KEYS.includes(k))), [properties]);
+  const mainProps = useMemo(
+    () => Object.fromEntries(Object.entries(properties).filter(([k]) => !LOGO_KEYS.includes(k))),
+    [properties],
+  );
+  const logoProps = useMemo(
+    () => Object.fromEntries(Object.entries(properties).filter(([k]) => LOGO_KEYS.includes(k))),
+    [properties],
+  );
 
   useEffect(() => {
     setValues((v) => ({ ...v, ...rememberedOptions(spec.slug) }));
@@ -81,10 +87,13 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [values, logo]);
 
-  useEffect(() => () => {
-    if (preview) URL.revokeObjectURL(preview);
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    [],
+  );
 
   async function generate() {
     setResult({ kind: "running" });
@@ -92,7 +101,14 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
     try {
       const built = await buildQrSvg(values, logo);
       const svg = new File([built.svg], "codigo-qr.svg", { type: "image/svg+xml" });
-      const res = await runInBrowser(spec.slug, [svg], { formato: values.formato, contenido: built.payload, nombre: "codigo-qr" }, () => {}, undefined, locale);
+      const res = await runInBrowser(
+        spec.slug,
+        [svg],
+        { formato: values.formato, contenido: built.payload, nombre: "codigo-qr" },
+        () => {},
+        undefined,
+        locale,
+      );
       rememberOptions(spec.slug, values, spec.secretFields);
       recordUse(spec.slug);
       const main = res.outputs[0];
@@ -100,7 +116,11 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
       setResult((old) => {
         if (old.kind === "done") URL.revokeObjectURL(old.url);
         return {
-          kind: "done", name: main.name, size: main.bytes.length, ok: main.note === "QR_OK", notes: res.notes,
+          kind: "done",
+          name: main.name,
+          size: main.bytes.length,
+          ok: main.note === "QR_OK",
+          notes: res.notes,
           url: URL.createObjectURL(new Blob([new Uint8Array(main.bytes)], { type: main.mime })),
           png: png ? new Blob([new Uint8Array(png.bytes)], { type: "image/png" }) : null,
         };
@@ -144,8 +164,13 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
   async function importConfig(file: File | undefined) {
     if (!file) return;
     try {
-      const data = JSON.parse(await file.text()) as { herramienta?: string; opciones?: Record<string, unknown>; logotipo?: unknown };
-      if (data.herramienta !== spec.slug || typeof data.opciones !== "object" || !data.opciones) throw new Error("config");
+      const data = JSON.parse(await file.text()) as {
+        herramienta?: string;
+        opciones?: Record<string, unknown>;
+        logotipo?: unknown;
+      };
+      if (data.herramienta !== spec.slug || typeof data.opciones !== "object" || !data.opciones)
+        throw new Error("config");
       // Solo las opciones que existen y con el tipo de su valor por defecto.
       const next: QrValues = defaultsOf(properties);
       for (const [k, v] of Object.entries(data.opciones)) {
@@ -155,7 +180,9 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
         if (def === null || def === undefined || typeof v === typeof def) next[k] = v;
       }
       setValues(next);
-      setLogo(typeof data.logotipo === "string" && data.logotipo.startsWith("data:image/png;base64,") ? data.logotipo : null);
+      setLogo(
+        typeof data.logotipo === "string" && data.logotipo.startsWith("data:image/png;base64,") ? data.logotipo : null,
+      );
       setStatus(t("imported"));
     } catch {
       setProblem(t("importFailed"));
@@ -167,65 +194,133 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
       <div className="flex flex-col gap-6">
         <section aria-label={tt("options")}>
           <h2 className="mb-2 font-semibold">{tt("options")}</h2>
-          <OptionsForm properties={mainProps} values={values} onChange={setValues} locale={locale} secretFields={spec.secretFields}
-            moreLabel={t("moreOptions")} />
+          <OptionsForm
+            properties={mainProps}
+            values={values}
+            onChange={setValues}
+            locale={locale}
+            secretFields={spec.secretFields}
+            moreLabel={t("moreOptions")}
+          />
         </section>
         <section aria-label={t("logo")} className="card flex flex-col gap-3 p-4">
           <h2 className="font-semibold">{t("logo")}</h2>
           <div className="flex flex-wrap items-center gap-3">
             <label className="btn-secondary btn cursor-pointer">
               {logo ? t("changeLogo") : t("chooseLogo")}
-              <input type="file" className="sr-only" accept=".png,.jpg,.jpeg,.webp,.svg,.gif"
-                onChange={(e) => { void chooseLogo(e.target.files?.[0]); e.target.value = ""; }} />
+              <input
+                type="file"
+                className="sr-only"
+                accept=".png,.jpg,.jpeg,.webp,.svg,.gif"
+                onChange={(e) => {
+                  void chooseLogo(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
             </label>
             {logo && (
               <>
                 <img src={logo} alt={t("logoAlt")} className="h-12 w-12 rounded border object-contain" />
-                <button type="button" className="btn-secondary btn" onClick={() => setLogo(null)}>{t("removeLogo")}</button>
+                <button type="button" className="btn-secondary btn" onClick={() => setLogo(null)}>
+                  {t("removeLogo")}
+                </button>
               </>
             )}
           </div>
           <p className="muted text-sm">{t("logoNote")}</p>
           {logo && (
-            <OptionsForm properties={logoProps} values={values} onChange={setValues} locale={locale} secretFields={[]} moreLabel={t("moreOptions")} />
+            <OptionsForm
+              properties={logoProps}
+              values={values}
+              onChange={setValues}
+              locale={locale}
+              secretFields={[]}
+              moreLabel={t("moreOptions")}
+            />
           )}
         </section>
         <section aria-label={t("config")} className="flex flex-wrap gap-3">
-          <button type="button" className="btn-secondary btn" onClick={exportConfig}>{t("exportConfig")}</button>
-          <button type="button" className="btn-secondary btn" onClick={() => importRef.current?.click()}>{t("importConfig")}</button>
-          <input ref={importRef} type="file" className="sr-only" accept=".json,application/json" aria-label={t("importConfig")}
-            onChange={(e) => { void importConfig(e.target.files?.[0]); e.target.value = ""; }} />
+          <button type="button" className="btn-secondary btn" onClick={exportConfig}>
+            {t("exportConfig")}
+          </button>
+          <button type="button" className="btn-secondary btn" onClick={() => importRef.current?.click()}>
+            {t("importConfig")}
+          </button>
+          <input
+            ref={importRef}
+            type="file"
+            className="sr-only"
+            accept=".json,application/json"
+            aria-label={t("importConfig")}
+            onChange={(e) => {
+              void importConfig(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
         </section>
       </div>
 
       <aside className="flex flex-col gap-4 md:sticky md:top-4 md:self-start">
         <section aria-label={t("preview")} className="card flex flex-col items-center gap-3 p-4">
           <h2 className="self-start font-semibold">{t("preview")}</h2>
-          <div className="flex aspect-square w-full items-center justify-center rounded" style={{ background: "repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 50% / 16px 16px" }}>
-            {preview && !problem && <img src={preview} alt={t("previewAlt")} data-qr-preview className="h-full w-full object-contain" />}
+          <div
+            className="flex aspect-square w-full items-center justify-center rounded"
+            style={{ background: "repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 50% / 16px 16px" }}
+          >
+            {preview && !problem && (
+              <img src={preview} alt={t("previewAlt")} data-qr-preview className="h-full w-full object-contain" />
+            )}
           </div>
-          {problem && missing && <p data-qr-hint className="muted text-sm">{problem}</p>}
-          {problem && !missing && <p role="alert" data-qr-problem className="text-sm text-danger">{problem}</p>}
+          {problem && missing && (
+            <p data-qr-hint className="muted text-sm">
+              {problem}
+            </p>
+          )}
+          {problem && !missing && (
+            <p role="alert" data-qr-problem className="text-sm text-danger">
+              {problem}
+            </p>
+          )}
           <p className="muted text-xs">{t("privacy")}</p>
         </section>
-        <button type="button" className="btn" disabled={Boolean(problem) || result.kind === "running"} onClick={() => void generate()}>
+        <button
+          type="button"
+          className="btn"
+          disabled={Boolean(problem) || result.kind === "running"}
+          onClick={() => void generate()}
+        >
           {result.kind === "running" ? t("generating") : t("generate")}
         </button>
-        <div aria-live="polite" className="sr-only">{status}</div>
-        {result.kind === "error" && <p role="alert" className="card border-danger p-3 text-sm text-danger">{result.message}</p>}
+        <div aria-live="polite" className="sr-only">
+          {status}
+        </div>
+        {result.kind === "error" && (
+          <p role="alert" className="card border-danger p-3 text-sm text-danger">
+            {result.message}
+          </p>
+        )}
         {result.kind === "done" && (
           <section aria-label={tt("result")} className="card flex flex-col gap-3 p-4">
             <h2 className="font-semibold">{tt("result")}</h2>
-            <p data-qr-check={result.ok ? "ok" : "fail"} className={`text-sm ${result.ok ? "" : "font-medium text-warn"}`}>
+            <p
+              data-qr-check={result.ok ? "ok" : "fail"}
+              className={`text-sm ${result.ok ? "" : "font-medium text-warn"}`}
+            >
               {result.notes.join(" ")}
             </p>
-            <a className="btn" href={result.url} download={result.name}>{t("download", { name: result.name })}</a>
+            <a className="btn" href={result.url} download={result.name}>
+              {t("download", { name: result.name })}
+            </a>
             {result.png && typeof ClipboardItem !== "undefined" && (
               <button type="button" className="btn-secondary btn" onClick={() => void copyImage()}>
                 {copied === "ok" ? t("copied") : t("copy")}
               </button>
             )}
-            {copied === "failed" && <p role="alert" className="text-sm">{t("copyFailed")}</p>}
+            {copied === "failed" && (
+              <p role="alert" className="text-sm">
+                {t("copyFailed")}
+              </p>
+            )}
           </section>
         )}
       </aside>

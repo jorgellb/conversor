@@ -12,7 +12,9 @@
     "test": "npm run test -w @conversor/client-tools && npm run test -w @conversor/web",
     "typecheck": "npm run typecheck -w @conversor/client-tools && npm run typecheck -w @conversor/web",
     "e2e": "playwright test -c tests/e2e/playwright.config.ts",
-    "lint": "oxlint --report-unused-disable-directives --deny-warnings ."
+    "lint": "oxlint --report-unused-disable-directives --deny-warnings .",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check ."
   },
   "engines": {
     "node": ">=22"
@@ -21,6 +23,7 @@
     "@cantoo/pdf-lib": "2.11.1",
     "@lhci/cli": "0.16.1",
     "@playwright/test": "1.65.1",
+    "oxfmt": "0.82.0",
     "oxlint": "1.97.0"
   }
 }

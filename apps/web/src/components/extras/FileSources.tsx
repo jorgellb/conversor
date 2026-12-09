@@ -31,15 +31,33 @@ function extOf(name: string): string {
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
   return (
-    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 20 20"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d={ICONS[name]} />
     </svg>
   );
 }
 
 /** `accept`: extensiones que admite quien la usa (vacío, cualquiera). Lo que no encaja no pasa y se explica aquí. */
-export function FileSources({ accept, multiple, onFiles, align }: {
-  accept: string[]; multiple: boolean; onFiles: (files: File[]) => void; align?: "start";
+export function FileSources({
+  accept,
+  multiple,
+  onFiles,
+  align,
+}: {
+  accept: string[];
+  multiple: boolean;
+  onFiles: (files: File[]) => void;
+  align?: "start";
 }) {
   const available = useFileSources();
   const t = useTranslations("cloud");
@@ -65,14 +83,17 @@ export function FileSources({ accept, multiple, onFiles, align }: {
 
   /** Sesión de la API: la de la cuenta o una anónima, que pide Turnstile la primera vez. */
   const token = async (): Promise<string> => {
-    const config = await getConfig().catch(() => { throw new ApiError("NETWORK", "", 0); });
+    const config = await getConfig().catch(() => {
+      throw new ApiError("NETWORK", "", 0);
+    });
     return identityToken(() => {
       if (!turnstileBox.current) throw new ApiError("TURNSTILE_FAILED", "", 403);
       return solveTurnstile(turnstileBox.current, config.turnstileSiteKey, locale);
     });
   };
 
-  const download = async (url: string, signal?: AbortSignal): Promise<File> => importFromUrl(url, await token(), signal);
+  const download = async (url: string, signal?: AbortSignal): Promise<File> =>
+    importFromUrl(url, await token(), signal);
 
   const takesImages = !accept.length || accept.some((ext) => IMAGES.has(ext));
 
@@ -80,7 +101,13 @@ export function FileSources({ accept, multiple, onFiles, align }: {
   const deliver = (files: File[]): boolean => {
     const good = accept.length ? files.filter((f) => accept.includes(extOf(f.name))) : files;
     const bad = files.filter((f) => !good.includes(f));
-    if (bad.length) setNote(tt("rejectedType", { names: bad.map((f) => f.name).join(", "), formats: accept.map((e) => e.toUpperCase()).join(", ") }));
+    if (bad.length)
+      setNote(
+        tt("rejectedType", {
+          names: bad.map((f) => f.name).join(", "),
+          formats: accept.map((e) => e.toUpperCase()).join(", "),
+        }),
+      );
     if (good.length) onFiles(good);
     return good.length > 0;
   };
@@ -131,7 +158,9 @@ export function FileSources({ accept, multiple, onFiles, align }: {
         if (!type) continue;
         const blob = await item.getType(type);
         const ext = type === "image/jpeg" ? "jpg" : type.split("/")[1].split("+")[0];
-        images.push(new File([blob], `${t("clipboardName")}${images.length ? `-${images.length + 1}` : ""}.${ext}`, { type }));
+        images.push(
+          new File([blob], `${t("clipboardName")}${images.length ? `-${images.length + 1}` : ""}.${ext}`, { type }),
+        );
       }
       if (images.length) {
         deliver(multiple ? images : images.slice(0, 1));
@@ -167,21 +196,24 @@ export function FileSources({ accept, multiple, onFiles, align }: {
     }
   };
 
-  const drive = () => fromCloud("Google Drive", async () => {
-    const [{ gdrive }, cloud] = await Promise.all([getConfig(), import("@/lib/cloud")]);
-    if (!gdrive) throw new Error("Google Drive");
-    return cloud.pickFromDrive(gdrive, multiple);
-  });
-  const dropbox = () => fromCloud("Dropbox", async () => {
-    const [config, cloud] = await Promise.all([getConfig(), import("@/lib/cloud")]);
-    if (!config.dropbox) throw new Error("Dropbox");
-    return cloud.chooseFromDropbox(config.dropbox.appKey, accept, multiple);
-  });
-  const onedrive = () => fromCloud("OneDrive", async () => {
-    const [config, cloud] = await Promise.all([getConfig(), import("@/lib/cloud")]);
-    if (!config.onedrive) throw new Error("OneDrive");
-    return cloud.pickFromOneDrive(config.onedrive.clientId, accept, multiple, (url) => download(url));
-  });
+  const drive = () =>
+    fromCloud("Google Drive", async () => {
+      const [{ gdrive }, cloud] = await Promise.all([getConfig(), import("@/lib/cloud")]);
+      if (!gdrive) throw new Error("Google Drive");
+      return cloud.pickFromDrive(gdrive, multiple);
+    });
+  const dropbox = () =>
+    fromCloud("Dropbox", async () => {
+      const [config, cloud] = await Promise.all([getConfig(), import("@/lib/cloud")]);
+      if (!config.dropbox) throw new Error("Dropbox");
+      return cloud.chooseFromDropbox(config.dropbox.appKey, accept, multiple);
+    });
+  const onedrive = () =>
+    fromCloud("OneDrive", async () => {
+      const [config, cloud] = await Promise.all([getConfig(), import("@/lib/cloud")]);
+      if (!config.onedrive) throw new Error("OneDrive");
+      return cloud.pickFromOneDrive(config.onedrive.clientId, accept, multiple, (url) => download(url));
+    });
 
   // Ctrl+V: los archivos copiados entran como los elegidos, y un enlace pegado fuera de un campo se descarga como al
   // pulsar «Portapapeles». Un trozo de documento (texto con formato, que suele traer además una imagen) pegado en un
@@ -211,44 +243,113 @@ export function FileSources({ accept, multiple, onFiles, align }: {
   const working = busy !== null;
   // Sin enlace ni nubes y donde no valen imágenes no queda ningún botón: solo se avisa de lo pegado que no encaja.
   if (!available.link && !available.dropbox && !available.gdrive && !available.onedrive && !takesImages) {
-    return note ? <p role="alert" className="checkout-error text-sm">{note}</p> : null;
+    return note ? (
+      <p role="alert" className="checkout-error text-sm">
+        {note}
+      </p>
+    ) : null;
   }
   return (
     <div className="sources" data-file-sources data-align={align}>
       <div className="sources-row" role="group" aria-label={t("sources")}>
-        <span className="sources-label" aria-hidden="true">{t("sources")}</span>
-        {available.dropbox && <button type="button" className="source-chip" disabled={working} onClick={() => void dropbox()}><Icon name="cloud" />Dropbox</button>}
-        {available.gdrive && <button type="button" className="source-chip" disabled={working} onClick={() => void drive()}><Icon name="cloud" />Google Drive</button>}
-        {available.onedrive && <button type="button" className="source-chip" disabled={working} onClick={() => void onedrive()}><Icon name="cloud" />OneDrive</button>}
+        <span className="sources-label" aria-hidden="true">
+          {t("sources")}
+        </span>
+        {available.dropbox && (
+          <button type="button" className="source-chip" disabled={working} onClick={() => void dropbox()}>
+            <Icon name="cloud" />
+            Dropbox
+          </button>
+        )}
+        {available.gdrive && (
+          <button type="button" className="source-chip" disabled={working} onClick={() => void drive()}>
+            <Icon name="cloud" />
+            Google Drive
+          </button>
+        )}
+        {available.onedrive && (
+          <button type="button" className="source-chip" disabled={working} onClick={() => void onedrive()}>
+            <Icon name="cloud" />
+            OneDrive
+          </button>
+        )}
         {available.link && (
-          <button type="button" className="source-chip" aria-expanded={linkOpen} aria-controls={`${id}-link`} disabled={working}
-            onClick={() => { setNote(""); setLinkOpen((open) => !open); if (!linkOpen) setTimeout(() => linkInput.current?.focus(), 0); }}>
-            <Icon name="link" />{t("link")}
+          <button
+            type="button"
+            className="source-chip"
+            aria-expanded={linkOpen}
+            aria-controls={`${id}-link`}
+            disabled={working}
+            onClick={() => {
+              setNote("");
+              setLinkOpen((open) => !open);
+              if (!linkOpen) setTimeout(() => linkInput.current?.focus(), 0);
+            }}
+          >
+            <Icon name="link" />
+            {t("link")}
           </button>
         )}
         {(takesImages || available.link) && (
           <button type="button" className="source-chip" disabled={working} onClick={() => void fromClipboard()}>
-            <Icon name="clipboard" />{t("clipboard")}
+            <Icon name="clipboard" />
+            {t("clipboard")}
           </button>
         )}
       </div>
       {available.link && (
-        <form id={`${id}-link`} className="source-link" hidden={!linkOpen} noValidate
-          onSubmit={(e) => { e.preventDefault(); void addLink(link); }}>
-          <label htmlFor={`${id}-url`} className="sr-only">{t("linkLabel")}</label>
+        <form
+          id={`${id}-link`}
+          className="source-link"
+          hidden={!linkOpen}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void addLink(link);
+          }}
+        >
+          <label htmlFor={`${id}-url`} className="sr-only">
+            {t("linkLabel")}
+          </label>
           <div className="source-link-row">
-            <input ref={linkInput} id={`${id}-url`} type="url" inputMode="url" autoComplete="off" spellCheck={false} className="field" placeholder="https://"
-              value={link} onChange={(e) => setLink(e.target.value)} disabled={working} aria-describedby={`${id}-note`} />
-            {downloading
-              ? <button type="button" className="btn-secondary btn" onClick={() => abort.current?.abort()}>{t("linkCancel")}</button>
-              : <button type="submit" className="btn" disabled={working}>{t("linkAdd")}</button>}
+            <input
+              ref={linkInput}
+              id={`${id}-url`}
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              className="field"
+              placeholder="https://"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              disabled={working}
+              aria-describedby={`${id}-note`}
+            />
+            {downloading ? (
+              <button type="button" className="btn-secondary btn" onClick={() => abort.current?.abort()}>
+                {t("linkCancel")}
+              </button>
+            ) : (
+              <button type="submit" className="btn" disabled={working}>
+                {t("linkAdd")}
+              </button>
+            )}
           </div>
-          <p id={`${id}-note`} className="muted text-xs">{t("linkNote")}</p>
+          <p id={`${id}-note`} className="muted text-xs">
+            {t("linkNote")}
+          </p>
         </form>
       )}
       <div ref={turnstileBox} />
-      <p role="status" className="muted text-sm">{busy ?? ""}</p>
-      {note && <p role="alert" className="checkout-error text-sm">{note}</p>}
+      <p role="status" className="muted text-sm">
+        {busy ?? ""}
+      </p>
+      {note && (
+        <p role="alert" className="checkout-error text-sm">
+          {note}
+        </p>
+      )}
     </div>
   );
 }

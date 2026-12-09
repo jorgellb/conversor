@@ -159,8 +159,11 @@ export function encodeIco(entries: IcoEntry[]): Uint8Array {
 }
 
 /** Lista de imágenes de un ICO: tamaño y si va en PNG. */
-export function readIcoDirectory(b: Uint8Array): { width: number; height: number; png: boolean; offset: number; length: number }[] {
-  if (b.length < 6 || b[0] !== 0 || b[1] !== 0 || b[2] !== 1 || b[3] !== 0) throw new ToolError("CORRUPT_FILE", "No es un ICO");
+export function readIcoDirectory(
+  b: Uint8Array,
+): { width: number; height: number; png: boolean; offset: number; length: number }[] {
+  if (b.length < 6 || b[0] !== 0 || b[1] !== 0 || b[2] !== 1 || b[3] !== 0)
+    throw new ToolError("CORRUPT_FILE", "No es un ICO");
   const count = b[4] | (b[5] << 8);
   const out = [];
   for (let i = 0; i < count; i += 1) {
@@ -169,7 +172,13 @@ export function readIcoDirectory(b: Uint8Array): { width: number; height: number
     const length = (b[e + 8] | (b[e + 9] << 8) | (b[e + 10] << 16) | (b[e + 11] << 24)) >>> 0;
     const offset = (b[e + 12] | (b[e + 13] << 8) | (b[e + 14] << 16) | (b[e + 15] << 24)) >>> 0;
     if (offset + length > b.length) throw new ToolError("CORRUPT_FILE", "ICO truncado");
-    out.push({ width: b[e] || 256, height: b[e + 1] || 256, png: b[offset] === 0x89 && b[offset + 1] === 0x50, offset, length });
+    out.push({
+      width: b[e] || 256,
+      height: b[e + 1] || 256,
+      png: b[offset] === 0x89 && b[offset + 1] === 0x50,
+      offset,
+      length,
+    });
   }
   return out;
 }
@@ -353,7 +362,11 @@ export function encodeGif(img: Rgba): Uint8Array {
   const index = applyPalette(pixels, palette, format);
   const transparentIndex = alpha ? palette.findIndex((c) => c[3] === 0) : -1;
   const gif = GIFEncoder();
-  gif.writeFrame(index, img.width, img.height, { palette, transparent: transparentIndex >= 0, transparentIndex: Math.max(0, transparentIndex) });
+  gif.writeFrame(index, img.width, img.height, {
+    palette,
+    transparent: transparentIndex >= 0,
+    transparentIndex: Math.max(0, transparentIndex),
+  });
   gif.finish();
   return gif.bytes();
 }

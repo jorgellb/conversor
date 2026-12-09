@@ -18,7 +18,9 @@ export function PassOffer({ compact = false, reason = "tool" }: { compact?: bool
   const pathname = usePathname();
   const [state, setState] = useState<PassState | null>(null);
   useEffect(() => {
-    passState().then(setState).catch(() => setState({ signedIn: false, active: false, expiresAt: null }));
+    passState()
+      .then(setState)
+      .catch(() => setState({ signedIn: false, active: false, expiresAt: null }));
   }, []);
   if (reason === "limit" && (!state || state.active)) return null;
   const back = encodeURIComponent(pathname);
@@ -27,7 +29,11 @@ export function PassOffer({ compact = false, reason = "tool" }: { compact?: bool
   const signIn = `/${locale}/${locale === "en" ? "sign-in" : "entrar"}?volver=${encodeURIComponent(passHref)}`;
   const title = reason === "limit" ? t("limitTitle") : t("offerTitle");
   return (
-    <section className={`pass-offer ${compact ? "pass-offer-compact" : ""}`} aria-label={title} data-pass-offer={reason}>
+    <section
+      className={`pass-offer ${compact ? "pass-offer-compact" : ""}`}
+      aria-label={title}
+      data-pass-offer={reason}
+    >
       <div className="pass-offer-price" aria-hidden="true">
         <span className="pass-offer-amount">1 €</span>
         <span className="pass-offer-unit">{t("perDay")}</span>
@@ -41,11 +47,17 @@ export function PassOffer({ compact = false, reason = "tool" }: { compact?: bool
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {state?.signedIn === false ? (
             <>
-              <Link className="btn" href={signUp}>{t("signUpToBuy")}</Link>
-              <Link className="btn-secondary btn" href={signIn}>{t("signIn")}</Link>
+              <Link className="btn" href={signUp}>
+                {t("signUpToBuy")}
+              </Link>
+              <Link className="btn-secondary btn" href={signIn}>
+                {t("signIn")}
+              </Link>
             </>
           ) : (
-            <Link className="btn" href={passHref}>{t("buy")}</Link>
+            <Link className="btn" href={passHref}>
+              {t("buy")}
+            </Link>
           )}
           <span className="muted text-xs">{t("noRenewal")}</span>
         </div>

@@ -31,7 +31,10 @@ function open(): Promise<IDBDatabase> {
   });
 }
 
-async function withStore<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+async function withStore<T>(
+  mode: IDBTransactionMode,
+  fn: (store: IDBObjectStore) => IDBRequest<T> | void,
+): Promise<T | undefined> {
   const db = await open();
   try {
     return await new Promise<T | undefined>((resolve, reject) => {
@@ -73,7 +76,11 @@ export async function listVersions(): Promise<SavedDoc[]> {
 }
 
 /** Guarda una versión con nombre; si pasan de MAX_VERSIONS, se borran las más antiguas. */
-export async function saveVersion(doc: PMNode, page: Record<string, unknown>, title: string): Promise<SavedDoc[] | null> {
+export async function saveVersion(
+  doc: PMNode,
+  page: Record<string, unknown>,
+  title: string,
+): Promise<SavedDoc[] | null> {
   try {
     const id = `v-${Date.now().toString(36)}`;
     await withStore("readwrite", (s) => s.put({ id, title, savedAt: Date.now(), doc, page } satisfies SavedDoc));

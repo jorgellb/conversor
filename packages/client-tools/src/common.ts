@@ -96,7 +96,11 @@ function dropStaleXrefStreams(doc: PDFDocument): void {
   }
 }
 
-export async function loadPdf(file: InFile, password?: string, opts: { preserveXFA?: boolean } = {}): Promise<PDFDocument> {
+export async function loadPdf(
+  file: InFile,
+  password?: string,
+  opts: { preserveXFA?: boolean } = {},
+): Promise<PDFDocument> {
   try {
     const doc = await PDFDocument.load(file.bytes, { password, updateMetadata: false, preserveXFA: opts.preserveXFA });
     if (password) dropStaleXrefStreams(doc);
@@ -106,7 +110,11 @@ export async function loadPdf(file: InFile, password?: string, opts: { preserveX
     if (!password && (err instanceof EncryptedPDFError || /encrypt|password/i.test(text))) {
       // Solo con contraseña de permisos se abre sin ninguna, como en cualquier lector (y como en el servidor, D-198).
       try {
-        const doc = await PDFDocument.load(file.bytes, { password: "", updateMetadata: false, preserveXFA: opts.preserveXFA });
+        const doc = await PDFDocument.load(file.bytes, {
+          password: "",
+          updateMetadata: false,
+          preserveXFA: opts.preserveXFA,
+        });
         dropStaleXrefStreams(doc);
         return doc;
       } catch {
@@ -163,8 +171,17 @@ export function anchor(
 ): { x: number; y: number } {
   const [row, col] = splitPosition(position);
   const x =
-    col === "izquierda" ? box.x + marginX : col === "derecha" ? box.x + box.width - marginX - w : box.x + (box.width - w) / 2;
-  const y = row === "arriba" ? box.y + box.height - marginY - h : row === "abajo" ? box.y + marginY : box.y + (box.height - h) / 2;
+    col === "izquierda"
+      ? box.x + marginX
+      : col === "derecha"
+        ? box.x + box.width - marginX - w
+        : box.x + (box.width - w) / 2;
+  const y =
+    row === "arriba"
+      ? box.y + box.height - marginY - h
+      : row === "abajo"
+        ? box.y + marginY
+        : box.y + (box.height - h) / 2;
   return { x, y };
 }
 

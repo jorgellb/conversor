@@ -9,7 +9,10 @@ async function pdf(): Promise<Buffer> {
 }
 
 async function run(page: Page) {
-  await page.locator("main input[type=file]").first().setInputFiles({ name: "uno.pdf", mimeType: "application/pdf", buffer: await pdf() });
+  await page
+    .locator("main input[type=file]")
+    .first()
+    .setInputFiles({ name: "uno.pdf", mimeType: "application/pdf", buffer: await pdf() });
   await page.getByRole("button", { name: "Empezar", exact: true }).click();
 }
 
@@ -41,7 +44,9 @@ test("sin red y sin haberla usado lo explica, y al volver la red funciona sin re
 
 test("la red se corta con el motor ya cargado: se explica y se recupera", async ({ browser }) => {
   // Sin service worker, que pediría el archivo por su cuenta y `page.route` no lo vería.
-  const page = await (await browser.newContext({ serviceWorkers: "block", baseURL: test.info().project.use.baseURL })).newPage();
+  const page = await (
+    await browser.newContext({ serviceWorkers: "block", baseURL: test.info().project.use.baseURL })
+  ).newPage();
   let blocked = true;
   await page.route(/\/codecs\/pdfium-/, (route) => (blocked ? route.abort("internetdisconnected") : route.continue()));
   await page.goto("/es/pdf-a-jpg");
@@ -54,7 +59,9 @@ test("la red se corta con el motor ya cargado: se explica y se recupera", async 
 
 test("ninguna página precarga las que enlaza", async ({ page }) => {
   const prefetched: string[] = [];
-  page.on("request", (r) => { if (r.url().includes("_rsc=")) prefetched.push(r.url()); });
+  page.on("request", (r) => {
+    if (r.url().includes("_rsc=")) prefetched.push(r.url());
+  });
   await page.goto("/es/herramientas-pdf");
   await page.waitForLoadState("networkidle");
   await page.mouse.wheel(0, 3000);
@@ -62,7 +69,10 @@ test("ninguna página precarga las que enlaza", async ({ page }) => {
   expect(prefetched).toEqual([]);
 });
 
-test("sin conexión, una página no guardada lo dice en su idioma, enlaza las guardadas y se carga sola al volver la red (D-308)", async ({ page, context }) => {
+test("sin conexión, una página no guardada lo dice en su idioma, enlaza las guardadas y se carga sola al volver la red (D-308)", async ({
+  page,
+  context,
+}) => {
   await page.goto("/en/pdf-to-jpg");
   await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.active));
   await page.reload();
@@ -89,7 +99,10 @@ test("sin conexión, una página no guardada lo dice en su idioma, enlaza las gu
   await expect(page.locator("main input[type=file]").first()).toBeAttached();
 });
 
-test("cada idioma enlaza su manifiesto, con sus iconos, y Chromium da la app por instalable (D-309)", async ({ page, context }) => {
+test("cada idioma enlaza su manifiesto, con sus iconos, y Chromium da la app por instalable (D-309)", async ({
+  page,
+  context,
+}) => {
   await page.goto("/en/merge-pdf");
   await page.evaluate(() => navigator.serviceWorker.ready.then((r) => r.active));
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/en/manifest.webmanifest");
@@ -115,8 +128,10 @@ test("compartir archivos con la app los abre en convertir-archivo, una sola vez 
   // Como Android al compartir: un envío multipart a la dirección del manifiesto, que recibe el service worker.
   const { share_target: target } = await page.request.get("/en/manifest.webmanifest").then((r) => r.json());
   await page.evaluate((action: string) => {
-    document.body.insertAdjacentHTML("beforeend",
-      `<form id="share" method="post" enctype="multipart/form-data" action="${action}"><input type="file" name="files" multiple></form>`);
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<form id="share" method="post" enctype="multipart/form-data" action="${action}"><input type="file" name="files" multiple></form>`,
+    );
   }, target.action);
   const bytes = await pdf();
   await page.locator("#share input").setInputFiles([
@@ -134,15 +149,22 @@ test("compartir archivos con la app los abre en convertir-archivo, una sola vez 
   await expect(page.getByText("dos.pdf")).toBeVisible();
 });
 
-test("sin service worker que lo reciba, compartir abre convertir-archivo diciendo que no ha llegado (D-310)", async ({ page }) => {
-  const res = await page.request.post("/es/compartir", { multipart: { files: { name: "uno.pdf", mimeType: "application/pdf", buffer: await pdf() } }, maxRedirects: 0 });
+test("sin service worker que lo reciba, compartir abre convertir-archivo diciendo que no ha llegado (D-310)", async ({
+  page,
+}) => {
+  const res = await page.request.post("/es/compartir", {
+    multipart: { files: { name: "uno.pdf", mimeType: "application/pdf", buffer: await pdf() } },
+    maxRedirects: 0,
+  });
   expect(res.status()).toBe(303);
   expect(res.headers()["location"]).toBe("/es/convertir-archivo?compartido=0");
   await page.goto(res.headers()["location"]);
   await expect(page.getByRole("alert").filter({ hasText: "No han llegado los archivos compartidos" })).toBeVisible();
   await expect(page).toHaveURL(/\/es\/convertir-archivo$/);
   // Elegirlos aquí quita el aviso.
-  await page.locator("[data-converter-files]").setInputFiles({ name: "uno.pdf", mimeType: "application/pdf", buffer: await pdf() });
+  await page
+    .locator("[data-converter-files]")
+    .setInputFiles({ name: "uno.pdf", mimeType: "application/pdf", buffer: await pdf() });
   await expect(page.locator("[data-converter-kind]")).toHaveText("Es un archivo PDF.");
   await expect(page.locator("[data-shared-missing]")).toHaveCount(0);
 });
@@ -153,15 +175,24 @@ test("«Abrir con» la app instalada pone el archivo en convertir-archivo (D-310
   await page.addInitScript(() => {
     Object.defineProperty(window, "launchQueue", {
       configurable: true,
-      value: { setConsumer: (fn: unknown) => { (window as unknown as { launch: unknown }).launch = fn; } },
+      value: {
+        setConsumer: (fn: unknown) => {
+          (window as unknown as { launch: unknown }).launch = fn;
+        },
+      },
     });
   });
   await page.goto("/es/convertir-archivo");
   await page.waitForFunction(() => typeof (window as unknown as { launch?: unknown }).launch === "function");
-  await page.evaluate((b64: string) => {
-    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const launch = (window as unknown as { launch: (p: unknown) => void }).launch;
-    launch({ files: [{ kind: "file", getFile: async () => new File([bytes], "abierto.pdf", { type: "application/pdf" }) }] });
-  }, (await pdf()).toString("base64"));
+  await page.evaluate(
+    (b64: string) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const launch = (window as unknown as { launch: (p: unknown) => void }).launch;
+      launch({
+        files: [{ kind: "file", getFile: async () => new File([bytes], "abierto.pdf", { type: "application/pdf" }) }],
+      });
+    },
+    (await pdf()).toString("base64"),
+  );
   await expect(page.locator("[data-converter-kind]")).toHaveText("Es un archivo PDF.");
 });

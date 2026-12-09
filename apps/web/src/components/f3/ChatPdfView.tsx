@@ -29,7 +29,11 @@ interface Message extends ChatTurn {
   error?: string;
 }
 
-type Prep = { kind: "idle" } | { kind: "running"; phase: Phase } | { kind: "error"; message: string } | { kind: "ready"; info: DocInfo };
+type Prep =
+  | { kind: "idle" }
+  | { kind: "running"; phase: Phase }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; info: DocInfo };
 
 function pageList(pages: number[]): string {
   if (!pages.length) return "";
@@ -72,7 +76,15 @@ export function ChatPdfView({ spec }: { spec: ClientSpec }) {
     try {
       const token = await userToken();
       if (!token) throw new ApiError("UNAUTHORIZED", "", 401);
-      const job = await runServerJob(spec.slug, [file], values, token, (phase) => setPrep({ kind: "running", phase }), controller.signal, { ai_consent: true });
+      const job = await runServerJob(
+        spec.slug,
+        [file],
+        values,
+        token,
+        (phase) => setPrep({ kind: "running", phase }),
+        controller.signal,
+        { ai_consent: true },
+      );
       if (job.status !== "succeeded") {
         setPrep({ kind: "error", message: job.error?.message ?? t("failed") });
         return;
@@ -92,8 +104,15 @@ export function ChatPdfView({ spec }: { spec: ClientSpec }) {
   async function ask() {
     const question = draft.trim();
     if (!question || asking || prep.kind !== "ready") return;
-    const history: ChatTurn[] = messages.filter((m) => !m.error && !m.pending && m.content).map(({ role, content }) => ({ role, content })).slice(-12);
-    setMessages((list) => [...list, { role: "user", content: question }, { role: "assistant", content: "", pending: true }]);
+    const history: ChatTurn[] = messages
+      .filter((m) => !m.error && !m.pending && m.content)
+      .map(({ role, content }) => ({ role, content }))
+      .slice(-12);
+    setMessages((list) => [
+      ...list,
+      { role: "user", content: question },
+      { role: "assistant", content: "", pending: true },
+    ]);
     setDraft("");
     setAsking(true);
     try {
@@ -106,16 +125,25 @@ export function ChatPdfView({ spec }: { spec: ClientSpec }) {
       });
       patchLast((m) => (m.pending ? { ...m, pending: false } : m));
     } catch (err) {
-      patchLast((m) => ({ ...m, pending: false, error: err instanceof ApiError && err.message ? err.message : t("failed") }));
+      patchLast((m) => ({
+        ...m,
+        pending: false,
+        error: err instanceof ApiError && err.message ? err.message : t("failed"),
+      }));
     } finally {
       setAsking(false);
       setRefresh((n) => n + 1);
     }
   }
 
-  const status = prep.kind === "running"
-    ? prep.phase.kind === "upload" ? tr("uploading", { percent: Math.round(prep.phase.percent) }) : prep.phase.kind === "queued" ? tr("queued") : t("preparing")
-    : "";
+  const status =
+    prep.kind === "running"
+      ? prep.phase.kind === "upload"
+        ? tr("uploading", { percent: Math.round(prep.phase.percent) })
+        : prep.phase.kind === "queued"
+          ? tr("queued")
+          : t("preparing")
+      : "";
 
   return (
     <div className="flex flex-col gap-6" data-chat-pdf>
@@ -125,14 +153,33 @@ export function ChatPdfView({ spec }: { spec: ClientSpec }) {
           <label className="card flex cursor-pointer flex-col items-center gap-2 dropzone p-6 text-center">
             <span className="font-semibold">{file ? file.name : t("choose")}</span>
             <span className="btn-secondary btn">{tr("choose")}</span>
-            <input type="file" accept=".pdf,application/pdf" className="sr-only" data-chat-file
-              onChange={(e) => { setFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              className="sr-only"
+              data-chat-file
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                e.target.value = "";
+              }}
+            />
           </label>
           <FileSources accept={["pdf"]} multiple={false} onFiles={(list) => setFile(list[0])} />
           <p className="muted text-xs">{t("prepareNote")}</p>
-          <OptionsForm properties={properties} values={values} onChange={setValues} locale={locale} secretFields={spec.secretFields}
-            moreLabel={tr("moreOptions")} />
-          <button type="button" className="btn self-start" disabled={!file || !ai.ready || prep.kind === "running"} onClick={() => void prepare()}>
+          <OptionsForm
+            properties={properties}
+            values={values}
+            onChange={setValues}
+            locale={locale}
+            secretFields={spec.secretFields}
+            moreLabel={tr("moreOptions")}
+          />
+          <button
+            type="button"
+            className="btn self-start"
+            disabled={!file || !ai.ready || prep.kind === "running"}
+            onClick={() => void prepare()}
+          >
             {prep.kind === "running" ? t("preparing") : t("prepare")}
           </button>
           {prep.kind === "running" && <p role="status">{status}</p>}
@@ -146,25 +193,61 @@ export function ChatPdfView({ spec }: { spec: ClientSpec }) {
           </p>
           <ol className="flex flex-col gap-3" role="log" aria-live="polite" aria-label={t("conversation")}>
             {messages.map((m, i) => (
-              <li key={i} className={`card p-3 ${m.role === "user" ? "self-end" : "self-start"}`} data-chat-message={m.role}
-                style={{ maxWidth: "48rem", background: m.role === "user" ? "var(--color-brand-100)" : undefined }}>
+              <li
+                key={i}
+                className={`card p-3 ${m.role === "user" ? "self-end" : "self-start"}`}
+                data-chat-message={m.role}
+                style={{ maxWidth: "48rem", background: m.role === "user" ? "var(--color-brand-100)" : undefined }}
+              >
                 <p className="muted mb-1 text-xs">{m.role === "user" ? t("you") : t("assistant")}</p>
                 {m.content && <p className="whitespace-pre-wrap">{m.content}</p>}
                 {m.pending && !m.content && <p className="muted">{t("thinking")}</p>}
                 {m.error && <p role="alert">{m.error}</p>}
-                {m.pages && m.pages.length > 0 && <p className="muted mt-1 text-xs" data-chat-pages>{t("pages", { pages: pageList(m.pages) })}</p>}
+                {m.pages && m.pages.length > 0 && (
+                  <p className="muted mt-1 text-xs" data-chat-pages>
+                    {t("pages", { pages: pageList(m.pages) })}
+                  </p>
+                )}
               </li>
             ))}
           </ol>
-          <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void ask(); }}>
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ask();
+            }}
+          >
             <label className="flex flex-col gap-1">
               <span className="font-medium">{t("question")}</span>
-              <textarea className="field" rows={3} maxLength={2000} value={draft} onChange={(e) => setDraft(e.target.value)} data-chat-input
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void ask(); } }} />
+              <textarea
+                className="field"
+                rows={3}
+                maxLength={2000}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                data-chat-input
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void ask();
+                  }
+                }}
+              />
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" className="btn" disabled={asking || !draft.trim() || !ai.ready}>{asking ? t("asking") : t("ask")}</button>
-              <button type="button" className="btn-secondary btn" onClick={() => { setPrep({ kind: "idle" }); setMessages([]); setFile(null); }}>
+              <button type="submit" className="btn" disabled={asking || !draft.trim() || !ai.ready}>
+                {asking ? t("asking") : t("ask")}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary btn"
+                onClick={() => {
+                  setPrep({ kind: "idle" });
+                  setMessages([]);
+                  setFile(null);
+                }}
+              >
                 {t("another")}
               </button>
               <span className="muted text-xs">{t("cost")}</span>

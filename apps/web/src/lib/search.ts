@@ -1,26 +1,105 @@
 // Buscador de herramientas (D-277): por palabras y con sinónimos, no por el texto literal.
 export function norm(s: string): string {
-  return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  return s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 }
 
-const STOP = new Set(["a", "al", "de", "del", "en", "el", "la", "los", "las", "un", "una", "para", "por", "con", "y", "o", "mi", "mis", "como",
-  "pasar", "convertir", "cambiar", "hacer", "quiero", "to", "the", "my", "an", "in", "of", "for", "from", "and", "how", "convert", "change", "make"]);
+const STOP = new Set([
+  "a",
+  "al",
+  "de",
+  "del",
+  "en",
+  "el",
+  "la",
+  "los",
+  "las",
+  "un",
+  "una",
+  "para",
+  "por",
+  "con",
+  "y",
+  "o",
+  "mi",
+  "mis",
+  "como",
+  "pasar",
+  "convertir",
+  "cambiar",
+  "hacer",
+  "quiero",
+  "to",
+  "the",
+  "my",
+  "an",
+  "in",
+  "of",
+  "for",
+  "from",
+  "and",
+  "how",
+  "convert",
+  "change",
+  "make",
+]);
 /** Lo que escribe la gente → lo que dice el catálogo, en los dos idiomas. */
 const SYNONYMS: Record<string, string[]> = {
-  juntar: ["unir"], combinar: ["unir"], fusionar: ["unir"], merge: ["unir", "merge"], combine: ["merge"], join: ["merge"],
-  separar: ["dividir"], partir: ["dividir"], trocear: ["dividir"], split: ["dividir", "split"],
-  reducir: ["comprimir"], achicar: ["comprimir"], shrink: ["compress"], reduce: ["compress"],
-  foto: ["imagen", "jpg"], fotos: ["imagen", "jpg"], imagenes: ["imagen"], photo: ["image", "jpg"], photos: ["image", "jpg"], picture: ["image"],
-  documento: ["word", "pdf"], hoja: ["excel"], presentacion: ["powerpoint", "ppt"], cancion: ["audio", "mp3"], musica: ["audio", "mp3"],
-  borrar: ["eliminar", "quitar"], quitar: ["eliminar"], remove: ["delete"], rotar: ["girar"], voltear: ["girar"], rotate: ["rotate"],
-  clave: ["contrasena"], password: ["password", "unlock", "protect"], abrir: ["desbloquear"], traducir: ["traducir"], escanear: ["escaner", "ocr"],
-  texto: ["txt", "ocr"], jpeg: ["jpg"], tiff: ["tif"], iphone: ["heic"],
+  juntar: ["unir"],
+  combinar: ["unir"],
+  fusionar: ["unir"],
+  merge: ["unir", "merge"],
+  combine: ["merge"],
+  join: ["merge"],
+  separar: ["dividir"],
+  partir: ["dividir"],
+  trocear: ["dividir"],
+  split: ["dividir", "split"],
+  reducir: ["comprimir"],
+  achicar: ["comprimir"],
+  shrink: ["compress"],
+  reduce: ["compress"],
+  foto: ["imagen", "jpg"],
+  fotos: ["imagen", "jpg"],
+  imagenes: ["imagen"],
+  photo: ["image", "jpg"],
+  photos: ["image", "jpg"],
+  picture: ["image"],
+  documento: ["word", "pdf"],
+  hoja: ["excel"],
+  presentacion: ["powerpoint", "ppt"],
+  cancion: ["audio", "mp3"],
+  musica: ["audio", "mp3"],
+  borrar: ["eliminar", "quitar"],
+  quitar: ["eliminar"],
+  remove: ["delete"],
+  rotar: ["girar"],
+  voltear: ["girar"],
+  rotate: ["rotate"],
+  clave: ["contrasena"],
+  password: ["password", "unlock", "protect"],
+  abrir: ["desbloquear"],
+  traducir: ["traducir"],
+  escanear: ["escaner", "ocr"],
+  texto: ["txt", "ocr"],
+  jpeg: ["jpg"],
+  tiff: ["tif"],
+  iphone: ["heic"],
 };
 
-export interface Searchable { name: string; slug: string; summary: string; extra?: string }
+export interface Searchable {
+  name: string;
+  slug: string;
+  summary: string;
+  extra?: string;
+}
 
 function words(query: string): string[] {
-  const all = norm(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const all = norm(query)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
   const useful = all.filter((w) => !STOP.has(w));
   return useful.length ? useful : all;
 }
@@ -48,14 +127,35 @@ export function matchScore(query: string, tool: Searchable): number {
     score += best;
   }
   // «pdf a word» no es «word a pdf»: gana la que lleva las palabras en el mismo orden.
-  const places = words(query).map((w) => nameWords.indexOf(w)).filter((i) => i >= 0);
+  const places = words(query)
+    .map((w) => nameWords.indexOf(w))
+    .filter((i) => i >= 0);
   if (places.length > 1 && places.every((x, i) => i === 0 || x > places[i - 1])) score += 60;
   return score;
 }
 
 // Relleno habitual de las direcciones que no dice qué herramienta es.
-const FILLER = new Set(["gratis", "gratuito", "gratuita", "online", "linea", "free", "web", "herramienta", "herramientas", "tool", "tools",
-  "html", "htm", "php", "asp", "aspx", "index", "es", "en"]);
+const FILLER = new Set([
+  "gratis",
+  "gratuito",
+  "gratuita",
+  "online",
+  "linea",
+  "free",
+  "web",
+  "herramienta",
+  "herramientas",
+  "tool",
+  "tools",
+  "html",
+  "htm",
+  "php",
+  "asp",
+  "aspx",
+  "index",
+  "es",
+  "en",
+]);
 
 /** Distancia de edición, cortada en `max` + 1 (para corregir erratas de una o dos letras). Dos letras cambiadas de sitio
  * («wrod», «unri») cuentan como una errata, no como dos (D-312): es la más habitual al escribir deprisa. */
@@ -67,7 +167,8 @@ function distance(a: string, b: string, max: number): number {
     const row = [i];
     for (let j = 1; j <= b.length; j += 1) {
       row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        row[j] = Math.min(row[j], before[j - 2] + 1);
     }
     // Una fila puede bajar desde la de dos atrás (el cambio de sitio): solo se corta si las dos últimas se pasan.
     if (Math.min(...row) > max && Math.min(...prev) > max) return max + 1;
@@ -79,7 +180,11 @@ function distance(a: string, b: string, max: number): number {
 
 /** Las palabras del catálogo (nombres, direcciones y extras), para corregir erratas contra ellas. */
 export function vocabulary(tools: Searchable[]): Set<string> {
-  return new Set(tools.flatMap((tool) => norm(`${tool.name} ${tool.slug} ${tool.extra ?? ""}`).split(/[^\p{L}\p{N}]+/u)).filter((w) => w.length > 1));
+  return new Set(
+    tools
+      .flatMap((tool) => norm(`${tool.name} ${tool.slug} ${tool.extra ?? ""}`).split(/[^\p{L}\p{N}]+/u))
+      .filter((w) => w.length > 1),
+  );
 }
 
 /** Cada palabra que no está en el catálogo, cambiada por la más parecida que sí está (una letra de diferencia en las
@@ -102,11 +207,24 @@ export function correctWords(raw: string[], vocab: Set<string>): string[] {
  * Lo que enseña un buscador: las herramientas que encajan con todas las palabras, de más a menos. Si ninguna encaja y
  * alguna palabra tiene una errata, las de la búsqueda corregida, con la corrección para decirla (D-312).
  */
-export function findTools<T extends Searchable>(query: string, tools: T[], limit = 12, vocab?: Set<string>): { tools: T[]; corrected: string | null } {
-  const rank = (q: string) => tools.map((tool) => ({ tool, s: matchScore(q, tool) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.tool);
+export function findTools<T extends Searchable>(
+  query: string,
+  tools: T[],
+  limit = 12,
+  vocab?: Set<string>,
+): { tools: T[]; corrected: string | null } {
+  const rank = (q: string) =>
+    tools
+      .map((tool) => ({ tool, s: matchScore(q, tool) }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s)
+      .slice(0, limit)
+      .map((x) => x.tool);
   const found = rank(query);
   if (found.length || !query.trim()) return { tools: found, corrected: null };
-  const raw = norm(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const raw = norm(query)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
   const fixed = correctWords(raw, vocab ?? vocabulary(tools));
   if (fixed.every((w, i) => w === raw[i])) return { tools: [], corrected: null };
   const corrected = fixed.join(" ");
@@ -126,23 +244,31 @@ export function suggestFromPath<T extends Searchable>(path: string, tools: T[], 
   } catch {
     // Una secuencia % rota se queda como está.
   }
-  const raw = norm(text.replace(/\.[a-z]{2,4}$/i, "")).split(/[^\p{L}\p{N}]+/u).filter((w) => w && !STOP.has(w) && !FILLER.has(w));
+  const raw = norm(text.replace(/\.[a-z]{2,4}$/i, ""))
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w && !STOP.has(w) && !FILLER.has(w));
   if (!raw.length) return [];
   const fixed = correctWords(raw, vocabulary(tools));
   const query = fixed.join(" ");
   // Solo las que se acercan a la mejor: «pdf a word» no trae todas las que nombran el PDF en la descripción.
   const top = (found: { tool: T; s: number }[]) => {
     const best = Math.max(0, ...found.map((x) => x.s));
-    return found.filter((x) => x.s >= best / 2).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.tool);
+    return found
+      .filter((x) => x.s >= best / 2)
+      .sort((a, b) => b.s - a.s)
+      .slice(0, limit)
+      .map((x) => x.tool);
   };
   const full = tools.map((tool) => ({ tool, s: matchScore(query, tool) })).filter((x) => x.s > 0);
   if (full.length) return top(full);
   if (fixed.length < 2) return [];
   // Ninguna tiene todas: las que tienen más palabras, y entre ellas la de más puntos.
-  const partial = tools.map((tool) => {
-    const scores = fixed.map((word) => matchScore(word, tool));
-    return { tool, n: scores.filter((s) => s > 0).length, s: scores.reduce((a, b) => a + b, 0) };
-  }).filter((x) => x.n > 0);
+  const partial = tools
+    .map((tool) => {
+      const scores = fixed.map((word) => matchScore(word, tool));
+      return { tool, n: scores.filter((s) => s > 0).length, s: scores.reduce((a, b) => a + b, 0) };
+    })
+    .filter((x) => x.n > 0);
   const most = Math.max(0, ...partial.map((x) => x.n));
   return top(partial.filter((x) => x.n === most));
 }

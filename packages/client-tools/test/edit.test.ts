@@ -8,16 +8,43 @@ import { contentText, hexOf, makePdf, open, widths } from "./helpers";
 import { PNG_30x30, b64 } from "./images.fixture";
 
 const FONT_FILES = {
-  sans: { regular: "NotoSans-Regular", bold: "NotoSans-Bold", italic: "NotoSans-Italic", bolditalic: "NotoSans-BoldItalic" },
-  serif: { regular: "NotoSerif-Regular", bold: "NotoSerif-Bold", italic: "NotoSerif-Italic", bolditalic: "NotoSerif-BoldItalic" },
-  mono: { regular: "NotoSansMono-Regular", bold: "NotoSansMono-Bold", italic: "NotoSansMono-Regular", bolditalic: "NotoSansMono-Bold" },
+  sans: {
+    regular: "NotoSans-Regular",
+    bold: "NotoSans-Bold",
+    italic: "NotoSans-Italic",
+    bolditalic: "NotoSans-BoldItalic",
+  },
+  serif: {
+    regular: "NotoSerif-Regular",
+    bold: "NotoSerif-Bold",
+    italic: "NotoSerif-Italic",
+    bolditalic: "NotoSerif-BoldItalic",
+  },
+  mono: {
+    regular: "NotoSansMono-Regular",
+    bold: "NotoSansMono-Bold",
+    italic: "NotoSansMono-Regular",
+    bolditalic: "NotoSansMono-Bold",
+  },
 } as const;
 
 const noto = async (kind: keyof typeof FONT_FILES, style: keyof (typeof FONT_FILES)["sans"] = "regular") =>
-  new Uint8Array(readFileSync(new URL(`../../../apps/web/public/fonts/${FONT_FILES[kind][style]}.ttf`, import.meta.url)));
+  new Uint8Array(
+    readFileSync(new URL(`../../../apps/web/public/fonts/${FONT_FILES[kind][style]}.ttf`, import.meta.url)),
+  );
 
 function text(overrides: Partial<Extract<EditObject, { type: "text" }>> = {}): EditObject {
-  return { type: "text", x: 50, y: 60, width: 200, text: "Hola", font: "sans", size: 12, color: "#000000", ...overrides };
+  return {
+    type: "text",
+    x: 50,
+    y: 60,
+    width: 200,
+    text: "Hola",
+    font: "sans",
+    size: 12,
+    color: "#000000",
+    ...overrides,
+  };
 }
 
 async function formPdf(): Promise<Uint8Array> {
@@ -41,11 +68,18 @@ async function formPdf(): Promise<Uint8Array> {
 
 describe("editar-pdf: páginas", () => {
   it("empieza con una página en blanco del tamaño elegido y escribe texto con Noto", async () => {
-    const res = await runClientTool("editar-pdf", [], {
-      tamano_pagina_nueva: "A5",
-      orientacion_nueva: "horizontal",
-      model: { pages: [{ source: null, size: [595.28, 419.53], objects: [text({ text: "Cañón 5 €", bold: true })] }] },
-    }, { fonts: noto });
+    const res = await runClientTool(
+      "editar-pdf",
+      [],
+      {
+        tamano_pagina_nueva: "A5",
+        orientacion_nueva: "horizontal",
+        model: {
+          pages: [{ source: null, size: [595.28, 419.53], objects: [text({ text: "Cañón 5 €", bold: true })] }],
+        },
+      },
+      { fonts: noto },
+    );
     const doc = await open(res.outputs[0].bytes);
     expect(doc.getPageCount()).toBe(1);
     expect(Math.round(doc.getPage(0).getWidth())).toBe(595);
@@ -73,7 +107,9 @@ describe("editar-pdf: páginas", () => {
 
   it("rechaza páginas de origen repetidas o inexistentes", async () => {
     const file = await makePdf("x.pdf", 2);
-    await expect(applyEdits(file, { pages: [{ source: 0 }, { source: 0 }] })).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
+    await expect(applyEdits(file, { pages: [{ source: 0 }, { source: 0 }] })).rejects.toMatchObject({
+      code: "INVALID_OPTIONS",
+    });
     await expect(applyEdits(file, { pages: [{ source: 5 }] })).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
     await expect(applyEdits(file, { pages: [] })).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
   });
@@ -81,7 +117,9 @@ describe("editar-pdf: páginas", () => {
 
 describe("editar-pdf: objetos", () => {
   it("dibuja en la página vista: sin giro, matriz identidad y texto arriba a la izquierda", async () => {
-    const { bytes } = await applyEdits(await makePdf("a.pdf", 1), { pages: [{ source: 0, objects: [text({ text: "Arriba" })] }] });
+    const { bytes } = await applyEdits(await makePdf("a.pdf", 1), {
+      pages: [{ source: 0, objects: [text({ text: "Arriba" })] }],
+    });
     const content = await contentText(bytes, 0);
     expect(content).toContain("1 0 0 1 0 0 cm");
     expect(content).toContain(hexOf("Arriba"));
@@ -92,7 +130,9 @@ describe("editar-pdf: objetos", () => {
   });
 
   it("en una página girada, el texto se dibuja con la matriz de giro para que se vea derecho", async () => {
-    const { bytes } = await applyEdits(await makePdf("r.pdf", 1), { pages: [{ source: 0, rotate: 90, objects: [text({ text: "Girada" })] }] });
+    const { bytes } = await applyEdits(await makePdf("r.pdf", 1), {
+      pages: [{ source: 0, rotate: 90, objects: [text({ text: "Girada" })] }],
+    });
     const content = await contentText(bytes, 0);
     expect(content).toMatch(/0 1 -1 0 200 0 cm/);
     expect(content).toContain(hexOf("Girada"));
@@ -101,11 +141,41 @@ describe("editar-pdf: objetos", () => {
   it("formas, tapar, imagen, marcas y nota", async () => {
     const objects: EditObject[] = [
       { type: "rect", x: 10, y: 10, width: 50, height: 30, stroke: "#FF0000", fill: null, strokeWidth: 2 },
-      { type: "ellipse", x: 70, y: 10, width: 40, height: 40, stroke: "#0000FF", fill: "#00FF00", strokeWidth: 1, opacity: 0.5 },
+      {
+        type: "ellipse",
+        x: 70,
+        y: 10,
+        width: 40,
+        height: 40,
+        stroke: "#0000FF",
+        fill: "#00FF00",
+        strokeWidth: 1,
+        opacity: 0.5,
+      },
       { type: "whiteout", x: 10, y: 100, width: 80, height: 20 },
       { type: "arrow", x1: 10, y1: 150, x2: 100, y2: 150, stroke: "#000000", strokeWidth: 2 },
-      { type: "polygon", points: [[10, 200], [50, 180], [90, 200]], stroke: "#000000", fill: "#FFFF00" },
-      { type: "ink", paths: [[[10, 250], [20, 255], [30, 250]]], stroke: "#333333", strokeWidth: 3 },
+      {
+        type: "polygon",
+        points: [
+          [10, 200],
+          [50, 180],
+          [90, 200],
+        ],
+        stroke: "#000000",
+        fill: "#FFFF00",
+      },
+      {
+        type: "ink",
+        paths: [
+          [
+            [10, 250],
+            [20, 255],
+            [30, 250],
+          ],
+        ],
+        stroke: "#333333",
+        strokeWidth: 3,
+      },
       { type: "image", x: 120, y: 120, width: 30, height: 30, data: b64(PNG_30x30), format: "png" },
       { type: "check", x: 150, y: 10, size: 20 },
       { type: "cross", x: 150, y: 40, size: 20, color: "#CC0000" },
@@ -126,7 +196,9 @@ describe("editar-pdf: objetos", () => {
 
   it("corta el texto largo en líneas y respeta la alineación", async () => {
     const long = text({ text: "uno dos tres cuatro cinco seis siete ocho nueve diez", width: 60, align: "right" });
-    const { bytes } = await applyEdits(await makePdf("t.pdf", 1, { text: false }), { pages: [{ source: 0, objects: [long] }] });
+    const { bytes } = await applyEdits(await makePdf("t.pdf", 1, { text: false }), {
+      pages: [{ source: 0, objects: [long] }],
+    });
     const lines = (await contentText(bytes, 0)).match(/> Tj/g) ?? [];
     expect(lines.length).toBeGreaterThan(3);
   });
@@ -148,10 +220,15 @@ describe("rellenar-pdf: formularios", () => {
   });
 
   it("rellena campos con tildes y eñes y los deja editables", async () => {
-    const res = await runClientTool("rellenar-pdf", [{ name: "solicitud.pdf", bytes: await formPdf() }], {
-      guardar: "editable",
-      model: { fields: { nombre: "Begoña Muñoz", acepto: true, provincia: "Málaga", turno: "tarde" } },
-    }, { fonts: noto });
+    const res = await runClientTool(
+      "rellenar-pdf",
+      [{ name: "solicitud.pdf", bytes: await formPdf() }],
+      {
+        guardar: "editable",
+        model: { fields: { nombre: "Begoña Muñoz", acepto: true, provincia: "Málaga", turno: "tarde" } },
+      },
+      { fonts: noto },
+    );
     expect(res.outputs[0].name).toBe("solicitud-relleno.pdf");
     const form = (await open(res.outputs[0].bytes)).getForm();
     expect(form.getTextField("nombre").getText()).toBe("Begoña Muñoz");
@@ -163,7 +240,10 @@ describe("rellenar-pdf: formularios", () => {
   it("aplanado: no quedan campos y el texto pasa al contenido", async () => {
     const res = await runClientTool("rellenar-pdf", [{ name: "s.pdf", bytes: await formPdf() }], {
       guardar: "aplanado",
-      model: { fields: { nombre: "Ana" }, pages: [{ source: 0, objects: [{ type: "check", x: 300, y: 50, size: 20 }] }] },
+      model: {
+        fields: { nombre: "Ana" },
+        pages: [{ source: 0, objects: [{ type: "check", x: 300, y: 50, size: 20 }] }],
+      },
     });
     const doc = await open(res.outputs[0].bytes);
     expect(doc.getForm().getFields()).toHaveLength(0);
@@ -175,7 +255,10 @@ describe("rellenar-pdf: formularios", () => {
     acroForm.set(PDFName.of("XFA"), PDFString.of("<xdp:xdp/>"));
     const bytes = await doc.save();
     expect((await inspectForm({ name: "x.pdf", bytes })).xfa).toBe(true);
-    const res = await runClientTool("rellenar-pdf", [{ name: "x.pdf", bytes }], { guardar: "editable", model: { fields: { nombre: "Luis", inexistente: "x" } } });
+    const res = await runClientTool("rellenar-pdf", [{ name: "x.pdf", bytes }], {
+      guardar: "editable",
+      model: { fields: { nombre: "Luis", inexistente: "x" } },
+    });
     expect(res.notes.join(" ")).toMatch(/XFA/);
     expect(res.notes.join(" ")).toMatch(/inexistente/);
     expect((await open(res.outputs[0].bytes)).getForm().hasXFA()).toBe(false);
@@ -192,8 +275,12 @@ describe("PDF con contraseña en el navegador (D-17)", () => {
   it("pide la contraseña, la acepta y avisa si es incorrecta", async () => {
     const bytes = await encrypted();
     const opts = { angulo: 90, paginas: "todas", por_pagina: {} };
-    await expect(runClientTool("girar-pdf", [{ name: "c.pdf", bytes }], opts)).rejects.toMatchObject({ code: "PASSWORD_REQUIRED" });
-    await expect(runClientTool("girar-pdf", [{ name: "c.pdf", bytes }], opts, { passwords: { "c.pdf": "mala" } })).rejects.toMatchObject({ code: "WRONG_PASSWORD" });
+    await expect(runClientTool("girar-pdf", [{ name: "c.pdf", bytes }], opts)).rejects.toMatchObject({
+      code: "PASSWORD_REQUIRED",
+    });
+    await expect(
+      runClientTool("girar-pdf", [{ name: "c.pdf", bytes }], opts, { passwords: { "c.pdf": "mala" } }),
+    ).rejects.toMatchObject({ code: "WRONG_PASSWORD" });
     const res = await runClientTool("girar-pdf", [{ name: "c.pdf", bytes }], opts, { passwords: { "c.pdf": "abrir" } });
     const doc = await open(res.outputs[0].bytes);
     expect(doc.getPage(0).getRotation().angle).toBe(90);

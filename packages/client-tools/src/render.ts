@@ -118,7 +118,8 @@ export async function pdfAImagenes(
       doc.close();
     }
   }
-  if (images.length === 1) return { outputs: [{ ...images[0], name: images[0].name.split("/").pop() ?? images[0].name }], notes: [] };
+  if (images.length === 1)
+    return { outputs: [{ ...images[0], name: images[0].name.split("/").pop() ?? images[0].name }], notes: [] };
   const zipName = files.length === 1 ? `${stem(files[0].name)}-imagenes.zip` : "imagenes.zip";
   return { outputs: [zipOutputs(images, zipName)], notes: [] };
 }

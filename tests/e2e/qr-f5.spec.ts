@@ -21,13 +21,17 @@ async function readQr(bytes: Buffer) {
 
 function watchUploads(page: Page): string[] {
   const sent: string[] = [];
-  page.on("request", (r) => { if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url()); });
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url());
+  });
   return sent;
 }
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`));
+    document.addEventListener("securitypolicyviolation", (e) =>
+      console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`),
+    );
   });
   page.on("console", (m) => {
     if (m.type() === "error" && m.text().startsWith("CSP")) throw new Error(m.text());
@@ -50,7 +54,10 @@ async function generate(page: Page): Promise<Buffer> {
   return readFileSync(await download.path());
 }
 
-test("generar-codigo-qr: URL en PNG, comprobada y leída de nuevo por leer-codigo-qr, sin subir nada", async ({ page, context }) => {
+test("generar-codigo-qr: URL en PNG, comprobada y leída de nuevo por leer-codigo-qr, sin subir nada", async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const sent = watchUploads(page);
   await openGenerator(page);
@@ -85,7 +92,9 @@ test("generar-codigo-qr: con logotipo se fuerza la corrección H y zxing-cpp lo 
     g.fillRect(25, 15, 30, 50);
     return c.toDataURL("image/png").split(",")[1];
   });
-  await page.locator('input[type="file"][accept*=".png"]').setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from(logo, "base64") });
+  await page
+    .locator('input[type="file"][accept*=".png"]')
+    .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from(logo, "base64") });
   await expect(page.getByRole("img", { name: "Logotipo elegido" })).toBeVisible();
   await page.getByLabel("Quitar los módulos de detrás del logotipo").check();
   const png = await generate(page);
@@ -132,7 +141,9 @@ test("generar-codigo-qr: WiFi en SVG, transferencia SEPA en PDF vectorial y modo
   await expect(page.locator("[data-qr-check]")).toHaveAttribute("data-qr-check", "ok");
   expect((await readQr(kanji))[0].text).toBe("漢字テスト");
   await page.getByLabel("Texto", { exact: true }).fill("€ ñ");
-  await expect(page.locator("[data-qr-problem]")).toHaveText("El modo Kanji solo admite caracteres de doble byte de Shift_JIS («€» no lo es).");
+  await expect(page.locator("[data-qr-problem]")).toHaveText(
+    "El modo Kanji solo admite caracteres de doble byte de Shift_JIS («€» no lo es).",
+  );
   // En modo Byte el texto va en UTF-8 y se lee igual.
   await page.getByLabel("Modo").selectOption("byte");
   await page.getByLabel("Texto", { exact: true }).fill("€ ñ 漢字 😀");
@@ -141,7 +152,9 @@ test("generar-codigo-qr: WiFi en SVG, transferencia SEPA en PDF vectorial y modo
   expect((await readQr(utf8))[0].text).toBe("€ ñ 漢字 😀");
 });
 
-test("generar-codigo-qr: estilo con degradado y borde, aviso si no se lee e importar y exportar la configuración", async ({ page }) => {
+test("generar-codigo-qr: estilo con degradado y borde, aviso si no se lee e importar y exportar la configuración", async ({
+  page,
+}) => {
   await openGenerator(page);
   await page.getByLabel("Dirección").fill("https://ejemplo.test/estilo");
   await page.getByText("Estilo y opciones técnicas").click();
@@ -153,23 +166,36 @@ test("generar-codigo-qr: estilo con degradado y borde, aviso si no se lee e impo
   await expect(page.locator("[data-qr-check]")).toHaveAttribute("data-qr-check", "ok");
   expect((await readQr(styled))[0].text).toBe("https://ejemplo.test/estilo");
 
-  const [exported] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exportar configuración (JSON)" }).click()]);
+  const [exported] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Exportar configuración (JSON)" }).click(),
+  ]);
   const config = JSON.parse(readFileSync(await exported.path(), "utf-8"));
-  expect(config).toMatchObject({ herramienta: "generar-codigo-qr", opciones: { url: "https://ejemplo.test/estilo", modulos_degradado: "lineal", borde: true } });
+  expect(config).toMatchObject({
+    herramienta: "generar-codigo-qr",
+    opciones: { url: "https://ejemplo.test/estilo", modulos_degradado: "lineal", borde: true },
+  });
 
   // Módulos blancos sobre fondo blanco: no se puede leer y se avisa.
-  await page.locator('input[type="color"]').nth(1).evaluate((el: HTMLInputElement) => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-    setter.call(el, "#ffffff");
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  await page
+    .locator('input[type="color"]')
+    .nth(1)
+    .evaluate((el: HTMLInputElement) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(el, "#ffffff");
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
   await page.getByLabel("Degradado de los módulos", { exact: true }).selectOption("ninguno");
   await page.getByLabel("Dirección").fill("https://ejemplo.test/blanco");
   await generate(page);
   await expect(page.locator("[data-qr-check]")).toHaveAttribute("data-qr-check", "fail");
   await expect(page.getByText(/^No se ha podido leer el código generado/)).toBeVisible();
 
-  await page.getByLabel("Importar configuración").setInputFiles({ name: "codigo-qr.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(config)) });
+  await page.getByLabel("Importar configuración").setInputFiles({
+    name: "codigo-qr.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(config)),
+  });
   await expect(page.getByLabel("Dirección")).toHaveValue("https://ejemplo.test/estilo");
   await expect(page.getByLabel("Degradado de los módulos", { exact: true })).toHaveValue("lineal");
 });
@@ -184,7 +210,9 @@ test("leer-codigo-qr: un QR dentro de un PDF, en inglés", async ({ page }) => {
   const pdfPage = doc.addPage([595, 842]);
   pdfPage.drawImage(await doc.embedPng(png), { x: 400, y: 650, width: 120, height: 120 });
   await page.goto("/en/qr-code-reader");
-  await page.locator('input[type="file"]').setInputFiles({ name: "invoice.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "invoice.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(page.locator("code").first()).toHaveText("Factura 2026-001", { timeout: 30_000 });
   await expect(page.getByText("invoice.pdf: 1 code (text).")).toBeVisible();

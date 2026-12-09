@@ -20,7 +20,8 @@ const DARK_BACKGROUND = "#1f2020";
 const TEXTS = {
   es: {
     html: "Parte del texto de este diagrama es HTML (como en los viajes de usuario) y no sale en el PNG: descarga el SVG para verlo entero.",
-    reduced: (k: number) => `El diagrama es muy grande: se ha exportado a escala ${k} para no pasar de 100 megapíxeles.`,
+    reduced: (k: number) =>
+      `El diagrama es muy grande: se ha exportado a escala ${k} para no pasar de 100 megapíxeles.`,
   },
   en: {
     html: "Part of this diagram's text is HTML (as in user journeys) and does not appear in the PNG: download the SVG to see all of it.",
@@ -37,7 +38,12 @@ export function backgroundOf(o: MermaidOptions): string | undefined {
 /** El tamaño del viewBox de Mermaid (su SVG lleva width="100%" y un max-width en el estilo). */
 export function viewBoxSize(svg: string): { x: number; y: number; width: number; height: number } {
   const m = /<svg\b[^>]*\bviewBox\s*=\s*"([^"]+)"/i.exec(svg);
-  const parts = m ? m[1].trim().split(/[\s,]+/).map(Number) : [];
+  const parts = m
+    ? m[1]
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number)
+    : [];
   if (parts.length !== 4 || parts.some((v) => !Number.isFinite(v)) || parts[2] <= 0 || parts[3] <= 0) {
     throw new ToolError("CORRUPT_FILE", "SVG de Mermaid sin viewBox");
   }
@@ -62,14 +68,24 @@ export function standaloneSvg(svg: string, background: string | undefined): stri
   return out;
 }
 
-export async function exportarMermaid(files: InFile[], o: MermaidOptions, format: "svg" | "png", env: ImageEnv): Promise<ToolResult> {
+export async function exportarMermaid(
+  files: InFile[],
+  o: MermaidOptions,
+  format: "svg" | "png",
+  env: ImageEnv,
+): Promise<ToolResult> {
   const file = files[0];
   if (!file) throw new ToolError("INVALID_OPTIONS", "Falta el diagrama");
   if (file.bytes.length > MAX_SVG) throw new ToolError("LIMIT_EXCEEDED", "SVG de más de 20 MB");
   const t = TEXTS[env.locale === "en" ? "en" : "es"];
   const text = new TextDecoder().decode(file.bytes);
   if (!/<svg\b/i.test(text)) throw new ToolError("CORRUPT_FILE", "No es un SVG");
-  const base = (o.nombre ?? "").trim().replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^[-.]+|[-.]+$/g, "").slice(0, 80) || "diagrama";
+  const base =
+    (o.nombre ?? "")
+      .trim()
+      .replace(/[^\p{L}\p{N}._-]+/gu, "-")
+      .replace(/^[-.]+|[-.]+$/g, "")
+      .slice(0, 80) || "diagrama";
   const background = backgroundOf(o);
   const svg = standaloneSvg(text, background);
   const notes: string[] = [];
@@ -91,7 +107,12 @@ export async function exportarMermaid(files: InFile[], o: MermaidOptions, format
   }
   if (/<foreignObject\b/i.test(svg)) notes.push(t.html);
   const bytes = new TextEncoder().encode(svg);
-  const rendered = await renderSvg(wasm, bytes, { mode: "zoom", value: scale }, { fonts: await svgFonts(env, bytes), maxPixels: MAX_PIXELS });
+  const rendered = await renderSvg(
+    wasm,
+    bytes,
+    { mode: "zoom", value: scale },
+    { fonts: await svgFonts(env, bytes), maxPixels: MAX_PIXELS },
+  );
   env.progress?.(1);
   return { outputs: [{ name: `${base}.png`, bytes: rendered.png, mime: "image/png" }], notes };
 }

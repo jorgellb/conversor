@@ -22,7 +22,13 @@ interface Shown {
   pages: { width: number; height: number }[];
 }
 
-export function LivePreview({ slug, files, options, passwords, paused }: {
+export function LivePreview({
+  slug,
+  files,
+  options,
+  passwords,
+  paused,
+}: {
   slug: string;
   files: File[];
   options: Record<string, unknown>;
@@ -62,41 +68,80 @@ export function LivePreview({ slug, files, options, passwords, paused }: {
         setPage((p) => Math.min(p, Math.max(0, opened.pages.length - 1)));
       })
       .catch(() => undefined)
-      .finally(() => { if (openRun.current === id) setOpening(false); });
+      .finally(() => {
+        if (openRun.current === id) setOpening(false);
+      });
   }, [output]);
 
-  useEffect(() => () => {
-    openRun.current += 1;
-    for (const docId of [docs.current.shown, docs.current.old]) if (docId) void askViewer("__close", { docId }).catch(() => undefined);
-  }, []);
+  useEffect(
+    () => () => {
+      openRun.current += 1;
+      for (const docId of [docs.current.shown, docs.current.old])
+        if (docId) void askViewer("__close", { docId }).catch(() => undefined);
+    },
+    [],
+  );
 
   // Con contraseña, la vista previa sale cuando se ponga (se pide al pulsar «Empezar»).
   if (!inputs || live.error === "PASSWORD_REQUIRED" || live.error === "WRONG_PASSWORD") return null;
-  if (tooBig) return <p className="live-preview-note muted text-sm">{t("livePreviewTooBig", { mb: LIVE_PREVIEW_MAX_MB })}</p>;
+  if (tooBig)
+    return <p className="live-preview-note muted text-sm">{t("livePreviewTooBig", { mb: LIVE_PREVIEW_MAX_MB })}</p>;
   const busy = live.busy || opening;
   const failed = !busy && (live.error !== null || (live.result !== null && !output));
   const current = shown?.pages[page];
   const width = current ? Math.min(BOX_W, (BOX_H * current.width) / current.height) : BOX_W;
   const count = shown?.pages.length ?? 0;
   return (
-    <figure className="live-preview" aria-busy={busy} data-live-preview={busy ? "busy" : failed ? "failed" : shown ? "ready" : "pending"}>
+    <figure
+      className="live-preview"
+      aria-busy={busy}
+      data-live-preview={busy ? "busy" : failed ? "failed" : shown ? "ready" : "pending"}
+    >
       <figcaption>
         <span className="font-semibold">{t("livePreview")}</span>
-        <span className="muted text-sm">{busy ? t("livePreviewBusy") : failed ? t("livePreviewFailed") : t("livePreviewHint")}</span>
+        <span className="muted text-sm">
+          {busy ? t("livePreviewBusy") : failed ? t("livePreviewFailed") : t("livePreviewHint")}
+        </span>
       </figcaption>
-      <div className="live-preview-page" role="img" aria-label={t("livePreviewOf", { page: page + 1 })}
-        data-stale={failed ? "" : undefined} style={current ? undefined : { width: BOX_W, height: Math.round(BOX_W * 1.414) }}>
+      <div
+        className="live-preview-page"
+        role="img"
+        aria-label={t("livePreviewOf", { page: page + 1 })}
+        data-stale={failed ? "" : undefined}
+        style={current ? undefined : { width: BOX_W, height: Math.round(BOX_W * 1.414) }}
+      >
         {shown && current && (
-          <PageCanvas docId={shown.docId} index={page} pageWidth={current.width} pageHeight={current.height} cssWidth={width} className="block" />
+          <PageCanvas
+            docId={shown.docId}
+            index={page}
+            pageWidth={current.width}
+            pageHeight={current.height}
+            cssWidth={width}
+            className="block"
+          />
         )}
       </div>
       {count > 1 && (
         <div className="live-preview-nav">
-          <button type="button" className="btn-secondary btn btn-icon" disabled={page === 0} onClick={() => setPage(page - 1)}
-            aria-label={t("livePreviewPrev")}>‹</button>
+          <button
+            type="button"
+            className="btn-secondary btn btn-icon"
+            disabled={page === 0}
+            onClick={() => setPage(page - 1)}
+            aria-label={t("livePreviewPrev")}
+          >
+            ‹
+          </button>
           <span className="text-sm tabular-nums">{t("livePreviewPage", { page: page + 1, count })}</span>
-          <button type="button" className="btn-secondary btn btn-icon" disabled={page >= count - 1} onClick={() => setPage(page + 1)}
-            aria-label={t("livePreviewNext")}>›</button>
+          <button
+            type="button"
+            className="btn-secondary btn btn-icon"
+            disabled={page >= count - 1}
+            onClick={() => setPage(page + 1)}
+            aria-label={t("livePreviewNext")}
+          >
+            ›
+          </button>
         </div>
       )}
     </figure>

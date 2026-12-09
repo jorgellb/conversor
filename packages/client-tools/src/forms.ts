@@ -87,24 +87,38 @@ const NAME = /^[^.\u0000-\u001f]{1,120}$/u;
 const SAFE_URL = /^(https?:\/\/|mailto:)[^\s"<>\\]{1,2000}$/i;
 
 /** Rectángulo del espacio de usuario de la página para un rectángulo de la página vista. */
-export function userRect(page: PDFPage, x: number, y: number, width: number, height: number): { x: number; y: number; width: number; height: number } {
+export function userRect(
+  page: PDFPage,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): { x: number; y: number; width: number; height: number } {
   const { height: H } = displayedSize(page);
   const m = viewMatrix(page);
   const a = toUser(m, x, H - y);
   const b = toUser(m, x + width, H - y - height);
-  return { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), width: Math.abs(b[0] - a[0]), height: Math.abs(b[1] - a[1]) };
+  return {
+    x: Math.min(a[0], b[0]),
+    y: Math.min(a[1], b[1]),
+    width: Math.abs(b[0] - a[0]),
+    height: Math.abs(b[1] - a[1]),
+  };
 }
 
 function validate(design: FormDesign, pages: PDFPage[], existing: Set<string>): void {
   const pageCount = pages.length;
-  if (!Array.isArray(design.fields) || design.fields.length > MAX_FIELDS) throw new ToolError("INVALID_OPTIONS", "Demasiados campos");
+  if (!Array.isArray(design.fields) || design.fields.length > MAX_FIELDS)
+    throw new ToolError("INVALID_OPTIONS", "Demasiados campos");
   const names = new Set(existing);
   for (const f of design.fields) {
-    if (typeof f.name !== "string" || !NAME.test(f.name.trim())) throw new ToolError("INVALID_OPTIONS", `Nombre de campo no válido: ${String(f.name).slice(0, 40)}`);
+    if (typeof f.name !== "string" || !NAME.test(f.name.trim()))
+      throw new ToolError("INVALID_OPTIONS", `Nombre de campo no válido: ${String(f.name).slice(0, 40)}`);
     const name = f.name.trim();
     if (names.has(name)) throw new ToolError("INVALID_OPTIONS", `Nombre de campo repetido: ${name}`);
     names.add(name);
-    if (!Number.isInteger(f.page) || f.page < 0 || f.page >= pageCount) throw new ToolError("INVALID_OPTIONS", `Página no válida: ${f.page}`);
+    if (!Number.isInteger(f.page) || f.page < 0 || f.page >= pageCount)
+      throw new ToolError("INVALID_OPTIONS", `Página no válida: ${f.page}`);
     if (![f.x, f.y, f.width, f.height].every(Number.isFinite) || f.width < 4 || f.height < 4) {
       throw new ToolError("INVALID_OPTIONS", `Tamaño de campo no válido: ${name}`);
     }
@@ -116,7 +130,10 @@ function validate(design: FormDesign, pages: PDFPage[], existing: Set<string>): 
     if (f.type === "radio" && f.height / Math.max(1, choices) < 8) {
       throw new ToolError("INVALID_OPTIONS", `El campo ${name} es demasiado bajo para ${choices} opciones`);
     }
-    if ((f.options ?? []).length > MAX_OPTIONS || (f.options ?? []).some((o) => typeof o !== "string" || o.length > 500)) {
+    if (
+      (f.options ?? []).length > MAX_OPTIONS ||
+      (f.options ?? []).some((o) => typeof o !== "string" || o.length > 500)
+    ) {
       throw new ToolError("INVALID_OPTIONS", `Opciones no válidas: ${name}`);
     }
     if (["radio", "dropdown", "optionlist"].includes(f.type) && !(f.options ?? []).filter((o) => o.trim()).length) {
@@ -145,15 +162,28 @@ function validate(design: FormDesign, pages: PDFPage[], existing: Set<string>): 
  * pdf-lib gira el rectángulo que recibe (`rotateRectangle`) y lo desplaza medio borde, así que se le pasa el
  * rectángulo que, tras ese giro, cae donde se ve.
  */
-function appearance(page: PDFPage, f: DesignField, font: PDFFont, x = f.x, y = f.y, width = f.width, height = f.height, borderWidth?: number) {
+function appearance(
+  page: PDFPage,
+  f: DesignField,
+  font: PDFFont,
+  x = f.x,
+  y = f.y,
+  width = f.width,
+  height = f.height,
+  borderWidth?: number,
+) {
   const R = userRect(page, x, y, width, height);
   const bw = borderWidth ?? (f.border ? 1 : 0);
   const b = bw / 2;
-  const r = ((Math.round(page.getRotation().angle / 90) * 90) % 360 + 360) % 360;
-  const rect = r === 90 ? { x: R.x + R.width - b, y: R.y + b, width: R.height, height: R.width }
-    : r === 180 ? { x: R.x + R.width - b, y: R.y + R.height - b, width: R.width, height: R.height }
-      : r === 270 ? { x: R.x + b, y: R.y + R.height - b, width: R.height, height: R.width }
-        : { x: R.x + b, y: R.y + b, width: R.width, height: R.height };
+  const r = (((Math.round(page.getRotation().angle / 90) * 90) % 360) + 360) % 360;
+  const rect =
+    r === 90
+      ? { x: R.x + R.width - b, y: R.y + b, width: R.height, height: R.width }
+      : r === 180
+        ? { x: R.x + R.width - b, y: R.y + R.height - b, width: R.width, height: R.height }
+        : r === 270
+          ? { x: R.x + b, y: R.y + R.height - b, width: R.height, height: R.width }
+          : { x: R.x + b, y: R.y + b, width: R.width, height: R.height };
   // pdf-lib suma el borde al ancho y al alto del widget (createWidget): se le pasa ya descontado.
   rect.width = Math.max(1, rect.width - bw);
   rect.height = Math.max(1, rect.height - bw);
@@ -178,11 +208,17 @@ function flags(field: PDFField, f: DesignField): void {
 const ALIGN = { left: TextAlignment.Left, center: TextAlignment.Center, right: TextAlignment.Right } as const;
 
 /** Crea los campos del diseño. Devuelve el PDF y los campos de firma que añade el servidor. */
-export async function designForm(file: InFile | null, design: FormDesign, loader?: FontLoader, password?: string,
-                                 locale?: Locale): Promise<{ bytes: Uint8Array; notes: string[]; signatures: SignatureBox[] }> {
+export async function designForm(
+  file: InFile | null,
+  design: FormDesign,
+  loader?: FontLoader,
+  password?: string,
+  locale?: Locale,
+): Promise<{ bytes: Uint8Array; notes: string[]; signatures: SignatureBox[] }> {
   const doc = file ? await loadPdf(file, password, { preserveXFA: true }) : await PDFDocument.create();
   const notes: string[] = [];
-  if (!file) for (const size of design.blank?.length ? design.blank : [newPageSize("A4", "vertical")]) doc.addPage(size);
+  if (!file)
+    for (const size of design.blank?.length ? design.blank : [newPageSize("A4", "vertical")]) doc.addPage(size);
   const form = doc.getForm();
   if (form.hasXFA()) {
     form.deleteXFA();
@@ -198,15 +234,17 @@ export async function designForm(file: InFile | null, design: FormDesign, loader
     const widgets = field?.acroField.getWidgets() ?? [];
     if (!field || widgets.length !== 1) throw new ToolError("INVALID_OPTIONS", `No se puede mover el campo ${mv.name}`);
     const pageRef = widgets[0].P();
-    const page = pages.find((p) => p.ref === pageRef) ?? pages.find((p) => {
-      const annots = p.node.Annots();
-      if (!annots) return false;
-      for (let i = 0; i < annots.size(); i += 1) if (annots.lookup(i) === widgets[0].dict) return true;
-      return false;
-    });
+    const page =
+      pages.find((p) => p.ref === pageRef) ??
+      pages.find((p) => {
+        const annots = p.node.Annots();
+        if (!annots) return false;
+        for (let i = 0; i < annots.size(); i += 1) if (annots.lookup(i) === widgets[0].dict) return true;
+        return false;
+      });
     if (!page) throw new ToolError("INVALID_OPTIONS", `No se encuentra la página del campo ${mv.name}`);
     widgets[0].setRectangle(userRect(page, mv.x, mv.y, mv.width, mv.height));
-    form.markFieldAsDirty(field.ref);  // se redibuja con el tamaño nuevo en updateFieldAppearances
+    form.markFieldAsDirty(field.ref); // se redibuja con el tamaño nuevo en updateFieldAppearances
   }
   // Nombres que ya existen y sus antepasados («a.b» ocupa también «a»: pdf-lib no deja crear un campo con ese nombre).
   const existing = new Set<string>();
@@ -219,10 +257,15 @@ export async function designForm(file: InFile | null, design: FormDesign, loader
   // Helvetica (los lectores la tienen y regeneran la apariencia al escribir); si algún texto no cabe en WinAnsi, la
   // fuente completa del cargador, sin subconjunto, para que el usuario pueda escribir cualquier carácter.
   const helvetica = await doc.embedFont(StandardFonts.Helvetica);
-  const texts = design.fields.flatMap((f) => [f.label ?? "", ...(f.options ?? []), typeof f.defaultValue === "string" ? f.defaultValue : ""]);
+  const texts = design.fields.flatMap((f) => [
+    f.label ?? "",
+    ...(f.options ?? []),
+    typeof f.defaultValue === "string" ? f.defaultValue : "",
+  ]);
   let font: PDFFont = helvetica;
   const charset = new Set(helvetica.getCharacterSet());
-  const fits = (t: string) => Array.from(t).every((ch) => ch === "\n" || ch === "\r" || charset.has(ch.codePointAt(0) ?? 0));
+  const fits = (t: string) =>
+    Array.from(t).every((ch) => ch === "\n" || ch === "\r" || charset.has(ch.codePointAt(0) ?? 0));
   if (!texts.every(fits)) {
     const bytes = loader ? await loader("sans", "regular") : null;
     if (!bytes) throw new ToolError("INVALID_OPTIONS", "Hay caracteres que la fuente de los campos no admite");
@@ -238,7 +281,11 @@ export async function designForm(file: InFile | null, design: FormDesign, loader
     const size = f.fontSize ?? 0;
     if (f.type === "signature") {
       const r = userRect(page, f.x, f.y, f.width, f.height);
-      signatures.push({ name, page: f.page, box: [r.x, r.y, r.x + r.width, r.y + r.height].map((v) => Math.round(v * 100) / 100) as SignatureBox["box"] });
+      signatures.push({
+        name,
+        page: f.page,
+        box: [r.x, r.y, r.x + r.width, r.y + r.height].map((v) => Math.round(v * 100) / 100) as SignatureBox["box"],
+      });
       continue;
     }
     if (f.type === "text") {
@@ -246,7 +293,8 @@ export async function designForm(file: InFile | null, design: FormDesign, loader
       if (f.multiline) field.enableMultiline();
       if (f.maxLength) field.setMaxLength(f.maxLength);
       field.setAlignment(ALIGN[f.align ?? "left"]);
-      if (typeof f.defaultValue === "string" && f.defaultValue) field.setText(f.maxLength ? Array.from(f.defaultValue).slice(0, f.maxLength).join("") : f.defaultValue);
+      if (typeof f.defaultValue === "string" && f.defaultValue)
+        field.setText(f.maxLength ? Array.from(f.defaultValue).slice(0, f.maxLength).join("") : f.defaultValue);
       field.addToPage(page, appearance(page, f, font));
       field.setFontSize(size);
       flags(field, f);
@@ -264,7 +312,16 @@ export async function designForm(file: InFile | null, design: FormDesign, loader
         const top = f.y + i * row + (row - box) / 2;
         field.addOptionToPage(option, page, appearance(page, f, font, f.x, top, box, box));
         const list = labels.get(f.page) ?? [];
-        list.push({ type: "text", x: f.x + box + 4, y: top + box / 2 - 5, width: Math.max(10, f.width - box - 4), text: option, font: "sans", size: 10, color: "#000000" });
+        list.push({
+          type: "text",
+          x: f.x + box + 4,
+          y: top + box / 2 - 5,
+          width: Math.max(10, f.width - box - 4),
+          text: option,
+          font: "sans",
+          size: 10,
+          color: "#000000",
+        });
         labels.set(f.page, list);
       }
       if (typeof f.defaultValue === "string" && options.includes(f.defaultValue)) field.select(f.defaultValue);
@@ -277,7 +334,8 @@ export async function designForm(file: InFile | null, design: FormDesign, loader
       // select(valor, merge) no es «editable»: con merge pdf-lib marca MultiSelect, que en un desplegable no vale; y con un
       // valor que no está en la lista lo vuelve editable. Por eso solo se elige un valor de la lista (o cualquiera, si es
       // editable).
-      if (typeof f.defaultValue === "string" && f.defaultValue && (f.editable || options.includes(f.defaultValue))) field.select(f.defaultValue);
+      if (typeof f.defaultValue === "string" && f.defaultValue && (f.editable || options.includes(f.defaultValue)))
+        field.select(f.defaultValue);
       field.addToPage(page, appearance(page, f, font));
       field.setFontSize(size);
       flags(field, f);
@@ -286,20 +344,29 @@ export async function designForm(file: InFile | null, design: FormDesign, loader
       const options = (f.options ?? []).map((o) => o.trim()).filter(Boolean);
       field.addOptions(options);
       if (f.multiSelect) field.enableMultiselect();
-      const chosen = (Array.isArray(f.defaultValue) ? f.defaultValue : typeof f.defaultValue === "string" && f.defaultValue ? [f.defaultValue] : [])
-        .filter((v) => options.includes(v));
+      const chosen = (
+        Array.isArray(f.defaultValue)
+          ? f.defaultValue
+          : typeof f.defaultValue === "string" && f.defaultValue
+            ? [f.defaultValue]
+            : []
+      ).filter((v) => options.includes(v));
       if (chosen.length) field.select(f.multiSelect ? chosen : chosen.slice(0, 1));
       field.addToPage(page, appearance(page, f, font));
       field.setFontSize(size);
       flags(field, f);
     } else if (f.type === "button") {
       const field = form.createButton(name);
-      field.addToPage(f.label?.trim() || name, page, { ...appearance(page, f, font, f.x, f.y, f.width, f.height, 1),
-        borderColor: hexColor(f.border ?? "#555555"), backgroundColor: hexColor(f.background ?? "#E8E8E8") });
+      field.addToPage(f.label?.trim() || name, page, {
+        ...appearance(page, f, font, f.x, f.y, f.width, f.height, 1),
+        borderColor: hexColor(f.border ?? "#555555"),
+        backgroundColor: hexColor(f.background ?? "#E8E8E8"),
+      });
       const widget = field.acroField.getWidgets()[0];
-      const action = f.action === "url"
-        ? doc.context.obj({ Type: "Action", S: "URI", URI: PDFString.of(encodeURI(decodeURI(f.url ?? ""))) })
-        : doc.context.obj({ Type: "Action", S: "ResetForm" });
+      const action =
+        f.action === "url"
+          ? doc.context.obj({ Type: "Action", S: "URI", URI: PDFString.of(encodeURI(decodeURI(f.url ?? ""))) })
+          : doc.context.obj({ Type: "Action", S: "ResetForm" });
       widget.dict.set(PDFName.of("A"), action);
       if (f.readOnly) field.enableReadOnly();
     } else {
@@ -311,12 +378,27 @@ export async function designForm(file: InFile | null, design: FormDesign, loader
   return { bytes: await savePdf(doc), notes, signatures };
 }
 
-export async function hacerRellenable(files: InFile[], options: HacerRellenableOptions, loader?: FontLoader,
-                                      passwords: Record<string, string> = {}, locale?: Locale): Promise<ToolResult & { data: { signatures: SignatureBox[] } }> {
+export async function hacerRellenable(
+  files: InFile[],
+  options: HacerRellenableOptions,
+  loader?: FontLoader,
+  passwords: Record<string, string> = {},
+  locale?: Locale,
+): Promise<ToolResult & { data: { signatures: SignatureBox[] } }> {
   const file = files[0] ?? null;
   const design = options.design ?? { fields: [] };
-  const { bytes, notes, signatures } = await designForm(file, design, loader, file ? passwords[file.name] : undefined, locale);
-  const name = file ? derivedName(file.name, locale === "en" ? "-fillable" : "-rellenable", "pdf") : locale === "en" ? "form.pdf" : "formulario.pdf";
+  const { bytes, notes, signatures } = await designForm(
+    file,
+    design,
+    loader,
+    file ? passwords[file.name] : undefined,
+    locale,
+  );
+  const name = file
+    ? derivedName(file.name, locale === "en" ? "-fillable" : "-rellenable", "pdf")
+    : locale === "en"
+      ? "form.pdf"
+      : "formulario.pdf";
   return { outputs: [pdfOut(name, bytes)], notes, data: { signatures } };
 }
 
@@ -370,16 +452,23 @@ export function detectFields(rgba: Uint8ClampedArray, width: number, height: num
         let thick = 1;
         while (thick < 6 && y + thick < height && darkAt(rgba, width, x + Math.floor(run / 2), y + thick)) thick += 1;
         const gap = Math.round(14 * scale);
-        const clear = y - gap > 0 && [2, Math.floor(gap / 2), gap].every((d) => blankRow(rgba, width, y - d, x + 2, end - 2));
+        const clear =
+          y - gap > 0 && [2, Math.floor(gap / 2), gap].every((d) => blankRow(rgba, width, y - d, x + 2, end - 2));
         // Lado de una caja (el borde de un campo o de una tabla): sus extremos siguen en vertical.
         const reach = Math.max(4, Math.round(4 * scale));
-        const vertical = (cx: number) => [-1, 1].some((dir) => {
-          for (let k = 3; k <= reach; k += 1) {
-            const yy = y + dir * (k + (dir > 0 ? thick - 1 : 0));
-            if (yy < 0 || yy >= height || ![cx, cx + 1, cx - 1].some((xx) => xx >= 0 && xx < width && darkAt(rgba, width, xx, yy))) return false;
-          }
-          return true;
-        });
+        const vertical = (cx: number) =>
+          [-1, 1].some((dir) => {
+            for (let k = 3; k <= reach; k += 1) {
+              const yy = y + dir * (k + (dir > 0 ? thick - 1 : 0));
+              if (
+                yy < 0 ||
+                yy >= height ||
+                ![cx, cx + 1, cx - 1].some((xx) => xx >= 0 && xx < width && darkAt(rgba, width, xx, yy))
+              )
+                return false;
+            }
+            return true;
+          });
         if (thick <= 3 && clear && !vertical(x) && !vertical(end - 1)) {
           out.push({ type: "text", x: x / scale, y: (y - gap) / scale, width: run / scale, height: gap / scale });
         }
@@ -393,7 +482,13 @@ export function detectFields(rgba: Uint8ClampedArray, width: number, height: num
   const maxBox = Math.round(20 * scale);
   for (let y = 1; y < height - minBox; y += 1) {
     for (let x = 1; x < width - minBox; x += 1) {
-      if (!darkAt(rgba, width, x, y) || darkAt(rgba, width, x - 1, y) || darkAt(rgba, width, x, y - 1) || used[y * width + x]) continue;
+      if (
+        !darkAt(rgba, width, x, y) ||
+        darkAt(rgba, width, x - 1, y) ||
+        darkAt(rgba, width, x, y - 1) ||
+        used[y * width + x]
+      )
+        continue;
       let top = 0;
       while (top < maxBox + 2 && x + top < width && darkAt(rgba, width, x + top, y)) top += 1;
       if (top < minBox || top > maxBox) continue;
@@ -401,11 +496,13 @@ export function detectFields(rgba: Uint8ClampedArray, width: number, height: num
       if (y + side >= height) continue;
       let ok = true;
       for (let k = 0; k <= side && ok; k += 1) {
-        ok = darkAt(rgba, width, x, y + k) && darkAt(rgba, width, x + side, y + k) && darkAt(rgba, width, x + k, y + side);
+        ok =
+          darkAt(rgba, width, x, y + k) && darkAt(rgba, width, x + side, y + k) && darkAt(rgba, width, x + k, y + side);
       }
       if (!ok) continue;
       let inner = 0;
-      for (let yy = y + 3; yy < y + side - 2; yy += 1) for (let xx = x + 3; xx < x + side - 2; xx += 1) if (darkAt(rgba, width, xx, yy)) inner += 1;
+      for (let yy = y + 3; yy < y + side - 2; yy += 1)
+        for (let xx = x + 3; xx < x + side - 2; xx += 1) if (darkAt(rgba, width, xx, yy)) inner += 1;
       if (inner > (side - 5) * (side - 5) * 0.05) continue;
       out.push({ type: "checkbox", x: x / scale, y: y / scale, width: (side + 1) / scale, height: (side + 1) / scale });
       for (let yy = y; yy <= y + side; yy += 1) for (let xx = x; xx <= x + side; xx += 1) used[yy * width + xx] = 1;

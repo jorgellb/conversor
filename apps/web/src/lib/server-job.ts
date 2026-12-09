@@ -37,10 +37,19 @@ function rejection(body: string | undefined): { code?: string; message?: string 
 }
 
 /** Subida reanudable por tus con Uppy (2): devuelve los upload_id que asigna el gancho pre-create. */
-export async function uploadFiles(files: File[], tool: string, token: string, onPercent: (p: number) => void, signal: AbortSignal): Promise<string[]> {
+export async function uploadFiles(
+  files: File[],
+  tool: string,
+  token: string,
+  onPercent: (p: number) => void,
+  signal: AbortSignal,
+): Promise<string[]> {
   // Uppy y tus-js-client (unos 30 KB comprimidos) se cargan al subir, no al abrir la página (1.3, D-189).
   const [{ uploadUrl, uploadChunkBytes }, { default: Uppy }, { default: Tus }] = await Promise.all([
-    getConfig(), import("@uppy/core"), import("@uppy/tus")]);
+    getConfig(),
+    import("@uppy/core"),
+    import("@uppy/tus"),
+  ]);
   const uppy = new Uppy({ autoProceed: false, allowMultipleUploadBatches: false });
   uppy.use(Tus, {
     endpoint: uploadUrl,
@@ -50,13 +59,16 @@ export async function uploadFiles(files: File[], tool: string, token: string, on
     onBeforeRequest: async (req) => req.setHeader("Authorization", `Bearer ${await renewedToken(token)}`),
     // Un rechazo con su motivo (límite diario, tamaño, disco lleno) no se repite.
     onShouldRetry: (err, _attempt, _opts, next) => {
-      const code = rejection((err as { originalResponse?: { getBody(): string } | null }).originalResponse?.getBody())?.code;
+      const code = rejection(
+        (err as { originalResponse?: { getBody(): string } | null }).originalResponse?.getBody(),
+      )?.code;
       return code && code !== "RATE_LIMITED" ? false : next(err);
     },
     removeFingerprintOnSuccess: true,
     allowedMetaFields: ["filename", "tool"],
   });
-  for (const file of files) uppy.addFile({ name: file.name, type: file.type, data: file, meta: { filename: file.name, tool } });
+  for (const file of files)
+    uppy.addFile({ name: file.name, type: file.type, data: file, meta: { filename: file.name, tool } });
   // Uppy limita la frecuencia del evento «progress» y emite el último aviso con retraso, a veces cuando la subida ya ha
   // terminado: ese aviso tardío volvía a poner la página en «Subiendo…» y borraba el resultado o la conversación de
   // chat-pdf. Después de la subida no se atiende ninguno más.
@@ -78,7 +90,9 @@ export async function uploadFiles(files: File[], tool: string, token: string, on
     uppy.destroy();
     throw new ApiError(reason?.code ?? "NETWORK", reason?.message ?? "", failed[0].response?.status ?? 0);
   }
-  const ids = (result?.successful ?? []).map((f) => (f.response?.uploadURL ?? f.tus?.uploadUrl ?? "").split("/").filter(Boolean).pop() ?? "");
+  const ids = (result?.successful ?? []).map(
+    (f) => (f.response?.uploadURL ?? f.tus?.uploadUrl ?? "").split("/").filter(Boolean).pop() ?? "",
+  );
   uppy.destroy();
   return ids;
 }
@@ -90,7 +104,8 @@ const SILENCE_MS = 45_000;
 
 // Al crear la tarea solo se repite si no hubo respuesta: «cola llena» o «demasiadas peticiones» son la respuesta.
 const offline = (err: unknown) => err instanceof ApiError && err.status === 0;
-const transient = (err: unknown) => err instanceof ApiError && (err.status === 0 || err.status === 429 || err.status >= 500);
+const transient = (err: unknown) =>
+  err instanceof ApiError && (err.status === 0 || err.status === 429 || err.status >= 500);
 
 /** Espera, o menos si se cancela o vuelve la red. */
 function pause(ms: number, signal: AbortSignal): Promise<void> {
@@ -108,7 +123,12 @@ function pause(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 /** Repite mientras el fallo sea pasajero; los demás se lanzan. */
-async function patiently<T>(call: () => Promise<T>, signal: AbortSignal, limitMs: number, retry: (err: unknown) => boolean = transient): Promise<T> {
+async function patiently<T>(
+  call: () => Promise<T>,
+  signal: AbortSignal,
+  limitMs: number,
+  retry: (err: unknown) => boolean = transient,
+): Promise<T> {
   const until = Date.now() + limitMs;
   for (let wait = 1000; ; wait = Math.min(wait * 2, 10_000)) {
     try {
@@ -122,12 +142,21 @@ async function patiently<T>(call: () => Promise<T>, signal: AbortSignal, limitMs
   }
 }
 
-const readJob = async (id: string, token: string) => api<JobView>(`/v1/jobs/${id}`, { token: await renewedToken(token) });
+const readJob = async (id: string, token: string) =>
+  api<JobView>(`/v1/jobs/${id}`, { token: await renewedToken(token) });
 
 /** Progreso por Server-Sent Events con fetch (EventSource no admite la cabecera Authorization). */
-async function followEvents(jobId: string, token: string, onPhase: (p: Phase) => void, signal: AbortSignal): Promise<JobView | null> {
+async function followEvents(
+  jobId: string,
+  token: string,
+  onPhase: (p: Phase) => void,
+  signal: AbortSignal,
+): Promise<JobView | null> {
   const { apiUrl } = await getConfig();
-  const res = await fetch(`${apiUrl}/v1/jobs/${jobId}/events`, { headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" }, signal });
+  const res = await fetch(`${apiUrl}/v1/jobs/${jobId}/events`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
+    signal,
+  });
   if (!res.ok || !res.body) return null;
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -147,7 +176,11 @@ async function followEvents(jobId: string, token: string, onPhase: (p: Phase) =>
     while ((sep = buffer.indexOf("\n\n")) >= 0) {
       const chunk = buffer.slice(0, sep);
       buffer = buffer.slice(sep + 2);
-      const data = chunk.split("\n").filter((l) => l.startsWith("data: ")).map((l) => l.slice(6)).join("\n");
+      const data = chunk
+        .split("\n")
+        .filter((l) => l.startsWith("data: "))
+        .map((l) => l.slice(6))
+        .join("\n");
       if (!data) continue;
       last = JSON.parse(data) as JobView;
       onPhase(last.status === "queued" ? { kind: "queued" } : { kind: "running", progress: last.progress ?? 0 });
@@ -167,12 +200,22 @@ export async function runServerJob(
   extra?: { ai_consent?: boolean },
 ): Promise<JobView> {
   // Las herramientas sin archivos (web-a-pdf) crean el trabajo directamente.
-  const uploadIds = files.length ? await uploadFiles(files, tool, token, (percent) => onPhase({ kind: "upload", percent }), signal) : [];
+  const uploadIds = files.length
+    ? await uploadFiles(files, tool, token, (percent) => onPhase({ kind: "upload", percent }), signal)
+    : [];
   if (signal.aborted) throw new ApiError("CANCELLED", "", 0);
   // Crear la misma tarea dos veces da la misma (clave de idempotencia): si se corta la respuesta, se puede repetir.
-  const job = await patiently(async () => api<JobView>("/v1/jobs", {
-    method: "POST", token: await renewedToken(token), body: { tool, upload_ids: uploadIds, options, ...extra },
-  }), signal, 20_000, offline);
+  const job = await patiently(
+    async () =>
+      api<JobView>("/v1/jobs", {
+        method: "POST",
+        token: await renewedToken(token),
+        body: { tool, upload_ids: uploadIds, options, ...extra },
+      }),
+    signal,
+    20_000,
+    offline,
+  );
   rememberJob(tool, job.id);
   return follow(job, token, onPhase, signal);
 }
@@ -180,11 +223,19 @@ export async function runServerJob(
 const DONE = ["succeeded", "failed", "cancelled", "expired"];
 
 /** Sigue una tarea hasta que termina; al cancelar, la para también en el servidor. */
-async function follow(started: JobView, token: string, onPhase: (p: Phase) => void, signal: AbortSignal): Promise<JobView> {
+async function follow(
+  started: JobView,
+  token: string,
+  onPhase: (p: Phase) => void,
+  signal: AbortSignal,
+): Promise<JobView> {
   let job = started;
   // Cancelar también en el servidor: si no, el trabajo seguía y la cola se llenaba de tareas que nadie espera (D-277).
   const id = job.id;
-  const cancel = () => void renewedToken(token).then((t) => api(`/v1/jobs/${id}`, { method: "DELETE", token: t })).catch(() => undefined);
+  const cancel = () =>
+    void renewedToken(token)
+      .then((t) => api(`/v1/jobs/${id}`, { method: "DELETE", token: t }))
+      .catch(() => undefined);
   if (signal.aborted) {
     cancel();
     throw new ApiError("CANCELLED", "", 0);
@@ -203,7 +254,8 @@ async function follow(started: JobView, token: string, onPhase: (p: Phase) => vo
     }
   }
   signal.removeEventListener("abort", cancel);
-  if (job.status === "succeeded" && !job.outputs.length) job = await patiently(() => readJob(id, token), signal, OUTAGE_MS);
+  if (job.status === "succeeded" && !job.outputs.length)
+    job = await patiently(() => readJob(id, token), signal, OUTAGE_MS);
   return job;
 }
 
@@ -211,12 +263,18 @@ async function follow(started: JobView, token: string, onPhase: (p: Phase) => vo
 // identificador; sessionStorage se vacía al cerrar la pestaña.
 const KEY = "conversor:tarea:";
 const KEEP_MS = 24 * 3_600_000;
-interface Stored { id: string; at: number; done?: boolean }
+interface Stored {
+  id: string;
+  at: number;
+  done?: boolean;
+}
 
 function rememberJob(tool: string, id: string): void {
   try {
     window.sessionStorage.setItem(KEY + tool, JSON.stringify({ id, at: Date.now() } satisfies Stored));
-  } catch { /* sin almacenamiento */ }
+  } catch {
+    /* sin almacenamiento */
+  }
 }
 
 export function storedJob(tool: string): Stored | null {
@@ -233,13 +291,17 @@ export function finishJob(tool: string): void {
   if (!value) return;
   try {
     window.sessionStorage.setItem(KEY + tool, JSON.stringify({ ...value, done: true }));
-  } catch { /* sin almacenamiento */ }
+  } catch {
+    /* sin almacenamiento */
+  }
 }
 
 export function forgetJob(tool: string): void {
   try {
     window.sessionStorage.removeItem(KEY + tool);
-  } catch { /* sin almacenamiento */ }
+  } catch {
+    /* sin almacenamiento */
+  }
 }
 
 /** Si hay una tarea que recuperar: en marcha, siempre; terminada, solo al recargar la página (no al volver otro día a por otra). */
@@ -254,7 +316,12 @@ export function justReloaded(): boolean {
 }
 
 /** Recupera una tarea por su id y la sigue hasta el final. */
-export async function resumeServerJob(id: string, token: string, onPhase: (p: Phase) => void, signal: AbortSignal): Promise<JobView> {
+export async function resumeServerJob(
+  id: string,
+  token: string,
+  onPhase: (p: Phase) => void,
+  signal: AbortSignal,
+): Promise<JobView> {
   const job = await api<JobView>(`/v1/jobs/${id}`, { token });
   return DONE.includes(job.status) ? job : follow(job, token, onPhase, signal);
 }

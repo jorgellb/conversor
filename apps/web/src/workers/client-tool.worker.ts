@@ -29,16 +29,33 @@ type Pdfium = Awaited<ReturnType<typeof init>>;
 declare const self: DedicatedWorkerGlobalScope;
 
 const FONT_FILES: Record<FontKind, Record<FontStyle, string>> = {
-  sans: { regular: "NotoSans-Regular", bold: "NotoSans-Bold", italic: "NotoSans-Italic", bolditalic: "NotoSans-BoldItalic" },
-  serif: { regular: "NotoSerif-Regular", bold: "NotoSerif-Bold", italic: "NotoSerif-Italic", bolditalic: "NotoSerif-BoldItalic" },
+  sans: {
+    regular: "NotoSans-Regular",
+    bold: "NotoSans-Bold",
+    italic: "NotoSans-Italic",
+    bolditalic: "NotoSans-BoldItalic",
+  },
+  serif: {
+    regular: "NotoSerif-Regular",
+    bold: "NotoSerif-Bold",
+    italic: "NotoSerif-Italic",
+    bolditalic: "NotoSerif-BoldItalic",
+  },
   // Noto Sans Mono no tiene cursiva: se usa la redonda o la negrita.
-  mono: { regular: "NotoSansMono-Regular", bold: "NotoSansMono-Bold", italic: "NotoSansMono-Regular", bolditalic: "NotoSansMono-Bold" },
+  mono: {
+    regular: "NotoSansMono-Regular",
+    bold: "NotoSansMono-Bold",
+    italic: "NotoSansMono-Regular",
+    bolditalic: "NotoSansMono-Bold",
+  },
 };
 const fontCache = new Map<string, Promise<Uint8Array>>();
 
 /** Un recurso de la propia web; sin red, el error lo dice (D-287). */
 async function download(url: string): Promise<ArrayBuffer> {
-  const res = await fetch(url).catch(() => { throw new ToolError("NETWORK", url); });
+  const res = await fetch(url).catch(() => {
+    throw new ToolError("NETWORK", url);
+  });
   if (!res.ok) throw new ToolError("NETWORK", `${url}: ${res.status}`);
   return res.arrayBuffer();
 }
@@ -67,7 +84,9 @@ const wasmModules = new Map<string, Promise<WebAssembly.Module>>();
 /** jSquash y resvg: se descargan del propio origen la primera vez y se reutilizan. */
 const wasm: WasmLoader = (name) => {
   if (!wasmModules.has(name)) {
-    const p = Promise.resolve().then(() => download(wasmUrl(name))).then((b) => WebAssembly.compile(b));
+    const p = Promise.resolve()
+      .then(() => download(wasmUrl(name)))
+      .then((b) => WebAssembly.compile(b));
     p.catch(() => wasmModules.delete(name));
     wasmModules.set(name, p);
   }
@@ -83,7 +102,9 @@ function pdfium(): Promise<Pdfium> {
     engine.PDFiumExt_Init();
     return engine;
   })();
-  pdfiumPromise.catch(() => { pdfiumPromise = null; });
+  pdfiumPromise.catch(() => {
+    pdfiumPromise = null;
+  });
   return pdfiumPromise;
 }
 
@@ -124,7 +145,8 @@ function drawTo(img: Decoded, t: DrawTarget): OffscreenCanvas {
     ctx.drawImage(source, inset, inset, bw, bh);
     return canvas;
   }
-  const scale = fit === "contain" ? Math.min(bw / img.width, bh / img.height) : Math.max(bw / img.width, bh / img.height);
+  const scale =
+    fit === "contain" ? Math.min(bw / img.width, bh / img.height) : Math.max(bw / img.width, bh / img.height);
   const dw = img.width * scale;
   const dh = img.height * scale;
   ctx.save();
@@ -139,9 +161,12 @@ function drawTo(img: Decoded, t: DrawTarget): OffscreenCanvas {
 const codec: ImageCodec = {
   async decode(file: InFile, options?: { raw?: boolean }): Promise<Decoded> {
     try {
-      const bitmap = await createImageBitmap(new Blob([new Uint8Array(file.bytes)]), options?.raw
-        ? { imageOrientation: "none", colorSpaceConversion: "none", premultiplyAlpha: "none" }
-        : { imageOrientation: "from-image" });
+      const bitmap = await createImageBitmap(
+        new Blob([new Uint8Array(file.bytes)]),
+        options?.raw
+          ? { imageOrientation: "none", colorSpaceConversion: "none", premultiplyAlpha: "none" }
+          : { imageOrientation: "from-image" },
+      );
       return { width: bitmap.width, height: bitmap.height, source: bitmap };
     } catch {
       throw new ToolError("CORRUPT_FILE", file.name);
@@ -182,8 +207,17 @@ async function rasterize(pdf: Uint8Array): Promise<Uint8Array> {
       pages.push({ name: `pagina-${i + 1}.jpg`, bytes: await encodeRaster(img, "jpg", 90) });
     }
     const res = await runClientTool("imagenes-a-pdf", pages, {
-      tamano_pagina: "segun_imagen", dpi: 150, ancho: 210, alto: 297, unidad: "mm", orientacion: "auto",
-      margen: "0", margen_personalizado: 0, unir: true, marcadores: false, ajuste: "encajar",
+      tamano_pagina: "segun_imagen",
+      dpi: 150,
+      ancho: 210,
+      alto: 297,
+      unidad: "mm",
+      orientacion: "auto",
+      margen: "0",
+      margen_personalizado: 0,
+      unir: true,
+      marcadores: false,
+      ajuste: "encajar",
     });
     return res.outputs[0].bytes;
   } finally {
@@ -232,7 +266,13 @@ function viewDoc(options: Record<string, unknown>): PdfiumDoc {
 }
 
 /** Peticiones del lector; devuelve `false` si el tipo no es suyo. */
-async function viewerRequest(id: number, slug: string, files: InFile[], options: Record<string, unknown>, passwords?: Record<string, string>): Promise<boolean> {
+async function viewerRequest(
+  id: number,
+  slug: string,
+  files: InFile[],
+  options: Record<string, unknown>,
+  passwords?: Record<string, string>,
+): Promise<boolean> {
   if (slug === "__open") {
     const file = files[0];
     const doc = await renderer.open(file.bytes, passwords?.[file.name]);
@@ -245,7 +285,10 @@ async function viewerRequest(id: number, slug: string, files: InFile[], options:
     const index = Number(options.index);
     const size = doc.pageSize(index);
     // Escala limitada para no pedir lienzos enormes con zoom alto.
-    const scale = Math.min(Number(options.scale) || 1, Math.sqrt(MAX_VIEW_PIXELS / Math.max(1, size.width * size.height)));
+    const scale = Math.min(
+      Number(options.scale) || 1,
+      Math.sqrt(MAX_VIEW_PIXELS / Math.max(1, size.width * size.height)),
+    );
     const img = await doc.render(index, scale);
     const canvas = new OffscreenCanvas(img.width, img.height);
     const ctx = canvas.getContext("2d");
@@ -285,9 +328,16 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       if (slug === "__gcode") {
         // visor-gcode (D-257): tramos por capa en búferes que se transfieren sin copiarlos.
         const { parseGcode } = await import("@conversor/client-tools/gcode3d");
-        const model = parseGcode(file.bytes, { progress: (fraction) => self.postMessage({ id, type: "progress", fraction }) });
-        self.postMessage({ id, type: "done", data: model },
-          [model.segments.buffer, model.kinds.buffer, model.tools.buffer, model.speeds.buffer, model.travels.buffer] as ArrayBuffer[]);
+        const model = parseGcode(file.bytes, {
+          progress: (fraction) => self.postMessage({ id, type: "progress", fraction }),
+        });
+        self.postMessage({ id, type: "done", data: model }, [
+          model.segments.buffer,
+          model.kinds.buffer,
+          model.tools.buffer,
+          model.speeds.buffer,
+          model.travels.buffer,
+        ] as ArrayBuffer[]);
       } else if (slug === "__glb_plain") {
         // visor-3d y render-modelo-3d: el GLB con Draco se decodifica aquí y three.js lo abre sin DRACOLoader (D-257).
         const { glbSinDraco } = await import("@conversor/client-tools/glb");
@@ -295,13 +345,25 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         self.postMessage({ id, type: "done", data: { bytes } }, [bytes.buffer as ArrayBuffer]);
       } else if (slug === "__render") {
         const pages = await renderForEditor(file, Number(options.scale ?? 1.5), password);
-        self.postMessage({ id, type: "done", data: { pages } }, pages.map((pg) => pg.image.buffer as ArrayBuffer));
+        self.postMessage(
+          { id, type: "done", data: { pages } },
+          pages.map((pg) => pg.image.buffer as ArrayBuffer),
+        );
       } else if (slug === "__xfdf_export") {
-        const annotated = await runClientTool("anotar-pdf", [file], { guardar: "anotaciones", autor: options.autor, model: options.model }, { fonts: loadFont, passwords });
+        const annotated = await runClientTool(
+          "anotar-pdf",
+          [file],
+          { guardar: "anotaciones", autor: options.autor, model: options.model },
+          { fonts: loadFont, passwords },
+        );
         const xml = await exportXfdf(annotated.outputs[0]);
         self.postMessage({ id, type: "done", data: { xml } });
       } else if (slug === "__xfdf_import") {
-        self.postMessage({ id, type: "done", data: { pages: await importXfdf(file, String(options.xml ?? ""), password) } });
+        self.postMessage({
+          id,
+          type: "done",
+          data: { pages: await importXfdf(file, String(options.xml ?? ""), password) },
+        });
       } else if (slug === "__text") {
         const doc = await renderer.open(file.bytes, password);
         try {
@@ -341,7 +403,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     const transfer = [...new Set(result.outputs.map((o) => o.bytes.buffer as ArrayBuffer))];
     self.postMessage({ id, type: "done", result }, transfer);
   } catch (err) {
-    const code = err instanceof ToolError ? err.code : (err as Error)?.name === "RangeError" ? "LIMIT_EXCEEDED" : "INTERNAL";
+    const code =
+      err instanceof ToolError ? err.code : (err as Error)?.name === "RangeError" ? "LIMIT_EXCEEDED" : "INTERNAL";
     self.postMessage({ id, type: "error", code, detail: String((err as Error)?.message ?? err) });
   }
 };

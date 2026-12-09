@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { entropyBits, generarUna, randomInt } from "../src/password";
 import { runClientTool } from "../src/index";
 
-const BASE = { longitud: 16, mayusculas: true, minusculas: true, numeros: true, simbolos: false, excluir_ambiguos: false, cantidad: 1 };
+const BASE = {
+  longitud: 16,
+  mayusculas: true,
+  minusculas: true,
+  numeros: true,
+  simbolos: false,
+  excluir_ambiguos: false,
+  cantidad: 1,
+};
 
 describe("generar-contrasena", () => {
   it("respeta la longitud e incluye todos los tipos elegidos", () => {
@@ -18,7 +26,9 @@ describe("generar-contrasena", () => {
   });
 
   it("excluye los caracteres ambiguos", () => {
-    const all = Array.from({ length: 300 }, () => generarUna({ ...BASE, excluir_ambiguos: true, longitud: 64 })).join("");
+    const all = Array.from({ length: 300 }, () => generarUna({ ...BASE, excluir_ambiguos: true, longitud: 64 })).join(
+      "",
+    );
     expect(all).not.toMatch(/[0O1lI|o]/);
   });
 
@@ -47,6 +57,8 @@ describe("generar-contrasena", () => {
     expect(res.display).toHaveLength(5);
     expect(new Set(res.display ?? []).size).toBe(5);
     expect(entropyBits(BASE)).toBe(Math.floor(16 * Math.log2(62)));
-    await expect(runClientTool("generar-contrasena", [], { ...BASE, mayusculas: false, minusculas: false, numeros: false })).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
+    await expect(
+      runClientTool("generar-contrasena", [], { ...BASE, mayusculas: false, minusculas: false, numeros: false }),
+    ).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
   });
 });

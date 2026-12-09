@@ -34,41 +34,55 @@ export async function Header({ locale, languageMap }: { locale: Locale; language
     <header className="site-header z-40 sm:sticky sm:top-0">
       {/* En móvil, una sola fila: el nombre se recorta antes que bajar «English» y «Menú» a otra línea. */}
       <nav className="mx-auto flex max-w-6xl items-center gap-x-3 px-4 py-2.5 sm:gap-x-4" aria-label={t("home")}>
-        <Link href={`/${locale}`} className="brand-link flex min-w-0 items-center gap-2.5 whitespace-nowrap no-underline">
+        <Link
+          href={`/${locale}`}
+          className="brand-link flex min-w-0 items-center gap-2.5 whitespace-nowrap no-underline"
+        >
           <LogoMark />
-          <span className="brand-word truncate" style={{ color: "var(--fg)" }}>{SITE_NAME}</span>
+          <span className="brand-word truncate" style={{ color: "var(--fg)" }}>
+            {SITE_NAME}
+          </span>
         </Link>
         <div className="nav-links ml-auto flex shrink-0 items-center justify-end gap-x-1 text-sm font-medium">
-          <SiteSearch locale={locale} labels={{
-            open: t("searchOpen"),
-            title: t("searchTitle"),
-            placeholder: home("searchPlaceholder"),
-            close: t("searchClose"),
-            loading: t("searchLoading"),
-            error: t("searchError"),
-            retry: t("searchRetry"),
-            none: home("noResults"),
-            corrected: home.raw("searchCorrected") as string,
-            popular: t("searchPopular"),
-            recent: t("searchRecent"),
-            inBrowser: t("menuInBrowser"),
-          }} />
-          <Link href={pagePath(locale, "precios")} className="hidden sm:inline">{t("pricing")}</Link>
+          <SiteSearch
+            locale={locale}
+            labels={{
+              open: t("searchOpen"),
+              title: t("searchTitle"),
+              placeholder: home("searchPlaceholder"),
+              close: t("searchClose"),
+              loading: t("searchLoading"),
+              error: t("searchError"),
+              retry: t("searchRetry"),
+              none: home("noResults"),
+              corrected: home.raw("searchCorrected") as string,
+              popular: t("searchPopular"),
+              recent: t("searchRecent"),
+              inBrowser: t("menuInBrowser"),
+            }}
+          />
+          <Link href={pagePath(locale, "precios")} className="hidden sm:inline">
+            {t("pricing")}
+          </Link>
           <span className="hidden sm:inline">{account}</span>
           <LanguageSwitch map={languageMap} label={t("language")} ariaLabel={t("languageLabel")} />
           <MenuToggle label={t("menu")} />
         </div>
       </nav>
-      <MegaMenu locale={locale} items={items} labels={{
-        nav: t("categories"),
-        close: t("menuClose"),
-        seeAll: t("menuSeeAll"),
-        inBrowser: t("menuInBrowser"),
-        paid: t("menuPaid"),
-        submenu: t("menuSubmenu"),
-        title: t("categories"),
-        loading: t("menuLoading"),
-      }}>
+      <MegaMenu
+        locale={locale}
+        items={items}
+        labels={{
+          nav: t("categories"),
+          close: t("menuClose"),
+          seeAll: t("menuSeeAll"),
+          inBrowser: t("menuInBrowser"),
+          paid: t("menuPaid"),
+          submenu: t("menuSubmenu"),
+          title: t("categories"),
+          loading: t("menuLoading"),
+        }}
+      >
         <Link href={pagePath(locale, "precios")}>{t("pricing")}</Link>
         {account}
       </MegaMenu>

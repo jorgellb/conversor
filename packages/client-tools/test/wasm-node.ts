@@ -20,7 +20,8 @@ export const WASM_FILES: Record<WasmName, string> = {
   draco_decoder: "draco3d/draco_decoder.wasm",
 };
 
-export const nodeWasm: WasmLoader = async (name) => WebAssembly.compile(readFileSync(require.resolve(WASM_FILES[name])));
+export const nodeWasm: WasmLoader = async (name) =>
+  WebAssembly.compile(readFileSync(require.resolve(WASM_FILES[name])));
 
 export function wasmFile(spec: string): Uint8Array<ArrayBuffer> {
   return new Uint8Array(readFileSync(require.resolve(spec)));

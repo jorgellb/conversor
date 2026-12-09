@@ -60,7 +60,11 @@ function normalizedDefault(el: HTMLInputElement): string {
  */
 function plan(el: Field, note: string | boolean | undefined): Delivery | null {
   if (el instanceof HTMLInputElement && el.type === "file") {
-    return el.files?.length ? () => { if (el.files?.length) fire(el, "change"); } : null;
+    return el.files?.length
+      ? () => {
+          if (el.files?.length) fire(el, "change");
+        }
+      : null;
   }
   if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
     const want = el.checked === el.defaultChecked && typeof note === "boolean" ? note : el.checked;
@@ -73,7 +77,10 @@ function plan(el: Field, note: string | boolean | undefined): Delivery | null {
   }
   if (el instanceof HTMLSelectElement) {
     if (el.multiple) return null;
-    const initial = Math.max(0, Array.from(el.options).findIndex((o) => o.defaultSelected));
+    const initial = Math.max(
+      0,
+      Array.from(el.options).findIndex((o) => o.defaultSelected),
+    );
     if (el.selectedIndex === initial && typeof note === "string") el.value = note;
     const index = el.selectedIndex;
     if (index === initial) return null;
@@ -82,7 +89,8 @@ function plan(el: Field, note: string | boolean | undefined): Delivery | null {
       fire(el, "change");
     };
   }
-  const untouched = (text: string) => text === el.defaultValue || (el instanceof HTMLInputElement && text === normalizedDefault(el));
+  const untouched = (text: string) =>
+    text === el.defaultValue || (el instanceof HTMLInputElement && text === normalizedDefault(el));
   // Al textarea React ya le ha quitado lo escrito: una tecla que llegue después cae sobre el texto inicial, y vale más lo apuntado.
   const text = typeof note === "string" && (el instanceof HTMLTextAreaElement || untouched(el.value)) ? note : el.value;
   if (untouched(text)) return null;
@@ -148,8 +156,9 @@ export function useEarlyInputWatch(): void {
     let timer = 0;
     const tick = () => {
       deliverEarlyInput();
-      const waiting = Array.from(document.querySelectorAll<Field>(FIELDS))
-        .some((el) => !active(el) && !(el instanceof HTMLInputElement && NOT_VALUES.has(el.type)));
+      const waiting = Array.from(document.querySelectorAll<Field>(FIELDS)).some(
+        (el) => !active(el) && !(el instanceof HTMLInputElement && NOT_VALUES.has(el.type)),
+      );
       if (waiting && Date.now() - started < WAIT_MS) timer = window.setTimeout(tick, POLL_MS);
       // Ya no queda nada por enganchar: el script del <body> deja de escuchar.
       else if (!waiting) recorded()?.stop();
@@ -166,5 +175,9 @@ const never = () => () => {};
 
 /** Falso en el servidor y hasta que React activa la zona. */
 export function useHydrated(): boolean {
-  return useSyncExternalStore(never, () => true, () => false);
+  return useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
 }

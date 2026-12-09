@@ -9,7 +9,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 function watchUploads(page: Page): string[] {
   const sent: string[] = [];
-  page.on("request", (r) => { if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url()); });
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url());
+  });
   return sent;
 }
 
@@ -20,7 +22,9 @@ test("firmar-pdf: firma escrita repetida en todas las páginas, sin subir nada",
   src.addPage([400, 500]);
   await page.goto("/es/firmar-pdf");
   await expect(page.getByRole("heading", { level: 1, name: "Firmar PDF" })).toBeVisible();
-  await page.locator('input[type="file"]').setInputFiles({ name: "contrato.pdf", mimeType: "application/pdf", buffer: Buffer.from(await src.save()) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "contrato.pdf", mimeType: "application/pdf", buffer: Buffer.from(await src.save()) });
   await page.getByRole("button", { name: "Firma", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Firma" });
   await dialog.getByRole("tab", { name: "Escribir" }).click();
@@ -50,7 +54,9 @@ test("firmar-pdf: la firma escrita se puede añadir al sello digital", async ({ 
   const src = await PDFDocument.create();
   src.addPage([400, 500]);
   await page.goto("/es/firmar-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "contrato.pdf", mimeType: "application/pdf", buffer: Buffer.from(await src.save()) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "contrato.pdf", mimeType: "application/pdf", buffer: Buffer.from(await src.save()) });
   await page.getByRole("radio", { name: "Firmar digitalmente" }).check();
   const box = page.locator("[data-seal-image]");
   await box.getByRole("button", { name: "Añadir mi firma al sello" }).click();

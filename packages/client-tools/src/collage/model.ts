@@ -149,15 +149,24 @@ export interface CollageDoc {
 
 export const PAPERS_MM = { A4: [210, 297], Letter: [215.9, 279.4] } as const;
 
-export function paperSize(paper: keyof typeof PAPERS_MM, orientation: "vertical" | "horizontal"): { width: number; height: number } {
+export function paperSize(
+  paper: keyof typeof PAPERS_MM,
+  orientation: "vertical" | "horizontal",
+): { width: number; height: number } {
   const [w, h] = PAPERS_MM[paper];
   return orientation === "horizontal" ? { width: h, height: w } : { width: w, height: h };
 }
 
 /** Rectángulo de la foto (ya orientada) dentro de su celda: cubre la celda con el zoom y el desplazamiento del encuadre. */
-export function coverPlacement(cell: Pick<Cell, "x" | "y" | "w" | "h" | "zoom" | "panX" | "panY" | "fit">, photo: { width: number; height: number }) {
+export function coverPlacement(
+  cell: Pick<Cell, "x" | "y" | "w" | "h" | "zoom" | "panX" | "panY" | "fit">,
+  photo: { width: number; height: number },
+) {
   // «contain» la deja entera (lo que sobra queda en blanco y el desplazamiento la apoya a un lado); si no, cubre la celda.
-  const fit = cell.fit === "contain" ? Math.min(cell.w / photo.width, cell.h / photo.height) : Math.max(cell.w / photo.width, cell.h / photo.height);
+  const fit =
+    cell.fit === "contain"
+      ? Math.min(cell.w / photo.width, cell.h / photo.height)
+      : Math.max(cell.w / photo.width, cell.h / photo.height);
   const scale = fit * Math.max(1, cell.zoom || 1);
   const w = photo.width * scale;
   const h = photo.height * scale;
@@ -174,29 +183,51 @@ export function freshFraming(cell: Pick<Cell, "fit">): { zoom: number; panX: num
   return { zoom: 1, panX: 0, panY: cell.fit === "contain" ? 1 : 0 };
 }
 
-export function panBy(cell: Cell, photo: { width: number; height: number }, dx: number, dy: number): { panX: number; panY: number } {
+export function panBy(
+  cell: Cell,
+  photo: { width: number; height: number },
+  dx: number,
+  dy: number,
+): { panX: number; panY: number } {
   const { w, h } = coverPlacement(cell, photo);
   const ex = w - cell.w;
   const ey = h - cell.h;
   const clamp = (v: number) => Math.max(-1, Math.min(1, v));
   // Sin sobrante no hay nada que desplazar (con «contain», la foto se queda donde estaba).
-  return { panX: ex > 0 ? clamp((cell.panX || 0) - (2 * dx) / ex) : cell.panX || 0, panY: ey > 0 ? clamp((cell.panY || 0) - (2 * dy) / ey) : cell.panY || 0 };
+  return {
+    panX: ex > 0 ? clamp((cell.panX || 0) - (2 * dx) / ex) : cell.panX || 0,
+    panY: ey > 0 ? clamp((cell.panY || 0) - (2 * dy) / ey) : cell.panY || 0,
+  };
 }
 
 /**
  * Matriz SVG que lleva el cuadrado unidad de la imagen tal como está guardada al rectángulo (x, y, w, h) en el que se ve,
  * aplicando la orientación EXIF (1–8): PDF y resvg no la aplican por sí mismos.
  */
-export function orientationMatrix(orientation: number, x: number, y: number, w: number, h: number): [number, number, number, number, number, number] {
+export function orientationMatrix(
+  orientation: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): [number, number, number, number, number, number] {
   switch (orientation) {
-    case 2: return [-w, 0, 0, h, x + w, y];
-    case 3: return [-w, 0, 0, -h, x + w, y + h];
-    case 4: return [w, 0, 0, -h, x, y + h];
-    case 5: return [0, h, w, 0, x, y];
-    case 6: return [0, h, -w, 0, x + w, y];
-    case 7: return [0, -h, -w, 0, x + w, y + h];
-    case 8: return [0, -h, w, 0, x, y + h];
-    default: return [w, 0, 0, h, x, y];
+    case 2:
+      return [-w, 0, 0, h, x + w, y];
+    case 3:
+      return [-w, 0, 0, -h, x + w, y + h];
+    case 4:
+      return [w, 0, 0, -h, x, y + h];
+    case 5:
+      return [0, h, w, 0, x, y];
+    case 6:
+      return [0, h, -w, 0, x + w, y];
+    case 7:
+      return [0, -h, -w, 0, x + w, y + h];
+    case 8:
+      return [0, -h, w, 0, x, y + h];
+    default:
+      return [w, 0, 0, h, x, y];
   }
 }
 
@@ -216,4 +247,12 @@ export function emptyDoc(paper = paperSize("A4", "vertical")): CollageDoc {
 }
 
 /** Límites del documento (12.3): lo que llega al worker se comprueba antes de componerlo. */
-export const LIMITS = { pages: 50, cellsPerPage: 120, itemsPerPage: 100, photos: 60, textLength: 2000, captionLength: 200, headerLength: 200 };
+export const LIMITS = {
+  pages: 50,
+  cellsPerPage: 120,
+  itemsPerPage: 100,
+  photos: 60,
+  textLength: 2000,
+  captionLength: 200,
+  headerLength: 200,
+};

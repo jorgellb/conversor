@@ -5,7 +5,9 @@ function u16(b: Uint8Array, o: number, le: boolean): number {
 }
 
 function u32(b: Uint8Array, o: number, le: boolean): number {
-  return le ? (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0 : ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+  return le
+    ? (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0
+    : ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
 }
 
 /** Bloque TIFF del EXIF (empieza por «II» o «MM»), sin la cabecera «Exif\0\0». */
@@ -15,7 +17,13 @@ export function extractExif(bytes: Uint8Array): Uint8Array | null {
     while (o + 4 < bytes.length && bytes[o] === 0xff) {
       const marker = bytes[o + 1];
       const len = (bytes[o + 2] << 8) | bytes[o + 3];
-      if (marker === 0xe1 && bytes[o + 4] === 0x45 && bytes[o + 5] === 0x78 && bytes[o + 6] === 0x69 && bytes[o + 7] === 0x66) {
+      if (
+        marker === 0xe1 &&
+        bytes[o + 4] === 0x45 &&
+        bytes[o + 5] === 0x78 &&
+        bytes[o + 6] === 0x69 &&
+        bytes[o + 7] === 0x66
+      ) {
         return bytes.slice(o + 10, o + 2 + len);
       }
       if (marker === 0xda) break;

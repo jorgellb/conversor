@@ -40,9 +40,29 @@ export { organizedOrder } from "./pages";
 export { formatNumber, tilePositions } from "./stamp";
 export { targetSize, wasmEncoding } from "./imagetools";
 export { applyEdits, inspectForm, newPageSize, readMetadata, wrapText } from "./edit";
-export { computeTotals, formatMoney, invoiceProblems, lineTotal, round2, SURCHARGE, validateIban, validateTaxId } from "./invoice";
+export {
+  computeTotals,
+  formatMoney,
+  invoiceProblems,
+  lineTotal,
+  round2,
+  SURCHARGE,
+  validateIban,
+  validateTaxId,
+} from "./invoice";
 export type { Invoice, InvoiceLine, InvoiceTemplate, InvoiceTotals, Logo, Party } from "./invoice";
-export { designForm, detectFields, hacerRellenable, userRect, type DesignField, type DesignFieldType, type FieldMove, type FormDesign, type SignatureBox, type Suggestion } from "./forms";
+export {
+  designForm,
+  detectFields,
+  hacerRellenable,
+  userRect,
+  type DesignField,
+  type DesignFieldType,
+  type FieldMove,
+  type FormDesign,
+  type SignatureBox,
+  type Suggestion,
+} from "./forms";
 export { exportXfdf, importXfdf, writeAnnotations } from "./annotate";
 export { cortarMitad, halves, imprimir, montar, printAllowed } from "./f2pages";
 export type { CortarMitadOptions, ImprimirOptions, MontarOptions, MontarPage } from "./f2pages";
@@ -94,15 +114,70 @@ export interface ClientEnv {
 
 /** Herramientas que la web puede ejecutar en el navegador (las híbridas tienen además ruta de servidor). */
 export const CLIENT_TOOLS = [
-  "unir-pdf", "dividir-pdf", "girar-pdf", "eliminar-paginas-pdf", "extraer-paginas-pdf", "organizar-pdf",
-  "numerar-paginas-pdf", "marca-de-agua-pdf", "imagenes-a-pdf", "jpg-a-pdf", "png-a-pdf", "pdf-a-jpg", "pdf-a-png",
-  "pdf-a-webp", "pdf-a-imagenes", "generar-contrasena", "png-a-jpg", "webp-a-jpg", "comprimir-imagen", "redimensionar-imagen",
-  "editar-pdf", "rellenar-pdf", "webp-a-pdf", "gif-a-pdf", "bmp-a-pdf", "recortar-pdf", "cambiar-tamano-pagina-pdf",
-  "varias-paginas-por-hoja", "folleto-pdf", "aplanar-pdf", "redactar-pdf", "anotar-pdf", "hacer-pdf-rellenable", "crear-formulario-pdf", "firmar-pdf", "crear-factura",
-  "cortar-paginas-por-la-mitad", "imprimir-pdf", "montar-pdf", "marcadores-pdf", "comparar-pdf", "buscar-en-pdf",
-  "jpg-a-png", "webp-a-png", "gif-a-png", "jpg-a-webp", "png-a-webp", "avif-a-jpg", "bmp-a-jpg", "tiff-a-jpg", "jpg-a-avif",
-  "png-a-ico", "convertir-imagen", "svg-a-png", "svg-a-jpg", "crear-favicon", "quitar-metadatos-foto", "imagen-a-base64",
-  "leer-codigo-qr", "generar-codigo-qr", "crear-collage", "mermaid-a-svg", "mermaid-a-png", "crear-tarjeta",
+  "unir-pdf",
+  "dividir-pdf",
+  "girar-pdf",
+  "eliminar-paginas-pdf",
+  "extraer-paginas-pdf",
+  "organizar-pdf",
+  "numerar-paginas-pdf",
+  "marca-de-agua-pdf",
+  "imagenes-a-pdf",
+  "jpg-a-pdf",
+  "png-a-pdf",
+  "pdf-a-jpg",
+  "pdf-a-png",
+  "pdf-a-webp",
+  "pdf-a-imagenes",
+  "generar-contrasena",
+  "png-a-jpg",
+  "webp-a-jpg",
+  "comprimir-imagen",
+  "redimensionar-imagen",
+  "editar-pdf",
+  "rellenar-pdf",
+  "webp-a-pdf",
+  "gif-a-pdf",
+  "bmp-a-pdf",
+  "recortar-pdf",
+  "cambiar-tamano-pagina-pdf",
+  "varias-paginas-por-hoja",
+  "folleto-pdf",
+  "aplanar-pdf",
+  "redactar-pdf",
+  "anotar-pdf",
+  "hacer-pdf-rellenable",
+  "crear-formulario-pdf",
+  "firmar-pdf",
+  "crear-factura",
+  "cortar-paginas-por-la-mitad",
+  "imprimir-pdf",
+  "montar-pdf",
+  "marcadores-pdf",
+  "comparar-pdf",
+  "buscar-en-pdf",
+  "jpg-a-png",
+  "webp-a-png",
+  "gif-a-png",
+  "jpg-a-webp",
+  "png-a-webp",
+  "avif-a-jpg",
+  "bmp-a-jpg",
+  "tiff-a-jpg",
+  "jpg-a-avif",
+  "png-a-ico",
+  "convertir-imagen",
+  "svg-a-png",
+  "svg-a-jpg",
+  "crear-favicon",
+  "quitar-metadatos-foto",
+  "imagen-a-base64",
+  "leer-codigo-qr",
+  "generar-codigo-qr",
+  "crear-collage",
+  "mermaid-a-svg",
+  "mermaid-a-png",
+  "crear-tarjeta",
   "comprimir-glb",
 ] as const;
 
@@ -132,13 +207,19 @@ export async function unlockInputs(files: InFile[], passwords: Record<string, st
   );
 }
 
-export async function runClientTool(slug: string, inputs: InFile[], options: AnyOptions, env: ClientEnv = {}): Promise<ToolResult> {
+export async function runClientTool(
+  slug: string,
+  inputs: InFile[],
+  options: AnyOptions,
+  env: ClientEnv = {},
+): Promise<ToolResult> {
   const p = env.progress;
   const files = await unlockInputs(inputs, env.passwords);
   // JPEG, PNG y WebP de las herramientas de imagen con MozJPEG, oxipng y libwebp (D-150).
   const codec = env.codec && env.wasm ? wasmEncoding(env.codec, env.wasm) : env.codec;
   const images: ImageEnv = { codec, wasm: env.wasm, fonts: env.fonts, progress: p, locale: env.locale };
-  if (Object.hasOwn(FIXED_FORMAT, slug)) return convertirImagen(files, { ...options, formato: FIXED_FORMAT[slug] }, images);
+  if (Object.hasOwn(FIXED_FORMAT, slug))
+    return convertirImagen(files, { ...options, formato: FIXED_FORMAT[slug] }, images);
   switch (slug) {
     case "convertir-imagen":
       return convertirImagen(files, options, images);
@@ -163,7 +244,12 @@ export async function runClientTool(slug: string, inputs: InFile[], options: Any
     case "mermaid-a-png":
       return exportarMermaid(files, options, slug === "mermaid-a-svg" ? "svg" : "png", images);
     case "comprimir-glb":
-      return (await import("./glb")).comprimirGlb(files, options, { wasm: env.wasm, codec, progress: p, locale: env.locale });
+      return (await import("./glb")).comprimirGlb(files, options, {
+        wasm: env.wasm,
+        codec,
+        progress: p,
+        locale: env.locale,
+      });
     case "unir-pdf":
       return unir(files, options, env.fonts, p, env.locale);
     case "dividir-pdf":
@@ -193,9 +279,16 @@ export async function runClientTool(slug: string, inputs: InFile[], options: Any
     case "pdf-a-imagenes": {
       // CMYK con perfil ICC solo existe en el servidor (LittleCMS); la web manda allí esos trabajos.
       if (options.color === "cmyk") throw new ToolError("UNSUPPORTED_FORMAT", "CMYK solo en el servidor");
-      const forced = slug === "pdf-a-jpg" ? "jpg" : slug === "pdf-a-png" ? "png" : slug === "pdf-a-webp" ? "webp" : options.formato;
-      return pdfAImagenes(files, { ...options, formato: forced }, need(env.renderer, "renderizador"), need(env.encoder, "codificador"),
-        env.renderMaxPixels ?? 50_000_000, p);
+      const forced =
+        slug === "pdf-a-jpg" ? "jpg" : slug === "pdf-a-png" ? "png" : slug === "pdf-a-webp" ? "webp" : options.formato;
+      return pdfAImagenes(
+        files,
+        { ...options, formato: forced },
+        need(env.renderer, "renderizador"),
+        need(env.encoder, "codificador"),
+        env.renderMaxPixels ?? 50_000_000,
+        p,
+      );
     }
     case "generar-contrasena":
       return generarContrasena(options);
@@ -257,11 +350,17 @@ export async function runClientTool(slug: string, inputs: InFile[], options: Any
       if (slug === "comparar-pdf") return comparar(files, options, textOf, env.fonts, env.locale);
       // buscar-en-pdf: la página muestra los resultados; aquí, la exportación a CSV de todos los archivos.
       const rows = [];
-      for (const file of files) for (const hit of searchText(await textOf(file), String(options.texto ?? ""), {
-        caseSensitive: Boolean(options.mayusculas), wholeWord: Boolean(options.palabra_completa), regex: Boolean(options.expresion_regular),
-      })) rows.push({ file: file.name, hit });
-      return { outputs: [{ name: "busqueda.csv", bytes: new TextEncoder().encode(hitsToCsv(rows)), mime: "text/csv" }],
-        notes: [notesFor(env.locale).results(rows.length)] };
+      for (const file of files)
+        for (const hit of searchText(await textOf(file), String(options.texto ?? ""), {
+          caseSensitive: Boolean(options.mayusculas),
+          wholeWord: Boolean(options.palabra_completa),
+          regex: Boolean(options.expresion_regular),
+        }))
+          rows.push({ file: file.name, hit });
+      return {
+        outputs: [{ name: "busqueda.csv", bytes: new TextEncoder().encode(hitsToCsv(rows)), mime: "text/csv" }],
+        notes: [notesFor(env.locale).results(rows.length)],
+      };
     }
     default:
       throw new ToolError("NOT_FOUND", slug);

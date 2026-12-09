@@ -7,7 +7,13 @@ export const FIELD_HOST = "campo.invalid";
 
 /** pdf-lib usa el punto para la jerarquía de campos («a.b»): en el nombre interno va un punto medio (D-238). */
 export function fieldName(text: string): string {
-  return text.replace(/\./g, "·").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 60) || "campo";
+  return (
+    text
+      .replace(/\./g, "·")
+      .replace(/[\u0000-\u001f]/g, " ")
+      .trim()
+      .slice(0, 60) || "campo"
+  );
 }
 
 export interface FieldResult {
@@ -53,7 +59,11 @@ export async function addFieldsFromLinks(bytes: Uint8Array, locale: "es" | "en" 
       } catch {
         label = m[2];
       }
-      found.push({ tipo: m[1], nombre: label.slice(0, 60), rect: [0, 1, 2, 3].map((k) => (rect.lookup(k) as PDFNumber).asNumber()) });
+      found.push({
+        tipo: m[1],
+        nombre: label.slice(0, 60),
+        rect: [0, 1, 2, 3].map((k) => (rect.lookup(k) as PDFNumber).asNumber()),
+      });
     }
     if (!found.length) continue;
     const rest = pdf.context.obj(keep.map((i) => annots.get(i)));
@@ -71,7 +81,8 @@ export async function addFieldsFromLinks(bytes: Uint8Array, locale: "es" | "en" 
       // Un campo que pdf-lib no acepte no tira el PDF entero: se queda con un nombre genérico o, si tampoco, sin campo.
       for (const candidate of [name, `campo ${fields + 1}-${found.indexOf(f) + 1}`]) {
         try {
-          const tooltip = f.tipo === "fecha" ? `${f.nombre} (${locale === "en" ? "dd/mm/yyyy" : "dd/mm/aaaa"})` : f.nombre;
+          const tooltip =
+            f.tipo === "fecha" ? `${f.nombre} (${locale === "en" ? "dd/mm/yyyy" : "dd/mm/aaaa"})` : f.nombre;
           if (f.tipo === "casilla") {
             const box = form.createCheckBox(candidate);
             const side = Math.min(width, height);
@@ -151,7 +162,10 @@ export async function splitByRows(bytes: Uint8Array, rows: number, locale: "es" 
     const keywords = pdf.getKeywords();
     if (keywords) part.setKeywords(keywords.split(/\s*[,;]\s*/));
     if (langCopy) part.catalog.set(PDFName.of("Lang"), langCopy);
-    const pages = await part.copyPages(pdf, Array.from({ length: Math.max(1, to - from + 1) }, (_, k) => from + k));
+    const pages = await part.copyPages(
+      pdf,
+      Array.from({ length: Math.max(1, to - from + 1) }, (_, k) => from + k),
+    );
     pages.forEach((p) => part.addPage(p));
     parts.push((await addFieldsFromLinks(await part.save({ useObjectStreams: true }), locale)).bytes);
   }

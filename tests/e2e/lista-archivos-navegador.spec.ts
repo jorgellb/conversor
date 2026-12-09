@@ -14,7 +14,11 @@ async function pdf(pages: number, size: [number, number] = [400, 500]): Promise<
   return Buffer.from(await doc.save());
 }
 
-const asPdf = async (name: string, pages: number, size?: [number, number]) => ({ name, mimeType: "application/pdf", buffer: await pdf(pages, size) });
+const asPdf = async (name: string, pages: number, size?: [number, number]) => ({
+  name,
+  mimeType: "application/pdf",
+  buffer: await pdf(pages, size),
+});
 const names = (page: Page) => page.locator(".file-row-name").allTextContents();
 const status = (page: Page, text: string) => page.getByRole("status").filter({ hasText: text });
 
@@ -27,19 +31,24 @@ async function dragRow(page: Page, from: string, onto: string, half: "top" | "bo
   const target = (await page.locator(".file-row", { hasText: onto }).boundingBox())!;
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
   await page.mouse.down();
-  await page.mouse.move(start.x + start.width / 2, target.y + target.height * (half === "top" ? 0.2 : 0.8), { steps: 15 });
+  await page.mouse.move(start.x + start.width / 2, target.y + target.height * (half === "top" ? 0.2 : 0.8), {
+    steps: 15,
+  });
   await page.mouse.up();
 }
 
 async function thumbsLoaded(page: Page, count: number) {
   const imgs = page.locator(".file-row-thumb img");
   await expect(imgs).toHaveCount(count, { timeout: 30_000 });
-  for (const img of await imgs.all()) await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
+  for (const img of await imgs.all())
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
 }
 
 test("cada PDF lleva su primera página en miniatura y cuántas tiene, y arriba el total", async ({ page }) => {
   await page.goto("/es/unir-pdf");
-  await page.locator('input[type="file"]').setInputFiles([await asPdf("uno.pdf", 1), await asPdf("dos.pdf", 2), await asPdf("tres.pdf", 3)]);
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles([await asPdf("uno.pdf", 1), await asPdf("dos.pdf", 2), await asPdf("tres.pdf", 3)]);
   const rows = page.locator(".file-row");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText("1 página");
@@ -51,9 +60,13 @@ test("cada PDF lleva su primera página en miniatura y cuántas tiene, y arriba 
 
 test("arrastrando el asa cambia el orden, y el PDF unido sale en ese orden", async ({ page }) => {
   await page.goto("/es/unir-pdf");
-  await page.locator('input[type="file"]').setInputFiles([
-    await asPdf("ancho.pdf", 1, [600, 300]), await asPdf("alto.pdf", 1, [300, 600]), await asPdf("cuadrado.pdf", 1, [400, 400]),
-  ]);
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles([
+      await asPdf("ancho.pdf", 1, [600, 300]),
+      await asPdf("alto.pdf", 1, [300, 600]),
+      await asPdf("cuadrado.pdf", 1, [400, 400]),
+    ]);
   // Con las miniaturas puestas, las filas ya no cambian de alto.
   await thumbsLoaded(page, 3);
   await dragRow(page, "cuadrado.pdf", "ancho.pdf", "top");
@@ -69,12 +82,18 @@ test("arrastrando el asa cambia el orden, y el PDF unido sale en ese orden", asy
   await expect(link).toBeVisible({ timeout: 60_000 });
   const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
   const merged = await PDFDocument.load(readFileSync(await download.path()));
-  expect(merged.getPages().map((p) => [p.getWidth(), p.getHeight()])).toEqual([[400, 400], [300, 600], [600, 300]]);
+  expect(merged.getPages().map((p) => [p.getWidth(), p.getHeight()])).toEqual([
+    [400, 400],
+    [300, 600],
+    [600, 300],
+  ]);
 });
 
 test("con ↑ y ↓ el foco se queda en el mismo archivo y se dice el puesto nuevo", async ({ page }) => {
   await page.goto("/es/unir-pdf");
-  await page.locator('input[type="file"]').setInputFiles([await asPdf("primero.pdf", 1), await asPdf("segundo.pdf", 1), await asPdf("tercero.pdf", 1)]);
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles([await asPdf("primero.pdf", 1), await asPdf("segundo.pdf", 1), await asPdf("tercero.pdf", 1)]);
   await page.getByRole("button", { name: "Bajar primero.pdf" }).focus();
   await page.keyboard.press("Enter");
   expect(await names(page)).toEqual(["segundo.pdf", "primero.pdf", "tercero.pdf"]);
@@ -86,7 +105,9 @@ test("con ↑ y ↓ el foco se queda en el mismo archivo y se dice el puesto nue
   await expect(page.getByRole("button", { name: "Subir primero.pdf" })).toBeFocused();
 });
 
-test("las imágenes dicen sus medidas, «Ordenar por nombre» entiende los números y «Quitar todos» vacía la lista", async ({ page }) => {
+test("las imágenes dicen sus medidas, «Ordenar por nombre» entiende los números y «Quitar todos» vacía la lista", async ({
+  page,
+}) => {
   await page.goto("/es/imagenes-a-pdf");
   await page.locator('input[type="file"]').setInputFiles([
     { name: "foto 10.jpg", mimeType: "image/jpeg", buffer: JPG },
@@ -110,7 +131,9 @@ test("un PDF con contraseña lo dice antes de empezar, y uno solo no lleva asa n
   const doc = await PDFDocument.load(await pdf(2));
   doc.encrypt({ userPassword: "abrir", ownerPassword: "dueno" });
   await page.goto("/es/girar-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "cifrado.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "cifrado.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
   const row = page.locator(".file-row");
   await expect(row).toContainText("Con contraseña", { timeout: 30_000 });
   await expect(row.locator(".file-row-handle")).toHaveCount(0);
@@ -120,7 +143,9 @@ test("un PDF con contraseña lo dice antes de empezar, y uno solo no lleva asa n
 
 test("en una herramienta del servidor el PDF no carga el motor para la miniatura", async ({ page }) => {
   const engine: string[] = [];
-  page.on("request", (r) => { if (/pdfium|\.wasm/i.test(r.url())) engine.push(r.url()); });
+  page.on("request", (r) => {
+    if (/pdfium|\.wasm/i.test(r.url())) engine.push(r.url());
+  });
   await page.goto("/es/comprimir-pdf");
   await page.locator('input[type="file"]').setInputFiles([await asPdf("grande.pdf", 2)]);
   const thumb = page.locator(".file-row-thumb");

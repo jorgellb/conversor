@@ -18,7 +18,9 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
   const locale = useLocale() as "es" | "en";
   const [me, setMe] = useState<{ email: string; pro: boolean; token: string } | null>(null);
   const [to, setTo] = useState<string[]>([""]);
-  const [state, setState] = useState<{ kind: "idle" | "sending" | "sent" } | { kind: "error"; code: string }>({ kind: "idle" });
+  const [state, setState] = useState<{ kind: "idle" | "sending" | "sent" } | { kind: "error"; code: string }>({
+    kind: "idle",
+  });
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,7 +34,9 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
         setTo([data.email]);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (!me) return null;
@@ -45,7 +49,9 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
       const turnstile = await solveTurnstile(box.current, config.turnstileSiteKey, locale);
       const recipients = (me.pro ? to : [me.email]).map((x) => x.trim()).filter(Boolean);
       await api(`/v1/jobs/${jobId}/outputs/${position}/mail`, {
-        method: "POST", token: me.token, body: { to: recipients, turnstile_token: turnstile, locale },
+        method: "POST",
+        token: me.token,
+        body: { to: recipients, turnstile_token: turnstile, locale },
       });
       setState({ kind: "sent" });
     } catch (err) {
@@ -56,27 +62,56 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
   return (
     <details className="w-full">
       <summary className="cursor-pointer text-sm font-medium">{t("title")}</summary>
-      <form className="mt-2 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+      <form
+        className="mt-2 flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+      >
         <p className="muted text-sm">{t("note")}</p>
         {me.pro ? (
           <>
             {to.map((value, i) => (
-              <input key={i} className="field" type="email" required={i === 0} aria-label={t("recipient", { n: i + 1 })} value={value}
-                onChange={(e) => setTo(to.map((x, j) => (j === i ? e.target.value : x)))} />
+              <input
+                key={i}
+                className="field"
+                type="email"
+                required={i === 0}
+                aria-label={t("recipient", { n: i + 1 })}
+                value={value}
+                onChange={(e) => setTo(to.map((x, j) => (j === i ? e.target.value : x)))}
+              />
             ))}
             {to.length < PRO_MAX && (
-              <button type="button" className="btn-secondary btn self-start px-3 py-1 text-sm" onClick={() => setTo([...to, ""])}>{t("add")}</button>
+              <button
+                type="button"
+                className="btn-secondary btn self-start px-3 py-1 text-sm"
+                onClick={() => setTo([...to, ""])}
+              >
+                {t("add")}
+              </button>
             )}
           </>
         ) : (
-          <p className="text-sm">{t("toSelf", { email: me.email })} <span className="muted">{t("freeNote")}</span></p>
+          <p className="text-sm">
+            {t("toSelf", { email: me.email })} <span className="muted">{t("freeNote")}</span>
+          </p>
         )}
         <div ref={box} />
         <button type="submit" className="btn self-start" disabled={state.kind === "sending" || state.kind === "sent"}>
           {state.kind === "sending" ? t("sending") : t("send")}
         </button>
-        {state.kind === "sent" && <p role="status" className="text-sm">{t("sent")}</p>}
-        {state.kind === "error" && <p role="alert" className="text-sm text-danger">{te.has(state.code) ? te(state.code) : te("INTERNAL")}</p>}
+        {state.kind === "sent" && (
+          <p role="status" className="text-sm">
+            {t("sent")}
+          </p>
+        )}
+        {state.kind === "error" && (
+          <p role="alert" className="text-sm text-danger">
+            {te.has(state.code) ? te(state.code) : te("INTERNAL")}
+          </p>
+        )}
       </form>
     </details>
   );

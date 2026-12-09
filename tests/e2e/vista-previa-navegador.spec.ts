@@ -9,7 +9,9 @@ test.use({ serviceWorkers: "block" });
 
 test("un PDF del navegador enseña su primera página y cuántas tiene", async ({ page }) => {
   await page.goto("/es/numerar-paginas-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "informe.pdf", mimeType: "application/pdf", buffer: await pdf(3) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "informe.pdf", mimeType: "application/pdf", buffer: await pdf(3) });
   await page.getByRole("button", { name: "Empezar" }).click();
   const preview = page.locator('[data-preview="pdf"]');
   await expect(preview.getByRole("img", { name: /^Primera página de .+\.pdf$/ })).toBeVisible();
@@ -27,7 +29,10 @@ test("un PDF del navegador enseña su primera página y cuántas tiene", async (
 
 test("con muchas salidas, solo las cuatro primeras llevan vista previa y el ZIP ninguna", async ({ page }) => {
   const photos = Array.from({ length: 6 }, (_, i) => ({ name: `foto-${i + 1}.png`, body: PNG, type: "image/png" }));
-  await mockServer(page, "quitar-fondo", [...photos, { name: "fotos.zip", body: Buffer.from("PK"), type: "application/zip" }]);
+  await mockServer(page, "quitar-fondo", [
+    ...photos,
+    { name: "fotos.zip", body: Buffer.from("PK"), type: "application/zip" },
+  ]);
   await page.goto("/es/quitar-fondo");
   await page.locator('input[type="file"]').setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
   await page.getByRole("button", { name: "Empezar" }).click();
@@ -56,9 +61,13 @@ test("una imagen del servidor se ve con los cuadros de la transparencia detrás"
 
 test("de un texto del servidor se pide solo el principio y se enseñan las primeras líneas", async ({ page }) => {
   const lines = Array.from({ length: 2000 }, (_, i) => `Línea ${i + 1} del texto extraído`);
-  const { requests } = await mockServer(page, "pdf-a-txt", [{ name: "texto.txt", body: Buffer.from(lines.join("\n")), type: "text/plain; charset=utf-8" }]);
+  const { requests } = await mockServer(page, "pdf-a-txt", [
+    { name: "texto.txt", body: Buffer.from(lines.join("\n")), type: "text/plain; charset=utf-8" },
+  ]);
   await page.goto("/es/pdf-a-txt");
-  await page.locator('input[type="file"]').setInputFiles({ name: "texto.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "texto.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
   await page.getByRole("button", { name: "Empezar" }).click();
   const text = page.getByLabel("Principio de texto.txt");
   await expect(text).toBeVisible();
@@ -72,10 +81,14 @@ test("en inglés, un PDF del servidor con sus páginas y uno que no se abre, sin
     { name: "broken.pdf", body: Buffer.from("esto no es un PDF"), type: "application/pdf" },
   ]);
   await page.goto("/en/word-to-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "letter.docx", mimeType: "application/octet-stream", buffer: Buffer.from("PK") });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "letter.docx", mimeType: "application/octet-stream", buffer: Buffer.from("PK") });
   await page.getByRole("button", { name: "Start" }).click();
   const good = page.locator(".result-file").filter({ hasText: "letter.pdf" });
-  await expect(good.getByRole("img", { name: "First page of letter.pdf" }).locator('canvas[data-rendered="1"]')).toBeVisible();
+  await expect(
+    good.getByRole("img", { name: "First page of letter.pdf" }).locator('canvas[data-rendered="1"]'),
+  ).toBeVisible();
   await expect(good).toContainText("2 pages");
   // El roto se queda sin vista previa, pero se descarga igual.
   const broken = page.locator(".result-file").filter({ hasText: "broken.pdf" });
@@ -86,18 +99,25 @@ test("en inglés, un PDF del servidor con sus páginas y uno que no se abre, sin
 test("el audio del servidor se escucha en la página", async ({ page, browserName }) => {
   await mockServer(page, "midi-a-wav", [{ name: "cancion.wav", body: wav(), type: "audio/wav" }]);
   await page.goto("/es/midi-a-wav");
-  await page.locator('input[type="file"]').setInputFiles({ name: "cancion.mid", mimeType: "audio/midi", buffer: Buffer.from("MThd") });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "cancion.mid", mimeType: "audio/midi", buffer: Buffer.from("MThd") });
   await page.getByRole("button", { name: "Empezar" }).click();
   const audio = page.getByLabel("Escuchar cancion.wav");
   await expect(audio).toBeVisible();
   await expect(audio).toHaveAttribute("controls", "");
   // WebKit carga el audio fuera de lo que Playwright intercepta: ahí basta con el reproductor.
-  if (browserName !== "webkit") await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.readyState)).toBeGreaterThan(0);
+  if (browserName !== "webkit")
+    await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.readyState)).toBeGreaterThan(0);
 });
 
 test("con «ahorro de datos», lo del servidor no se descarga para enseñarlo", async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, "connection", { configurable: true, get: () => ({ saveData: true }) }));
-  const { requests } = await mockServer(page, "quitar-fondo", [{ name: "foto-sin-fondo.png", body: PNG, type: "image/png" }]);
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "connection", { configurable: true, get: () => ({ saveData: true }) }),
+  );
+  const { requests } = await mockServer(page, "quitar-fondo", [
+    { name: "foto-sin-fondo.png", body: PNG, type: "image/png" },
+  ]);
   await page.goto("/es/quitar-fondo");
   await page.locator('input[type="file"]').setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
   await page.getByRole("button", { name: "Empezar" }).click();

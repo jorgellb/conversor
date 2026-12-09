@@ -15,15 +15,24 @@ export function validateCard(doc: CardDoc, files: Map<string, InFile>): void {
   };
   if (!doc || doc.version !== 1 || !Object.hasOwn(FACES, doc.format) || !doc.collage) bad("Tarjeta no válida");
   const { width, height } = doc.size ?? {};
-  if (!finite(width) || !finite(height) || width < 50 || height < 50 || width > 320 || height > 320) bad("Tamaño no válido");
+  if (!finite(width) || !finite(height) || width < 50 || height < 50 || width > 320 || height > 320)
+    bad("Tamaño no válido");
   const c = doc.collage;
-  if (!c.paper || Math.abs(c.paper.width - width) > 0.01 || Math.abs(c.paper.height - height) > 0.01) bad("Tamaño no válido");
+  if (!c.paper || Math.abs(c.paper.width - width) > 0.01 || Math.abs(c.paper.height - height) > 0.01)
+    bad("Tamaño no válido");
   if (!Array.isArray(c.pages) || c.pages.length !== FACES[doc.format].length) bad("Caras no válidas");
   validateDoc(c, files);
   const r = doc.recipients;
   if (r !== undefined) {
-    if (!Array.isArray(r.headers) || !Array.isArray(r.rows) || r.headers.length > CARD_LIMITS.headers || r.rows.length > CARD_LIMITS.recipients) bad("Destinatarios no válidos");
-    for (const v of [...r.headers, ...r.rows.flat()]) if (typeof v !== "string" || v.length > CARD_LIMITS.cell) bad("Destinatarios no válidos");
+    if (
+      !Array.isArray(r.headers) ||
+      !Array.isArray(r.rows) ||
+      r.headers.length > CARD_LIMITS.headers ||
+      r.rows.length > CARD_LIMITS.recipients
+    )
+      bad("Destinatarios no válidos");
+    for (const v of [...r.headers, ...r.rows.flat()])
+      if (typeof v !== "string" || v.length > CARD_LIMITS.cell) bad("Destinatarios no válidos");
   }
 }
 

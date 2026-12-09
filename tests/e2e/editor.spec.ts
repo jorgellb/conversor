@@ -13,13 +13,19 @@ function watchUploads(page: Page): Request[] {
 
 async function pdfText(bytes: Buffer): Promise<string[]> {
   const doc = await PDFDocument.load(bytes);
-  return doc.getPages().map((p) => extractPageContents(p.node).filter((a) => a.kind === "text").map((a) => (a.kind === "text" ? a.getText() : "")).join(" "));
+  return doc.getPages().map((p) =>
+    extractPageContents(p.node)
+      .filter((a) => a.kind === "text")
+      .map((a) => (a.kind === "text" ? a.getText() : ""))
+      .join(" "),
+  );
 }
 
 async function samplePdf(pages: number): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  for (let i = 0; i < pages; i += 1) doc.addPage([400, 500]).drawText(`Hoja ${i + 1}`, { x: 40, y: 450, size: 20, font });
+  for (let i = 0; i < pages; i += 1)
+    doc.addPage([400, 500]).drawText(`Hoja ${i + 1}`, { x: 40, y: 450, size: 20, font });
   return Buffer.from(await doc.save());
 }
 
@@ -83,7 +89,9 @@ test("editar-pdf: página en blanco con texto, rectángulo y firma escrita", asy
 
 test("editar-pdf: borrar, girar e insertar páginas", async ({ page }) => {
   await page.goto("/es/editar-pdf");
-  await page.locator('input[type="file"][accept=".pdf"]').setInputFiles({ name: "hojas.pdf", mimeType: "application/pdf", buffer: await samplePdf(3) });
+  await page
+    .locator('input[type="file"][accept=".pdf"]')
+    .setInputFiles({ name: "hojas.pdf", mimeType: "application/pdf", buffer: await samplePdf(3) });
   await expect(page.getByLabel("Página 3", { exact: true })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Borrar la página 2" }).click();
   await page.getByRole("button", { name: "Girar la página 1" }).click();
@@ -103,7 +111,9 @@ test("editar-pdf: borrar, girar e insertar páginas", async ({ page }) => {
 test("rellenar-pdf: campos con tildes, casilla y desplegable", async ({ page }) => {
   await page.goto("/es/rellenar-pdf");
   const sent = watchUploads(page);
-  await page.locator('input[type="file"][accept=".pdf"]').setInputFiles({ name: "solicitud.pdf", mimeType: "application/pdf", buffer: await formPdf() });
+  await page
+    .locator('input[type="file"][accept=".pdf"]')
+    .setInputFiles({ name: "solicitud.pdf", mimeType: "application/pdf", buffer: await formPdf() });
   await expect(page.getByRole("heading", { name: "Campos del formulario" })).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("nombre · Página 1").fill("Begoña Muñoz");
   await page.getByLabel("acepto · Página 1").check();
@@ -121,7 +131,9 @@ test("PDF con contraseña en una herramienta de navegador (D-17)", async ({ page
   doc.encrypt({ userPassword: "abrir", ownerPassword: "dueno" });
   const encrypted = Buffer.from(await doc.save());
   await page.goto("/es/girar-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "cifrado.pdf", mimeType: "application/pdf", buffer: encrypted });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "cifrado.pdf", mimeType: "application/pdf", buffer: encrypted });
   await page.getByRole("button", { name: "Empezar" }).click();
   await expect(page.getByText("Contraseña de cifrado.pdf")).toBeVisible({ timeout: 30_000 });
   await page.locator('input[type="password"]').fill("mala");
@@ -146,7 +158,9 @@ test("redactar-pdf: buscar, redactar todas las coincidencias y comprobar el resu
   doc.addPage([400, 400]).drawText("Segunda hoja sin datos", { x: 40, y: 330, size: 14, font });
   const sent = watchUploads(page);
   await page.goto("/es/redactar-pdf");
-  await page.locator('input[type="file"][accept=".pdf"]').setInputFiles({ name: "cliente.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
+  await page
+    .locator('input[type="file"][accept=".pdf"]')
+    .setInputFiles({ name: "cliente.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
   await expect(page.getByRole("heading", { name: "Redacción" })).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("Buscar texto").fill("juan perez");
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
@@ -162,14 +176,18 @@ test("redactar-pdf: buscar, redactar todas las coincidencias y comprobar el resu
   expect(sent).toEqual([]);
 });
 
-test("redactar-pdf: «eliminar solo el contenido bajo el área» conserva el resto del texto (D-153)", async ({ page }) => {
+test("redactar-pdf: «eliminar solo el contenido bajo el área» conserva el resto del texto (D-153)", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1400, height: 1400 });
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   doc.addPage([400, 400]).drawText("Cliente: Juan Pérez García", { x: 40, y: 330, size: 14, font });
   const sent = watchUploads(page);
   await page.goto("/es/redactar-pdf");
-  await page.locator('input[type="file"][accept=".pdf"]').setInputFiles({ name: "cliente.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
+  await page
+    .locator('input[type="file"][accept=".pdf"]')
+    .setInputFiles({ name: "cliente.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
   await expect(page.getByRole("heading", { name: "Redacción" })).toBeVisible({ timeout: 30_000 });
   // Por defecto, rasterizar (A.6).
   await expect(page.getByLabel("rasterizar las páginas afectadas a 300 ppp")).toBeChecked();
@@ -187,7 +205,9 @@ test("redactar-pdf: «eliminar solo el contenido bajo el área» conserva el res
 
 test("varias-paginas-por-hoja y recortar en el navegador", async ({ page }) => {
   await page.goto("/es/varias-paginas-por-hoja");
-  await page.locator('input[type="file"]').setInputFiles({ name: "cuatro.pdf", mimeType: "application/pdf", buffer: await samplePdf(4) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "cuatro.pdf", mimeType: "application/pdf", buffer: await samplePdf(4) });
   await page.getByLabel("Páginas por hoja").selectOption("4");
   await page.getByRole("button", { name: "Empezar" }).click();
   const link = page.locator("a[download]").first();
@@ -197,7 +217,9 @@ test("varias-paginas-por-hoja y recortar en el navegador", async ({ page }) => {
   expect((await PDFDocument.load(out)).getPageCount()).toBe(1);
 
   await page.goto("/es/recortar-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "margen.pdf", mimeType: "application/pdf", buffer: await samplePdf(1) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "margen.pdf", mimeType: "application/pdf", buffer: await samplePdf(1) });
   await page.getByLabel("Recortar automáticamente los márgenes blancos").check();
   await page.getByRole("button", { name: "Empezar" }).click();
   const link2 = page.locator("a[download]").first();
@@ -212,7 +234,9 @@ test("anotar-pdf: resaltado y nota como anotaciones estándar, lista de comentar
   await page.setViewportSize({ width: 1400, height: 1600 });
   const sent = watchUploads(page);
   await page.goto("/es/anotar-pdf");
-  await page.locator('input[type="file"][accept=".pdf"]').setInputFiles({ name: "notas.pdf", mimeType: "application/pdf", buffer: await samplePdf(1) });
+  await page
+    .locator('input[type="file"][accept=".pdf"]')
+    .setInputFiles({ name: "notas.pdf", mimeType: "application/pdf", buffer: await samplePdf(1) });
   const sheet = page.locator("svg.touch-none[viewBox]").first(); // el lienzo del editor, no la decoración de la página
   await expect(sheet).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("Autor").fill("Ana");
@@ -234,7 +258,10 @@ test("anotar-pdf: resaltado y nota como anotaciones estándar, lista de comentar
   await expect(comments.getByText(/Resaltar · Página 1/)).toBeVisible();
   await expect(comments.getByText(/Revisar esta hoja/)).toBeVisible();
 
-  const [xfdfDownload] = await Promise.all([page.waitForEvent("download"), comments.getByRole("button", { name: "Exportar comentarios (XFDF)" }).click()]);
+  const [xfdfDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    comments.getByRole("button", { name: "Exportar comentarios (XFDF)" }).click(),
+  ]);
   const xfdf = readFileSync(await xfdfDownload.path(), "utf8");
   expect(xfdf).toContain("<highlight");
   expect(xfdf).toContain("Revisar esta hoja");
@@ -242,7 +269,9 @@ test("anotar-pdf: resaltado y nota como anotaciones estándar, lista de comentar
   const bytes = await saveAndDownload(page);
   const doc = await PDFDocument.load(bytes);
   const annots = doc.getPage(0).node.Annots();
-  const subtypes = (annots?.asArray() ?? []).map((ref) => String((doc.context.lookup(ref) as PDFDict).get(PDFName.of("Subtype"))));
+  const subtypes = (annots?.asArray() ?? []).map((ref) =>
+    String((doc.context.lookup(ref) as PDFDict).get(PDFName.of("Subtype"))),
+  );
   expect(subtypes).toEqual(expect.arrayContaining(["/Highlight", "/Text"]));
   expect(sent).toEqual([]);
 });
@@ -251,7 +280,10 @@ test("lector-pdf: abre, busca, cambia el zoom, salta de página y descarga sin s
   await page.setViewportSize({ width: 1280, height: 1000 });
   const sent = watchUploads(page);
   await page.goto("/es/lector-pdf");
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "tres.pdf", mimeType: "application/pdf", buffer: await samplePdf(3) });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({ name: "tres.pdf", mimeType: "application/pdf", buffer: await samplePdf(3) });
   await expect(page.getByText("de 3", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-page="1"] canvas[data-rendered="1"]')).toHaveCount(1, { timeout: 30_000 });
 
@@ -268,7 +300,10 @@ test("lector-pdf: abre, busca, cambia el zoom, salta de página y descarga sin s
   await page.getByLabel("Página", { exact: true }).press("Enter");
   await expect(page.locator('[data-page="2"] canvas[data-rendered="1"]')).toHaveCount(1, { timeout: 30_000 });
 
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Descargar" }).click()]);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Descargar" }).click(),
+  ]);
   expect((await PDFDocument.load(readFileSync(await download.path()))).getPageCount()).toBe(3);
   expect(sent).toEqual([]);
 });
@@ -276,17 +311,23 @@ test("lector-pdf: abre, busca, cambia el zoom, salta de página y descarga sin s
 test("lector-pdf: miniaturas, marcadores y texto seleccionable", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto("/es/lector-pdf");
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "tres.pdf", mimeType: "application/pdf", buffer: await samplePdf(3) });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({ name: "tres.pdf", mimeType: "application/pdf", buffer: await samplePdf(3) });
   await expect(page.locator('[data-page="1"] .text-layer span').first()).toHaveText(/Hoja 1/, { timeout: 30_000 });
   // El texto se puede seleccionar: la selección del navegador lo devuelve.
-  const selected = await page.locator('[data-page="1"] .text-layer span').first().evaluate((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const sel = window.getSelection()!;
-    sel.removeAllRanges();
-    sel.addRange(range);
-    return sel.toString();
-  });
+  const selected = await page
+    .locator('[data-page="1"] .text-layer span')
+    .first()
+    .evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const sel = window.getSelection()!;
+      sel.removeAllRanges();
+      sel.addRange(range);
+      return sel.toString();
+    });
   expect(selected).toContain("Hoja 1");
 
   await page.getByRole("button", { name: "Panel lateral" }).click();
@@ -304,12 +345,16 @@ test("lector-pdf: los enlaces del PDF se pueden pulsar (D-23 y D-152)", async ({
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const pages = [doc.addPage([400, 500]), doc.addPage([400, 500]), doc.addPage([400, 500])];
   pages.forEach((p, i) => p.drawText(`Hoja ${i + 1}`, { x: 40, y: 450, size: 20, font }));
-  const link = (dict: Record<string, unknown>) => pages[0].node.addAnnot(doc.context.register(doc.context.obj({ Type: "Annot", Subtype: "Link", ...dict })));
+  const link = (dict: Record<string, unknown>) =>
+    pages[0].node.addAnnot(doc.context.register(doc.context.obj({ Type: "Annot", Subtype: "Link", ...dict })));
   link({ Rect: [40, 380, 200, 400], Dest: [pages[2].ref, PDFName.of("Fit")] });
   link({ Rect: [40, 330, 200, 350], A: { S: "URI", URI: PDFString.of("https://example.com/informe") } });
   link({ Rect: [40, 280, 200, 300], A: { S: "URI", URI: PDFString.of("javascript:alert(1)") } });
   await page.goto("/es/lector-pdf");
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "enlaces.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({ name: "enlaces.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
   const internal = page.locator('[data-page="1"] [data-pdf-link="internal"]');
   await expect(internal).toHaveCount(1, { timeout: 30_000 });
   const external = page.locator('[data-page="1"] [data-pdf-link="external"]');
@@ -327,7 +372,9 @@ test("lector-pdf: los enlaces del PDF se pueden pulsar (D-23 y D-152)", async ({
 test("recortar-pdf en modo visual y folleto con vista previa, hojeado e impresión", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1400 });
   await page.goto("/es/recortar-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "margen.pdf", mimeType: "application/pdf", buffer: await samplePdf(1) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "margen.pdf", mimeType: "application/pdf", buffer: await samplePdf(1) });
   await page.getByLabel("Modo visual (rectángulo sobre la vista previa)").check();
   const preview = page.locator("[data-crop-preview]");
   await expect(preview.locator('canvas[data-rendered="1"]')).toHaveCount(1, { timeout: 30_000 });
@@ -348,7 +395,9 @@ test("recortar-pdf en modo visual y folleto con vista previa, hojeado e impresi�
   expect(crop.width).toBeLessThan(210);
 
   await page.goto("/es/folleto-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "seis.pdf", mimeType: "application/pdf", buffer: await samplePdf(6) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "seis.pdf", mimeType: "application/pdf", buffer: await samplePdf(6) });
   await page.getByRole("button", { name: "Empezar" }).click();
   const booklet = page.getByRole("region", { name: "Vista previa del folleto" });
   // 6 páginas → 8 con blancos → 2 hojas de dos caras.

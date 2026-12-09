@@ -1,7 +1,18 @@
 // Copia de páginas entre documentos (D-277). `copyPages` de pdf-lib sigue los enlaces internos y los campos de formulario: se
 // llevaba entera cualquier página a la que apuntara una copiada (una página «eliminada» seguía dentro del archivo) y los
 // enlaces a páginas conservadas acababan en un duplicado. Aquí las páginas que no se copian son null y las que sí, la suya.
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNull, PDFObjectCopier, PDFPage, PDFRef, PDFString, type PDFObject } from "@cantoo/pdf-lib";
+import {
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFNull,
+  PDFObjectCopier,
+  PDFPage,
+  PDFRef,
+  PDFString,
+  type PDFObject,
+} from "@cantoo/pdf-lib";
 
 const name = (n: string) => PDFName.of(n);
 
@@ -78,7 +89,9 @@ function keepForm(out: PDFDocument, src: PDFDocument, copier: PDFObjectCopier, p
     const t = dict.get(name("T"));
     return t && "decodeText" in t ? (t as PDFString).decodeText() : "";
   };
-  const taken = new Set(fields.asArray().map((f) => (f instanceof PDFRef ? titleOf(out.context.lookup(f, PDFDict)) : "")));
+  const taken = new Set(
+    fields.asArray().map((f) => (f instanceof PDFRef ? titleOf(out.context.lookup(f, PDFDict)) : "")),
+  );
   for (const [ref, dict] of roots) {
     if (fields.asArray().includes(ref)) continue;
     // Dos documentos con un campo del mismo nombre: serían uno solo y compartirían el valor.

@@ -3,9 +3,30 @@
 import { CAPTION, reserved } from "./decor";
 import type { Cell, CollageDoc } from "./model";
 
-export type Template = "cuadricula" | "mosaico" | "filas" | "corazon" | "circulo" | "estrella" | "instantaneas" | "libre" | "tamano" | "documentacion";
+export type Template =
+  | "cuadricula"
+  | "mosaico"
+  | "filas"
+  | "corazon"
+  | "circulo"
+  | "estrella"
+  | "instantaneas"
+  | "libre"
+  | "tamano"
+  | "documentacion";
 
-export const TEMPLATES: Template[] = ["cuadricula", "mosaico", "filas", "corazon", "circulo", "estrella", "instantaneas", "libre", "tamano", "documentacion"];
+export const TEMPLATES: Template[] = [
+  "cuadricula",
+  "mosaico",
+  "filas",
+  "corazon",
+  "circulo",
+  "estrella",
+  "instantaneas",
+  "libre",
+  "tamano",
+  "documentacion",
+];
 
 /** Tamaño real de cada copia en mm (carné, ID-1, tarjeta, copia de foto o a medida). */
 export interface RealSize {
@@ -85,10 +106,16 @@ function mosaic(photos: LayoutPhoto[], area: Area, gap: number): Cell[] {
   const b = photos.slice(first);
   if (area.w >= area.h) {
     const w1 = (area.w - gap) * ratio;
-    return [...mosaic(a, { ...area, w: w1 }, gap), ...mosaic(b, { ...area, x: area.x + w1 + gap, w: area.w - w1 - gap }, gap)];
+    return [
+      ...mosaic(a, { ...area, w: w1 }, gap),
+      ...mosaic(b, { ...area, x: area.x + w1 + gap, w: area.w - w1 - gap }, gap),
+    ];
   }
   const h1 = (area.h - gap) * ratio;
-  return [...mosaic(a, { ...area, h: h1 }, gap), ...mosaic(b, { ...area, y: area.y + h1 + gap, h: area.h - h1 - gap }, gap)];
+  return [
+    ...mosaic(a, { ...area, h: h1 }, gap),
+    ...mosaic(b, { ...area, y: area.y + h1 + gap, h: area.h - h1 - gap }, gap),
+  ];
 }
 
 /** Filas justificadas: cada fila llena el ancho con las fotos a su proporción; se busca la altura que llena la página. */
@@ -210,7 +237,15 @@ function snapshots(photos: LayoutPhoto[], area: Area, gap: number, seed: number)
     const shrink = 0.9;
     const w = c.w * shrink;
     const h = c.h * shrink;
-    return { ...c, x: c.x + (c.w - w) / 2, y: c.y + (c.h - h) / 2, w, h, rotation: Math.round((random() * 2 - 1) * 8 * 10) / 10, polaroid: true };
+    return {
+      ...c,
+      x: c.x + (c.w - w) / 2,
+      y: c.y + (c.h - h) / 2,
+      w,
+      h,
+      rotation: Math.round((random() * 2 - 1) * 8 * 10) / 10,
+      polaroid: true,
+    };
   });
 }
 
@@ -219,12 +254,25 @@ function free(photos: LayoutPhoto[], area: Area, gap: number, seed: number): Cel
   return grid(photos, area, gap).map((c) => {
     const w = c.w * 0.85;
     const h = c.h * 0.85;
-    return { ...c, x: c.x + (c.w - w) * random(), y: c.y + (c.h - h) * random(), w, h, rotation: Math.round((random() * 2 - 1) * 10) };
+    return {
+      ...c,
+      x: c.x + (c.w - w) * random(),
+      y: c.y + (c.h - h) * random(),
+      w,
+      h,
+      rotation: Math.round((random() * 2 - 1) * 10),
+    };
   });
 }
 
 /** Columnas y filas de copias de w × h (ya giradas si toca) que caben en el área con la separación. */
-export function realSizeGrid(area: Area, gap: number, w: number, h: number, columns?: number): { cols: number; rows: number } {
+export function realSizeGrid(
+  area: Area,
+  gap: number,
+  w: number,
+  h: number,
+  columns?: number,
+): { cols: number; rows: number } {
   let cols = w > 0 ? Math.max(0, Math.floor((area.w + gap + 1e-6) / (w + gap))) : 0;
   if (columns) cols = Math.min(cols, columns);
   const rows = h > 0 ? Math.max(0, Math.floor((area.h + gap + 1e-6) / (h + gap))) : 0;
@@ -247,7 +295,10 @@ function realSize(photos: LayoutPhoto[], area: Area, gap: number, o: LayoutOptio
   return photos.slice(0, n).map((p, i) => {
     const cx = x0 + (i % usedCols) * (fw + gap) + fw / 2;
     const cy = y0 + Math.floor(i / usedCols) * (fh + gap) + fh / 2;
-    return cell(cx - size.w / 2, cy - size.h / 2, size.w, size.h, p.id, { rotation: o.rotate ? 90 : 0, ...(size.radius ? { radius: size.radius } : {}) });
+    return cell(cx - size.w / 2, cy - size.h / 2, size.w, size.h, p.id, {
+      rotation: o.rotate ? 90 : 0,
+      ...(size.radius ? { radius: size.radius } : {}),
+    });
   });
 }
 
@@ -272,12 +323,24 @@ function documentation(photos: LayoutPhoto[], area: Area, gap: number): Cell[] {
     if (score > best.score) best = { cols, w: pw, h: ph + caption, caption, score };
   }
   const x0 = area.x + (area.w - (best.cols * best.w + (best.cols - 1) * g)) / 2;
-  return photos.map((p, i) => cell(x0 + (i % best.cols) * (best.w + g), area.y + Math.floor(i / best.cols) * (best.h + g), best.w, best.h, p.id,
-    { captionHeight: best.caption, fit: "contain", panY: 1 }));
+  return photos.map((p, i) =>
+    cell(x0 + (i % best.cols) * (best.w + g), area.y + Math.floor(i / best.cols) * (best.h + g), best.w, best.h, p.id, {
+      captionHeight: best.caption,
+      fit: "contain",
+      panY: 1,
+    }),
+  );
 }
 
 /** Celdas de la plantilla para las fotos dadas (de 1 a 30) dentro del área, con la separación en mm. */
-export function layoutCells(template: Template, photos: LayoutPhoto[], area: Area, gap: number, seed = 1, o: LayoutOptions = {}): Cell[] {
+export function layoutCells(
+  template: Template,
+  photos: LayoutPhoto[],
+  area: Area,
+  gap: number,
+  seed = 1,
+  o: LayoutOptions = {},
+): Cell[] {
   const list = photos.slice(0, template === "tamano" ? 120 : MAX_PHOTOS);
   if (!list.length) return [];
   switch (template) {
@@ -311,7 +374,10 @@ export function usableArea(paper: { width: number; height: number }, margin: num
 }
 
 /** Área para las fotos: la útil menos lo que reservan el encabezado y los números de página (en la documentación). */
-export function contentArea(doc: Pick<CollageDoc, "paper" | "margin" | "header" | "pageNumbers">, documentation = false): Area {
+export function contentArea(
+  doc: Pick<CollageDoc, "paper" | "margin" | "header" | "pageNumbers">,
+  documentation = false,
+): Area {
   const area = usableArea(doc.paper, doc.margin);
   const { top, bottom } = reserved(doc, documentation);
   return { x: area.x, y: area.y + top, w: area.w, h: Math.max(10, area.h - top - bottom) };

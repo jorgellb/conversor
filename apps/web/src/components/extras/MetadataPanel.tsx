@@ -9,12 +9,24 @@ import { useEffect, useState } from "react";
 import { askWorker } from "@/lib/client-runner";
 
 const FIELDS: [keyof PdfMetadata, string][] = [
-  ["title", "titulo"], ["author", "autor"], ["subject", "asunto"], ["keywords", "palabras_clave"],
-  ["creationDate", "fecha_creacion"], ["modDate", "fecha_modificacion"], ["creator", "creador"], ["producer", "productor"],
+  ["title", "titulo"],
+  ["author", "autor"],
+  ["subject", "asunto"],
+  ["keywords", "palabras_clave"],
+  ["creationDate", "fecha_creacion"],
+  ["modDate", "fecha_modificacion"],
+  ["creator", "creador"],
+  ["producer", "productor"],
 ];
 
-export function MetadataPanel({ file, mode, onPrefill }: {
-  file: File; mode: "editar" | "eliminar"; onPrefill: (values: Record<string, string>) => void;
+export function MetadataPanel({
+  file,
+  mode,
+  onPrefill,
+}: {
+  file: File;
+  mode: "editar" | "eliminar";
+  onPrefill: (values: Record<string, string>) => void;
 }) {
   const t = useTranslations("metadata");
   const [meta, setMeta] = useState<PdfMetadata | null>(null);
@@ -30,8 +42,12 @@ export function MetadataPanel({ file, mode, onPrefill }: {
         setMeta(m);
         if (mode === "editar") onPrefill(Object.fromEntries(FIELDS.map(([k, opt]) => [opt, String(m[k] ?? "")])));
       })
-      .catch(() => { if (!cancelled) setFailed(true); });
-    return () => { cancelled = true; };
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
     // onPrefill cambia en cada render del padre; solo importa el archivo.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [file, mode]);
@@ -39,12 +55,21 @@ export function MetadataPanel({ file, mode, onPrefill }: {
   if (failed) return <p className="muted text-sm">{t("unreadable")}</p>;
   if (!meta) return null;
   const present = FIELDS.filter(([k]) => meta[k]);
-  if (mode === "editar") return <p className="muted text-sm" role="status">{t("prefilled", { name: file.name })}</p>;
+  if (mode === "editar")
+    return (
+      <p className="muted text-sm" role="status">
+        {t("prefilled", { name: file.name })}
+      </p>
+    );
   return (
     <div className="card flex flex-col gap-1 p-3 text-sm" role="status" aria-label={t("willRemove")}>
       <p className="font-medium">{present.length || meta.xmp ? t("willRemove") : t("nothing")}</p>
       <ul className="flex flex-col gap-0.5">
-        {present.map(([k]) => <li key={k}><span className="muted">{t(k)}:</span> {String(meta[k])}</li>)}
+        {present.map(([k]) => (
+          <li key={k}>
+            <span className="muted">{t(k)}:</span> {String(meta[k])}
+          </li>
+        ))}
         {meta.xmp && <li>{t("xmp")}</li>}
       </ul>
     </div>

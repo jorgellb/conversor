@@ -13,7 +13,9 @@ test.use({ serviceWorkers: "block" });
 
 async function openUnhydrated(page: Page, path: string): Promise<() => void> {
   let release!: () => void;
-  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route(/\/_next\/static\/chunks\/.+\.js(\?.*)?$/, async (route) => {
     await gate;
     await route.continue();
@@ -33,14 +35,18 @@ function reactProp(field: Locator, name: string): Promise<unknown> {
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`));
+    document.addEventListener("securitypolicyviolation", (e) =>
+      console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`),
+    );
   });
   page.on("console", (m) => {
     if (m.type() === "error" && m.text().startsWith("CSP")) throw new Error(m.text());
   });
 });
 
-test("opciones de una herramienta cambiadas antes de hidratar: texto, número, desplegable y casilla", async ({ page }) => {
+test("opciones de una herramienta cambiadas antes de hidratar: texto, número, desplegable y casilla", async ({
+  page,
+}) => {
   const release = await openUnhydrated(page, "/es/marca-de-agua-pdf");
   const text = page.getByLabel("Texto", { exact: true });
   const size = page.getByLabel("Tamaño (pt)");
@@ -97,7 +103,10 @@ test("lo que se sigue escribiendo justo al hidratar no vuelve a lo de antes", as
 
 test("lo hecho a mano manda sobre lo recordado, y lo recordado sigue valiendo para lo demás", async ({ page }) => {
   await page.addInitScript(() => {
-    window.localStorage.setItem("conversor:opciones:marca-de-agua-pdf", JSON.stringify({ texto: "RECORDADO", tamano: 64, posicion: "mosaico" }));
+    window.localStorage.setItem(
+      "conversor:opciones:marca-de-agua-pdf",
+      JSON.stringify({ texto: "RECORDADO", tamano: 64, posicion: "mosaico" }),
+    );
     window.localStorage.setItem("mermaid-borrador", "flowchart LR\n  Borrador --> Viejo");
   });
   let release = await openUnhydrated(page, "/es/marca-de-agua-pdf");
@@ -125,9 +134,13 @@ test("sin tocar nada, al hidratar no se avisa a React de ningún cambio", async 
     const seen: string[] = [];
     (window as unknown as { synthetic: string[] }).synthetic = seen;
     for (const type of ["input", "change", "click"]) {
-      document.addEventListener(type, (e) => {
-        if (!e.isTrusted) seen.push(`${type} ${(e.target as HTMLInputElement).type}`);
-      }, true);
+      document.addEventListener(
+        type,
+        (e) => {
+          if (!e.isTrusted) seen.push(`${type} ${(e.target as HTMLInputElement).type}`);
+        },
+        true,
+      );
     }
   });
   // El color de serie va en mayúsculas y el navegador lo da en minúsculas: no es un cambio.

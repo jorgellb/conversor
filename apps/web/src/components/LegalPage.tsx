@@ -13,7 +13,11 @@ function Piece({ piece, locale }: { piece: LegalPiece; locale: Locale }) {
     const href = `${pagePath(locale, piece.page as StaticKey)}${piece.hash ? `#${piece.hash}` : ""}`;
     return <Link href={href}>{piece.label}</Link>;
   }
-  return <a href={piece.href} {...(piece.href.startsWith("https:") ? { rel: "noreferrer" } : {})}>{piece.label}</a>;
+  return (
+    <a href={piece.href} {...(piece.href.startsWith("https:") ? { rel: "noreferrer" } : {})}>
+      {piece.label}
+    </a>
+  );
 }
 
 /**
@@ -36,7 +40,11 @@ export async function LegalPage({ pageKey, locale, email }: { pageKey: StaticKey
         {toc && (
           <nav className="help-nav" aria-label={t("onThisPage")}>
             <ul>
-              {sections.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.text}</a></li>)}
+              {sections.map((s) => (
+                <li key={s.id}>
+                  <a href={`#${s.id}`}>{s.text}</a>
+                </li>
+              ))}
             </ul>
           </nav>
         )}
@@ -44,17 +52,29 @@ export async function LegalPage({ pageKey, locale, email }: { pageKey: StaticKey
           <div className="card legal-prose p-6 sm:p-10">
             {blocks.map((b, i) =>
               b.kind === "h2" ? (
-                <h2 key={i} id={b.id}>{b.text}</h2>
+                <h2 key={i} id={b.id}>
+                  {b.text}
+                </h2>
               ) : (
-                <p key={i}>{b.pieces.map((piece, j) => <Piece key={j} piece={piece} locale={locale} />)}</p>
+                <p key={i}>
+                  {b.pieces.map((piece, j) => (
+                    <Piece key={j} piece={piece} locale={locale} />
+                  ))}
+                </p>
               ),
             )}
           </div>
           <nav className="legal-more" aria-label={t("seeAlso")}>
             <span>{t("seeAlso")}</span>
             <ul>
-              {others.map((key) => <li key={key}><Link href={pagePath(locale, key)}>{LEGAL[key]?.[locale]?.title}</Link></li>)}
-              <li><Link href={pagePath(locale, "contacto")}>{t("contact")}</Link></li>
+              {others.map((key) => (
+                <li key={key}>
+                  <Link href={pagePath(locale, key)}>{LEGAL[key]?.[locale]?.title}</Link>
+                </li>
+              ))}
+              <li>
+                <Link href={pagePath(locale, "contacto")}>{t("contact")}</Link>
+              </li>
             </ul>
           </nav>
         </div>

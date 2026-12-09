@@ -18,7 +18,8 @@ describe("imagen al compartir", () => {
 
   it("recorta la descripción por palabras", () => {
     expect(clip("Corta.")).toBe("Corta.");
-    const long = "Une varios PDF en uno solo, en el orden que quieras, con marcadores para cada archivo y sin subir nada al servidor porque se hace en tu navegador.";
+    const long =
+      "Une varios PDF en uno solo, en el orden que quieras, con marcadores para cada archivo y sin subir nada al servidor porque se hace en tu navegador.";
     const cut = clip(long, 80);
     expect(cut.length).toBeLessThanOrEqual(80);
     expect(cut.endsWith("…")).toBe(true);
@@ -28,8 +29,11 @@ describe("imagen al compartir", () => {
 
   it("dibuja un PNG de 1200 × 630 con las fuentes de la web", async () => {
     const res = await ogImage({
-      site: "Producto Demo", title: "Comprimir PDF", description: "Reduce el peso de tus PDF sin perder calidad.",
-      eyebrow: { text: "PDF", color: CATEGORY_COLORS.pdf }, note: { text: "Tu archivo no sale de tu dispositivo.", ok: true },
+      site: "Producto Demo",
+      title: "Comprimir PDF",
+      description: "Reduce el peso de tus PDF sin perder calidad.",
+      eyebrow: { text: "PDF", color: CATEGORY_COLORS.pdf },
+      note: { text: "Tu archivo no sale de tu dispositivo.", ok: true },
     });
     const png = Buffer.from(await res.arrayBuffer());
     expect(res.headers.get("content-type")).toBe("image/png");

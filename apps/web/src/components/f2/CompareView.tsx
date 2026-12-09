@@ -21,18 +21,39 @@ function FilePick({ label, file, onFile }: { label: string; file: File | null; o
     <label className="card flex flex-1 cursor-pointer flex-col gap-1 p-3 text-sm">
       <span className="font-semibold">{label}</span>
       <span className="muted truncate">{file?.name ?? "—"}</span>
-      <input type="file" accept=".pdf" className="sr-only" aria-label={label} onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
+      <input
+        type="file"
+        accept=".pdf"
+        className="sr-only"
+        aria-label={label}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onFile(f);
+          e.target.value = "";
+        }}
+      />
     </label>
   );
 }
 
 /** Página de A y de B superpuestas: lo que solo está en A sale en rojo, lo que solo está en B en azul. */
-function Overlay({ a, b, index }: { a: { id: string; size: { width: number; height: number } }; b: { id: string; size: { width: number; height: number } }; index: number }) {
+function Overlay({
+  a,
+  b,
+  index,
+}: {
+  a: { id: string; size: { width: number; height: number } };
+  b: { id: string; size: { width: number; height: number } };
+  index: number;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let cancelled = false;
     const scale = W / Math.max(a.size.width, b.size.width);
-    void Promise.all([askViewer<{ bitmap: ImageBitmap }>("__page", { docId: a.id, index, scale }), askViewer<{ bitmap: ImageBitmap }>("__page", { docId: b.id, index, scale })])
+    void Promise.all([
+      askViewer<{ bitmap: ImageBitmap }>("__page", { docId: a.id, index, scale }),
+      askViewer<{ bitmap: ImageBitmap }>("__page", { docId: b.id, index, scale }),
+    ])
       .then(([ra, rb]) => {
         const c = canvas.current;
         if (cancelled || !c) return;
@@ -66,7 +87,9 @@ function Overlay({ a, b, index }: { a: { id: string; size: { width: number; heig
         c.dataset.rendered = "1";
       })
       .catch(() => undefined);
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [a, b, index]);
   return <canvas ref={canvas} className="bg-white shadow" style={{ width: W }} data-overlay />;
 }
@@ -98,13 +121,20 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
       .catch((err) => setError(err instanceof ClientToolError ? err.code : "INTERNAL"));
   }, [fa, fb]);
 
-  const changes: Change[] = useMemo(() => (texts ? compareTexts(texts[0], texts[1], { ignorar_mayusculas_espacios: ignore }) : []), [texts, ignore]);
+  const changes: Change[] = useMemo(
+    () => (texts ? compareTexts(texts[0], texts[1], { ignorar_mayusculas_espacios: ignore }) : []),
+    [texts, ignore],
+  );
 
   const scrollTo = (i: number) => {
     setActive(i);
     const c = changes[i];
-    for (const [side, part] of [["a", c.a], ["b", c.b]] as const) {
-      if (part) document.getElementById(`cmp-${side}-${part.page}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    for (const [side, part] of [
+      ["a", c.a],
+      ["b", c.b],
+    ] as const) {
+      if (part)
+        document.getElementById(`cmp-${side}-${part.page}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   };
 
@@ -113,33 +143,47 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
     try {
       const res = await runInBrowser(spec.slug, [fa, fb], { ignorar_mayusculas_espacios: ignore }, () => undefined);
       const out = res.outputs[0];
-      setReport({ name: out.name, url: URL.createObjectURL(new Blob([new Uint8Array(out.bytes)], { type: out.mime })) });
+      setReport({
+        name: out.name,
+        url: URL.createObjectURL(new Blob([new Uint8Array(out.bytes)], { type: out.mime })),
+      });
     } catch (err) {
       setError(err instanceof ClientToolError ? err.code : "INTERNAL");
     }
   }
 
-  const pageColumn = (side: "a" | "b", doc: typeof docA.doc) => doc && (
-    <div className="flex flex-col gap-3">
-      {doc.pages.map((size, i) => {
-        const k = W / size.width;
-        return (
-          <div key={i} id={`cmp-${side}-${i}`} className="relative" data-cmp-page={`${side}${i + 1}`}>
-            <PageCanvas docId={doc.id} index={i} pageWidth={size.width} pageHeight={size.height} cssWidth={W} />
-            {changes.map((c, ci) => {
-              const part = side === "a" ? c.a : c.b;
-              if (!part || part.page !== i) return null;
-              return part.areas.map((ar, ai) => (
-                <span key={`${ci}-${ai}`} data-change={c.kind} className="pointer-events-none absolute"
-                  style={{ left: ar.x * k, top: ar.y * k, width: ar.width * k, height: ar.height * k, background: COLORS[c.kind],
-                    outline: active === ci ? "2px solid rgb(37 99 235)" : undefined }} />
-              ));
-            })}
-          </div>
-        );
-      })}
-    </div>
-  );
+  const pageColumn = (side: "a" | "b", doc: typeof docA.doc) =>
+    doc && (
+      <div className="flex flex-col gap-3">
+        {doc.pages.map((size, i) => {
+          const k = W / size.width;
+          return (
+            <div key={i} id={`cmp-${side}-${i}`} className="relative" data-cmp-page={`${side}${i + 1}`}>
+              <PageCanvas docId={doc.id} index={i} pageWidth={size.width} pageHeight={size.height} cssWidth={W} />
+              {changes.map((c, ci) => {
+                const part = side === "a" ? c.a : c.b;
+                if (!part || part.page !== i) return null;
+                return part.areas.map((ar, ai) => (
+                  <span
+                    key={`${ci}-${ai}`}
+                    data-change={c.kind}
+                    className="pointer-events-none absolute"
+                    style={{
+                      left: ar.x * k,
+                      top: ar.y * k,
+                      width: ar.width * k,
+                      height: ar.height * k,
+                      background: COLORS[c.kind],
+                      outline: active === ci ? "2px solid rgb(37 99 235)" : undefined,
+                    }}
+                  />
+                ));
+              })}
+            </div>
+          );
+        })}
+      </div>
+    );
 
   const both = docA.doc && docB.doc;
   const pages = both ? Math.min(docA.doc!.pages.length, docB.doc!.pages.length) : 0;
@@ -151,39 +195,81 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
         <FilePick label={t("fileB")} file={fb} onFile={setFb} />
       </div>
       {/* Lo que llega de otro origen ocupa el hueco libre (A antes que B); con los dos puestos, cambia B. */}
-      <FileSources accept={["pdf"]} multiple align="start" onFiles={([first, second]) => {
-        if (fa) return setFb(first);
-        setFa(first);
-        if (second) setFb(second);
-      }} />
-      <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>{tt("clientNotice")}</p>
+      <FileSources
+        accept={["pdf"]}
+        multiple
+        align="start"
+        onFiles={([first, second]) => {
+          if (fa) return setFb(first);
+          setFa(first);
+          if (second) setFb(second);
+        }}
+      />
+      <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>
+        {tt("clientNotice")}
+      </p>
       {fa && fb && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <div className="flex gap-1" role="tablist" aria-label={t("view")}>
             {(["text", "overlay", "slider"] as const).map((v) => (
-              <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? "btn px-3 py-1" : "btn-secondary btn px-3 py-1"}
-                onClick={() => setView(v)}>{t(`view_${v}`)}</button>
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={view === v}
+                className={view === v ? "btn px-3 py-1" : "btn-secondary btn px-3 py-1"}
+                onClick={() => setView(v)}
+              >
+                {t(`view_${v}`)}
+              </button>
             ))}
           </div>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={ignore} onChange={(e) => setIgnore(e.target.checked)} />{t("ignore")}</label>
-          <button type="button" className="btn-secondary btn" onClick={() => void downloadReport()} disabled={!texts}>{t("report")}</button>
-          {report && <a className="btn-secondary btn" href={report.url} download={report.name}>{tt("download")} · {report.name}</a>}
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={ignore} onChange={(e) => setIgnore(e.target.checked)} />
+            {t("ignore")}
+          </label>
+          <button type="button" className="btn-secondary btn" onClick={() => void downloadReport()} disabled={!texts}>
+            {t("report")}
+          </button>
+          {report && (
+            <a className="btn-secondary btn" href={report.url} download={report.name}>
+              {tt("download")} · {report.name}
+            </a>
+          )}
         </div>
       )}
-      {error && <p role="alert" className="card p-4 text-danger">{te.has(error) ? te(error) : te("INTERNAL")}</p>}
+      {error && (
+        <p role="alert" className="card p-4 text-danger">
+          {te.has(error) ? te(error) : te("INTERNAL")}
+        </p>
+      )}
       {texts && view === "text" && (
         <div className="flex flex-col gap-4 lg:flex-row">
-          <aside className="card flex max-h-[80vh] flex-col gap-1 overflow-auto p-3 text-sm lg:w-72" aria-label={t("changes")}>
-            <p className="font-semibold" aria-live="polite">{changes.length ? t("count", { count: changes.length }) : t("same")}</p>
+          <aside
+            className="card flex max-h-[80vh] flex-col gap-1 overflow-auto p-3 text-sm lg:w-72"
+            aria-label={t("changes")}
+          >
+            <p className="font-semibold" aria-live="polite">
+              {changes.length ? t("count", { count: changes.length }) : t("same")}
+            </p>
             <ol className="flex flex-col gap-1">
               {changes.map((c, i) => (
                 <li key={i}>
-                  <button type="button" className="w-full rounded px-1 text-left" onClick={() => scrollTo(i)}
-                    style={{ background: active === i ? "var(--color-brand-100)" : undefined }}>
+                  <button
+                    type="button"
+                    className="w-full rounded px-1 text-left"
+                    onClick={() => scrollTo(i)}
+                    style={{ background: active === i ? "var(--color-brand-100)" : undefined }}
+                  >
                     <span className="font-medium">{t(`kind_${c.kind}`)}</span>{" "}
-                    <span className="muted">· {c.a ? `A ${c.a.page + 1}` : ""}{c.a && c.b ? " / " : ""}{c.b ? `B ${c.b.page + 1}` : ""}</span>
+                    <span className="muted">
+                      · {c.a ? `A ${c.a.page + 1}` : ""}
+                      {c.a && c.b ? " / " : ""}
+                      {c.b ? `B ${c.b.page + 1}` : ""}
+                    </span>
                     <br />
-                    {c.a && <del className="text-danger">{c.a.text.slice(0, 80)}</del>}{c.a && c.b ? " → " : ""}
+                    {c.a && <del className="text-danger">{c.a.text.slice(0, 80)}</del>}
+                    {c.a && c.b ? " → " : ""}
                     {c.b && <ins className="text-ok">{c.b.text.slice(0, 80)}</ins>}
                   </button>
                 </li>
@@ -199,26 +285,68 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
       {both && view !== "text" && (
         <div className="flex flex-col items-start gap-2">
           <div className="flex items-center gap-2 text-sm">
-            <button type="button" className="btn-secondary btn px-2" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={t("prev")}>‹</button>
+            <button
+              type="button"
+              className="btn-secondary btn px-2"
+              disabled={page === 0}
+              onClick={() => setPage(page - 1)}
+              aria-label={t("prev")}
+            >
+              ‹
+            </button>
             <span>{t("page", { n: page + 1, total: pages })}</span>
-            <button type="button" className="btn-secondary btn px-2" disabled={page >= pages - 1} onClick={() => setPage(page + 1)} aria-label={t("next")}>›</button>
+            <button
+              type="button"
+              className="btn-secondary btn px-2"
+              disabled={page >= pages - 1}
+              onClick={() => setPage(page + 1)}
+              aria-label={t("next")}
+            >
+              ›
+            </button>
           </div>
           {view === "overlay" ? (
             <>
-              <Overlay a={{ id: docA.doc!.id, size: docA.doc!.pages[page] }} b={{ id: docB.doc!.id, size: docB.doc!.pages[page] }} index={page} />
+              <Overlay
+                a={{ id: docA.doc!.id, size: docA.doc!.pages[page] }}
+                b={{ id: docB.doc!.id, size: docB.doc!.pages[page] }}
+                index={page}
+              />
               <p className="muted text-sm">{t("overlayHint")}</p>
             </>
           ) : (
             <>
               <div className="relative" style={{ width: W }}>
-                <PageCanvas docId={docA.doc!.id} index={page} pageWidth={docA.doc!.pages[page].width} pageHeight={docA.doc!.pages[page].height} cssWidth={W} />
+                <PageCanvas
+                  docId={docA.doc!.id}
+                  index={page}
+                  pageWidth={docA.doc!.pages[page].width}
+                  pageHeight={docA.doc!.pages[page].height}
+                  cssWidth={W}
+                />
                 <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${slider}%)` }} data-slider-b>
-                  <PageCanvas docId={docB.doc!.id} index={page} pageWidth={docB.doc!.pages[page].width} pageHeight={docB.doc!.pages[page].height} cssWidth={W} />
+                  <PageCanvas
+                    docId={docB.doc!.id}
+                    index={page}
+                    pageWidth={docB.doc!.pages[page].width}
+                    pageHeight={docB.doc!.pages[page].height}
+                    cssWidth={W}
+                  />
                 </div>
-                <span className="pointer-events-none absolute bottom-0 top-0 w-0.5" style={{ left: `${slider}%`, background: "var(--color-brand-500)" }} />
+                <span
+                  className="pointer-events-none absolute bottom-0 top-0 w-0.5"
+                  style={{ left: `${slider}%`, background: "var(--color-brand-500)" }}
+                />
               </div>
-              <label className="flex items-center gap-2 text-sm">{t("slider")}
-                <input type="range" min={0} max={100} value={slider} onChange={(e) => setSlider(Number(e.target.value))} />
+              <label className="flex items-center gap-2 text-sm">
+                {t("slider")}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={slider}
+                  onChange={(e) => setSlider(Number(e.target.value))}
+                />
               </label>
             </>
           )}

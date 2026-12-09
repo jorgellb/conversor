@@ -7,9 +7,20 @@ export type PreviewKind = "pdf" | "image" | "audio" | "video" | "text";
 const IMAGE = new Set(["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "ico", "svg"]);
 /** Tipo con el que se pregunta al navegador si sabe reproducirlo. */
 export const MEDIA_TYPES: Record<string, string> = {
-  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", opus: 'audio/ogg; codecs="opus"', m4a: "audio/mp4",
-  aac: "audio/aac", flac: "audio/flac", weba: "audio/webm",
-  mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", ogv: "video/ogg", mov: "video/quicktime",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  ogg: "audio/ogg",
+  oga: "audio/ogg",
+  opus: 'audio/ogg; codecs="opus"',
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  flac: "audio/flac",
+  weba: "audio/webm",
+  mp4: "video/mp4",
+  m4v: "video/mp4",
+  webm: "video/webm",
+  ogv: "video/ogg",
+  mov: "video/quicktime",
 };
 const TEXT = new Set(["txt", "csv", "tsv", "md", "srt", "vtt", "json", "log"]);
 
@@ -28,15 +39,36 @@ export function previewKind(name: string): PreviewKind | null {
 
 /** Tipo de cada resultado al compartirlo o copiarlo: el servidor de descargas lo sirve como descarga, sin un tipo útil. */
 const SHARE_TYPES: Record<string, string> = {
-  pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
-  avif: "image/avif", bmp: "image/bmp", svg: "image/svg+xml", ico: "image/x-icon", tif: "image/tiff", tiff: "image/tiff",
-  txt: "text/plain", csv: "text/csv", tsv: "text/tab-separated-values", md: "text/markdown", srt: "text/plain",
-  vtt: "text/vtt", json: "application/json", log: "text/plain", html: "text/html", xml: "application/xml",
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  avif: "image/avif",
+  bmp: "image/bmp",
+  svg: "image/svg+xml",
+  ico: "image/x-icon",
+  tif: "image/tiff",
+  tiff: "image/tiff",
+  txt: "text/plain",
+  csv: "text/csv",
+  tsv: "text/tab-separated-values",
+  md: "text/markdown",
+  srt: "text/plain",
+  vtt: "text/vtt",
+  json: "application/json",
+  log: "text/plain",
+  html: "text/html",
+  xml: "application/xml",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  odt: "application/vnd.oasis.opendocument.text", ods: "application/vnd.oasis.opendocument.spreadsheet",
-  odp: "application/vnd.oasis.opendocument.presentation", rtf: "application/rtf", epub: "application/epub+zip",
+  odt: "application/vnd.oasis.opendocument.text",
+  ods: "application/vnd.oasis.opendocument.spreadsheet",
+  odp: "application/vnd.oasis.opendocument.presentation",
+  rtf: "application/rtf",
+  epub: "application/epub+zip",
   zip: "application/zip",
 };
 

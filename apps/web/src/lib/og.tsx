@@ -11,8 +11,17 @@ export const OG_SIZE = { width: 1200, height: 630 };
 
 /** Los colores de cada categoría (`--c-<id>` del tema claro en globals.css; la prueba comprueba que no se separan). */
 export const CATEGORY_COLORS: Record<string, string> = {
-  pdf: "#d6411e", office: "#2459c4", image: "#c22f6b", audio: "#a8670a", video: "#6b3fc9", ai: "#0d8478", data: "#2f7d32",
-  "3d": "#c0560c", sign: "#364fc7", invoice: "#5a7317", convert: "#47505e",
+  pdf: "#d6411e",
+  office: "#2459c4",
+  image: "#c22f6b",
+  audio: "#a8670a",
+  video: "#6b3fc9",
+  ai: "#0d8478",
+  data: "#2f7d32",
+  "3d": "#c0560c",
+  sign: "#364fc7",
+  invoice: "#5a7317",
+  convert: "#47505e",
 };
 
 const INK = "#15171b";
@@ -31,15 +40,23 @@ type Font = { name: string; data: Buffer; weight: 400 | 500 | 600; style: "norma
 // Instancias fijas de las fuentes variables de la web (Satori no lee WOFF2 ni fuentes variables), en public/fonts/og, que
 // la imagen de Docker ya copia. Noto Sans, al final, pone lo que no esté en el juego latino de las otras.
 const FONTS: [file: string, name: string, weight: Font["weight"]][] = [
-  ["og/fraunces-480.ttf", "Fraunces", 500], ["og/fraunces-600.ttf", "Fraunces", 600],
-  ["og/inter-400.ttf", "Inter", 400], ["og/inter-600.ttf", "Inter", 600], ["NotoSans-Regular.ttf", "Noto Sans", 400],
+  ["og/fraunces-480.ttf", "Fraunces", 500],
+  ["og/fraunces-600.ttf", "Fraunces", 600],
+  ["og/inter-400.ttf", "Inter", 400],
+  ["og/inter-600.ttf", "Inter", 600],
+  ["NotoSans-Regular.ttf", "Noto Sans", 400],
 ];
 
 let loaded: Promise<Font[]> | null = null;
 
 function fonts(): Promise<Font[]> {
   loaded ??= Promise.all(
-    FONTS.map(async ([file, name, weight]) => ({ name, weight, style: "normal" as const, data: await readFile(join(process.cwd(), "public/fonts", file)) })),
+    FONTS.map(async ([file, name, weight]) => ({
+      name,
+      weight,
+      style: "normal" as const,
+      data: await readFile(join(process.cwd(), "public/fonts", file)),
+    })),
   ).catch((error: unknown) => {
     loaded = null;
     throw error;
@@ -70,41 +87,92 @@ const mark = (style: Record<string, number>) => <div style={{ position: "absolut
 export async function ogImage(card: OgCard): Promise<ImageResponse> {
   const titleSize = card.title.length > 44 ? 58 : card.title.length > 26 ? 68 : 80;
   return new ImageResponse(
-    (
-      <div style={{ width: "100%", height: "100%", display: "flex", padding: 40, background: PAPER, fontFamily: "Inter" }}>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", border: `1.5px solid ${LINE}`, borderRadius: 28, padding: "52px 64px 48px" }}>
-          {mark({ left: 20, top: 20, width: 24, height: 2 })}{mark({ left: 20, top: 20, width: 2, height: 24 })}
-          {mark({ right: 20, top: 20, width: 24, height: 2 })}{mark({ right: 20, top: 20, width: 2, height: 24 })}
-          {mark({ left: 20, bottom: 20, width: 24, height: 2 })}{mark({ left: 20, bottom: 20, width: 2, height: 24 })}
-          {mark({ right: 20, bottom: 20, width: 24, height: 2 })}{mark({ right: 20, bottom: 20, width: 2, height: 24 })}
-          <div style={{ display: "flex", alignItems: "center" }}>
-            <img src={ICON} width={52} height={52} alt="" />
-            <div style={{ marginLeft: 16, fontFamily: "Fraunces", fontWeight: 600, fontSize: 32, color: INK, letterSpacing: -0.5 }}>{card.site}</div>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            {card.eyebrow && (
-              <div style={{ display: "flex", alignItems: "center", marginBottom: 18 }}>
-                <div style={{ width: 14, height: 14, borderRadius: 3, background: card.eyebrow.color }} />
-                <div style={{ marginLeft: 12, fontWeight: 600, fontSize: 24, letterSpacing: 3, textTransform: "uppercase", color: card.eyebrow.color }}>{card.eyebrow.text}</div>
-              </div>
-            )}
-            <div style={{ fontFamily: "Fraunces", fontWeight: 500, fontSize: titleSize, lineHeight: 1.06, letterSpacing: -titleSize * 0.012, color: INK, maxWidth: 1000 }}>
-              {card.title}
-            </div>
-            {card.description && (
-              <div style={{ marginTop: 22, fontSize: 28, lineHeight: 1.4, color: MUTED, maxWidth: 980 }}>{clip(card.description)}</div>
-            )}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 24 }}>
-            <div style={{ display: "flex", alignItems: "center", fontWeight: 600, color: INK }}>
-              <div style={{ width: 12, height: 12, borderRadius: 6, background: card.note.ok ? OK : LINE, marginRight: 12 }} />
-              {card.note.text}
-            </div>
-            <div style={{ color: MUTED }}>{new URL(webUrl()).host}</div>
+    <div
+      style={{ width: "100%", height: "100%", display: "flex", padding: 40, background: PAPER, fontFamily: "Inter" }}
+    >
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          position: "relative",
+          border: `1.5px solid ${LINE}`,
+          borderRadius: 28,
+          padding: "52px 64px 48px",
+        }}
+      >
+        {mark({ left: 20, top: 20, width: 24, height: 2 })}
+        {mark({ left: 20, top: 20, width: 2, height: 24 })}
+        {mark({ right: 20, top: 20, width: 24, height: 2 })}
+        {mark({ right: 20, top: 20, width: 2, height: 24 })}
+        {mark({ left: 20, bottom: 20, width: 24, height: 2 })}
+        {mark({ left: 20, bottom: 20, width: 2, height: 24 })}
+        {mark({ right: 20, bottom: 20, width: 24, height: 2 })}
+        {mark({ right: 20, bottom: 20, width: 2, height: 24 })}
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <img src={ICON} width={52} height={52} alt="" />
+          <div
+            style={{
+              marginLeft: 16,
+              fontFamily: "Fraunces",
+              fontWeight: 600,
+              fontSize: 32,
+              color: INK,
+              letterSpacing: -0.5,
+            }}
+          >
+            {card.site}
           </div>
         </div>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          {card.eyebrow && (
+            <div style={{ display: "flex", alignItems: "center", marginBottom: 18 }}>
+              <div style={{ width: 14, height: 14, borderRadius: 3, background: card.eyebrow.color }} />
+              <div
+                style={{
+                  marginLeft: 12,
+                  fontWeight: 600,
+                  fontSize: 24,
+                  letterSpacing: 3,
+                  textTransform: "uppercase",
+                  color: card.eyebrow.color,
+                }}
+              >
+                {card.eyebrow.text}
+              </div>
+            </div>
+          )}
+          <div
+            style={{
+              fontFamily: "Fraunces",
+              fontWeight: 500,
+              fontSize: titleSize,
+              lineHeight: 1.06,
+              letterSpacing: -titleSize * 0.012,
+              color: INK,
+              maxWidth: 1000,
+            }}
+          >
+            {card.title}
+          </div>
+          {card.description && (
+            <div style={{ marginTop: 22, fontSize: 28, lineHeight: 1.4, color: MUTED, maxWidth: 980 }}>
+              {clip(card.description)}
+            </div>
+          )}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 24 }}>
+          <div style={{ display: "flex", alignItems: "center", fontWeight: 600, color: INK }}>
+            <div
+              style={{ width: 12, height: 12, borderRadius: 6, background: card.note.ok ? OK : LINE, marginRight: 12 }}
+            />
+            {card.note.text}
+          </div>
+          <div style={{ color: MUTED }}>{new URL(webUrl()).host}</div>
+        </div>
       </div>
-    ),
+    </div>,
     { ...OG_SIZE, fonts: await fonts() },
   );
 }

@@ -36,15 +36,32 @@ export interface DigitalOptions {
 }
 
 const DEFAULTS: DigitalOptions = {
-  certificado: "plataforma", visible: true, pagina: "ultima", posicion: "abajo_derecha", campo: "", nombre: "", motivo: "", lugar: "",
-  sello_tiempo: true, nivel: "B-T", certificacion: "no",
+  certificado: "plataforma",
+  visible: true,
+  pagina: "ultima",
+  posicion: "abajo_derecha",
+  campo: "",
+  nombre: "",
+  motivo: "",
+  lugar: "",
+  sello_tiempo: true,
+  nivel: "B-T",
+  certificacion: "no",
 };
 const TURNSTILE_BOX = "firma-turnstile";
 
 async function job(file: File, options: Record<string, unknown>, token: string, onProgress: (f: number) => void) {
-  const done = await runServerJob("firmar-pdf", [file], options, token,
-    (phase) => onProgress(phase.kind === "upload" ? phase.percent / 200 : phase.kind === "running" ? 0.5 + phase.progress / 2 : 0.5),
-    new AbortController().signal);
+  const done = await runServerJob(
+    "firmar-pdf",
+    [file],
+    options,
+    token,
+    (phase) =>
+      onProgress(
+        phase.kind === "upload" ? phase.percent / 200 : phase.kind === "running" ? 0.5 + phase.progress / 2 : 0.5,
+      ),
+    new AbortController().signal,
+  );
   if (done.status !== "succeeded") throw new ApiError(done.error?.code ?? "INTERNAL", done.error?.message ?? "", 0);
   return done.outputs;
 }
@@ -54,7 +71,12 @@ async function job(file: File, options: Record<string, unknown>, token: string, 
  * interrumpida, D-199), dos: «preparar» devuelve el PDF con el hueco y los atributos de CMS, el navegador los firma con
  * WebCrypto y «completar» escribe la firma, el sello de tiempo y los datos de validación.
  */
-export async function signDigitally(file: File, options: DigitalOptions, locale: string, onProgress: (f: number) => void) {
+export async function signDigitally(
+  file: File,
+  options: DigitalOptions,
+  locale: string,
+  onProgress: (f: number) => void,
+) {
   const config = await getConfig();
   const token = await identityToken(async () => {
     const box = document.getElementById(TURNSTILE_BOX);
@@ -78,8 +100,12 @@ export async function signDigitally(file: File, options: DigitalOptions, locale:
     // La clave solo firma si los atributos son los de este PDF y este certificado (D-201).
     await checkAttributes(own, state.attrs, new Uint8Array(await prepared.arrayBuffer()), state.start, state.end);
     const firma = await signAttributes(own, state.attrs);
-    outputs = await job(new File([prepared], preparedOut.name, { type: "application/pdf" }), { ...base, fase: "completar", estado: stateText, firma },
-      token, (f) => onProgress(0.5 + f / 2));
+    outputs = await job(
+      new File([prepared], preparedOut.name, { type: "application/pdf" }),
+      { ...base, fase: "completar", estado: stateText, firma },
+      token,
+      (f) => onProgress(0.5 + f / 2),
+    );
   } else {
     outputs = await job(file, rest, token, onProgress);
   }
@@ -88,9 +114,18 @@ export async function signDigitally(file: File, options: DigitalOptions, locale:
   return { url: pdf.url, name: pdf.name, size: pdf.size, notes: pdf.note ? [pdf.note] : [] };
 }
 
-export function SignPanel({ form, pageCount, selected, onRepeat, onDigital }: {
-  form: FormInfo | null; pageCount: number; selected: { page: number } | null;
-  onRepeat: (pages: number[]) => void; onDigital: (options: DigitalOptions | null) => void;
+export function SignPanel({
+  form,
+  pageCount,
+  selected,
+  onRepeat,
+  onDigital,
+}: {
+  form: FormInfo | null;
+  pageCount: number;
+  selected: { page: number } | null;
+  onRepeat: (pages: number[]) => void;
+  onDigital: (options: DigitalOptions | null) => void;
 }) {
   const t = useTranslations("signPdf");
   const [drawingSeal, setDrawingSeal] = useState(false);
@@ -135,31 +170,59 @@ export function SignPanel({ form, pageCount, selected, onRepeat, onDigital }: {
   }
 
   return (
-    <aside className="flex flex-col gap-3 text-sm lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-80 lg:self-start lg:overflow-y-auto" aria-label={t("panel")}>
-      {form?.signed && <p className="card p-3" role="alert">{t("alreadySigned")}</p>}
+    <aside
+      className="flex flex-col gap-3 text-sm lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-80 lg:self-start lg:overflow-y-auto"
+      aria-label={t("panel")}
+    >
+      {form?.signed && (
+        <p className="card p-3" role="alert">
+          {t("alreadySigned")}
+        </p>
+      )}
       <fieldset className="card flex flex-col gap-2 p-3">
         <legend className="font-semibold">{t("mode")}</legend>
-        <label className="flex items-center gap-2"><input type="radio" name="modo-firma" checked={mode === "insertar"} onChange={() => setMode("insertar")} />{t("insert")}</label>
-        <label className="flex items-center gap-2"><input type="radio" name="modo-firma" checked={mode === "digital"} onChange={() => setMode("digital")} />{t("digital")}</label>
+        <label className="flex items-center gap-2">
+          <input type="radio" name="modo-firma" checked={mode === "insertar"} onChange={() => setMode("insertar")} />
+          {t("insert")}
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="radio" name="modo-firma" checked={mode === "digital"} onChange={() => setMode("digital")} />
+          {t("digital")}
+        </label>
         <p className="muted">{t(mode === "insertar" ? "insertHint" : "digitalHint")}</p>
       </fieldset>
 
       <div className="card flex flex-col gap-2 p-3" role="group" aria-label={t("repeat")}>
         <p className="font-semibold">{t("repeat")}</p>
-        <label className="flex flex-col gap-1">{t("repeatPages")}
+        <label className="flex flex-col gap-1">
+          {t("repeatPages")}
           <input className="field" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
         </label>
-        <button type="button" className="btn-secondary btn self-start" disabled={!selected || !targets.length} onClick={() => onRepeat(targets)}>
+        <button
+          type="button"
+          className="btn-secondary btn self-start"
+          disabled={!selected || !targets.length}
+          onClick={() => onRepeat(targets)}
+        >
           {t("repeatButton")}
         </button>
-        {repeatError && <p role="alert" className="text-danger">{t("repeatInvalid", { n: pageCount })}</p>}
+        {repeatError && (
+          <p role="alert" className="text-danger">
+            {t("repeatInvalid", { n: pageCount })}
+          </p>
+        )}
         {!selected && <p className="muted">{t("repeatHint")}</p>}
       </div>
 
       {mode === "digital" && (
         <div className="card flex flex-col gap-2 p-3" role="group" aria-label={t("digital")}>
-          <label className="flex flex-col gap-1">{t("certificate")}
-            <select className="field" value={options.certificado} onChange={(e) => set({ certificado: e.target.value as DigitalOptions["certificado"] })}>
+          <label className="flex flex-col gap-1">
+            {t("certificate")}
+            <select
+              className="field"
+              value={options.certificado}
+              onChange={(e) => set({ certificado: e.target.value as DigitalOptions["certificado"] })}
+            >
               <option value="plataforma">{t("platformSeal")}</option>
               <option value="propio">{t("ownCertificate")}</option>
             </select>
@@ -168,45 +231,103 @@ export function SignPanel({ form, pageCount, selected, onRepeat, onDigital }: {
             <div className="flex flex-col gap-2 rounded border p-2">
               {options.own ? (
                 <>
-                  <p>{t("ownOpened", { subject: options.own.subject, date: options.own.notAfter.toLocaleDateString() })}</p>
-                  <button type="button" className="btn-secondary btn self-start" onClick={() => { set({ own: undefined }); setP12(null); }}>{t("ownChange")}</button>
+                  <p>
+                    {t("ownOpened", { subject: options.own.subject, date: options.own.notAfter.toLocaleDateString() })}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-secondary btn self-start"
+                    onClick={() => {
+                      set({ own: undefined });
+                      setP12(null);
+                    }}
+                  >
+                    {t("ownChange")}
+                  </button>
                 </>
               ) : (
                 <>
-                  <label className="flex flex-col gap-1">{t("ownFile")}
-                    <input className="field" type="file" accept=".p12,.pfx" onChange={(e) => setP12(e.target.files?.[0] ?? null)} />
+                  <label className="flex flex-col gap-1">
+                    {t("ownFile")}
+                    <input
+                      className="field"
+                      type="file"
+                      accept=".p12,.pfx"
+                      onChange={(e) => setP12(e.target.files?.[0] ?? null)}
+                    />
                   </label>
-                  <label className="flex flex-col gap-1">{t("ownPassword")}
-                    <input className="field" type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <label className="flex flex-col gap-1">
+                    {t("ownPassword")}
+                    <input
+                      className="field"
+                      type="password"
+                      autoComplete="off"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
                   </label>
-                  <button type="button" className="btn-secondary btn self-start" disabled={!p12 || opening} onClick={() => void openCertificate()}>
+                  <button
+                    type="button"
+                    className="btn-secondary btn self-start"
+                    disabled={!p12 || opening}
+                    onClick={() => void openCertificate()}
+                  >
                     {opening ? t("ownOpening") : t("ownOpen")}
                   </button>
-                  {p12Error && <p role="alert" className="text-danger">{p12Error}</p>}
+                  {p12Error && (
+                    <p role="alert" className="text-danger">
+                      {p12Error}
+                    </p>
+                  )}
                 </>
               )}
               <p className="muted">{t("ownPrivacy")}</p>
             </div>
           )}
           {fields.length > 0 && (
-            <label className="flex flex-col gap-1">{t("field")}
+            <label className="flex flex-col gap-1">
+              {t("field")}
               <select className="field" value={options.campo} onChange={(e) => set({ campo: e.target.value })}>
                 <option value="">{t("newField")}</option>
-                {fields.map((name) => <option key={name} value={name}>{name}</option>)}
+                {fields.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
               </select>
             </label>
           )}
           {!options.campo && (
             <>
-              <label className="flex items-center gap-2"><input type="checkbox" checked={options.visible} onChange={(e) => set({ visible: e.target.checked })} />{t("visible")}</label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={options.visible} onChange={(e) => set({ visible: e.target.checked })} />
+                {t("visible")}
+              </label>
               {options.visible && (
                 <>
-                  <label className="flex flex-col gap-1">{t("page")}
-                    <input className="field" value={options.pagina} maxLength={10} onChange={(e) => set({ pagina: e.target.value })} />
+                  <label className="flex flex-col gap-1">
+                    {t("page")}
+                    <input
+                      className="field"
+                      value={options.pagina}
+                      maxLength={10}
+                      onChange={(e) => set({ pagina: e.target.value })}
+                    />
                   </label>
-                  <label className="flex flex-col gap-1">{t("position")}
-                    <select className="field" value={options.posicion} onChange={(e) => set({ posicion: e.target.value as DigitalOptions["posicion"] })}>
-                      {(["abajo_derecha", "abajo_izquierda", "arriba_derecha", "arriba_izquierda"] as const).map((p) => <option key={p} value={p}>{t(`pos_${p}`)}</option>)}
+                  <label className="flex flex-col gap-1">
+                    {t("position")}
+                    <select
+                      className="field"
+                      value={options.posicion}
+                      onChange={(e) => set({ posicion: e.target.value as DigitalOptions["posicion"] })}
+                    >
+                      {(["abajo_derecha", "abajo_izquierda", "arriba_derecha", "arriba_izquierda"] as const).map(
+                        (p) => (
+                          <option key={p} value={p}>
+                            {t(`pos_${p}`)}
+                          </option>
+                        ),
+                      )}
                     </select>
                   </label>
                 </>
@@ -216,41 +337,95 @@ export function SignPanel({ form, pageCount, selected, onRepeat, onDigital }: {
           {(options.visible || options.campo) && (
             <div className="flex flex-col gap-1" data-seal-image>
               <span>{t("sealImage")}</span>
-              {options.imagen && <img src={options.imagen} alt={t("sealImagePreview")} className="max-h-16 w-auto self-start rounded border bg-white p-1" />}
+              {options.imagen && (
+                <img
+                  src={options.imagen}
+                  alt={t("sealImagePreview")}
+                  className="max-h-16 w-auto self-start rounded border bg-white p-1"
+                />
+              )}
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn-secondary btn" onClick={() => setDrawingSeal(true)}>{options.imagen ? t("sealImageChange") : t("sealImageAdd")}</button>
-                {options.imagen && <button type="button" className="btn-secondary btn" onClick={() => set({ imagen: undefined })}>{t("sealImageRemove")}</button>}
+                <button type="button" className="btn-secondary btn" onClick={() => setDrawingSeal(true)}>
+                  {options.imagen ? t("sealImageChange") : t("sealImageAdd")}
+                </button>
+                {options.imagen && (
+                  <button type="button" className="btn-secondary btn" onClick={() => set({ imagen: undefined })}>
+                    {t("sealImageRemove")}
+                  </button>
+                )}
               </div>
             </div>
           )}
           {drawingSeal && (
-            <SignatureDialog onCancel={() => setDrawingSeal(false)} onDone={(img) => {
-              setDrawingSeal(false);
-              void toPngDataUrl(img, 800, 300).then((imagen) => set({ imagen }));
-            }} />
+            <SignatureDialog
+              onCancel={() => setDrawingSeal(false)}
+              onDone={(img) => {
+                setDrawingSeal(false);
+                void toPngDataUrl(img, 800, 300).then((imagen) => set({ imagen }));
+              }}
+            />
           )}
-          <label className="flex flex-col gap-1">{t("name")}
-            <input className="field" value={options.nombre} maxLength={120} onChange={(e) => set({ nombre: e.target.value })} />
+          <label className="flex flex-col gap-1">
+            {t("name")}
+            <input
+              className="field"
+              value={options.nombre}
+              maxLength={120}
+              onChange={(e) => set({ nombre: e.target.value })}
+            />
           </label>
-          <label className="flex flex-col gap-1">{t("reason")}
-            <input className="field" value={options.motivo} maxLength={200} onChange={(e) => set({ motivo: e.target.value })} />
+          <label className="flex flex-col gap-1">
+            {t("reason")}
+            <input
+              className="field"
+              value={options.motivo}
+              maxLength={200}
+              onChange={(e) => set({ motivo: e.target.value })}
+            />
           </label>
-          <label className="flex flex-col gap-1">{t("location")}
-            <input className="field" value={options.lugar} maxLength={120} onChange={(e) => set({ lugar: e.target.value })} />
+          <label className="flex flex-col gap-1">
+            {t("location")}
+            <input
+              className="field"
+              value={options.lugar}
+              maxLength={120}
+              onChange={(e) => set({ lugar: e.target.value })}
+            />
           </label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={options.sello_tiempo} onChange={(e) => set({ sello_tiempo: e.target.checked })} />{t("timestamp")}</label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={options.sello_tiempo}
+              onChange={(e) => set({ sello_tiempo: e.target.checked })}
+            />
+            {t("timestamp")}
+          </label>
           {options.sello_tiempo && (
-            <label className="flex flex-col gap-1">{t("level")}
-              <select className="field" value={options.nivel} onChange={(e) => set({ nivel: e.target.value as DigitalOptions["nivel"] })}>
+            <label className="flex flex-col gap-1">
+              {t("level")}
+              <select
+                className="field"
+                value={options.nivel}
+                onChange={(e) => set({ nivel: e.target.value as DigitalOptions["nivel"] })}
+              >
                 <option value="B-T">PAdES B-T</option>
                 <option value="B-LT">PAdES B-LT</option>
                 <option value="B-LTA">PAdES B-LTA</option>
               </select>
             </label>
           )}
-          <label className="flex flex-col gap-1">{t("certification")}
-            <select className="field" value={options.certificacion} onChange={(e) => set({ certificacion: e.target.value as DigitalOptions["certificacion"] })}>
-              {(["no", "sin_cambios", "formularios", "formularios_anotaciones"] as const).map((c) => <option key={c} value={c}>{t(`cert_${c}`)}</option>)}
+          <label className="flex flex-col gap-1">
+            {t("certification")}
+            <select
+              className="field"
+              value={options.certificacion}
+              onChange={(e) => set({ certificacion: e.target.value as DigitalOptions["certificacion"] })}
+            >
+              {(["no", "sin_cambios", "formularios", "formularios_anotaciones"] as const).map((c) => (
+                <option key={c} value={c}>
+                  {t(`cert_${c}`)}
+                </option>
+              ))}
             </select>
           </label>
           {options.certificado === "plataforma" && <p className="muted">{t("accountNeeded")}</p>}

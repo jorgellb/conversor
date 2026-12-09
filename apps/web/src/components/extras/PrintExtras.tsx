@@ -12,8 +12,14 @@ function SheetsPreview({ url }: { url: string }) {
   const [file, setFile] = useState<File | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void fetch(url).then((r) => r.blob()).then((b) => { if (!cancelled) setFile(new File([b], "impresion.pdf", { type: "application/pdf" })); });
-    return () => { cancelled = true; };
+    void fetch(url)
+      .then((r) => r.blob())
+      .then((b) => {
+        if (!cancelled) setFile(new File([b], "impresion.pdf", { type: "application/pdf" }));
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [url]);
   const { doc } = useWorkerDoc(file);
   if (!doc) return null;
@@ -43,12 +49,31 @@ export function PrintExtras({ files }: { files: { name: string; url: string }[] 
         <ol className="card flex flex-col gap-2 p-3 text-sm" aria-label={t("assistant")}>
           <li className={step === 1 ? "font-semibold" : "muted"}>
             {t("step1")}{" "}
-            <button type="button" className="btn px-3 py-1" onClick={() => { void printPdf(fronts.url); setStep(2); }}>{t("printFronts")}</button>
+            <button
+              type="button"
+              className="btn px-3 py-1"
+              onClick={() => {
+                void printPdf(fronts.url);
+                setStep(2);
+              }}
+            >
+              {t("printFronts")}
+            </button>
           </li>
           <li className={step === 2 ? "font-semibold" : "muted"}>{t("step2")}</li>
           <li className={step === 2 ? "font-semibold" : "muted"}>
             {t("step3")}{" "}
-            <button type="button" className="btn px-3 py-1" disabled={step < 2} onClick={() => { void printPdf(backs.url); setStep(3); }}>{t("printBacks")}</button>
+            <button
+              type="button"
+              className="btn px-3 py-1"
+              disabled={step < 2}
+              onClick={() => {
+                void printPdf(backs.url);
+                setStep(3);
+              }}
+            >
+              {t("printBacks")}
+            </button>
           </li>
           {step === 3 && <li role="status">{t("done")}</li>}
         </ol>

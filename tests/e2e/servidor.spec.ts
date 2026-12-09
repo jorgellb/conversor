@@ -13,18 +13,32 @@ const PYTHON = process.env.PYTHON ?? (existsSync(".venv/bin/python") ? ".venv/bi
 test.describe.configure({ timeout: 240_000 });
 test.beforeAll(() => {
   if (!existsSync(path.join(FIXTURES, "texto.pdf"))) {
-    execFileSync(PYTHON, ["-c", `import sys; sys.path.insert(0, "scripts/fixtures"); from generate import generate; from pathlib import Path; generate(Path(${JSON.stringify(FIXTURES)}))`], { stdio: "inherit" });
+    execFileSync(
+      PYTHON,
+      [
+        "-c",
+        `import sys; sys.path.insert(0, "scripts/fixtures"); from generate import generate; from pathlib import Path; generate(Path(${JSON.stringify(FIXTURES)}))`,
+      ],
+      { stdio: "inherit" },
+    );
   }
 });
 
 /** Enlace de confirmación del correo que recibe Mailpit (puede tardar unos segundos en llegar). */
 async function verificationLink(page: Page, email: string): Promise<string> {
   let id = "";
-  await expect.poll(async () => {
-    const mail = await (await page.request.get(`http://localhost:8025/api/v1/search?query=to:${encodeURIComponent(email)}`)).json();
-    id = mail.messages?.[0]?.ID ?? "";
-    return id;
-  }, { timeout: 30_000 }).not.toBe("");
+  await expect
+    .poll(
+      async () => {
+        const mail = await (
+          await page.request.get(`http://localhost:8025/api/v1/search?query=to:${encodeURIComponent(email)}`)
+        ).json();
+        id = mail.messages?.[0]?.ID ?? "";
+        return id;
+      },
+      { timeout: 30_000 },
+    )
+    .not.toBe("");
   const message = await (await page.request.get(`http://localhost:8025/api/v1/message/${id}`)).json();
   return /https?:\/\/\S+/.exec(message.Text)![0];
 }
@@ -87,7 +101,9 @@ test("word-a-pdf con Gotenberg", async ({ page }) => {
 test("factura-electronica-a-pdf: PDF/A-3b de Gotenberg con el XML incrustado y veraPDF (F4-D2)", async ({ page }) => {
   const body = await runServerTool(page, "factura-electronica-a-pdf", ["facturas/ubl-peppol.xml"]);
   expect(body.subarray(0, 5).toString()).toBe("%PDF-");
-  await expect(page.getByText(/PDF\/A-3 con el XML original incrustado sin cambios \(ubl-peppol\.xml\)\. Cumple: PDF\/A-3b\./)).toBeVisible();
+  await expect(
+    page.getByText(/PDF\/A-3 con el XML original incrustado sin cambios \(ubl-peppol\.xml\)\. Cumple: PDF\/A-3b\./),
+  ).toBeVisible();
 });
 
 test("pdf-a-word: sin pase ofrece el pase; con el pase, convierte (D-273)", async ({ page }) => {
@@ -108,19 +124,29 @@ test("web-a-pdf con una página pública por gotenbergweb y egressweb", async ({
   const session = await request.post(`${api}/v1/session/anon`, { data: { turnstile_token: "XXXX.DUMMY.TOKEN.XXXX" } });
   expect(session.status()).toBe(200);
   const headers = { Authorization: `Bearer ${(await session.json()).token}` };
-  const created = await request.post(`${api}/v1/jobs`, { headers, data: { tool: "web-a-pdf", options: { url: "https://example.com/" } } });
+  const created = await request.post(`${api}/v1/jobs`, {
+    headers,
+    data: { tool: "web-a-pdf", options: { url: "https://example.com/" } },
+  });
   expect(created.status(), await created.text()).toBe(201);
   let job = await created.json();
-  await expect.poll(async () => {
-    job = await (await request.get(`${api}/v1/jobs/${job.id}`, { headers })).json();
-    return job.status;
-  }, { timeout: 120_000, intervals: [1_000] }).toMatch(/^(succeeded|failed)$/);
+  await expect
+    .poll(
+      async () => {
+        job = await (await request.get(`${api}/v1/jobs/${job.id}`, { headers })).json();
+        return job.status;
+      },
+      { timeout: 120_000, intervals: [1_000] },
+    )
+    .toMatch(/^(succeeded|failed)$/);
   expect(job.status, JSON.stringify(job.error)).toBe("succeeded");
   const pdf = await request.get(job.outputs[0].url);
   expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
 });
 
-test("recuperar la contraseña: enlace por correo, contraseña nueva y el enlace solo sirve una vez (D-277)", async ({ page }) => {
+test("recuperar la contraseña: enlace por correo, contraseña nueva y el enlace solo sirve una vez (D-277)", async ({
+  page,
+}) => {
   const email = await signUp(page, "e2e-recupera");
   await page.context().clearCookies();
   await page.goto("/es/entrar");
@@ -152,12 +178,18 @@ test("recuperar la contraseña: enlace por correo, contraseña nueva y el enlace
   await page.getByLabel("Contraseña nueva", { exact: true }).fill("una-tercera-distinta");
   await page.getByRole("button", { name: "Guardar la contraseña" }).click();
   await expect(page.getByRole("heading", { name: "El enlace ya no vale" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Pedir otro enlace" })).toHaveAttribute("href", "/es/recuperar-contrasena");
+  await expect(page.getByRole("link", { name: "Pedir otro enlace" })).toHaveAttribute(
+    "href",
+    "/es/recuperar-contrasena",
+  );
 });
 
 test("borrar la cuenta: se borra del todo y, con la sesión vieja, pide entrar otra vez (D-277)", async ({ page }) => {
   const email = await signUp(page, "e2e-borra");
-  await page.getByRole("navigation", { name: "Secciones de la cuenta" }).getByRole("link", { name: "Privacidad" }).click();
+  await page
+    .getByRole("navigation", { name: "Secciones de la cuenta" })
+    .getByRole("link", { name: "Privacidad" })
+    .click();
   await expect(page).toHaveURL(/#privacidad$/);
   // Sesión de hace dos días: Better Auth no dejaría borrarla, así que no se toca nada.
   await page.route("**/api/auth/get-session**", async (route) => {
@@ -201,8 +233,15 @@ test("panel de la cuenta: archivos, plazo, dispositivos, nombre y borrado (D-279
   const recent = page.locator("#recientes");
   await expect(recent.getByRole("link", { name: "Comprimir PDF" })).toBeVisible();
   const download = page.waitForEvent("download");
-  await recent.getByRole("button", { name: /^Descargar/ }).first().click();
-  expect(readFileSync((await (await download).path())!).subarray(0, 5).toString()).toBe("%PDF-");
+  await recent
+    .getByRole("button", { name: /^Descargar/ })
+    .first()
+    .click();
+  expect(
+    readFileSync((await (await download).path())!)
+      .subarray(0, 5)
+      .toString(),
+  ).toBe("%PDF-");
   await expect(page.getByRole("meter", { name: "Tareas ligeras" })).toHaveAttribute("aria-valuenow", "1");
 
   const nav = page.getByRole("navigation", { name: "Secciones de la cuenta" });
@@ -269,17 +308,28 @@ test("chat-pdf con el LLM falso (con el pase, D-273)", async ({ page }) => {
   await expect(page.locator("[data-chat-ready]")).toBeVisible({ timeout: 120_000 });
   await page.locator("[data-chat-input]").fill("¿Qué dice la primera página?");
   await page.getByRole("button", { name: "Preguntar", exact: true }).click();
-  await expect(page.locator('[data-chat-message="assistant"]').last()).toContainText("Respuesta de prueba", { timeout: 60_000 });
+  await expect(page.locator('[data-chat-message="assistant"]').last()).toContainText("Respuesta de prueba", {
+    timeout: 60_000,
+  });
 });
 
 /** Último correo que recibe `email` en Mailpit con `subject` en el asunto (texto plano). */
 async function mailText(page: Page, email: string, subject: string): Promise<string> {
   let id = "";
-  await expect.poll(async () => {
-    const found = await (await page.request.get(`http://localhost:8025/api/v1/search?query=${encodeURIComponent(`to:${email} subject:"${subject}"`)}`)).json();
-    id = found.messages?.[0]?.ID ?? "";
-    return id;
-  }, { timeout: 60_000 }).not.toBe("");
+  await expect
+    .poll(
+      async () => {
+        const found = await (
+          await page.request.get(
+            `http://localhost:8025/api/v1/search?query=${encodeURIComponent(`to:${email} subject:"${subject}"`)}`,
+          )
+        ).json();
+        id = found.messages?.[0]?.ID ?? "";
+        return id;
+      },
+      { timeout: 60_000 },
+    )
+    .not.toBe("");
   return (await (await page.request.get(`http://localhost:8025/api/v1/message/${id}`)).json()).Text as string;
 }
 
@@ -323,6 +373,6 @@ test("solicitar-firmas: invitación, código por correo, firma y documento sella
   expect(body.match(/\/ByteRange/g)?.length).toBe(2);
   const certificate = await sp.request.get((await files.nth(1).getAttribute("href"))!);
   expect(certificate.status()).toBe(200);
-  expect((await mailText(page, owner, "ya está firmado por todos"))).toContain("/r/");
+  expect(await mailText(page, owner, "ya está firmado por todos")).toContain("/r/");
   await other.close();
 });

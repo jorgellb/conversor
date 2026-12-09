@@ -17,7 +17,9 @@ const NOTICE =
 
 describe("IA en la web", () => {
   it("muestra el aviso de 6.6 tal cual y con la versión del servidor", () => {
-    const version = /CONSENT_VERSION = "([^"]+)"/.exec(read("..", "..", "..", "packages", "core", "core", "ai", "__init__.py"))?.[1];
+    const version = /CONSENT_VERSION = "([^"]+)"/.exec(
+      read("..", "..", "..", "packages", "core", "core", "ai", "__init__.py"),
+    )?.[1];
     expect(version).toBeTruthy();
     expect(es.ai.consentText).toBe(NOTICE);
     expect(es.ai.consentVersion).toBe(version);
@@ -25,7 +27,9 @@ describe("IA en la web", () => {
   });
 
   it("las herramientas de IA del registro son de servidor, de clase ai y nunca de las categorías excluidas", () => {
-    const tools = (registry as { tools: { slug_es: string; category: string; where: string; cost_class: string; ai: boolean }[] }).tools;
+    const tools = (
+      registry as { tools: { slug_es: string; category: string; where: string; cost_class: string; ai: boolean }[] }
+    ).tools;
     const ai = tools.filter((t) => t.ai);
     expect(ai.map((t) => t.slug_es)).toEqual(expect.arrayContaining(["resumir-pdf", "chat-pdf"]));
     for (const t of ai) {
@@ -36,8 +40,13 @@ describe("IA en la web", () => {
   });
 
   it("imagen-a-excel enciende la IA con una opción; imagen-a-texto es OCR local sin IA (6.3 y D-161)", () => {
-    type Tool = { slug_es: string; ai: boolean; ai_option?: string | null; cost_class: string;
-      options_schema: { properties: Record<string, { type?: string; default?: unknown }> } };
+    type Tool = {
+      slug_es: string;
+      ai: boolean;
+      ai_option?: string | null;
+      cost_class: string;
+      options_schema: { properties: Record<string, { type?: string; default?: unknown }> };
+    };
     const tools = (registry as unknown as { tools: Tool[] }).tools;
     const excel = tools.find((t) => t.slug_es === "imagen-a-excel")!;
     expect(excel.ai_option).toBe("usar_ia");

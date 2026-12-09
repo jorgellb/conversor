@@ -20,7 +20,17 @@ import { printPdf } from "@/lib/print";
 import { saveData } from "@/lib/save-data";
 import { optional } from "@/lib/lazy-load";
 import { getConfig } from "@/lib/runtime";
-import { finishJob, forgetJob, justReloaded, resumeServerJob, runServerJob, shouldResume, storedJob, type JobView, type Phase } from "@/lib/server-job";
+import {
+  finishJob,
+  forgetJob,
+  justReloaded,
+  resumeServerJob,
+  runServerJob,
+  shouldResume,
+  storedJob,
+  type JobView,
+  type Phase,
+} from "@/lib/server-job";
 import { useLeaveWarning, useTabStatus } from "@/lib/tab-status";
 
 import dynamic from "next/dynamic";
@@ -34,22 +44,47 @@ import { solveTurnstile } from "./turnstile";
 // Extras de unas pocas herramientas o que solo salen con el resultado: se cargan al mostrarse, no al abrir la página,
 // para que la hidratación de ToolRunner no sea una tarea larga en móvil (Lighthouse, 1.3; D-190).
 const AiPanel = dynamic(() => optional(() => import("./AiPanel").then((m) => m.AiPanel)), { loading: () => null });
-const BookletPreview = dynamic(() => optional(() => import("./extras/BookletPreview").then((m) => m.BookletPreview)), { loading: () => null });
-const CloudSave = dynamic(() => optional(() => import("./extras/CloudButtons").then((m) => m.CloudSave)), { loading: () => null });
-const CropPicker = dynamic(() => optional(() => import("./extras/CropPicker").then((m) => m.CropPicker)), { loading: () => null });
-const MailShare = dynamic(() => optional(() => import("./extras/MailShare").then((m) => m.MailShare)), { loading: () => null });
-const LinkShare = dynamic(() => optional(() => import("./extras/LinkShare").then((m) => m.LinkShare)), { loading: () => null });
-const MetadataPanel = dynamic(() => optional(() => import("./extras/MetadataPanel").then((m) => m.MetadataPanel)), { loading: () => null });
+const BookletPreview = dynamic(() => optional(() => import("./extras/BookletPreview").then((m) => m.BookletPreview)), {
+  loading: () => null,
+});
+const CloudSave = dynamic(() => optional(() => import("./extras/CloudButtons").then((m) => m.CloudSave)), {
+  loading: () => null,
+});
+const CropPicker = dynamic(() => optional(() => import("./extras/CropPicker").then((m) => m.CropPicker)), {
+  loading: () => null,
+});
+const MailShare = dynamic(() => optional(() => import("./extras/MailShare").then((m) => m.MailShare)), {
+  loading: () => null,
+});
+const LinkShare = dynamic(() => optional(() => import("./extras/LinkShare").then((m) => m.LinkShare)), {
+  loading: () => null,
+});
+const MetadataPanel = dynamic(() => optional(() => import("./extras/MetadataPanel").then((m) => m.MetadataPanel)), {
+  loading: () => null,
+});
 // Oferta del pase (D-273): solo cuando una herramienta avanzada lo pide.
-const PassOffer = dynamic(() => optional(() => import("./billing/PassOffer").then((m) => m.PassOffer)), { loading: () => null });
-const PrintExtras = dynamic(() => optional(() => import("./extras/PrintExtras").then((m) => m.PrintExtras)), { loading: () => null });
+const PassOffer = dynamic(() => optional(() => import("./billing/PassOffer").then((m) => m.PassOffer)), {
+  loading: () => null,
+});
+const PrintExtras = dynamic(() => optional(() => import("./extras/PrintExtras").then((m) => m.PrintExtras)), {
+  loading: () => null,
+});
 // Vista previa del resultado (D-314): solo al terminar.
-const ResultPreview = dynamic(() => optional(() => import("./extras/ResultPreview").then((m) => m.ResultPreview)), { loading: () => null });
+const ResultPreview = dynamic(() => optional(() => import("./extras/ResultPreview").then((m) => m.ResultPreview)), {
+  loading: () => null,
+});
 // Compartir y copiar el resultado (D-315).
-const ResultActions = dynamic(() => optional(() => import("./extras/ResultActions").then((m) => m.ResultActions)), { loading: () => null });
+const ResultActions = dynamic(() => optional(() => import("./extras/ResultActions").then((m) => m.ResultActions)), {
+  loading: () => null,
+});
 // Vista previa en vivo de las opciones (D-318): solo en sus herramientas y con un PDF elegido.
-const LivePreview = dynamic(() => optional(() => import("./extras/LivePreview").then((m) => m.LivePreview)), { loading: () => null });
-const LiveImagePreview = dynamic(() => optional(() => import("./extras/LiveImagePreview").then((m) => m.LiveImagePreview)), { loading: () => null });
+const LivePreview = dynamic(() => optional(() => import("./extras/LivePreview").then((m) => m.LivePreview)), {
+  loading: () => null,
+});
+const LiveImagePreview = dynamic(
+  () => optional(() => import("./extras/LiveImagePreview").then((m) => m.LiveImagePreview)),
+  { loading: () => null },
+);
 
 interface ResultFile {
   name: string;
@@ -65,7 +100,15 @@ interface ResultFile {
 type State =
   | { kind: "idle" }
   | { kind: "running"; phase: Phase | { kind: "local"; progress: number } }
-  | { kind: "done"; files: ResultFile[]; notes: string[]; display?: string[]; inputSize: number; expiresAt?: string | null; jobId?: string }
+  | {
+      kind: "done";
+      files: ResultFile[];
+      notes: string[];
+      display?: string[];
+      inputSize: number;
+      expiresAt?: string | null;
+      jobId?: string;
+    }
   | { kind: "error"; code: string; message?: string; server?: boolean };
 
 export interface NextTool {
@@ -82,8 +125,17 @@ const PLAN_LIMITS = new Set(["QUOTA_EXCEEDED", "FILE_TOO_LARGE", "TOO_MANY_FILES
 
 /** Tarea terminada del servidor → lo que enseña la página. */
 function stateOf(job: JobView, inputSize: number): State {
-  if (job.status !== "succeeded") return { kind: "error", code: job.error?.code ?? "INTERNAL", message: job.error?.message, server: true };
-  const files = job.outputs.map((o, position) => ({ name: o.name, size: o.size, mime: o.mime, note: o.note, url: o.url, local: false, position }));
+  if (job.status !== "succeeded")
+    return { kind: "error", code: job.error?.code ?? "INTERNAL", message: job.error?.message, server: true };
+  const files = job.outputs.map((o, position) => ({
+    name: o.name,
+    size: o.size,
+    mime: o.mime,
+    note: o.note,
+    url: o.url,
+    local: false,
+    position,
+  }));
   return { kind: "done", files, notes: [], inputSize, expiresAt: job.expires_at, jobId: job.id };
 }
 
@@ -92,19 +144,36 @@ const CLIENT_MAX_MB = 100;
 
 /** Las híbridas pasan al servidor con archivos grandes, formatos que el navegador no decodifica (5.1) u opciones que
  * solo existen allí (CMYK con perfil ICC, A.9). */
-function runsInBrowser(spec: ClientSpec, files: File[], clientMaxMb: number, values: Record<string, unknown> = {}): boolean {
+function runsInBrowser(
+  spec: ClientSpec,
+  files: File[],
+  clientMaxMb: number,
+  values: Record<string, unknown> = {},
+): boolean {
   if (spec.where === "client") return true;
   if (spec.where === "server") return false;
   if (values.color === "cmyk") return false;
   if (values.autoorientar === true) return false; // girar-pdf: Tesseract en el servidor (A.4, D-261)
   const total = files.reduce((n, f) => n + f.size, 0);
   if (total > clientMaxMb * 1024 * 1024) return false;
-  if (spec.inputs.includes("tiff") || spec.inputs.includes("jpg")) return files.every((f) => BROWSER_IMAGE.has(extOf(f.name)) || extOf(f.name) === "pdf");
+  if (spec.inputs.includes("tiff") || spec.inputs.includes("jpg"))
+    return files.every((f) => BROWSER_IMAGE.has(extOf(f.name)) || extOf(f.name) === "pdf");
   return true;
 }
 
-export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref, fixTools, preset }: {
-  spec: ClientSpec; retentionHours: number; nextTools: NextTool[]; enabled: boolean;
+export function ToolRunner({
+  spec,
+  retentionHours,
+  nextTools,
+  enabled,
+  pdfaHref,
+  fixTools,
+  preset,
+}: {
+  spec: ClientSpec;
+  retentionHours: number;
+  nextTools: NextTool[];
+  enabled: boolean;
   /** validar-pdfa: «Convertir a PDF/A» lleva los mismos archivos a pdf-a-pdfa (A.6). */
   pdfaHref?: string;
   /** Herramientas que arreglan un PDF que no ha podido procesarse (D-300): reparar-pdf y desbloquear-pdf. */
@@ -176,7 +245,14 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       const accepted = all.filter((f) => spec.inputs.includes(extOf(f.name)));
       const rejected = all.filter((f) => !accepted.includes(f));
       const max = Math.max(1, spec.maxFiles || 20);
-      const notes = rejected.length ? [t("rejectedType", { names: rejected.map((f) => f.name).join(", "), formats: spec.inputs.map((e) => e.toUpperCase()).join(", ") })] : [];
+      const notes = rejected.length
+        ? [
+            t("rejectedType", {
+              names: rejected.map((f) => f.name).join(", "),
+              formats: spec.inputs.map((e) => e.toUpperCase()).join(", "),
+            }),
+          ]
+        : [];
       if (accepted.length) {
         // Las que reciben un solo archivo lo cambian por el nuevo; antes se quedaba el primero sin decir nada.
         const next = max === 1 ? accepted.slice(0, 1) : [...filesRef.current, ...accepted];
@@ -232,13 +308,26 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       // Las de navegador no necesitan al servidor para nada: funcionan sin conexión (8.3).
       const config = spec.where === "client" ? null : await getConfig().catch(() => null);
       // Sin red no hay configuración: las híbridas siguen en el navegador si el archivo cabe en el límite de serie (D-287).
-      const local = spec.where === "client" || (!noFiles && runsInBrowser(spec, files, config?.clientMaxMb ?? CLIENT_MAX_MB, cleanOptions));
+      const local =
+        spec.where === "client" ||
+        (!noFiles && runsInBrowser(spec, files, config?.clientMaxMb ?? CLIENT_MAX_MB, cleanOptions));
       if (!config && !local) throw new ApiError("NETWORK", "", 0);
       if (!config || local) {
-        const result = await runInBrowser(spec.slug, files, cleanOptions, (progress) => show({ kind: "running", phase: { kind: "local", progress } }), pw, locale);
+        const result = await runInBrowser(
+          spec.slug,
+          files,
+          cleanOptions,
+          (progress) => show({ kind: "running", phase: { kind: "local", progress } }),
+          pw,
+          locale,
+        );
         if (runRef.current !== run) return;
         const out = result.outputs.map((o) => ({
-          name: o.name, size: o.bytes.length, mime: o.mime, note: o.note, local: true,
+          name: o.name,
+          size: o.bytes.length,
+          mime: o.mime,
+          note: o.note,
+          local: true,
           url: URL.createObjectURL(new Blob([new Uint8Array(o.bytes)], { type: o.mime })),
         }));
         show({ kind: "done", files: out, notes: result.notes, display: result.display, inputSize });
@@ -256,8 +345,15 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
           if (!turnstileBox.current) throw new ApiError("TURNSTILE_FAILED", "", 403);
           return solveTurnstile(turnstileBox.current, config.turnstileSiteKey, locale);
         });
-        const job = await runServerJob(spec.slug, files, cleanOptions, token, (phase) => show({ kind: "running", phase }), controller.signal,
-          isAi ? { ai_consent: true } : undefined);
+        const job = await runServerJob(
+          spec.slug,
+          files,
+          cleanOptions,
+          token,
+          (phase) => show({ kind: "running", phase }),
+          controller.signal,
+          isAi ? { ai_consent: true } : undefined,
+        );
         finishJob(spec.slug);
         show(stateOf(job, inputSize));
         if (job.status !== "succeeded") return;
@@ -267,7 +363,11 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       if (runRef.current !== run) return; // cancelada
       const code = err instanceof ClientToolError || err instanceof ApiError ? err.code : "INTERNAL";
       const message = err instanceof ApiError && err.message ? err.message : undefined;
-      if (err instanceof ClientToolError && (code === "PASSWORD_REQUIRED" || code === "WRONG_PASSWORD") && files.some((f) => f.name === err.message)) {
+      if (
+        err instanceof ClientToolError &&
+        (code === "PASSWORD_REQUIRED" || code === "WRONG_PASSWORD") &&
+        files.some((f) => f.name === err.message)
+      ) {
         setPasswordValue("");
         setAskPassword({ name: err.message, wrong: code === "WRONG_PASSWORD" });
         setState({ kind: "idle" });
@@ -288,12 +388,18 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       const token = await existingToken().catch(() => null);
       if (!token || !current()) return;
       abortRef.current = controller;
-      const job = await resumeServerJob(stored.id, token, (phase) => { if (current()) setState({ kind: "running", phase }); }, controller.signal)
-        .catch((err: unknown) => {
-          // Sin conexión se deja para la próxima; si ya no existe, se olvida.
-          if (err instanceof ApiError && err.status === 404) forgetJob(spec.slug);
-          return null;
-        });
+      const job = await resumeServerJob(
+        stored.id,
+        token,
+        (phase) => {
+          if (current()) setState({ kind: "running", phase });
+        },
+        controller.signal,
+      ).catch((err: unknown) => {
+        // Sin conexión se deja para la próxima; si ya no existe, se olvida.
+        if (err instanceof ApiError && err.status === 404) forgetJob(spec.slug);
+        return null;
+      });
       if (!current()) return;
       if (!job || job.status === "expired" || job.status === "cancelled") {
         if (job) forgetJob(spec.slug);
@@ -301,10 +407,17 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
         return;
       }
       finishJob(spec.slug);
-      setState(stateOf(job, job.inputs.reduce((n, i) => n + i.size, 0)));
+      setState(
+        stateOf(
+          job,
+          job.inputs.reduce((n, i) => n + i.size, 0),
+        ),
+      );
     })();
     // Al salir de la página la tarea sigue en el servidor: solo se deja de mirar.
-    return () => { if (current()) runRef.current += 1; };
+    return () => {
+      if (current()) runRef.current += 1;
+    };
   }, [spec.slug, spec.where]);
 
   // El resultado recibe el foco: el botón «Empezar» lo pierde al desactivarse y un lector de pantalla no se enteraba.
@@ -354,8 +467,12 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
   const failure = state.kind === "error" && state.code !== "PASS_REQUIRED" ? state : null;
   const pdfFiles = files.filter((f) => extOf(f.name) === "pdf");
   const passwordOption = "contrasena" in properties;
-  const goFix = (href: string) => { handOff(pdfFiles); router.push(href); };
-  const remedy = !failure ? null
+  const goFix = (href: string) => {
+    handOff(pdfFiles);
+    router.push(href);
+  };
+  const remedy = !failure
+    ? null
     : failure.server && (failure.code === "PASSWORD_REQUIRED" || failure.code === "WRONG_PASSWORD") && passwordOption
       ? { label: t("fixPassword"), run: focusPassword }
       : failure.server && failure.code === "PASSWORD_REQUIRED" && fixTools?.unlock && pdfFiles.length
@@ -364,18 +481,28 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
           ? { label: t("fixRepair"), run: () => goFix(fixTools.repair!) }
           : null;
   // El servidor pide «escribe su contraseña»; donde no hay campo para escribirla, se dice solo que está protegido.
-  const failureText = !failure ? ""
-    : failure.code === "PASSWORD_REQUIRED" && !passwordOption ? te("PASSWORD_REQUIRED")
+  const failureText = !failure
+    ? ""
+    : failure.code === "PASSWORD_REQUIRED" && !passwordOption
+      ? te("PASSWORD_REQUIRED")
       : failure.message || (te.has(failure.code) ? te(failure.code) : te("INTERNAL"));
 
   // La pestaña dice cómo va y, si se ha dejado en segundo plano, que ya está (D-313); cerrarla a medias pide confirmación.
   useTabStatus(
     state.kind === "running"
-      ? { progress: state.phase.kind === "queued" ? t("tabQueued")
-        : state.phase.kind === "upload" || (progressValue > 0 && progressValue < 1) ? t("tabPercent", { percent: Math.round(progressValue * 100) })
-          : t("tabWorking") }
-      : state.kind === "done" ? { result: t("tabDone") }
-        : failure ? { result: t("tabFailed") } : null,
+      ? {
+          progress:
+            state.phase.kind === "queued"
+              ? t("tabQueued")
+              : state.phase.kind === "upload" || (progressValue > 0 && progressValue < 1)
+                ? t("tabPercent", { percent: Math.round(progressValue * 100) })
+                : t("tabWorking"),
+        }
+      : state.kind === "done"
+        ? { result: t("tabDone") }
+        : failure
+          ? { result: t("tabFailed") }
+          : null,
   );
   useLeaveWarning(running);
 
@@ -387,22 +514,36 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
   }
 
   // Las que admiten el primer archivo del resultado; si no hay ninguna, no se ofrece un desplegable vacío.
-  const followUps = state.kind === "done" && state.files.length > 0 ? nextTools.filter((nt) => nt.inputs.includes(extOf(state.files[0].name))) : [];
-  const outputSize = state.kind === "done"
-    ? state.files.filter((f) => !f.name.endsWith(".zip") || state.files.length === 1).reduce((n, f) => n + f.size, 0) : 0;
-  const saving = state.kind === "done" && state.inputSize > 0 && outputSize > 0 && outputSize < state.inputSize
-    ? Math.round((1 - outputSize / state.inputSize) * 100) : 0;
+  const followUps =
+    state.kind === "done" && state.files.length > 0
+      ? nextTools.filter((nt) => nt.inputs.includes(extOf(state.files[0].name)))
+      : [];
+  const outputSize =
+    state.kind === "done"
+      ? state.files.filter((f) => !f.name.endsWith(".zip") || state.files.length === 1).reduce((n, f) => n + f.size, 0)
+      : 0;
+  const saving =
+    state.kind === "done" && state.inputSize > 0 && outputSize > 0 && outputSize < state.inputSize
+      ? Math.round((1 - outputSize / state.inputSize) * 100)
+      : 0;
   // Las primeras salidas que se pueden ver; el ZIP de «Descargar todo», no.
   const livePreview = LIVE_PREVIEW.has(spec.slug) && files.some((f) => extOf(f.name) === "pdf");
-  const previewed = new Set(state.kind === "done"
-    ? state.files.filter((f) => !(f.name.endsWith(".zip") && state.files.length > 1) && previewKind(f.name)).slice(0, MAX_PREVIEWS).map((f) => f.url)
-    : []);
+  const previewed = new Set(
+    state.kind === "done"
+      ? state.files
+          .filter((f) => !(f.name.endsWith(".zip") && state.files.length > 1) && previewKind(f.name))
+          .slice(0, MAX_PREVIEWS)
+          .map((f) => f.url)
+      : [],
+  );
 
   function expiry(iso: string): string {
     const at = new Date(iso);
     return at.toDateString() === new Date().toDateString()
       ? tr("expiresToday", { time: at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) })
-      : tr("expires", { time: at.toLocaleString(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) });
+      : tr("expires", {
+          time: at.toLocaleString(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
+        });
   }
 
   if (!enabled) return <p className="card p-4">{t("disabled")}</p>;
@@ -411,83 +552,183 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
     <div className="flex flex-col gap-6">
       {!noFiles && (
         <div
-          className="card dropzone flex flex-col items-center gap-3 p-8 text-center" data-dragging={dragging || undefined}
-          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+          className="card dropzone flex flex-col items-center gap-3 p-8 text-center"
+          data-dragging={dragging || undefined}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
           onDragLeave={() => setDragging(false)}
-          onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            addFiles(e.dataTransfer.files);
+          }}
         >
           <p className="drop-title">{t("dropTitle")}</p>
           <p className="muted">{t("dropOr")}</p>
           <label className="btn cursor-pointer">
             {t("choose")}
-            <input type="file" className="sr-only" accept={accept} multiple={spec.maxFiles !== 1} data-drop-anywhere
-              onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
+            <input
+              type="file"
+              className="sr-only"
+              accept={accept}
+              multiple={spec.maxFiles !== 1}
+              data-drop-anywhere
+              onChange={(e) => {
+                if (e.target.files) addFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
           </label>
           <FileSources accept={spec.inputs} multiple={spec.maxFiles !== 1} onFiles={addFiles} />
           {spec.where !== "client" && needsPass(spec, values) && (
-            <p className="pass-note" role="note"><span className="pass-chip">{t("passChip")}</span>{t("passNote")}</p>
+            <p className="pass-note" role="note">
+              <span className="pass-chip">{t("passChip")}</span>
+              {t("passNote")}
+            </p>
           )}
           <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>
             {spec.where === "client" ? t("clientNotice") : t("serverNotice", { hours: retentionHours })}
           </p>
-          {fileNote && <p role="alert" className="checkout-error text-sm">{fileNote}</p>}
-          <p className="muted text-xs">{t("accepted", { formats: spec.inputs.map((e) => e.toUpperCase()).join(", ") })}</p>
+          {fileNote && (
+            <p role="alert" className="checkout-error text-sm">
+              {fileNote}
+            </p>
+          )}
+          <p className="muted text-xs">
+            {t("accepted", { formats: spec.inputs.map((e) => e.toUpperCase()).join(", ") })}
+          </p>
         </div>
       )}
 
       {files.length > 0 && (
-        <FileList files={files} disabled={running} pdfThumbs={spec.where !== "server" && !saveData()}
-          onReorder={(next) => { setFiles(next); setState({ kind: "idle" }); }}
+        <FileList
+          files={files}
+          disabled={running}
+          pdfThumbs={spec.where !== "server" && !saveData()}
+          onReorder={(next) => {
+            setFiles(next);
+            setState({ kind: "idle" });
+          }}
           onRemove={removeFile}
-          onClear={() => { setFiles([]); setRanges(new Map()); setFileNote(""); setState({ kind: "idle" }); }}
-          badge={spec.slug === "superponer-pdf" || spec.slug === "solicitud-de-empleo-pdf" ? (_f, i) => (
-            <span className="rounded px-2 py-0.5 text-xs font-medium" style={{ background: "var(--color-brand-100)", color: "var(--color-brand-700)" }}>
-              {spec.slug === "superponer-pdf"
-                ? (i === 0 ? t("overlayRole") : t("documentRole"))
-                : t(applicationRole(i, files.length, values.primera_es_carta !== false))}
-            </span>
-          ) : undefined}
-          extra={"rangos" in properties ? (f) => (
-            <span className="file-row-extra">
-              <input className="field sm:w-32" aria-label={`${properties.rangos["x-title"]?.[locale] ?? "rangos"} ${f.name}`} placeholder="1-3, 5"
-                value={ranges.get(f) ?? ""} onChange={(e) => { const value = e.target.value; setRanges((r) => new Map(r).set(f, value)); }} />
-            </span>
-          ) : undefined} />
+          onClear={() => {
+            setFiles([]);
+            setRanges(new Map());
+            setFileNote("");
+            setState({ kind: "idle" });
+          }}
+          badge={
+            spec.slug === "superponer-pdf" || spec.slug === "solicitud-de-empleo-pdf"
+              ? (_f, i) => (
+                  <span
+                    className="rounded px-2 py-0.5 text-xs font-medium"
+                    style={{ background: "var(--color-brand-100)", color: "var(--color-brand-700)" }}
+                  >
+                    {spec.slug === "superponer-pdf"
+                      ? i === 0
+                        ? t("overlayRole")
+                        : t("documentRole")
+                      : t(applicationRole(i, files.length, values.primera_es_carta !== false))}
+                  </span>
+                )
+              : undefined
+          }
+          extra={
+            "rangos" in properties
+              ? (f) => (
+                  <span className="file-row-extra">
+                    <input
+                      className="field sm:w-32"
+                      aria-label={`${properties.rangos["x-title"]?.[locale] ?? "rangos"} ${f.name}`}
+                      placeholder="1-3, 5"
+                      value={ranges.get(f) ?? ""}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setRanges((r) => new Map(r).set(f, value));
+                      }}
+                    />
+                  </span>
+                )
+              : undefined
+          }
+        />
       )}
 
-      {(spec.slug === "metadatos-pdf" || spec.slug === "eliminar-metadatos-pdf") && files[0] && extOf(files[0].name) === "pdf" && (
-        <MetadataPanel file={files[0]} mode={spec.slug === "metadatos-pdf" ? "editar" : "eliminar"}
-          onPrefill={(m) => setValues((v) => ({ ...v, ...m }))} />
-      )}
+      {(spec.slug === "metadatos-pdf" || spec.slug === "eliminar-metadatos-pdf") &&
+        files[0] &&
+        extOf(files[0].name) === "pdf" && (
+          <MetadataPanel
+            file={files[0]}
+            mode={spec.slug === "metadatos-pdf" ? "editar" : "eliminar"}
+            onPrefill={(m) => setValues((v) => ({ ...v, ...m }))}
+          />
+        )}
       {Object.keys(properties).length > 0 && (
         <section aria-label={t("options")}>
           <h2 className="mb-2 font-semibold">{t("options")}</h2>
           {/* Con vista previa en vivo (D-318), la página va al lado de las opciones; en el móvil, debajo. */}
           <div className={livePreview ? "options-with-preview" : undefined}>
-            <OptionsForm properties={properties} values={values} onChange={setValues} locale={locale} secretFields={spec.secretFields}
-              hidden={["rangos", ...Object.keys(preset ?? {})]} moreLabel={t("moreOptions")} />
-            {livePreview && <LivePreview slug={spec.slug} files={files} options={cleanOptions} passwords={passwords} paused={running} />}
+            <OptionsForm
+              properties={properties}
+              values={values}
+              onChange={setValues}
+              locale={locale}
+              secretFields={spec.secretFields}
+              hidden={["rangos", ...Object.keys(preset ?? {})]}
+              moreLabel={t("moreOptions")}
+            />
+            {livePreview && (
+              <LivePreview
+                slug={spec.slug}
+                files={files}
+                options={cleanOptions}
+                passwords={passwords}
+                paused={running}
+              />
+            )}
           </div>
           {/* Las imágenes necesitan ancho para compararlas: debajo de las opciones (D-319). */}
           {LIVE_IMAGE_PREVIEW.has(spec.slug) && files.length > 0 && (
-            <LiveImagePreview slug={spec.slug} files={files} options={cleanOptions} passwords={passwords} paused={running} />
+            <LiveImagePreview
+              slug={spec.slug}
+              files={files}
+              options={cleanOptions}
+              passwords={passwords}
+              paused={running}
+            />
           )}
-          {spec.slug === "recortar-pdf" && values.modo_visual === true && values.automatico !== true && files[0] && extOf(files[0].name) === "pdf" && (
-            <div className="mt-3">
-              <CropPicker file={files[0]} passwords={passwords}
-                margins={{ izquierda: Number(values.izquierda) || 0, superior: Number(values.superior) || 0, derecha: Number(values.derecha) || 0, inferior: Number(values.inferior) || 0 }}
-                onChange={(m) => setValues((v) => ({ ...v, ...m }))} />
-            </div>
-          )}
+          {spec.slug === "recortar-pdf" &&
+            values.modo_visual === true &&
+            values.automatico !== true &&
+            files[0] &&
+            extOf(files[0].name) === "pdf" && (
+              <div className="mt-3">
+                <CropPicker
+                  file={files[0]}
+                  passwords={passwords}
+                  margins={{
+                    izquierda: Number(values.izquierda) || 0,
+                    superior: Number(values.superior) || 0,
+                    derecha: Number(values.derecha) || 0,
+                    inferior: Number(values.inferior) || 0,
+                  }}
+                  onChange={(m) => setValues((v) => ({ ...v, ...m }))}
+                />
+              </div>
+            )}
         </section>
       )}
 
       {isAi && <AiPanel slug={spec.slug} refresh={aiRefresh} onChange={onAiChange} />}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={state.kind === "done" ? "btn-secondary btn" : "btn"}
+        <button
+          type="button"
+          className={state.kind === "done" ? "btn-secondary btn" : "btn"}
           disabled={running || (!noFiles && files.length === 0) || missingRequired || (isAi && !ai.ready)}
-          onClick={() => void start()}>
+          onClick={() => void start()}
+        >
           {noFiles && spec.where === "client" ? tp("generate") : t("run")}
         </button>
         {running && (
@@ -501,24 +742,43 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       {running && (
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
           <span>{statusText}</span>
-          <progress className="w-full" max={1} value={indeterminate ? undefined : progressValue} aria-label={t("progress")} />
+          <progress
+            className="w-full"
+            max={1}
+            value={indeterminate ? undefined : progressValue}
+            aria-label={t("progress")}
+          />
         </div>
       )}
 
       {askPassword && (
-        <form className="card flex flex-wrap items-end gap-2 p-4" onSubmit={(e) => {
-          e.preventDefault();
-          const next = { ...passwords, [askPassword.name]: passwordValue };
-          setPasswords(next);
-          void start(next);
-        }}>
+        <form
+          className="card flex flex-wrap items-end gap-2 p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const next = { ...passwords, [askPassword.name]: passwordValue };
+            setPasswords(next);
+            void start(next);
+          }}
+        >
           <label className="flex flex-1 flex-col gap-1">
-            <span role="alert">{askPassword.wrong ? te("WRONG_PASSWORD") : t("passwordFor", { name: askPassword.name })}</span>
+            <span role="alert">
+              {askPassword.wrong ? te("WRONG_PASSWORD") : t("passwordFor", { name: askPassword.name })}
+            </span>
             {/* El cuadro sale al pedir la contraseña: se escribe en él directamente. */}
-            {/* oxlint-disable-next-line jsx-a11y/no-autofocus */}
-            <input className="field" type="password" autoComplete="off" autoFocus value={passwordValue} onChange={(e) => setPasswordValue(e.target.value)} />
+            <input
+              className="field"
+              type="password"
+              autoComplete="off"
+              // oxlint-disable-next-line jsx-a11y/no-autofocus
+              autoFocus
+              value={passwordValue}
+              onChange={(e) => setPasswordValue(e.target.value)}
+            />
           </label>
-          <button className="btn" type="submit">{t("run")}</button>
+          <button className="btn" type="submit">
+            {t("run")}
+          </button>
         </form>
       )}
 
@@ -526,20 +786,33 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
       {failure && (
         <div className="tool-failure" data-tool-failure={failure.code}>
           <p role="alert">{failureText}</p>
-          {remedy && <button type="button" className="btn-secondary btn" onClick={remedy.run}>{remedy.label}</button>}
+          {remedy && (
+            <button type="button" className="btn-secondary btn" onClick={remedy.run}>
+              {remedy.label}
+            </button>
+          )}
         </div>
       )}
       {failure?.server && PLAN_LIMITS.has(failure.code) && <PassOffer reason="limit" />}
 
       {state.kind === "done" && (
         <section aria-label={t("result")} className="card flex flex-col gap-4 p-4">
-          <h2 ref={resultRef} tabIndex={-1} className="text-lg font-semibold outline-none">{t("result")}</h2>
+          <h2 ref={resultRef} tabIndex={-1} className="text-lg font-semibold outline-none">
+            {t("result")}
+          </h2>
           {state.display && (
             <ul className="flex flex-col gap-2">
               {state.display.map((value, i) => (
                 <li key={i} className="flex items-center gap-2">
                   <code className="field flex-1 break-all font-mono">{value}</code>
-                  <button type="button" className="btn-secondary btn" onClick={() => { void navigator.clipboard.writeText(value); setCopied(i); }}>
+                  <button
+                    type="button"
+                    className="btn-secondary btn"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(value);
+                      setCopied(i);
+                    }}
+                  >
                     {copied === i ? t("copied") : t("copy")}
                   </button>
                 </li>
@@ -549,7 +822,12 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
           {state.files.length > 0 && state.inputSize > 0 && (
             <p className="muted text-sm">
               {t("before")}: {formatSize(state.inputSize, locale)} · {t("after")}: {formatSize(outputSize, locale)}
-              {saving > 0 && <> · <span className="result-saving">{tr("saving", { percent: saving })}</span></>}
+              {saving > 0 && (
+                <>
+                  {" "}
+                  · <span className="result-saving">{tr("saving", { percent: saving })}</span>
+                </>
+              )}
             </p>
           )}
           <ul className="flex flex-col gap-3">
@@ -560,35 +838,58 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
                   {previewed.has(f.url) && <ResultPreview file={f} compact={state.files.length > 1} />}
                   <span className="result-file-name">
                     {/* Si no cabe, se recorta el nombre y no la extensión. */}
-                    <span title={f.name}><span>{stemOf(f.name)}</span><span>{f.name.slice(stemOf(f.name).length)}</span></span>
+                    <span title={f.name}>
+                      <span>{stemOf(f.name)}</span>
+                      <span>{f.name.slice(stemOf(f.name).length)}</span>
+                    </span>
                     <span className="muted text-sm">{formatSize(f.size, locale)}</span>
                   </span>
                   {/* El nombre accesible sigue diciendo qué archivo baja: con varios, «Descargar» solo no distinguiría. */}
-                  <a className="btn" href={f.url} download={f.name} rel="noopener"
-                    aria-label={`${zipAll ? t("downloadAll") : t("download")} · ${f.name}`}>
+                  <a
+                    className="btn"
+                    href={f.url}
+                    download={f.name}
+                    rel="noopener"
+                    aria-label={`${zipAll ? t("downloadAll") : t("download")} · ${f.name}`}
+                  >
                     {zipAll ? t("downloadAll") : t("download")}
                   </a>
                   {/* En la fila del ZIP, «Compartir todos» comparte los archivos sueltos. */}
                   <ResultActions file={f} all={zipAll} shareFiles={zipAll ? state.files.filter((o) => o !== f) : [f]} />
                   {f.name.toLowerCase().endsWith(".pdf") && (
-                    <button type="button" className="btn-secondary btn" onClick={() => void printPdf(f.url)}>{t("print")}</button>
+                    <button type="button" className="btn-secondary btn" onClick={() => void printPdf(f.url)}>
+                      {t("print")}
+                    </button>
                   )}
                   {f.note === "NOT_SMALLER" && <span className="text-sm">{tr("notSmaller")}</span>}
-                  {f.note && f.note !== "NOT_SMALLER" && f.note !== "zip" && <span className="muted w-full text-sm">{f.note}</span>}
+                  {f.note && f.note !== "NOT_SMALLER" && f.note !== "zip" && (
+                    <span className="muted w-full text-sm">{f.note}</span>
+                  )}
                   <CloudSave url={f.url} name={f.name} local={f.local} />
-                  {!f.local && state.jobId && f.position !== undefined && <MailShare jobId={state.jobId} position={f.position} />}
-                  {spec.slug === "compartir-pdf" && !f.local && state.jobId && f.position !== undefined && <LinkShare jobId={state.jobId} position={f.position} />}
+                  {!f.local && state.jobId && f.position !== undefined && (
+                    <MailShare jobId={state.jobId} position={f.position} />
+                  )}
+                  {spec.slug === "compartir-pdf" && !f.local && state.jobId && f.position !== undefined && (
+                    <LinkShare jobId={state.jobId} position={f.position} />
+                  )}
                 </li>
               );
             })}
           </ul>
           {state.notes.map((n) => (
-            <p key={n} className="muted text-sm">{n}</p>
+            <p key={n} className="muted text-sm">
+              {n}
+            </p>
           ))}
           {spec.slug === "imprimir-pdf" && <PrintExtras files={state.files} />}
           {spec.slug === "folleto-pdf" && files[0] && state.files.some((f) => f.local && f.name.endsWith(".pdf")) && (
-            <BookletPreview input={files[0]} passwords={passwords} keepBackCover={values.contraportada_al_final !== false}
-              manual={values.salida === "manual"} outputUrl={state.files.find((f) => f.local && f.name.endsWith(".pdf"))!.url} />
+            <BookletPreview
+              input={files[0]}
+              passwords={passwords}
+              keepBackCover={values.contraportada_al_final !== false}
+              manual={values.salida === "manual"}
+              outputUrl={state.files.find((f) => f.local && f.name.endsWith(".pdf"))!.url}
+            />
           )}
           {state.expiresAt && <p className="muted text-sm">{expiry(state.expiresAt)}</p>}
           {followUps.length > 0 && (
@@ -596,7 +897,12 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
               <summary className="cursor-pointer font-medium">{t("continueWith")}</summary>
               <div className="mt-2 flex flex-wrap gap-2">
                 {followUps.map((nt) => (
-                  <button key={nt.slug} type="button" className="btn-secondary btn" onClick={() => void continueWith(nt, state.files[0])}>
+                  <button
+                    key={nt.slug}
+                    type="button"
+                    className="btn-secondary btn"
+                    onClick={() => void continueWith(nt, state.files[0])}
+                  >
                     {nt.name}
                   </button>
                 ))}
@@ -604,11 +910,28 @@ export function ToolRunner({ spec, retentionHours, nextTools, enabled, pdfaHref,
             </details>
           )}
           {pdfaHref && files.length > 0 && (
-            <button type="button" className="btn self-start" onClick={() => { handOff(files); router.push(pdfaHref); }}>
+            <button
+              type="button"
+              className="btn self-start"
+              onClick={() => {
+                handOff(files);
+                router.push(pdfaHref);
+              }}
+            >
               {t("convertToPdfa")}
             </button>
           )}
-          <button type="button" className="btn-secondary btn self-start" onClick={() => { forgetJob(spec.slug); setFiles([]); setRanges(new Map()); setFileNote(""); setState({ kind: "idle" }); }}>
+          <button
+            type="button"
+            className="btn-secondary btn self-start"
+            onClick={() => {
+              forgetJob(spec.slug);
+              setFiles([]);
+              setRanges(new Map());
+              setFileNote("");
+              setState({ kind: "idle" });
+            }}
+          >
             {t("startOver")}
           </button>
         </section>

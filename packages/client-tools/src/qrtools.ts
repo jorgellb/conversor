@@ -14,28 +14,53 @@ let zxingReady: Promise<unknown> | null = null;
 
 /** Códigos de una imagen RGBA. El WebAssembly de zxing lo entrega quien llama: nunca se descarga de una CDN. */
 export async function scanBarcodes(load: WasmLoader, img: Rgba, options: ReaderOptions): Promise<ReadResult[]> {
-  zxingReady ??= load("zxing_reader").then((module) => prepareZXingModule({
-    overrides: {
-      instantiateWasm(imports: WebAssembly.Imports, done: (instance: WebAssembly.Instance) => void) {
-        const instance = new WebAssembly.Instance(module, imports);
-        done(instance);
-        return instance.exports;
+  zxingReady ??= load("zxing_reader").then((module) =>
+    prepareZXingModule({
+      overrides: {
+        instantiateWasm(imports: WebAssembly.Imports, done: (instance: WebAssembly.Instance) => void) {
+          const instance = new WebAssembly.Instance(module, imports);
+          done(instance);
+          return instance.exports;
+        },
       },
-    },
-    fireImmediately: true,
-  }));
+      fireImmediately: true,
+    }),
+  );
   zxingReady.catch(() => {
     zxingReady = null;
   });
   await zxingReady;
-  return readBarcodes({ data: img.data, width: img.width, height: img.height, colorSpace: "srgb" } as ImageData, options);
+  return readBarcodes(
+    { data: img.data, width: img.width, height: img.height, colorSpace: "srgb" } as ImageData,
+    options,
+  );
 }
 
 type Locale = "es" | "en";
 
 const KIND_LABEL: Record<Locale, Record<QrKind, string>> = {
-  es: { enlace: "enlace", wifi: "red WiFi", vcard: "contacto", evento: "evento", correo: "correo", telefono: "teléfono", sms: "SMS", sepa: "transferencia SEPA", texto: "texto" },
-  en: { enlace: "link", wifi: "WiFi network", vcard: "contact", evento: "event", correo: "email", telefono: "phone", sms: "SMS", sepa: "SEPA transfer", texto: "text" },
+  es: {
+    enlace: "enlace",
+    wifi: "red WiFi",
+    vcard: "contacto",
+    evento: "evento",
+    correo: "correo",
+    telefono: "teléfono",
+    sms: "SMS",
+    sepa: "transferencia SEPA",
+    texto: "texto",
+  },
+  en: {
+    enlace: "link",
+    wifi: "WiFi network",
+    vcard: "contact",
+    evento: "event",
+    correo: "email",
+    telefono: "phone",
+    sms: "SMS",
+    sepa: "SEPA transfer",
+    texto: "text",
+  },
 };
 
 const TEXTS = {
@@ -45,7 +70,8 @@ const TEXTS = {
     pages: (f: string, n: number, max: number) => `${f}: tiene ${n} páginas; se han revisado las ${max} primeras.`,
     links: "Los enlaces no se abren solos: compruébalos antes de visitarlos.",
     readable: "Comprobado: el código se lee correctamente.",
-    unreadable: "No se ha podido leer el código generado: aumenta el contraste entre los módulos y el fondo, reduce el logotipo o usa formas más sencillas.",
+    unreadable:
+      "No se ha podido leer el código generado: aumenta el contraste entre los módulos y el fondo, reduce el logotipo o usa formas más sencillas.",
     mismatch: "El código se lee, pero con otro contenido: revisa el modo y la versión.",
     imageWarning: "Una imagen del código no es PNG ni JPEG y no va en el PDF.",
   },
@@ -55,7 +81,8 @@ const TEXTS = {
     pages: (f: string, n: number, max: number) => `${f}: it has ${n} pages; the first ${max} were checked.`,
     links: "Links are never opened automatically: check them before visiting.",
     readable: "Checked: the code reads correctly.",
-    unreadable: "The generated code could not be read: increase the contrast between modules and background, make the logo smaller or use simpler shapes.",
+    unreadable:
+      "The generated code could not be read: increase the contrast between modules and background, make the logo smaller or use simpler shapes.",
     mismatch: "The code reads, but with different content: check the mode and the version.",
     imageWarning: "An image in the code is not PNG or JPEG and is left out of the PDF.",
   },
@@ -78,7 +105,16 @@ const MAX_PDF_PAGES = 50;
 /** Lado mayor con el que se busca en fotos grandes: zxing va más rápido y los códigos siguen siendo legibles. */
 const SCAN_SIDE = 3000;
 
-const MATRIX = new Set(["QRCode", "MicroQRCode", "RMQRCode", "DataMatrix", "Aztec", "PDF417", "CompactPDF417", "MaxiCode"]);
+const MATRIX = new Set([
+  "QRCode",
+  "MicroQRCode",
+  "RMQRCode",
+  "DataMatrix",
+  "Aztec",
+  "PDF417",
+  "CompactPDF417",
+  "MaxiCode",
+]);
 
 /**
  * Descarta lecturas dudosas: códigos lineales que caen dentro de un código matricial (zxing encuentra a veces un ITF
@@ -86,10 +122,17 @@ const MATRIX = new Set(["QRCode", "MicroQRCode", "RMQRCode", "DataMatrix", "Azte
  */
 export function plausible(results: ReadResult[]): ReadResult[] {
   const valid = results.filter((r) => r.isValid);
-  const boxes = valid.filter((r) => MATRIX.has(r.format)).map((r) => {
-    const p = [r.position.topLeft, r.position.topRight, r.position.bottomRight, r.position.bottomLeft];
-    return [Math.min(...p.map((q) => q.x)), Math.min(...p.map((q) => q.y)), Math.max(...p.map((q) => q.x)), Math.max(...p.map((q) => q.y))];
-  });
+  const boxes = valid
+    .filter((r) => MATRIX.has(r.format))
+    .map((r) => {
+      const p = [r.position.topLeft, r.position.topRight, r.position.bottomRight, r.position.bottomLeft];
+      return [
+        Math.min(...p.map((q) => q.x)),
+        Math.min(...p.map((q) => q.y)),
+        Math.max(...p.map((q) => q.x)),
+        Math.max(...p.map((q) => q.y)),
+      ];
+    });
   return valid.filter((r) => {
     if (MATRIX.has(r.format)) return true;
     if (r.format === "ITF" && r.text.length < 6) return false;
@@ -109,7 +152,11 @@ export async function leerCodigoQr(files: InFile[], o: LeerQrOptions, env: QrEnv
   const wasm = env.wasm;
   if (!wasm) throw new ToolError("INTERNAL", "Falta el WebAssembly");
   const formats = o.formatos === "todos" ? ["AllReadable"] : ["QRCode", "MicroQRCode", "RMQRCode"];
-  const options: ReaderOptions = { formats: formats as ReaderOptions["formats"], tryHarder: true, maxNumberOfSymbols: 255 };
+  const options: ReaderOptions = {
+    formats: formats as ReaderOptions["formats"],
+    tryHarder: true,
+    maxNumberOfSymbols: 255,
+  };
   const rows: { file: string; page: number; format: string; text: string }[] = [];
   const notes: string[] = [];
   const tx = t(env);
@@ -139,21 +186,32 @@ export async function leerCodigoQr(files: InFile[], o: LeerQrOptions, env: QrEnv
     } else {
       const codec = env.codec;
       if (!codec?.rgba) throw new ToolError("INTERNAL", "Falta el códec");
-      await withFrames(file, env, { allPages: true, svgFit: { mode: "longest", value: 1200 } }, notes, async (img, page) => {
-        const scale = Math.min(1, SCAN_SIDE / Math.max(img.width, img.height));
-        const width = Math.max(1, Math.round(img.width * scale));
-        const height = Math.max(1, Math.round(img.height * scale));
-        checkPixels(width, height);
-        await scan(await codec.rgba!(img, { width, height, background: "#FFFFFF" }), page + 1);
-      });
+      await withFrames(
+        file,
+        env,
+        { allPages: true, svgFit: { mode: "longest", value: 1200 } },
+        notes,
+        async (img, page) => {
+          const scale = Math.min(1, SCAN_SIDE / Math.max(img.width, img.height));
+          const width = Math.max(1, Math.round(img.width * scale));
+          const height = Math.max(1, Math.round(img.height * scale));
+          checkPixels(width, height);
+          await scan(await codec.rgba!(img, { width, height, background: "#FFFFFF" }), page + 1);
+        },
+      );
     }
-    const kinds = [...new Set(found.map((r) => KIND_LABEL[env.locale === "en" ? "en" : "es"][classifyPayload(r.text)]))].join(", ");
+    const kinds = [
+      ...new Set(found.map((r) => KIND_LABEL[env.locale === "en" ? "en" : "es"][classifyPayload(r.text)])),
+    ].join(", ");
     notes.push(found.length ? tx.found(file.name, found.length, kinds) : tx.none(file.name));
     env.progress?.((i + 1) / files.length);
   }
   if (rows.some((r) => classifyPayload(r.text) === "enlace")) notes.push(tx.links);
-  const header = env.locale === "en" ? ["file", "page", "format", "content"] : ["archivo", "pagina", "formato", "contenido"];
-  const csv = [header, ...rows.map((r) => [r.file, r.page, r.format, r.text])].map((line) => line.map(csvCell).join(",")).join("\r\n");
+  const header =
+    env.locale === "en" ? ["file", "page", "format", "content"] : ["archivo", "pagina", "formato", "contenido"];
+  const csv = [header, ...rows.map((r) => [r.file, r.page, r.format, r.text])]
+    .map((line) => line.map(csvCell).join(","))
+    .join("\r\n");
   const outputs: OutFile[] = rows.length
     ? [{ name: "codigos-leidos.csv", bytes: new TextEncoder().encode(`﻿${csv}\r\n`), mime: "text/csv" }]
     : [];
@@ -184,22 +242,37 @@ export async function exportarQr(files: InFile[], o: ExportarQrOptions, env: QrE
   const svgBytes = new TextEncoder().encode(svgText);
   const rendered = await renderSvg(wasm, svgBytes, { mode: "original" }, { maxPixels: 100_000_000 });
   env.progress?.(0.4);
-  const results = await scanBarcodes(wasm, rendered.pixels, { formats: ["QRCode", "MicroQRCode"], tryHarder: true, maxNumberOfSymbols: 4 });
+  const results = await scanBarcodes(wasm, rendered.pixels, {
+    formats: ["QRCode", "MicroQRCode"],
+    tryHarder: true,
+    maxNumberOfSymbols: 4,
+  });
   const readable = results.some((r) => r.isValid && r.text === o.contenido);
   const notes = [readable ? tx.readable : results.some((r) => r.isValid) ? tx.mismatch : tx.unreadable];
   env.progress?.(0.7);
   const base = (o.nombre ?? "").trim() || "codigo-qr";
   const flag = readable ? "QR_OK" : "QR_UNREADABLE";
-  const png: OutFile = { name: derivedName(`${base}.png`, "", "png"), bytes: rendered.png, mime: "image/png", note: flag };
+  const png: OutFile = {
+    name: derivedName(`${base}.png`, "", "png"),
+    bytes: rendered.png,
+    mime: "image/png",
+    note: flag,
+  };
   let outputs: OutFile[];
   if (o.formato === "png") outputs = [png];
-  else if (o.formato === "svg") outputs = [{ name: `${base}.svg`, bytes: svgBytes, mime: "image/svg+xml", note: flag }, { ...png, note: "clipboard" }];
+  else if (o.formato === "svg")
+    outputs = [
+      { name: `${base}.svg`, bytes: svgBytes, mime: "image/svg+xml", note: flag },
+      { ...png, note: "clipboard" },
+    ];
   else {
     const { bytes, warnings } = await svgToPdf(svgText, env.locale === "en" ? "QR code" : "Código QR");
     if (warnings.includes("image")) notes.push(tx.imageWarning);
-    outputs = [{ name: `${base}.pdf`, bytes, mime: "application/pdf", note: flag }, { ...png, note: "clipboard" }];
+    outputs = [
+      { name: `${base}.pdf`, bytes, mime: "application/pdf", note: flag },
+      { ...png, note: "clipboard" },
+    ];
   }
   env.progress?.(1);
   return { outputs, notes };
 }
-

@@ -9,7 +9,10 @@ import { readStore, writeStore } from "./runtime";
 
 const MARK = "conversor:prefs-cuenta";
 const PULL_EVERY = 5 * 60_000;
-interface Prefs { favorites: string[]; recent: string[] }
+interface Prefs {
+  favorites: string[];
+  recent: string[];
+}
 
 let started: string | null = null;
 let timer: number | undefined;

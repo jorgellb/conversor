@@ -70,7 +70,10 @@ export function wasmEncoding(codec: ImageCodec, load: WasmLoader, maxPixels = MA
     // El destino completo (con formato y calidad) llega también a `rgba`: lo usan los registros de las pruebas.
     const px = await pixels(img, target);
     if (target.format === "png") return encodePng(load, px);
-    return encodeWebp(load, px, { quality: Math.min(100, Math.max(1, Math.round(target.quality * 100))), lossless: false });
+    return encodeWebp(load, px, {
+      quality: Math.min(100, Math.max(1, Math.round(target.quality * 100))),
+      lossless: false,
+    });
   };
   return {
     ...codec,
@@ -155,8 +158,14 @@ function keepExif(original: Uint8Array, encoded: Uint8Array, format: ImageFormat
   return exif ? insertExif(stripJpegMetadata(encoded), resetOrientation(exif)) : encoded;
 }
 
-async function convertOne(codec: ImageCodec, file: InFile, size: (d: Decoded) => { width: number; height: number },
-                          format: ImageFormat, quality: number, background?: string): Promise<{ bytes: Uint8Array; width: number; height: number }> {
+async function convertOne(
+  codec: ImageCodec,
+  file: InFile,
+  size: (d: Decoded) => { width: number; height: number },
+  format: ImageFormat,
+  quality: number,
+  background?: string,
+): Promise<{ bytes: Uint8Array; width: number; height: number }> {
   const img = await codec.decode(file);
   try {
     const target = size(img);
@@ -167,10 +176,22 @@ async function convertOne(codec: ImageCodec, file: InFile, size: (d: Decoded) =>
   }
 }
 
-export async function imagenAJpg(files: InFile[], o: ImagenAJpgOptions, codec: ImageCodec, progress?: Progress): Promise<ToolResult> {
+export async function imagenAJpg(
+  files: InFile[],
+  o: ImagenAJpgOptions,
+  codec: ImageCodec,
+  progress?: Progress,
+): Promise<ToolResult> {
   const outputs: OutFile[] = [];
   for (const [i, file] of files.entries()) {
-    const res = await convertOne(codec, file, (d) => ({ width: d.width, height: d.height }), "jpg", o.calidad / 100, o.fondo);
+    const res = await convertOne(
+      codec,
+      file,
+      (d) => ({ width: d.width, height: d.height }),
+      "jpg",
+      o.calidad / 100,
+      o.fondo,
+    );
     const bytes = o.conservar_metadatos ? keepExif(file.bytes, res.bytes, "jpg") : stripJpegMetadata(res.bytes);
     outputs.push({ name: derivedName(file.name, "", "jpg"), bytes, mime: MIME.jpg });
     progress?.((i + 1) / files.length);
@@ -183,8 +204,13 @@ const NOT_SMALLER_NOTE = {
   en: (f: string) => `${f}: it was already optimised; it is returned unchanged.`,
 };
 
-export async function comprimirImagen(files: InFile[], o: ComprimirImagenOptions, codec: ImageCodec, progress?: Progress,
-                                      locale: "es" | "en" = "es"): Promise<ToolResult> {
+export async function comprimirImagen(
+  files: InFile[],
+  o: ComprimirImagenOptions,
+  codec: ImageCodec,
+  progress?: Progress,
+  locale: "es" | "en" = "es",
+): Promise<ToolResult> {
   const outputs: OutFile[] = [];
   const notes: string[] = [];
   for (const [i, file] of files.entries()) {
@@ -195,13 +221,19 @@ export async function comprimirImagen(files: InFile[], o: ComprimirImagenOptions
       file,
       (d) => {
         const max = o.ancho_maximo ?? 0;
-        return max && d.width > max ? { width: max, height: Math.max(1, Math.round((d.height * max) / d.width)) } : { width: d.width, height: d.height };
+        return max && d.width > max
+          ? { width: max, height: Math.max(1, Math.round((d.height * max) / d.width)) }
+          : { width: d.width, height: d.height };
       },
       format,
       o.calidad / 100,
       format === "jpg" ? "#FFFFFF" : undefined,
     );
-    let bytes = o.quitar_metadatos ? (format === "jpg" ? stripJpegMetadata(res.bytes) : res.bytes) : keepExif(file.bytes, res.bytes, format);
+    let bytes = o.quitar_metadatos
+      ? format === "jpg"
+        ? stripJpegMetadata(res.bytes)
+        : res.bytes
+      : keepExif(file.bytes, res.bytes, format);
     let note: string | undefined;
     if (bytes.length >= file.bytes.length && format === src && !o.ancho_maximo) {
       // Nunca se entrega un archivo mayor que el original (NOT_SMALLER).
@@ -215,13 +247,28 @@ export async function comprimirImagen(files: InFile[], o: ComprimirImagenOptions
   return { outputs: withBatchZip(outputs, "imagenes-comprimidas.zip"), notes };
 }
 
-export async function redimensionarImagen(files: InFile[], o: RedimensionarOptions, codec: ImageCodec, progress?: Progress): Promise<ToolResult> {
+export async function redimensionarImagen(
+  files: InFile[],
+  o: RedimensionarOptions,
+  codec: ImageCodec,
+  progress?: Progress,
+): Promise<ToolResult> {
   const outputs: OutFile[] = [];
   for (const [i, file] of files.entries()) {
     const format: ImageFormat = o.formato === "mismo" ? sourceFormat(file.name) : o.formato;
-    const res = await convertOne(codec, file, (d) => targetSize(d.width, d.height, o), format, o.calidad / 100,
-      format === "jpg" ? "#FFFFFF" : undefined);
-    outputs.push({ name: derivedName(file.name, `-${res.width}x${res.height}`, format), bytes: res.bytes, mime: MIME[format] });
+    const res = await convertOne(
+      codec,
+      file,
+      (d) => targetSize(d.width, d.height, o),
+      format,
+      o.calidad / 100,
+      format === "jpg" ? "#FFFFFF" : undefined,
+    );
+    outputs.push({
+      name: derivedName(file.name, `-${res.width}x${res.height}`, format),
+      bytes: res.bytes,
+      mime: MIME[format],
+    });
     progress?.((i + 1) / files.length);
   }
   return { outputs: withBatchZip(outputs, "imagenes-redimensionadas.zip"), notes: [] };

@@ -76,16 +76,34 @@ for (const [tool, group] of Object.entries(GROUP)) {
 
 export const options = {
   scenarios: {
-    comprimir: { executor: "per-vu-iterations", vus: E.comprimir.trabajos_simultaneos, iterations: 1, exec: "comprimir", maxDuration: E.duracion_maxima },
-    audio: { executor: "per-vu-iterations", vus: E.audio.trabajos_simultaneos, iterations: 1, exec: "audio", maxDuration: E.duracion_maxima },
+    comprimir: {
+      executor: "per-vu-iterations",
+      vus: E.comprimir.trabajos_simultaneos,
+      iterations: 1,
+      exec: "comprimir",
+      maxDuration: E.duracion_maxima,
+    },
+    audio: {
+      executor: "per-vu-iterations",
+      vus: E.audio.trabajos_simultaneos,
+      iterations: 1,
+      exec: "audio",
+      maxDuration: E.duracion_maxima,
+    },
     // 300 llegadas repartidas en 5 minutos (una por segundo), que empiezan 100 clientes; cada llegada es un trabajo
     // nuevo con su propia sesión. Una iteración dura lo que el trabajo (espera en cola más proceso): con una espera
     // aceptable (hasta el umbral de 4.5) 100 clientes no bastan para una llegada por segundo y k6 las descartaría, así
     // que puede añadir clientes hasta cubrir llegadas por segundo × deadlineMs (D-149). Las últimas tienen hasta
     // deadlineMs para terminar antes de que k6 las corte.
     pico: {
-      executor: "constant-arrival-rate", rate: E.pico.trabajos, timeUnit: `${E.pico.minutos}m`, duration: `${E.pico.minutos}m`,
-      preAllocatedVUs: E.pico.clientes, maxVUs: spikeMaxVus(), exec: "ligero", startTime: E.pico.empieza,
+      executor: "constant-arrival-rate",
+      rate: E.pico.trabajos,
+      timeUnit: `${E.pico.minutos}m`,
+      duration: `${E.pico.minutos}m`,
+      preAllocatedVUs: E.pico.clientes,
+      maxVUs: spikeMaxVus(),
+      exec: "ligero",
+      startTime: E.pico.empieza,
       gracefulStop: `${deadlineMs(E.pico.herramienta) / 1000 + 60}s`,
     },
     paginas: { executor: "constant-vus", vus: E.paginas.clientes, duration: `${E.paginas.minutos}m`, exec: "paginas" },
@@ -119,8 +137,10 @@ function countLimit(res) {
  */
 function newAnonSession() {
   token = null;
-  const res = http.post(`${API}/v1/session/anon`, JSON.stringify({ turnstile_token: TURNSTILE }),
-    { headers: { "Content-Type": "application/json" }, tags: { tipo: "api" } });
+  const res = http.post(`${API}/v1/session/anon`, JSON.stringify({ turnstile_token: TURNSTILE }), {
+    headers: { "Content-Type": "application/json" },
+    tags: { tipo: "api" },
+  });
   countLimit(res);
   if (!check(res, { "sesión anónima": (r) => r.status === 200 })) return res.status;
   token = res.json("token");
@@ -138,14 +158,21 @@ function auth(extra) {
 function tusUpload(tool, name, data) {
   const meta = `filename ${encoding.b64encode(name)},tool ${encoding.b64encode(tool)}`;
   const create = http.post(UPLOAD, null, {
-    headers: auth({ "Tus-Resumable": "1.0.0", "Upload-Length": String(data.byteLength), "Upload-Metadata": meta }), tags: { tipo: "subida" },
+    headers: auth({ "Tus-Resumable": "1.0.0", "Upload-Length": String(data.byteLength), "Upload-Metadata": meta }),
+    tags: { tipo: "subida" },
   });
   countLimit(create);
   const location = create.headers.Location;
-  if (!check(create, { "tus creado": (r) => r.status === 201 && Boolean(location) })) return { id: null, status: create.status };
+  if (!check(create, { "tus creado": (r) => r.status === 201 && Boolean(location) }))
+    return { id: null, status: create.status };
   const target = location.startsWith("http") ? location : `${UPLOAD.match(/^https?:\/\/[^/]+/)[0]}${location}`;
   const patch = http.patch(target, data, {
-    headers: auth({ "Tus-Resumable": "1.0.0", "Upload-Offset": "0", "Content-Type": "application/offset+octet-stream" }), tags: { tipo: "subida" },
+    headers: auth({
+      "Tus-Resumable": "1.0.0",
+      "Upload-Offset": "0",
+      "Content-Type": "application/offset+octet-stream",
+    }),
+    tags: { tipo: "subida" },
   });
   countLimit(patch);
   if (!check(patch, { "tus subido": (r) => r.status === 204 })) return { id: null, status: patch.status };
@@ -165,8 +192,10 @@ function runJob(scenario) {
     const upload = tusUpload(tool, name, SAMPLES[name]);
     if (!upload.id) return fail("subida", upload.status);
     const started = Date.now();
-    const res = http.post(`${API}/v1/jobs`, JSON.stringify({ tool, upload_ids: [upload.id], options: opciones }),
-      { headers: auth({ "Content-Type": "application/json" }), tags: { tipo: "api" } });
+    const res = http.post(`${API}/v1/jobs`, JSON.stringify({ tool, upload_ids: [upload.id], options: opciones }), {
+      headers: auth({ "Content-Type": "application/json" }),
+      tags: { tipo: "api" },
+    });
     const code = errorCode(res);
     if (res.status === 503 && code === "QUEUE_FULL") {
       // Lo esperado cuando la cola pasa del umbral (4.5): se rechaza enseguida en vez de dejar esperando.
@@ -205,7 +234,10 @@ function waitForJob(job, tool, started) {
     }
     if (elapsed > deadlineMs(tool)) return fail("tiempo");
     sleep(E.sondeo_s);
-    const poll = http.get(`${API}/v1/jobs/${job.id}`, { headers: auth(), tags: { tipo: "api", name: "GET /v1/jobs/:id" } });
+    const poll = http.get(`${API}/v1/jobs/${job.id}`, {
+      headers: auth(),
+      tags: { tipo: "api", name: "GET /v1/jobs/:id" },
+    });
     countLimit(poll);
     if (poll.status !== 200) {
       badPolls += 1;
@@ -227,9 +259,15 @@ function waitForJob(job, tool, started) {
   if (!check(job, { "trabajo terminado": (j) => j.status === "succeeded" })) fail("estado");
 }
 
-export function comprimir() { runJob("comprimir"); }
-export function audio() { runJob("audio"); }
-export function ligero() { runJob("pico"); }
+export function comprimir() {
+  runJob("comprimir");
+}
+export function audio() {
+  runJob("audio");
+}
+export function ligero() {
+  runJob("pico");
+}
 
 export function paginas() {
   for (const ruta of E.paginas.rutas) {

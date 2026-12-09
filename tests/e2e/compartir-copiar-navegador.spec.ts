@@ -23,7 +23,10 @@ async function fakeShare(page: Page, refuseFirst = false) {
       configurable: true,
       value: async (data: ShareData) => {
         if (refuse && calls++ === 0) throw new DOMException("Sin pulsación reciente", "NotAllowedError");
-        w.__shared.push({ title: data.title, files: (data.files ?? []).map((f) => ({ name: f.name, type: f.type, size: f.size })) });
+        w.__shared.push({
+          title: data.title,
+          files: (data.files ?? []).map((f) => ({ name: f.name, type: f.type, size: f.size })),
+        });
       },
     });
   }, refuseFirst);
@@ -42,39 +45,52 @@ test("«Compartir» pasa el archivo, con su nombre y su tipo, al menú del siste
   await mockServer(page, "quitar-fondo", [{ name: "foto-sin-fondo.png", body: PNG, type: "application/octet-stream" }]);
   await run(page, "/es/quitar-fondo", { name: "foto.png", mimeType: "image/png", buffer: PNG });
   await page.getByRole("button", { name: "Compartir · foto-sin-fondo.png" }).click();
-  await expect.poll(() => shared(page)).toEqual([
-    { title: "foto-sin-fondo.png", files: [{ name: "foto-sin-fondo.png", type: "image/png", size: PNG.length }] },
-  ]);
+  await expect
+    .poll(() => shared(page))
+    .toEqual([
+      { title: "foto-sin-fondo.png", files: [{ name: "foto-sin-fondo.png", type: "image/png", size: PNG.length }] },
+    ]);
 });
 
 test("en la fila del ZIP, «Compartir todos» pasa los archivos sueltos y no el ZIP", async ({ page }) => {
   await fakeShare(page);
   const photos = Array.from({ length: 3 }, (_, i) => ({ name: `foto-${i + 1}.png`, body: PNG, type: "image/png" }));
-  await mockServer(page, "quitar-fondo", [...photos, { name: "fotos.zip", body: Buffer.from("PK"), type: "application/zip" }]);
+  await mockServer(page, "quitar-fondo", [
+    ...photos,
+    { name: "fotos.zip", body: Buffer.from("PK"), type: "application/zip" },
+  ]);
   await run(page, "/es/quitar-fondo", { name: "foto.png", mimeType: "image/png", buffer: PNG });
   const zipRow = page.locator(".result-file").filter({ hasText: "fotos.zip" });
   await zipRow.getByRole("button", { name: "Compartir todos" }).click();
-  await expect.poll(() => shared(page)).toEqual([
-    { files: photos.map((p) => ({ name: p.name, type: "image/png", size: PNG.length })) },
-  ]);
+  await expect
+    .poll(() => shared(page))
+    .toEqual([{ files: photos.map((p) => ({ name: p.name, type: "image/png", size: PNG.length })) }]);
   // Cada foto se comparte también sola; el ZIP no se copia.
   await expect(page.getByRole("button", { name: /^Compartir · foto-\d\.png$/ })).toHaveCount(3);
   await expect(zipRow.getByRole("button", { name: /Copiar/ })).toHaveCount(0);
 });
 
-test("si la pulsación caduca mientras se descarga, el segundo toque comparte sin volver a descargar", async ({ page }) => {
+test("si la pulsación caduca mientras se descarga, el segundo toque comparte sin volver a descargar", async ({
+  page,
+}) => {
   await fakeShare(page, true);
   const lines = Array.from({ length: 50 }, (_, i) => `Línea ${i + 1}`).join("\n");
-  const { requests } = await mockServer(page, "pdf-a-txt", [{ name: "texto.txt", body: Buffer.from(lines), type: "text/plain" }]);
+  const { requests } = await mockServer(page, "pdf-a-txt", [
+    { name: "texto.txt", body: Buffer.from(lines), type: "text/plain" },
+  ]);
   await run(page, "/es/pdf-a-txt", { name: "texto.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
   const button = page.getByRole("button", { name: "Compartir · texto.txt" });
   await button.click();
-  await expect(page.getByRole("status").filter({ hasText: "Ya está preparado: pulsa otra vez «Compartir»." })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Ya está preparado: pulsa otra vez «Compartir»." }),
+  ).toBeVisible();
   expect(await shared(page)).toEqual([]);
   await button.click();
-  await expect.poll(() => shared(page)).toEqual([
-    { title: "texto.txt", files: [{ name: "texto.txt", type: "text/plain", size: Buffer.byteLength(lines) }] },
-  ]);
+  await expect
+    .poll(() => shared(page))
+    .toEqual([
+      { title: "texto.txt", files: [{ name: "texto.txt", type: "text/plain", size: Buffer.byteLength(lines) }] },
+    ]);
   // Una sola descarga entera (la vista previa pide solo el principio, con un rango).
   expect(requests.filter((r) => !r.range)).toHaveLength(1);
 });
@@ -85,7 +101,11 @@ test("sin Web Share (Firefox de escritorio, Chrome en Linux) no sale «Compartir
     Object.defineProperty(navigator, "canShare", { configurable: true, value: undefined });
   });
   await mockServer(page, "word-a-pdf", [{ name: "carta.pdf", body: await pdf(1), type: "application/pdf" }]);
-  await run(page, "/es/word-a-pdf", { name: "carta.docx", mimeType: "application/octet-stream", buffer: Buffer.from("PK") });
+  await run(page, "/es/word-a-pdf", {
+    name: "carta.docx",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("PK"),
+  });
   await expect(page.getByRole("link", { name: "Descargar · carta.pdf" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(page.locator('[data-preview="pdf"]')).toBeVisible();
@@ -128,7 +148,9 @@ test.describe("portapapeles", () => {
     await run(page, "/es/pdf-a-txt", { name: "texto.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
     await expect(page.getByLabel("Principio de texto.txt")).toBeVisible();
     // La descarga firmada ha caducado.
-    await page.route("http://127.0.0.1:8190/**", (route) => route.fulfill({ status: 403, headers: { "Access-Control-Allow-Origin": WEB } }));
+    await page.route("http://127.0.0.1:8190/**", (route) =>
+      route.fulfill({ status: 403, headers: { "Access-Control-Allow-Origin": WEB } }),
+    );
     await page.getByRole("button", { name: "Copiar texto · texto.txt" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "No se ha podido copiar." })).toBeVisible();
   });

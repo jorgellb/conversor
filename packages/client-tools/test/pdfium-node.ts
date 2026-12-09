@@ -12,7 +12,9 @@ export const nodeRenderer = createPdfiumRenderer(() => {
   engine ??= (async () => {
     const require = createRequire(import.meta.url);
     const wasm = readFileSync(require.resolve("@embedpdf/pdfium/pdfium.wasm"));
-    const m = (await init({ wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) } as never)) as unknown as PdfiumModule;
+    const m = (await init({
+      wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength),
+    } as never)) as unknown as PdfiumModule;
     m.PDFiumExt_Init();
     return m;
   })();

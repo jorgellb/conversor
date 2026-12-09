@@ -24,7 +24,18 @@ import {
   type PDFPage,
 } from "@cantoo/pdf-lib";
 
-import { MM_TO_PT, PAPER_MM, ToolError, derivedName, hexColor, loadPdf, pdfOut, savePdf, type InFile, type ToolResult } from "./common";
+import {
+  MM_TO_PT,
+  PAPER_MM,
+  ToolError,
+  derivedName,
+  hexColor,
+  loadPdf,
+  pdfOut,
+  savePdf,
+  type InFile,
+  type ToolResult,
+} from "./common";
 import { embedFont, encodable, type FontKind, type FontLoader, type FontStyle } from "./pdfutil";
 import { notesFor, type Locale } from "./notes";
 
@@ -49,15 +60,53 @@ export type EditObject =
       align?: "left" | "center" | "right";
       lineHeight?: number;
     })
-  | (Faded & { type: "rect" | "ellipse"; x: number; y: number; width: number; height: number; stroke?: Color | null; fill?: Color | null; strokeWidth?: number })
+  | (Faded & {
+      type: "rect" | "ellipse";
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      stroke?: Color | null;
+      fill?: Color | null;
+      strokeWidth?: number;
+    })
   | { type: "whiteout"; x: number; y: number; width: number; height: number; color?: Color }
-  | (Faded & { type: "line" | "arrow"; x1: number; y1: number; x2: number; y2: number; stroke: Color; strokeWidth?: number })
-  | (Faded & { type: "polygon"; points: [number, number][]; stroke?: Color | null; fill?: Color | null; strokeWidth?: number })
+  | (Faded & {
+      type: "line" | "arrow";
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      stroke: Color;
+      strokeWidth?: number;
+    })
+  | (Faded & {
+      type: "polygon";
+      points: [number, number][];
+      stroke?: Color | null;
+      fill?: Color | null;
+      strokeWidth?: number;
+    })
   | (Faded & { type: "ink"; paths: [number, number][][]; stroke: Color; strokeWidth?: number })
-  | (Faded & { type: "image"; x: number; y: number; width: number; height: number; data: Uint8Array; format: "png" | "jpg" })
+  | (Faded & {
+      type: "image";
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      data: Uint8Array;
+      format: "png" | "jpg";
+    })
   | { type: "note"; x: number; y: number; text: string; color?: Color; author?: string }
   | (Faded & { type: "check" | "cross"; x: number; y: number; size: number; color?: Color })
-  | (Faded & { type: "highlight" | "underline" | "strikeout"; x: number; y: number; width: number; height: number; color: Color });
+  | (Faded & {
+      type: "highlight" | "underline" | "strikeout";
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      color: Color;
+    });
 
 export interface PageEdit {
   /** Índice de la página original (desde 0) o `null` para una página en blanco. */
@@ -123,7 +172,7 @@ export function newPageSize(paper: string, orientation: "vertical" | "horizontal
 }
 
 function normRotation(angle: number): 0 | 90 | 180 | 270 {
-  const r = ((Math.round(angle / 90) * 90) % 360 + 360) % 360;
+  const r = (((Math.round(angle / 90) * 90) % 360) + 360) % 360;
   return r as 0 | 90 | 180 | 270;
 }
 
@@ -210,7 +259,14 @@ async function drawObject(ctx: DrawContext, obj: EditObject): Promise<void> {
       lines.forEach((line, i) => {
         const w = font.widthOfTextAtSize(line, obj.size);
         const dx = obj.align === "center" ? (obj.width - w) / 2 : obj.align === "right" ? obj.width - w : 0;
-        page.drawText(line, { x: obj.x + dx, y: flipY(obj.y + ascent + i * lineHeight), size: obj.size, font, color: hexColor(obj.color), opacity: obj.opacity ?? 1 });
+        page.drawText(line, {
+          x: obj.x + dx,
+          y: flipY(obj.y + ascent + i * lineHeight),
+          size: obj.size,
+          font,
+          color: hexColor(obj.color),
+          opacity: obj.opacity ?? 1,
+        });
       });
       return;
     }
@@ -225,9 +281,9 @@ async function drawObject(ctx: DrawContext, obj: EditObject): Promise<void> {
         height: obj.height,
         color: fill ? hexColor(fill) : undefined,
         borderColor: stroke ? hexColor(stroke) : undefined,
-        borderWidth: stroke ? (obj.type === "rect" ? obj.strokeWidth ?? 1 : 0) : 0,
-        opacity: obj.type === "rect" ? obj.opacity ?? 1 : 1,
-        borderOpacity: obj.type === "rect" ? obj.opacity ?? 1 : 1,
+        borderWidth: stroke ? (obj.type === "rect" ? (obj.strokeWidth ?? 1) : 0) : 0,
+        opacity: obj.type === "rect" ? (obj.opacity ?? 1) : 1,
+        borderOpacity: obj.type === "rect" ? (obj.opacity ?? 1) : 1,
       });
       return;
     }
@@ -239,7 +295,7 @@ async function drawObject(ctx: DrawContext, obj: EditObject): Promise<void> {
         yScale: obj.height / 2,
         color: obj.fill ? hexColor(obj.fill) : undefined,
         borderColor: obj.stroke ? hexColor(obj.stroke) : undefined,
-        borderWidth: obj.stroke ? obj.strokeWidth ?? 1 : 0,
+        borderWidth: obj.stroke ? (obj.strokeWidth ?? 1) : 0,
         opacity: obj.opacity ?? 1,
         borderOpacity: obj.opacity ?? 1,
       });
@@ -248,7 +304,14 @@ async function drawObject(ctx: DrawContext, obj: EditObject): Promise<void> {
     case "arrow": {
       const thickness = obj.strokeWidth ?? 2;
       const color = hexColor(obj.stroke);
-      page.drawLine({ start: { x: obj.x1, y: flipY(obj.y1) }, end: { x: obj.x2, y: flipY(obj.y2) }, thickness, color, opacity: obj.opacity ?? 1, lineCap: LineCapStyle.Round });
+      page.drawLine({
+        start: { x: obj.x1, y: flipY(obj.y1) },
+        end: { x: obj.x2, y: flipY(obj.y2) },
+        thickness,
+        color,
+        opacity: obj.opacity ?? 1,
+        lineCap: LineCapStyle.Round,
+      });
       if (obj.type === "arrow") {
         const angle = Math.atan2(obj.y2 - obj.y1, obj.x2 - obj.x1);
         const len = Math.max(8, thickness * 4);
@@ -268,7 +331,7 @@ async function drawObject(ctx: DrawContext, obj: EditObject): Promise<void> {
         y: H,
         color: obj.fill ? hexColor(obj.fill) : undefined,
         borderColor: obj.stroke ? hexColor(obj.stroke) : undefined,
-        borderWidth: obj.stroke ? obj.strokeWidth ?? 1 : 0,
+        borderWidth: obj.stroke ? (obj.strokeWidth ?? 1) : 0,
         opacity: obj.opacity ?? 1,
         borderOpacity: obj.opacity ?? 1,
       });
@@ -293,7 +356,13 @@ async function drawObject(ctx: DrawContext, obj: EditObject): Promise<void> {
       } catch {
         throw new ToolError("CORRUPT_FILE", "Imagen no válida");
       }
-      page.drawImage(image, { x: obj.x, y: flipY(obj.y, obj.height), width: obj.width, height: obj.height, opacity: obj.opacity ?? 1 });
+      page.drawImage(image, {
+        x: obj.x,
+        y: flipY(obj.y, obj.height),
+        width: obj.width,
+        height: obj.height,
+        opacity: obj.opacity ?? 1,
+      });
       return;
     }
     case "check":
@@ -303,25 +372,57 @@ async function drawObject(ctx: DrawContext, obj: EditObject): Promise<void> {
       const width = Math.max(1, s * 0.12);
       const paths: [number, number][][] =
         obj.type === "check"
-          ? [[[obj.x + 0.1 * s, obj.y + 0.55 * s], [obj.x + 0.4 * s, obj.y + 0.85 * s], [obj.x + 0.9 * s, obj.y + 0.15 * s]]]
+          ? [
+              [
+                [obj.x + 0.1 * s, obj.y + 0.55 * s],
+                [obj.x + 0.4 * s, obj.y + 0.85 * s],
+                [obj.x + 0.9 * s, obj.y + 0.15 * s],
+              ],
+            ]
           : [
-              [[obj.x + 0.15 * s, obj.y + 0.15 * s], [obj.x + 0.85 * s, obj.y + 0.85 * s]],
-              [[obj.x + 0.85 * s, obj.y + 0.15 * s], [obj.x + 0.15 * s, obj.y + 0.85 * s]],
+              [
+                [obj.x + 0.15 * s, obj.y + 0.15 * s],
+                [obj.x + 0.85 * s, obj.y + 0.85 * s],
+              ],
+              [
+                [obj.x + 0.85 * s, obj.y + 0.15 * s],
+                [obj.x + 0.15 * s, obj.y + 0.85 * s],
+              ],
             ];
       for (const path of paths) {
-        page.drawSvgPath(svgPath(path, false), { x: 0, y: H, borderColor: color, borderWidth: width, borderOpacity: obj.opacity ?? 1, borderLineCap: LineCapStyle.Round });
+        page.drawSvgPath(svgPath(path, false), {
+          x: 0,
+          y: H,
+          borderColor: color,
+          borderWidth: width,
+          borderOpacity: obj.opacity ?? 1,
+          borderLineCap: LineCapStyle.Round,
+        });
       }
       return;
     }
     case "highlight":
-      page.drawRectangle({ x: obj.x, y: flipY(obj.y, obj.height), width: obj.width, height: obj.height, color: hexColor(obj.color),
-        opacity: obj.opacity ?? 0.4, blendMode: BlendMode.Multiply });
+      page.drawRectangle({
+        x: obj.x,
+        y: flipY(obj.y, obj.height),
+        width: obj.width,
+        height: obj.height,
+        color: hexColor(obj.color),
+        opacity: obj.opacity ?? 0.4,
+        blendMode: BlendMode.Multiply,
+      });
       return;
     case "underline":
     case "strikeout": {
-      const yLine = obj.type === "underline" ? obj.y + obj.height - Math.max(1, obj.height * 0.08) : obj.y + obj.height * 0.55;
-      page.drawLine({ start: { x: obj.x, y: flipY(yLine) }, end: { x: obj.x + obj.width, y: flipY(yLine) }, thickness: Math.max(1, obj.height * 0.07),
-        color: hexColor(obj.color), opacity: obj.opacity ?? 1 });
+      const yLine =
+        obj.type === "underline" ? obj.y + obj.height - Math.max(1, obj.height * 0.08) : obj.y + obj.height * 0.55;
+      page.drawLine({
+        start: { x: obj.x, y: flipY(yLine) },
+        end: { x: obj.x + obj.width, y: flipY(yLine) },
+        thickness: Math.max(1, obj.height * 0.07),
+        color: hexColor(obj.color),
+        opacity: obj.opacity ?? 1,
+      });
       return;
     }
     case "note":
@@ -352,7 +453,13 @@ function addNote(doc: PDFDocument, page: PDFPage, obj: Extract<EditObject, { typ
   page.node.addAnnot(doc.context.register(dict));
 }
 
-async function drawObjects(doc: PDFDocument, page: PDFPage, objects: EditObject[], loader: FontLoader | undefined, fonts: Map<string, PDFFont>) {
+async function drawObjects(
+  doc: PDFDocument,
+  page: PDFPage,
+  objects: EditObject[],
+  loader: FontLoader | undefined,
+  fonts: Map<string, PDFFont>,
+) {
   if (!objects.length) return;
   const { height } = displayedSize(page);
   const ctx: DrawContext = { doc, page, height, fonts, loader };
@@ -363,7 +470,12 @@ async function drawObjects(doc: PDFDocument, page: PDFPage, objects: EditObject[
 }
 
 /** Dibuja objetos del editor como contenido de una página (lo usa anotar-pdf para imágenes y marcas). */
-export async function drawObjectsOnPage(doc: PDFDocument, page: PDFPage, objects: EditObject[], loader?: FontLoader): Promise<void> {
+export async function drawObjectsOnPage(
+  doc: PDFDocument,
+  page: PDFPage,
+  objects: EditObject[],
+  loader?: FontLoader,
+): Promise<void> {
   await drawObjects(doc, page, objects, loader, new Map());
 }
 
@@ -465,12 +577,23 @@ export async function inspectForm(file: InFile, password?: string): Promise<Form
           const lx = ux - box.x;
           const ly = uy - box.y;
           const [dx, dy] =
-            rot === 90 ? [ly, box.width - lx] : rot === 180 ? [box.width - lx, box.height - ly] : rot === 270 ? [box.height - ly, lx] : [lx, ly];
+            rot === 90
+              ? [ly, box.width - lx]
+              : rot === 180
+                ? [box.width - lx, box.height - ly]
+                : rot === 270
+                  ? [box.height - ly, lx]
+                  : [lx, ly];
           return [dx, DH - dy];
         });
         const xs = corners.map((c) => c[0]);
         const ys = corners.map((c) => c[1]);
-        rect = { x: Math.min(...xs), y: Math.min(...ys), width: Math.abs(xs[1] - xs[0]), height: Math.abs(ys[1] - ys[0]) };
+        rect = {
+          x: Math.min(...xs),
+          y: Math.min(...ys),
+          width: Math.abs(xs[1] - xs[0]),
+          height: Math.abs(ys[1] - ys[0]),
+        };
       }
     }
     return {
@@ -487,7 +610,10 @@ export async function inspectForm(file: InFile, password?: string): Promise<Form
       signed: field instanceof PDFSignature ? field.acroField.dict.has(PDFName.of("V")) : undefined,
     };
   });
-  fields.sort((a, b) => (a.page ?? 1e9) - (b.page ?? 1e9) || (a.rect?.y ?? 0) - (b.rect?.y ?? 0) || (a.rect?.x ?? 0) - (b.rect?.x ?? 0));
+  fields.sort(
+    (a, b) =>
+      (a.page ?? 1e9) - (b.page ?? 1e9) || (a.rect?.y ?? 0) - (b.rect?.y ?? 0) || (a.rect?.x ?? 0) - (b.rect?.x ?? 0),
+  );
   return { xfa, fields, signed: fields.some((f) => f.signed) };
 }
 
@@ -519,8 +645,13 @@ function setPageOrder(doc: PDFDocument, pages: PDFPage[]): void {
 }
 
 /** Aplica el modelo y devuelve el PDF editado. Sin archivo, empieza con un documento vacío. */
-export async function applyEdits(file: InFile | null, model: EditModel, loader?: FontLoader, password?: string,
-                                 locale?: Locale): Promise<{ bytes: Uint8Array; notes: string[] }> {
+export async function applyEdits(
+  file: InFile | null,
+  model: EditModel,
+  loader?: FontLoader,
+  password?: string,
+  locale?: Locale,
+): Promise<{ bytes: Uint8Array; notes: string[] }> {
   const doc = file ? await loadPdf(file, password, { preserveXFA: true }) : await PDFDocument.create();
   const notes: string[] = [];
   const original = doc.getPages();
@@ -556,7 +687,9 @@ export async function applyEdits(file: InFile | null, model: EditModel, loader?:
     }
     used.add(spec.source);
   }
-  const finalPages = specs.map((spec) => (spec.source === null ? doc.addPage(spec.size ?? newPageSize("A4", "vertical")) : original[spec.source]));
+  const finalPages = specs.map((spec) =>
+    spec.source === null ? doc.addPage(spec.size ?? newPageSize("A4", "vertical")) : original[spec.source],
+  );
   if (model.pages !== undefined) setPageOrder(doc, finalPages);
   else if (!doc.getPageCount()) doc.addPage(newPageSize("A4", "vertical"));
   for (const [index, spec] of specs.entries()) {
@@ -567,28 +700,46 @@ export async function applyEdits(file: InFile | null, model: EditModel, loader?:
   return { bytes: await savePdf(doc), notes };
 }
 
-export async function editarPdf(files: InFile[], options: EditarOptions, loader?: FontLoader, passwords: Record<string, string> = {},
-                                locale?: Locale): Promise<ToolResult> {
+export async function editarPdf(
+  files: InFile[],
+  options: EditarOptions,
+  loader?: FontLoader,
+  passwords: Record<string, string> = {},
+  locale?: Locale,
+): Promise<ToolResult> {
   const file = files[0] ?? null;
   const model = options.model ?? {};
   if (!file && !model.pages?.length) {
     model.pages = [{ source: null, size: newPageSize(options.tamano_pagina_nueva, options.orientacion_nueva) }];
   }
   const res = await applyEdits(file, model, loader, file ? passwords[file.name] : undefined, locale);
-  return { outputs: [pdfOut(file ? derivedName(file.name, "-editado", "pdf") : "documento.pdf", res.bytes)], notes: res.notes };
+  return {
+    outputs: [pdfOut(file ? derivedName(file.name, "-editado", "pdf") : "documento.pdf", res.bytes)],
+    notes: res.notes,
+  };
 }
 
 /** firmar-pdf, modo «Insertar firma» (A.6): firma, iniciales, fecha y marcas como contenido de la página. */
-export async function insertarFirma(files: InFile[], options: { model?: EditModel }, loader?: FontLoader, passwords: Record<string, string> = {},
-                                    locale?: Locale): Promise<ToolResult> {
+export async function insertarFirma(
+  files: InFile[],
+  options: { model?: EditModel },
+  loader?: FontLoader,
+  passwords: Record<string, string> = {},
+  locale?: Locale,
+): Promise<ToolResult> {
   const file = files[0];
   if (!file) throw new ToolError("INVALID_OPTIONS", "Falta el PDF");
   const { bytes, notes } = await applyEdits(file, options.model ?? {}, loader, passwords[file.name], locale);
   return { outputs: [pdfOut(derivedName(file.name, "-firmado", "pdf"), bytes)], notes };
 }
 
-export async function rellenarPdf(files: InFile[], options: RellenarOptions, loader?: FontLoader, passwords: Record<string, string> = {},
-                                  locale?: Locale): Promise<ToolResult> {
+export async function rellenarPdf(
+  files: InFile[],
+  options: RellenarOptions,
+  loader?: FontLoader,
+  passwords: Record<string, string> = {},
+  locale?: Locale,
+): Promise<ToolResult> {
   const file = files[0];
   if (!file) throw new ToolError("TOO_MANY_FILES", "Hace falta un PDF");
   const model: EditModel = { ...options.model, flatten: options.guardar === "aplanado" };
@@ -597,12 +748,13 @@ export async function rellenarPdf(files: InFile[], options: RellenarOptions, loa
   if (objects?.length) {
     // rellenar-pdf no cambia el orden de las páginas: solo añade objetos encima.
     const doc = await loadPdf(file, passwords[file.name], { preserveXFA: true });
-    model.pages = doc.getPages().map((_, i) => ({ source: i, objects: objects.find((p) => p.source === i)?.objects ?? [] }));
+    model.pages = doc
+      .getPages()
+      .map((_, i) => ({ source: i, objects: objects.find((p) => p.source === i)?.objects ?? [] }));
   }
   const res = await applyEdits(file, model, loader, passwords[file.name], locale);
   return { outputs: [pdfOut(derivedName(file.name, "-relleno", "pdf"), res.bytes)], notes: res.notes };
 }
-
 
 export interface PdfMetadata {
   title: string;
@@ -617,7 +769,8 @@ export interface PdfMetadata {
   xmp: boolean;
 }
 
-const utc = (d: Date | undefined) => (d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 19).replace("T", " ") : "");
+const utc = (d: Date | undefined) =>
+  d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 19).replace("T", " ") : "";
 
 /** Metadatos del diccionario Info y si hay XMP (metadatos-pdf y eliminar-metadatos-pdf los muestran antes de procesar). */
 export async function readMetadata(file: InFile, password?: string): Promise<PdfMetadata> {

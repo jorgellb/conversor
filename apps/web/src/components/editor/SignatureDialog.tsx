@@ -15,7 +15,9 @@ type Mode = "draw" | "type" | "upload" | "camera";
 
 /** La firma en PNG (data URL) de un tamaño razonable, para mandarla al servidor (sello de firmar-pdf, solicitar-firmas). */
 export async function toPngDataUrl(img: PreparedImage, maxWidth = 1200, maxHeight = 500): Promise<string> {
-  const bitmap = await createImageBitmap(new Blob([new Uint8Array(img.data)], { type: img.format === "png" ? "image/png" : "image/jpeg" }));
+  const bitmap = await createImageBitmap(
+    new Blob([new Uint8Array(img.data)], { type: img.format === "png" ? "image/png" : "image/jpeg" }),
+  );
   const scale = Math.min(1, maxWidth / bitmap.width, maxHeight / bitmap.height);
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(20, Math.round(bitmap.width * scale));
@@ -46,11 +48,17 @@ async function canvasToImage(canvas: HTMLCanvasElement): Promise<PreparedImage> 
   const ctx = canvas.getContext("2d")!;
   const { width, height } = canvas;
   const pixels = ctx.getImageData(0, 0, width, height).data;
-  let minX = width, minY = height, maxX = 0, maxY = 0;
+  let minX = width,
+    minY = height,
+    maxX = 0,
+    maxY = 0;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       if (pixels[(y * width + x) * 4 + 3] > 10) {
-        minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
       }
     }
   }
@@ -60,7 +68,13 @@ async function canvasToImage(canvas: HTMLCanvasElement): Promise<PreparedImage> 
   crop.height = maxY - minY + 8;
   crop.getContext("2d")!.drawImage(canvas, minX - 4, minY - 4, crop.width, crop.height, 0, 0, crop.width, crop.height);
   const blob: Blob = await new Promise((resolve) => crop.toBlob((b) => resolve(b!), "image/png"));
-  return { data: new Uint8Array(await blob.arrayBuffer()), format: "png", width: crop.width, height: crop.height, url: URL.createObjectURL(blob) };
+  return {
+    data: new Uint8Array(await blob.arrayBuffer()),
+    format: "png",
+    width: crop.width,
+    height: crop.height,
+    url: URL.createObjectURL(blob),
+  };
 }
 
 /**
@@ -79,7 +93,10 @@ export function paperThreshold(rgba: Uint8ClampedArray): number {
   let p90 = 255;
   for (let v = 0; v < 256; v += 1) {
     acc += hist[v];
-    if (acc >= n * 0.9) { p90 = v; break; }
+    if (acc >= n * 0.9) {
+      p90 = v;
+      break;
+    }
   }
   return Math.max(110, Math.min(225, p90 - 25));
 }
@@ -107,15 +124,29 @@ async function bitmapToImage(source: CanvasImageSource, w: number, h: number, cl
     return canvasToImage(canvas);
   }
   const blob: Blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b!), "image/png"));
-  return { data: new Uint8Array(await blob.arrayBuffer()), format: "png", width: canvas.width, height: canvas.height, url: URL.createObjectURL(blob) };
+  return {
+    data: new Uint8Array(await blob.arrayBuffer()),
+    format: "png",
+    width: canvas.width,
+    height: canvas.height,
+    url: URL.createObjectURL(blob),
+  };
 }
 
 /**
  * Firma o iniciales dibujadas (color y grosor), escritas con una fuente caligráfica, subidas como imagen (quitando el
  * fondo) o fotografiadas con la cámara (A.3 y A.6). Nunca salen del navegador.
  */
-export function SignatureDialog({ onDone, onCancel, initials = false, camera = false }: {
-  onDone: (img: PreparedImage) => void; onCancel: () => void; initials?: boolean; camera?: boolean;
+export function SignatureDialog({
+  onDone,
+  onCancel,
+  initials = false,
+  camera = false,
+}: {
+  onDone: (img: PreparedImage) => void;
+  onCancel: () => void;
+  initials?: boolean;
+  camera?: boolean;
 }) {
   const t = useTranslations("editor");
   const [mode, setMode] = useState<Mode>("draw");
@@ -155,19 +186,32 @@ export function SignatureDialog({ onDone, onCancel, initials = false, camera = f
       ctx.fillText(name, 20, c.height / 2);
     };
     draw();
-    void loadFont(spec.family, spec.file).catch(() => undefined).then(draw);
-    return () => { cancelled = true; };
+    void loadFont(spec.family, spec.file)
+      .catch(() => undefined)
+      .then(draw);
+    return () => {
+      cancelled = true;
+    };
   }, [mode, name, font, color]);
 
   useEffect(() => {
     if (mode !== "camera") return;
     let active = true;
     setCameraError(false);
-    void navigator.mediaDevices?.getUserMedia({ video: { facingMode: "environment" } }).then((s) => {
-      if (!active) { s.getTracks().forEach((tr) => tr.stop()); return; }
-      stream.current = s;
-      if (video.current) { video.current.srcObject = s; void video.current.play(); }
-    }).catch(() => setCameraError(true));
+    void navigator.mediaDevices
+      ?.getUserMedia({ video: { facingMode: "environment" } })
+      .then((s) => {
+        if (!active) {
+          s.getTracks().forEach((tr) => tr.stop());
+          return;
+        }
+        stream.current = s;
+        if (video.current) {
+          video.current.srcObject = s;
+          void video.current.play();
+        }
+      })
+      .catch(() => setCameraError(true));
     return () => {
       active = false;
       stream.current?.getTracks().forEach((tr) => tr.stop());
@@ -182,7 +226,10 @@ export function SignatureDialog({ onDone, onCancel, initials = false, camera = f
 
   const point = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    return [((e.clientX - rect.left) / rect.width) * e.currentTarget.width, ((e.clientY - rect.top) / rect.height) * e.currentTarget.height];
+    return [
+      ((e.clientX - rect.left) / rect.width) * e.currentTarget.width,
+      ((e.clientY - rect.top) / rect.height) * e.currentTarget.height,
+    ];
   };
 
   async function capture() {
@@ -192,38 +239,70 @@ export function SignatureDialog({ onDone, onCancel, initials = false, camera = f
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t(initials ? "initials" : "signature")} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t(initials ? "initials" : "signature")}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
       <div className="card w-full max-w-xl p-4" style={{ background: "var(--bg)" }}>
         <h2 className="mb-2 font-semibold">{t(initials ? "initials" : "signature")}</h2>
         <div className="mb-3 flex flex-wrap gap-2" role="tablist">
           {modes.map((m) => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? "btn" : "btn-secondary btn"} onClick={() => setMode(m)}>
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              className={mode === m ? "btn" : "btn-secondary btn"}
+              onClick={() => setMode(m)}
+            >
               {t(`sig_${m}`)}
             </button>
           ))}
         </div>
         {(mode === "draw" || mode === "type") && (
           <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
-            <label className="flex items-center gap-1">{t("color")}
+            <label className="flex items-center gap-1">
+              {t("color")}
               <input type="color" value={color} onChange={(e) => setColor(e.target.value.toUpperCase())} />
             </label>
             {mode === "draw" && (
-              <label className="flex items-center gap-1">{t("strokeWidth")}
-                <input type="range" min={1} max={8} step={0.5} value={width} onChange={(e) => setWidth(Number(e.target.value))} />
+              <label className="flex items-center gap-1">
+                {t("strokeWidth")}
+                <input
+                  type="range"
+                  min={1}
+                  max={8}
+                  step={0.5}
+                  value={width}
+                  onChange={(e) => setWidth(Number(e.target.value))}
+                />
               </label>
             )}
             {mode === "type" && (
-              <label className="flex items-center gap-1">{t("font")}
+              <label className="flex items-center gap-1">
+                {t("font")}
                 <select className="field w-auto" value={font} onChange={(e) => setFont(e.target.value)}>
-                  {SIGNATURE_FONTS.map((f) => <option key={f.family} value={f.family}>{f.label}</option>)}
+                  {SIGNATURE_FONTS.map((f) => (
+                    <option key={f.family} value={f.family}>
+                      {f.label}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}
           </div>
         )}
         {mode === "type" && (
-          <input className="field mb-3" placeholder={t(initials ? "sig_initials" : "sig_name")} aria-label={t(initials ? "sig_initials" : "sig_name")}
-            value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+          <input
+            className="field mb-3"
+            placeholder={t(initials ? "sig_initials" : "sig_name")}
+            aria-label={t(initials ? "sig_initials" : "sig_name")}
+            value={name}
+            maxLength={80}
+            onChange={(e) => setName(e.target.value)}
+          />
         )}
         {(mode === "draw" || mode === "type") && (
           <canvas
@@ -260,50 +339,85 @@ export function SignatureDialog({ onDone, onCancel, initials = false, camera = f
         {mode === "upload" && (
           <div className="flex flex-col gap-2">
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={clean} onChange={(e) => setClean(e.target.checked)} />{t("sig_removeBackground")}
+              <input type="checkbox" checked={clean} onChange={(e) => setClean(e.target.checked)} />
+              {t("sig_removeBackground")}
             </label>
-            {uploadError && <p role="alert" className="text-sm text-danger">{t("sig_uploadError")}</p>}
-            <input type="file" accept=".png,.jpg,.jpeg,.webp" aria-label={t("sig_upload")} className="field" onChange={async (e) => {
-              setUploadError(false);
-              const file = e.target.files?.[0];
-              if (!file) return;
-              try {
-                const bitmap = await createImageBitmap(file);
-                onDone(await bitmapToImage(bitmap, bitmap.width, bitmap.height, clean));
-              } catch {
-                setUploadError(true);
-              }
-            }} />
+            {uploadError && (
+              <p role="alert" className="text-sm text-danger">
+                {t("sig_uploadError")}
+              </p>
+            )}
+            <input
+              type="file"
+              accept=".png,.jpg,.jpeg,.webp"
+              aria-label={t("sig_upload")}
+              className="field"
+              onChange={async (e) => {
+                setUploadError(false);
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                  const bitmap = await createImageBitmap(file);
+                  onDone(await bitmapToImage(bitmap, bitmap.width, bitmap.height, clean));
+                } catch {
+                  setUploadError(true);
+                }
+              }}
+            />
           </div>
         )}
         {mode === "camera" && (
           <div className="flex flex-col gap-2">
-            {cameraError
-              ? <p role="alert" className="text-sm text-danger">{t("sig_cameraError")}</p>
-              : <video ref={video} playsInline muted className="w-full rounded border bg-black" aria-label={t("sig_camera")} />}
+            {cameraError ? (
+              <p role="alert" className="text-sm text-danger">
+                {t("sig_cameraError")}
+              </p>
+            ) : (
+              <video
+                ref={video}
+                playsInline
+                muted
+                className="w-full rounded border bg-black"
+                aria-label={t("sig_camera")}
+              />
+            )}
             <p className="muted text-sm">{t("sig_cameraHint")}</p>
           </div>
         )}
         <div className="mt-3 flex justify-end gap-2">
           {mode === "draw" && (
-            <button type="button" className="btn-secondary btn" onClick={() => canvas.current?.getContext("2d")?.clearRect(0, 0, 600, 200)}>
+            <button
+              type="button"
+              className="btn-secondary btn"
+              onClick={() => canvas.current?.getContext("2d")?.clearRect(0, 0, 600, 200)}
+            >
               {t("sig_clear")}
             </button>
           )}
-          <button type="button" className="btn-secondary btn" onClick={onCancel}>{t("cancel")}</button>
+          <button type="button" className="btn-secondary btn" onClick={onCancel}>
+            {t("cancel")}
+          </button>
           {(mode === "draw" || mode === "type") && (
-            <button type="button" className="btn" onClick={async () => {
-              if (!canvas.current) return;
-              try {
-                onDone(await canvasToImage(canvas.current));
-              } catch {
-                /* firma vacía */
-              }
-            }}>
+            <button
+              type="button"
+              className="btn"
+              onClick={async () => {
+                if (!canvas.current) return;
+                try {
+                  onDone(await canvasToImage(canvas.current));
+                } catch {
+                  /* firma vacía */
+                }
+              }}
+            >
               {t("sig_use")}
             </button>
           )}
-          {mode === "camera" && !cameraError && <button type="button" className="btn" onClick={() => void capture()}>{t("sig_capture")}</button>}
+          {mode === "camera" && !cameraError && (
+            <button type="button" className="btn" onClick={() => void capture()}>
+              {t("sig_capture")}
+            </button>
+          )}
         </div>
       </div>
     </div>

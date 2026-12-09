@@ -34,7 +34,10 @@ export type PatternName = keyof typeof PATTERNS;
 
 /** Minúsculas y sin tildes, carácter a carácter, para que los índices coincidan con los del texto original. */
 export function foldChar(ch: string): string {
-  const folded = ch.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const folded = ch
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
   return folded.length === 1 ? folded : ch.toLowerCase().slice(0, 1) || " ";
 }
 
@@ -54,15 +57,23 @@ export function boxesToAreas(page: number, chars: TextChar[], pad = 1): Area[] {
       lines.push([...b]);
     }
   }
-  return lines.map(([x0, y0, x1, y1]) => ({ page, x: x0 - pad, y: y0 - pad, width: x1 - x0 + 2 * pad, height: y1 - y0 + 2 * pad }));
+  return lines.map(([x0, y0, x1, y1]) => ({
+    page,
+    x: x0 - pad,
+    y: y0 - pad,
+    width: x1 - x0 + 2 * pad,
+    height: y1 - y0 + 2 * pad,
+  }));
 }
 
 function pageString(chars: TextChar[], fold: boolean): string {
-  return chars.map((c) => {
-    const ch = c.ch || " ";
-    const single = ch.length === 1 ? ch : ch.slice(0, 1);
-    return fold ? foldChar(single) : single.replace(/[\r\n]/, " ");
-  }).join("");
+  return chars
+    .map((c) => {
+      const ch = c.ch || " ";
+      const single = ch.length === 1 ? ch : ch.slice(0, 1);
+      return fold ? foldChar(single) : single.replace(/[\r\n]/, " ");
+    })
+    .join("");
 }
 
 /** Todas las apariciones de un texto (sin distinguir mayúsculas ni tildes) o de una expresión regular. */

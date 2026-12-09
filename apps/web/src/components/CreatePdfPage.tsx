@@ -13,7 +13,10 @@ import { CategoryIcon, categoryColor } from "./art/CategoryIcon";
 // se añaden aquí cuando lleguen.
 const GROUPS = [
   { key: "group_join", tools: ["unir-pdf"] },
-  { key: "group_convert", tools: ["convertir-a-pdf", "word-a-pdf", "excel-a-pdf", "ppt-a-pdf", "txt-a-pdf", "markdown-a-pdf", "html-a-pdf"] },
+  {
+    key: "group_convert",
+    tools: ["convertir-a-pdf", "word-a-pdf", "excel-a-pdf", "ppt-a-pdf", "txt-a-pdf", "markdown-a-pdf", "html-a-pdf"],
+  },
   { key: "group_images", tools: ["imagenes-a-pdf", "jpg-a-pdf", "png-a-pdf"] },
   { key: "group_web", tools: ["web-a-pdf"] },
   { key: "group_blank", tools: ["editar-pdf"] },
@@ -30,17 +33,29 @@ export async function CreatePdfPage({ locale }: { locale: Locale }) {
       <PageHero kind="create" title={t("title")} intro={t("intro")} />
       {groups.map((g) => (
         <section key={g.key} className="flex flex-col gap-3" aria-labelledby={`crear-${g.key}`}>
-          <h2 id={`crear-${g.key}`} className="section-title">{t(g.key)}</h2>
+          <h2 id={`crear-${g.key}`} className="section-title">
+            {t(g.key)}
+          </h2>
           <ul className="grid gap-3 sm:grid-cols-2">
-            {g.tools.map((tool) => tool && (
-              <li key={tool.slug_es} className="tool-card h-full p-4" style={categoryColor(tool.category)}>
-                <span className="icon-tile" style={categoryColor(tool.category)}><CategoryIcon id={tool.category} /></span>
-                <PageLink href={toolPath(locale, tool)} className="flex flex-1 flex-col gap-1 no-underline after:absolute after:inset-0 after:content-['']">
-                  <span className="display font-bold">{nameOf(tool, locale)}</span>
-                  <span className="muted text-sm">{g.key === "group_blank" ? t("blankHint") : summaryOf(tool, locale)}</span>
-                </PageLink>
-              </li>
-            ))}
+            {g.tools.map(
+              (tool) =>
+                tool && (
+                  <li key={tool.slug_es} className="tool-card h-full p-4" style={categoryColor(tool.category)}>
+                    <span className="icon-tile" style={categoryColor(tool.category)}>
+                      <CategoryIcon id={tool.category} />
+                    </span>
+                    <PageLink
+                      href={toolPath(locale, tool)}
+                      className="flex flex-1 flex-col gap-1 no-underline after:absolute after:inset-0 after:content-['']"
+                    >
+                      <span className="display font-bold">{nameOf(tool, locale)}</span>
+                      <span className="muted text-sm">
+                        {g.key === "group_blank" ? t("blankHint") : summaryOf(tool, locale)}
+                      </span>
+                    </PageLink>
+                  </li>
+                ),
+            )}
           </ul>
         </section>
       ))}

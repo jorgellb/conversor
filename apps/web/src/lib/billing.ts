@@ -4,15 +4,25 @@ import { api } from "./api-client";
 import { userToken } from "./identity";
 
 export type BillingConfig = {
-  provider: "paypal" | "fake"; client_id: string; env: string; currency: string;
-  price_cents: number; base_cents: number; vat_cents: number; vat_rate_bp: number; hours: number; required: boolean;
+  provider: "paypal" | "fake";
+  client_id: string;
+  env: string;
+  currency: string;
+  price_cents: number;
+  base_cents: number;
+  vat_cents: number;
+  vat_rate_bp: number;
+  hours: number;
+  required: boolean;
 };
 export type PassState = { signedIn: boolean; active: boolean; expiresAt: string | null };
 
 let configPromise: Promise<BillingConfig> | null = null;
 export function billingConfig(): Promise<BillingConfig> {
   configPromise ??= api<BillingConfig>("/v1/billing/config");
-  configPromise.catch(() => { configPromise = null; });
+  configPromise.catch(() => {
+    configPromise = null;
+  });
   return configPromise;
 }
 
@@ -26,7 +36,11 @@ export async function passState(): Promise<PassState> {
 export { needsPass } from "./pass";
 
 export function formatEuros(cents: number, locale: string): string {
-  return new Intl.NumberFormat(locale === "en" ? "en-IE" : "es-ES", { style: "currency", currency: "EUR", minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
+  return new Intl.NumberFormat(locale === "en" ? "en-IE" : "es-ES", {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: cents % 100 ? 2 : 0,
+  }).format(cents / 100);
 }
 
 /** Solo rutas internas del sitio para volver tras pagar (nada de dominios ajenos). */

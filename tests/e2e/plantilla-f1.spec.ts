@@ -28,8 +28,14 @@ const PAGES = [
 ];
 
 const VIEWPORTS = [
-  { name: "movil", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } },
-  { name: "escritorio", use: { viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 } },
+  {
+    name: "movil",
+    use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 },
+  },
+  {
+    name: "escritorio",
+    use: { viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
+  },
 ];
 
 for (const vp of VIEWPORTS) {

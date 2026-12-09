@@ -24,6 +24,8 @@ if (!toBeCreated.length && !toBeAdded.length) {
   console.log("Esquema de autenticación al día");
 } else {
   await runMigrations();
-  console.log(`Migración de autenticación aplicada: ${toBeCreated.length} tablas nuevas, ${toBeAdded.length} con columnas nuevas`);
+  console.log(
+    `Migración de autenticación aplicada: ${toBeCreated.length} tablas nuevas, ${toBeAdded.length} con columnas nuevas`,
+  );
 }
 await pool.end();

@@ -5,7 +5,16 @@ import { useEffect } from "react";
 
 import { authClient } from "@/lib/auth-client";
 
-export function AccountLink({ labels, accountHref, signInHref }: { locale: string; labels: { account: string; signIn: string }; accountHref: string; signInHref: string }) {
+export function AccountLink({
+  labels,
+  accountHref,
+  signInHref,
+}: {
+  locale: string;
+  labels: { account: string; signIn: string };
+  accountHref: string;
+  signInHref: string;
+}) {
   const { data } = authClient.useSession();
   const userId = data?.user?.id;
   // Favoritas y recientes de la cuenta (D-279): se carga solo con sesión.

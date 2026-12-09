@@ -41,8 +41,11 @@ function tableRows(block: Block): string[][] {
 }
 
 export function toDelimited(rows: string[][], delimiter: string): string {
-  const quote = (cell: string) => (/[",\n\r\t;]/.test(cell) || cell.includes(delimiter) ? `"${cell.replace(/"/g, '""')}"` : cell);
-  return rows.map((r) => r.map((c) => (delimiter === "\t" ? c.replace(/[\t\n\r]+/g, " ") : quote(c))).join(delimiter)).join("\r\n");
+  const quote = (cell: string) =>
+    /[",\n\r\t;]/.test(cell) || cell.includes(delimiter) ? `"${cell.replace(/"/g, '""')}"` : cell;
+  return rows
+    .map((r) => r.map((c) => (delimiter === "\t" ? c.replace(/[\t\n\r]+/g, " ") : quote(c))).join(delimiter))
+    .join("\r\n");
 }
 
 /** Documento HTML mínimo: Word y los clientes de correo pegan mejor un fragmento con su `<meta charset>`. */
@@ -52,14 +55,21 @@ export function htmlDocument(fragment: string): string {
 
 export function blockJson(block: Block): string {
   const base = { type: block.type, page: block.page };
-  return JSON.stringify(isTable(block) ? { ...base, header: block.header ?? null, rows: block.rows } : { ...base, text: block.text }, null, 2);
+  return JSON.stringify(
+    isTable(block) ? { ...base, header: block.header ?? null, rows: block.rows } : { ...base, text: block.text },
+    null,
+    2,
+  );
 }
 
 export function payloadFor(block: Block, format: CopyFormat): ClipboardPayload {
   switch (format) {
     case "formato":
       // Con formato: HTML para Word y el correo; el texto plano de una tabla va separado por tabuladores.
-      return { "text/plain": isTable(block) ? toDelimited(tableRows(block), "\t") : block.text, "text/html": htmlDocument(block.html) };
+      return {
+        "text/plain": isTable(block) ? toDelimited(tableRows(block), "\t") : block.text,
+        "text/html": htmlDocument(block.html),
+      };
     case "excel":
       return isTable(block)
         ? { "text/plain": toDelimited(tableRows(block), "\t"), "text/html": htmlDocument(block.html) }
@@ -91,7 +101,7 @@ export function looksScanned(file: BlocksFile | null): boolean {
 
 /** Primeras palabras del bloque para su nombre accesible. */
 export function preview(block: Block, max = 60): string {
-  const text = isTable(block) ? tableRows(block)[0]?.join(" · ") ?? "" : block.text;
+  const text = isTable(block) ? (tableRows(block)[0]?.join(" · ") ?? "") : block.text;
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }

@@ -11,14 +11,18 @@ const X509_CERT = "1.2.840.113549.1.9.22.1";
 const RSA = "1.2.840.113549.1.1.1";
 const EC = "1.2.840.10045.2.1";
 const CURVES: Record<string, "P-256" | "P-384" | "P-521"> = {
-  "1.2.840.10045.3.1.7": "P-256", "1.3.132.0.34": "P-384", "1.3.132.0.35": "P-521",
+  "1.2.840.10045.3.1.7": "P-256",
+  "1.3.132.0.34": "P-384",
+  "1.3.132.0.35": "P-521",
 };
 // Cifrados de PKCS#12 antiguos (PKCS#12 PBE con SHA-1: 3DES, RC2 y RC4), que WebCrypto no tiene: 3DES y RC2 los
 // descifra p12-legacy.ts; RC4 sigue sin admitirse (p12_legacy).
 const LEGACY = ["1.2.840.113549.1.12.1."];
 
 export class P12Error extends Error {
-  constructor(readonly code: "p12_password" | "p12_legacy" | "p12_invalid" | "p12_no_key" | "p12_key_type" | "p12_mismatch") {
+  constructor(
+    readonly code: "p12_password" | "p12_legacy" | "p12_invalid" | "p12_no_key" | "p12_key_type" | "p12_mismatch",
+  ) {
     super(code);
   }
 }
@@ -114,21 +118,30 @@ export async function openP12(data: ArrayBuffer, password: string): Promise<OwnC
         if (isLegacyPbe(shrouded.encryptionAlgorithm.algorithmId)) {
           const plain = await decryptLegacy(shrouded.encryptionAlgorithm, octets(shrouded.encryptedData), password);
           if (!plain) throw new P12Error("p12_password");
-          keyInfo = pkijs.PrivateKeyInfo.fromBER(plain.buffer.slice(plain.byteOffset, plain.byteOffset + plain.byteLength) as ArrayBuffer);
+          keyInfo = pkijs.PrivateKeyInfo.fromBER(
+            plain.buffer.slice(plain.byteOffset, plain.byteOffset + plain.byteLength) as ArrayBuffer,
+          );
           continue;
         }
         try {
           // Protegido en los tipos de PKI.js 3, pero es la forma documentada de descifrar la bolsa.
-          await (shrouded as unknown as { parseInternalValues(p: { password: ArrayBuffer }): Promise<void> }).parseInternalValues({ password: pass });
+          await (
+            shrouded as unknown as { parseInternalValues(p: { password: ArrayBuffer }): Promise<void> }
+          ).parseInternalValues({ password: pass });
         } catch {
-          throw new P12Error(LEGACY.some((oid) => shrouded.encryptionAlgorithm.algorithmId.startsWith(oid)) ? "p12_legacy" : "p12_password");
+          throw new P12Error(
+            LEGACY.some((oid) => shrouded.encryptionAlgorithm.algorithmId.startsWith(oid))
+              ? "p12_legacy"
+              : "p12_password",
+          );
         }
         keyInfo = shrouded.parsedValue ?? null;
       } else if (bag.bagId === KEY_BAG) {
         keyInfo = bag.bagValue as pkijs.PrivateKeyInfo;
       } else if (bag.bagId === CERT_BAG) {
         const certBag = bag.bagValue as pkijs.CertBag;
-        if (certBag.certId === X509_CERT && certBag.parsedValue instanceof pkijs.Certificate) certs.push(certBag.parsedValue);
+        if (certBag.certId === X509_CERT && certBag.parsedValue instanceof pkijs.Certificate)
+          certs.push(certBag.parsedValue);
       }
     }
   }
@@ -198,7 +211,13 @@ function equal(a: Uint8Array, b: Uint8Array): boolean {
  * `messageDigest` es el SHA-256 del PDF preparado fuera del hueco reservado, y `signing-certificate-v2` lleva el hash
  * del certificado del firmante. Si no, la clave firmaría lo que el servidor quisiera.
  */
-export async function checkAttributes(cert: OwnCertificate, attrsB64: string, prepared: Uint8Array, start: number, end: number): Promise<void> {
+export async function checkAttributes(
+  cert: OwnCertificate,
+  attrsB64: string,
+  prepared: Uint8Array,
+  start: number,
+  end: number,
+): Promise<void> {
   if (!(start > 0 && start < end && end <= prepared.length)) throw new P12Error("p12_mismatch");
   const outside = new Uint8Array(prepared.length - (end - start));
   outside.set(prepared.subarray(0, start), 0);
@@ -230,4 +249,3 @@ export async function checkAttributes(cert: OwnCertificate, attrsB64: string, pr
   }
   if (!digestOk || !certOk) throw new P12Error("p12_mismatch");
 }
-

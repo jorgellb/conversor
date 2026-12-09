@@ -38,7 +38,10 @@ export async function anonToken(solveTurnstile: () => Promise<string>): Promise<
   const stored = readStore<{ token: string; until: number } | null>(ANON_KEY, null);
   if (stored && stored.until - Date.now() > 10 * 60_000) return stored.token;
   const turnstileToken = await solveTurnstile();
-  const res = await api<{ token: string; expires_in: number }>("/v1/session/anon", { method: "POST", body: { turnstile_token: turnstileToken } });
+  const res = await api<{ token: string; expires_in: number }>("/v1/session/anon", {
+    method: "POST",
+    body: { turnstile_token: turnstileToken },
+  });
   writeStore(ANON_KEY, { token: res.token, until: Date.now() + res.expires_in * 1000 });
   return res.token;
 }

@@ -25,16 +25,24 @@ export class XadesError extends Error {
 }
 
 /** Firma un Facturae (XML sin firmar) con el certificado del usuario y devuelve el XML firmado (firma envolvente). */
-export async function signFacturae(xml: string, cert: OwnCertificate, engine: Crypto = globalThis.crypto): Promise<string> {
+export async function signFacturae(
+  xml: string,
+  cert: OwnCertificate,
+  engine: Crypto = globalThis.crypto,
+): Promise<string> {
   // FACe y los validadores de Facturae solo admiten RSA (RSA-SHA256).
   if (cert.algorithm !== "RSASSA-PKCS1-v1_5") throw new XadesError("xades_rsa_only");
   xadesjs.Application.setEngine("WebCrypto", engine);
   const doc = xadesjs.Parse(xml);
   const root = doc.documentElement;
-  if (root.localName !== "Facturae" || !root.namespaceURI?.startsWith("http://www.facturae.gob.es/formato/Versiones/")) {
+  if (
+    root.localName !== "Facturae" ||
+    !root.namespaceURI?.startsWith("http://www.facturae.gob.es/formato/Versiones/")
+  ) {
     throw new XadesError("xades_not_facturae");
   }
-  if (root.getElementsByTagNameNS("http://www.w3.org/2000/09/xmldsig#", "Signature").length) throw new XadesError("xades_already_signed");
+  if (root.getElementsByTagNameNS("http://www.w3.org/2000/09/xmldsig#", "Signature").length)
+    throw new XadesError("xades_already_signed");
   const signed = new xadesjs.SignedXml();
   const leaf = b64(cert.leafDer);
   try {

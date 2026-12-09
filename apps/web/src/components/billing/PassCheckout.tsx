@@ -15,7 +15,9 @@ type PayPalSdk = {
   FUNDING: { PAYPAL: string; CARD: string };
 };
 declare global {
-  interface Window { paypal?: PayPalSdk }
+  interface Window {
+    paypal?: PayPalSdk;
+  }
 }
 
 let sdkPromise: Promise<PayPalSdk> | null = null;
@@ -24,8 +26,12 @@ function loadSdk(cfg: BillingConfig, locale: string): Promise<PayPalSdk> {
   if (window.paypal) return Promise.resolve(window.paypal);
   sdkPromise ??= new Promise<PayPalSdk>((resolve, reject) => {
     const params = new URLSearchParams({
-      "client-id": cfg.client_id, currency: cfg.currency, intent: "capture", components: "buttons",
-      "enable-funding": "card", "disable-funding": "paylater,venmo,sepa,bancontact,blik,eps,giropay,ideal,mercadopago,mybank,p24,sofort",
+      "client-id": cfg.client_id,
+      currency: cfg.currency,
+      intent: "capture",
+      components: "buttons",
+      "enable-funding": "card",
+      "disable-funding": "paylater,venmo,sepa,bancontact,blik,eps,giropay,ideal,mercadopago,mybank,p24,sofort",
       locale: locale === "en" ? "en_GB" : "es_ES",
     });
     const script = document.createElement("script");
@@ -36,7 +42,10 @@ function loadSdk(cfg: BillingConfig, locale: string): Promise<PayPalSdk> {
       sdkPromise = null;
       reject(new Error("paypal"));
     };
-    script.onerror = () => { sdkPromise = null; reject(new Error("paypal")); };
+    script.onerror = () => {
+      sdkPromise = null;
+      reject(new Error("paypal"));
+    };
     document.head.appendChild(script);
   });
   return sdkPromise;
@@ -68,7 +77,9 @@ export function PassCheckout() {
   }, [locale]);
 
   useEffect(() => {
-    billingConfig().then(setCfg).catch(() => setLoadFailed(true));
+    billingConfig()
+      .then(setCfg)
+      .catch(() => setLoadFailed(true));
   }, [attempt]);
 
   // Depende de quién es, no del objeto de la sesión: Better Auth la vuelve a pedir al recuperar el foco (al cerrarse la
@@ -86,7 +97,10 @@ export function PassCheckout() {
       return;
     }
     passState()
-      .then((p) => { setPass(p); setStep((s) => (s === "paying" || s === "paid" ? s : "ready")); })
+      .then((p) => {
+        setPass(p);
+        setStep((s) => (s === "paying" || s === "paid" ? s : "ready"));
+      })
       .catch(() => setLoadFailed(true));
   }, [session.isPending, userId, verified, attempt]);
 
@@ -102,22 +116,31 @@ export function PassCheckout() {
     return api("/v1/billing/orders", { method: "POST", token, body: { locale, waiver: waiverRef.current } });
   }, [locale]);
 
-  const capture = useCallback(async (orderId: string) => {
-    const token = await userToken();
-    const res = await api<{ status: string; pass_until: string | null }>(`/v1/billing/orders/${orderId}/capture`, { method: "POST", token });
-    if (res.status === "paid") {
-      setPaidUntil(res.pass_until);
-      setStep("paid");
-    } else {
-      setError(t("pending"));
-      setStep("ready");
-    }
-  }, [t]);
+  const capture = useCallback(
+    async (orderId: string) => {
+      const token = await userToken();
+      const res = await api<{ status: string; pass_until: string | null }>(`/v1/billing/orders/${orderId}/capture`, {
+        method: "POST",
+        token,
+      });
+      if (res.status === "paid") {
+        setPaidUntil(res.pass_until);
+        setStep("paid");
+      } else {
+        setError(t("pending"));
+        setStep("ready");
+      }
+    },
+    [t],
+  );
 
-  const fail = useCallback((err: unknown) => {
-    setError(err instanceof ApiError && err.message ? err.message : t("failed"));
-    setStep("ready");
-  }, [t]);
+  const fail = useCallback(
+    (err: unknown) => {
+      setError(err instanceof ApiError && err.message ? err.message : t("failed"));
+      setStep("ready");
+    },
+    [t],
+  );
 
   // Botones de PayPal: el pedido lo crea y lo captura la API; el navegador solo abre la ventana de PayPal.
   useEffect(() => {
@@ -126,45 +149,56 @@ export function PassCheckout() {
     let orderId = "";
     let cancelled = false;
     const rendered: PayPalButtons[] = [];
-    loadSdk(cfg, locale).then((paypal) => {
-      if (cancelled) return;
-      el.innerHTML = "";
-      for (const source of [paypal.FUNDING.PAYPAL, paypal.FUNDING.CARD]) {
-        const buttons = paypal.Buttons({
-          fundingSource: source,
-          style: { layout: "vertical", shape: "rect", height: 48, label: "pay", tagline: false, ...(source === paypal.FUNDING.PAYPAL ? { color: "gold" } : {}) },
-          onClick: (_data: unknown, actions: { reject: () => void; resolve: () => void }) => {
-            if (!waiverRef.current) {
-              setError(t("waiverRequired"));
-              return actions.reject();
-            }
-            setError("");
-            return actions.resolve();
-          },
-          createOrder: async () => {
-            const order = await createOrder();
-            orderId = order.order_id;
-            return order.provider_order_id;
-          },
-          onApprove: async () => {
-            setStep("paying");
-            try {
-              await capture(orderId);
-            } catch (err) {
-              fail(err);
-            }
-          },
-          onCancel: () => setError(t("cancelled")),
-          onError: (err: unknown) => fail(err),
-        });
-        if (buttons.isEligible && !buttons.isEligible()) continue;
-        rendered.push(buttons);
-        const slot = document.createElement("div");
-        slot.className = "pass-paypal-slot";
-        el.appendChild(slot);
-        void buttons.render(slot);
-      }
-    }).catch(() => { if (!cancelled) setSdkFailed(true); });
+    loadSdk(cfg, locale)
+      .then((paypal) => {
+        if (cancelled) return;
+        el.innerHTML = "";
+        for (const source of [paypal.FUNDING.PAYPAL, paypal.FUNDING.CARD]) {
+          const buttons = paypal.Buttons({
+            fundingSource: source,
+            style: {
+              layout: "vertical",
+              shape: "rect",
+              height: 48,
+              label: "pay",
+              tagline: false,
+              ...(source === paypal.FUNDING.PAYPAL ? { color: "gold" } : {}),
+            },
+            onClick: (_data: unknown, actions: { reject: () => void; resolve: () => void }) => {
+              if (!waiverRef.current) {
+                setError(t("waiverRequired"));
+                return actions.reject();
+              }
+              setError("");
+              return actions.resolve();
+            },
+            createOrder: async () => {
+              const order = await createOrder();
+              orderId = order.order_id;
+              return order.provider_order_id;
+            },
+            onApprove: async () => {
+              setStep("paying");
+              try {
+                await capture(orderId);
+              } catch (err) {
+                fail(err);
+              }
+            },
+            onCancel: () => setError(t("cancelled")),
+            onError: (err: unknown) => fail(err),
+          });
+          if (buttons.isEligible && !buttons.isEligible()) continue;
+          rendered.push(buttons);
+          const slot = document.createElement("div");
+          slot.className = "pass-paypal-slot";
+          el.appendChild(slot);
+          void buttons.render(slot);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setSdkFailed(true);
+      });
     return () => {
       cancelled = true;
       for (const b of rendered) b.close?.();
@@ -191,37 +225,72 @@ export function PassCheckout() {
   const account = `/${locale}/${locale === "en" ? "account" : "cuenta"}`;
   // Las condiciones del pase (desistimiento incluido) a mano antes de pagar (D-304); sin `lib/site`, que trae el catálogo.
   const terms = `/${locale}/${locale === "en" ? "terms" : "terminos"}#pase`;
-  const fmt = (iso: string) => new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "es-ES", { dateStyle: "long", timeStyle: "short" });
+  const fmt = (iso: string) =>
+    new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "es-ES", { dateStyle: "long", timeStyle: "short" });
   const price = cfg ? formatEuros(cfg.price_cents, locale) : "1 €";
 
   return (
     <div className="checkout">
       <section className="checkout-summary" aria-labelledby="pase-resumen">
         <p className="eyebrow">{t("eyebrow")}</p>
-        <h1 id="pase-resumen" className="checkout-title">{t("title")}</h1>
+        <h1 id="pase-resumen" className="checkout-title">
+          {t("title")}
+        </h1>
         <p className="muted mt-2">{t("lead")}</p>
         <ul className="checkout-list">
-          {(["include1", "include2", "include3", "include4"] as const).map((k) => <li key={k}>{t(k)}</li>)}
+          {(["include1", "include2", "include3", "include4"] as const).map((k) => (
+            <li key={k}>{t(k)}</li>
+          ))}
         </ul>
         <dl className="checkout-total">
-          <div><dt>{t("product")}</dt><dd>{price}</dd></div>
-          {cfg && <div className="muted"><dt>{t("base")}</dt><dd>{formatEuros(cfg.base_cents, locale)}</dd></div>}
-          {cfg && <div className="muted"><dt>{t("vat", { rate: cfg.vat_rate_bp / 100 })}</dt><dd>{formatEuros(cfg.vat_cents, locale)}</dd></div>}
-          <div className="checkout-total-row"><dt>{t("total")}</dt><dd>{price}</dd></div>
+          <div>
+            <dt>{t("product")}</dt>
+            <dd>{price}</dd>
+          </div>
+          {cfg && (
+            <div className="muted">
+              <dt>{t("base")}</dt>
+              <dd>{formatEuros(cfg.base_cents, locale)}</dd>
+            </div>
+          )}
+          {cfg && (
+            <div className="muted">
+              <dt>{t("vat", { rate: cfg.vat_rate_bp / 100 })}</dt>
+              <dd>{formatEuros(cfg.vat_cents, locale)}</dd>
+            </div>
+          )}
+          <div className="checkout-total-row">
+            <dt>{t("total")}</dt>
+            <dd>{price}</dd>
+          </div>
         </dl>
         <p className="muted mt-3 text-xs">{t("noRenewal")}</p>
       </section>
 
-      <section className="checkout-pay" aria-labelledby="pase-pagar" aria-busy={step === "loading" || step === "paying"}>
-        <h2 id="pase-pagar" className="checkout-pay-title">{step === "paid" ? t("paidTitle") : t("payTitle")}</h2>
+      <section
+        className="checkout-pay"
+        aria-labelledby="pase-pagar"
+        aria-busy={step === "loading" || step === "paying"}
+      >
+        <h2 id="pase-pagar" className="checkout-pay-title">
+          {step === "paid" ? t("paidTitle") : t("payTitle")}
+        </h2>
 
-        {step === "loading" && !loadFailed && <p className="muted" role="status">{t("loading")}</p>}
+        {step === "loading" && !loadFailed && (
+          <p className="muted" role="status">
+            {t("loading")}
+          </p>
+        )}
 
         {step === "signedOut" && (
           <div className="flex flex-col gap-3">
             <p>{t("needAccount")}</p>
-            <Link className="btn" href={signUp}>{t("signUpToBuy")}</Link>
-            <Link className="btn-secondary btn" href={signIn}>{t("signIn")}</Link>
+            <Link className="btn" href={signUp}>
+              {t("signUpToBuy")}
+            </Link>
+            <Link className="btn-secondary btn" href={signIn}>
+              {t("signIn")}
+            </Link>
           </div>
         )}
 
@@ -230,39 +299,85 @@ export function PassCheckout() {
         {/* Sin cuenta, el aviso de crearla vale aunque el precio no haya cargado; con cuenta, sin precio no se paga. */}
         {loadFailed && (step === "loading" || step === "ready") && (
           <div className="flex flex-col items-start gap-3" data-pass-load-failed>
-            <p className="checkout-error" role="alert">{t("loadFailed")}</p>
-            <button type="button" className="btn-secondary btn" onClick={retry}>{t("retry")}</button>
+            <p className="checkout-error" role="alert">
+              {t("loadFailed")}
+            </p>
+            <button type="button" className="btn-secondary btn" onClick={retry}>
+              {t("retry")}
+            </button>
           </div>
         )}
 
         {!loadFailed && (step === "ready" || step === "paying") && (
           <div className="flex flex-col gap-4">
-            {pass?.active && pass.expiresAt && <p className="checkout-note" role="status">{t("activeUntil", { date: fmt(pass.expiresAt) })} {t("extends")}</p>}
+            {pass?.active && pass.expiresAt && (
+              <p className="checkout-note" role="status">
+                {t("activeUntil", { date: fmt(pass.expiresAt) })} {t("extends")}
+              </p>
+            )}
             <label className="checkout-waiver">
-              <input type="checkbox" checked={waiver} onChange={(e) => { setWaiver(e.target.checked); if (e.target.checked) setError(""); }} data-pass-waiver />
+              <input
+                type="checkbox"
+                checked={waiver}
+                onChange={(e) => {
+                  setWaiver(e.target.checked);
+                  if (e.target.checked) setError("");
+                }}
+                data-pass-waiver
+              />
               <span>{t("waiver")}</span>
             </label>
             {cfg?.provider === "fake" ? (
-              <button type="button" className="btn btn-lg" onClick={() => void payFake()} disabled={step === "paying"} data-pass-fake>
+              <button
+                type="button"
+                className="btn btn-lg"
+                onClick={() => void payFake()}
+                disabled={step === "paying"}
+                data-pass-fake
+              >
                 {t("payFake", { price })}
               </button>
             ) : (
               <div ref={buttonsRef} className="pass-paypal" role="group" aria-label={t("paypalButtons")} />
             )}
-            {step === "paying" && <p className="muted" role="status">{t("processing")}</p>}
-            {error && <p className="checkout-error" role="alert">{error}</p>}
+            {step === "paying" && (
+              <p className="muted" role="status">
+                {t("processing")}
+              </p>
+            )}
+            {error && (
+              <p className="checkout-error" role="alert">
+                {error}
+              </p>
+            )}
             {sdkFailed && (
               <div className="flex flex-col items-start gap-3">
-                <p className="checkout-error" role="alert">{t("sdkFailed")}</p>
-                <button type="button" className="btn-secondary btn" onClick={retry}>{t("retry")}</button>
+                <p className="checkout-error" role="alert">
+                  {t("sdkFailed")}
+                </p>
+                <button type="button" className="btn-secondary btn" onClick={retry}>
+                  {t("retry")}
+                </button>
               </div>
             )}
             <p className="muted text-xs">{t("methods")}</p>
             <p className="muted text-xs">
-              {t.rich("termsNote", { terms: (chunks) => <Link href={terms} className="underline">{chunks}</Link> })}
+              {t.rich("termsNote", {
+                terms: (chunks) => (
+                  <Link href={terms} className="underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
             <p className="muted text-xs">
-              {t.rich("invoiceNote", { link: (chunks) => <Link href={`${account}#datos-facturacion`} className="underline">{chunks}</Link> })}
+              {t.rich("invoiceNote", {
+                link: (chunks) => (
+                  <Link href={`${account}#datos-facturacion`} className="underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
           </div>
         )}
@@ -272,12 +387,17 @@ export function PassCheckout() {
             <p className="checkout-success">{paidUntil ? t("paidUntil", { date: fmt(paidUntil) }) : t("paidTitle")}</p>
             <p className="muted text-sm">{t("paidText")}</p>
             <div className="flex flex-wrap gap-2">
-              {back && <Link className="btn" href={back}>{t("backToTool")}</Link>}
-              <Link className={back ? "btn-secondary btn" : "btn"} href={`${account}#facturas`}>{t("seeInvoice")}</Link>
+              {back && (
+                <Link className="btn" href={back}>
+                  {t("backToTool")}
+                </Link>
+              )}
+              <Link className={back ? "btn-secondary btn" : "btn"} href={`${account}#facturas`}>
+                {t("seeInvoice")}
+              </Link>
             </div>
           </div>
         )}
-
       </section>
     </div>
   );

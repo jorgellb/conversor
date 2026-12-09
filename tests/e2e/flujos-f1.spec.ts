@@ -11,27 +11,36 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 // las del Anexo A), cómo sigue el trabajo y qué enlace ofrece. El extremo a extremo con la pila real está en
 // servidor.spec.ts (job e2e-compose de la CI), que usa los mismos textos y botones que estas pruebas. unir-pdf es de
 // navegador y su prueba (el archivo no sale del dispositivo) está en navegador.spec.ts.
-const WEB = "http://127.0.0.1:3100", API = "http://127.0.0.1:8100", UP = "http://127.0.0.1:8180", FILES = "http://127.0.0.1:8190";
+const WEB = "http://127.0.0.1:3100",
+  API = "http://127.0.0.1:8100",
+  UP = "http://127.0.0.1:8180",
+  FILES = "http://127.0.0.1:8190";
 const cors = {
-  "Access-Control-Allow-Origin": WEB, "Access-Control-Allow-Methods": "GET, POST, PATCH, HEAD, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept-Language, Tus-Resumable, Upload-Length, Upload-Offset, Upload-Metadata, Upload-Defer-Length, X-Requested-With",
+  "Access-Control-Allow-Origin": WEB,
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "Authorization, Content-Type, Accept-Language, Tus-Resumable, Upload-Length, Upload-Offset, Upload-Metadata, Upload-Defer-Length, X-Requested-With",
   "Access-Control-Expose-Headers": "Location, Upload-Offset, Upload-Length, Tus-Resumable",
 };
 
 type Schema = { properties?: Record<string, { default?: unknown }> };
-const REGISTRY = JSON.parse(readFileSync(path.join(__dirname, "..", "..", "packages", "registry", "registry.json"), "utf-8")) as
-  { tools: { slug_es: string; options_schema: Schema }[] };
+const REGISTRY = JSON.parse(
+  readFileSync(path.join(__dirname, "..", "..", "packages", "registry", "registry.json"), "utf-8"),
+) as { tools: { slug_es: string; options_schema: Schema }[] };
 
 /** Opciones que manda la página sin tocar el formulario: las de options_schema con su valor por defecto. */
 function defaults(slug: string): Record<string, unknown> {
   const tool = REGISTRY.tools.find((t) => t.slug_es === slug)!;
-  return Object.fromEntries(Object.entries(tool.options_schema.properties ?? {}).map(([k, p]) => [k, p.default ?? null]));
+  return Object.fromEntries(
+    Object.entries(tool.options_schema.properties ?? {}).map(([k, p]) => [k, p.default ?? null]),
+  );
 }
 
 async function pdf(pages: number): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  for (let i = 0; i < pages; i += 1) doc.addPage([400, 500]).drawText(`Hoja ${i + 1}`, { x: 40, y: 250, size: 18, font });
+  for (let i = 0; i < pages; i += 1)
+    doc.addPage([400, 500]).drawText(`Hoja ${i + 1}`, { x: 40, y: 250, size: 18, font });
   return Buffer.from(await doc.save());
 }
 
@@ -40,7 +49,13 @@ function docx(): Buffer {
   const types = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
   const rels = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
   const body = `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Carta de prueba</w:t></w:r></w:p></w:body></w:document>`;
-  return Buffer.from(zipSync({ "[Content_Types].xml": strToU8(types), "_rels/.rels": strToU8(rels), "word/document.xml": strToU8(body) }));
+  return Buffer.from(
+    zipSync({
+      "[Content_Types].xml": strToU8(types),
+      "_rels/.rels": strToU8(rels),
+      "word/document.xml": strToU8(body),
+    }),
+  );
 }
 
 /** Página Ogg con la cabecera de identificación de Vorbis (lo que mira filetype). */
@@ -61,35 +76,77 @@ interface Server {
 }
 
 /** Simula tus, la API de trabajos (queued → running por eventos → succeeded, o failed con `fail`) y las descargas firmadas. */
-async function mockServer(page: Page, output: { name: string; mime: string; body: Buffer }, fail?: string): Promise<Server> {
+async function mockServer(
+  page: Page,
+  output: { name: string; mime: string; body: Buffer },
+  fail?: string,
+): Promise<Server> {
   const server: Server = { metadata: [], jobs: [], uploadedBytes: 0 };
-  await page.addInitScript(() => window.localStorage.setItem("conversor:anon", JSON.stringify({ token: "anon-e2e", until: Date.now() + 86_400_000 })));
+  await page.addInitScript(() =>
+    window.localStorage.setItem(
+      "conversor:anon",
+      JSON.stringify({ token: "anon-e2e", until: Date.now() + 86_400_000 }),
+    ),
+  );
   await page.route(`${UP}/**`, (route: Route) => {
     const req = route.request();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (req.method() === "POST") {
       expect(req.headers()["authorization"]).toBe("Bearer anon-e2e");
-      server.metadata.push(Object.fromEntries((req.headers()["upload-metadata"] ?? "").split(",").map((pair) => {
-        const [k, v] = pair.trim().split(" ");
-        return [k, Buffer.from(v ?? "", "base64").toString("utf-8")];
-      })));
-      return route.fulfill({ status: 201, headers: { ...cors, Location: `${UP}/files/subida${server.metadata.length}`, "Tus-Resumable": "1.0.0" } });
+      server.metadata.push(
+        Object.fromEntries(
+          (req.headers()["upload-metadata"] ?? "").split(",").map((pair) => {
+            const [k, v] = pair.trim().split(" ");
+            return [k, Buffer.from(v ?? "", "base64").toString("utf-8")];
+          }),
+        ),
+      );
+      return route.fulfill({
+        status: 201,
+        headers: { ...cors, Location: `${UP}/files/subida${server.metadata.length}`, "Tus-Resumable": "1.0.0" },
+      });
     }
     if (req.method() === "PATCH") {
       server.uploadedBytes += req.postDataBuffer()?.length ?? 0;
-      return route.fulfill({ status: 204, headers: { ...cors, "Upload-Offset": String(server.uploadedBytes), "Tus-Resumable": "1.0.0" } });
+      return route.fulfill({
+        status: 204,
+        headers: { ...cors, "Upload-Offset": String(server.uploadedBytes), "Tus-Resumable": "1.0.0" },
+      });
     }
-    return route.fulfill({ status: 200, headers: { ...cors, "Upload-Offset": String(server.uploadedBytes), "Upload-Length": String(server.uploadedBytes), "Tus-Resumable": "1.0.0" } });
+    return route.fulfill({
+      status: 200,
+      headers: {
+        ...cors,
+        "Upload-Offset": String(server.uploadedBytes),
+        "Upload-Length": String(server.uploadedBytes),
+        "Tus-Resumable": "1.0.0",
+      },
+    });
   });
   const view = (status: string, progress: number) => {
     const tool = server.jobs[0]?.tool ?? "";
     return {
-      id: "j1", tool, status, progress, message: null, error: status === "failed" ? { code: fail, message: "" } : null,
+      id: "j1",
+      tool,
+      status,
+      progress,
+      message: null,
+      error: status === "failed" ? { code: fail, message: "" } : null,
       expires_at: new Date(Date.now() + 3_600_000).toISOString(),
       inputs: [{ name: "entrada", size: server.uploadedBytes }],
-      outputs: status === "succeeded"
-        ? [{ name: output.name, size: output.body.length, mime: output.mime, note: null, url: `${FILES}/d/00000000-0000-4000-8000-000000000001/${output.name}?t=firma`, url_expires_in: 900 }]
-        : [],
+      outputs:
+        status === "succeeded"
+          ? [
+              {
+                name: output.name,
+                size: output.body.length,
+                mime: output.mime,
+                note: null,
+                url: `${FILES}/d/00000000-0000-4000-8000-000000000001/${output.name}?t=firma`,
+                url_expires_in: 900,
+              },
+            ]
+          : [],
     };
   };
   await page.route(`${API}/**`, (route: Route) => {
@@ -98,19 +155,38 @@ async function mockServer(page: Page, output: { name: string; mime: string; body
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (req.method() === "POST" && url.pathname === "/v1/jobs") {
       server.jobs.push(req.postDataJSON());
-      return route.fulfill({ status: 201, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(view("queued", 0)) });
+      return route.fulfill({
+        status: 201,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify(view("queued", 0)),
+      });
     }
     if (url.pathname === "/v1/jobs/j1/events") {
-      const events = [view("queued", 0), view("running", 0.5), view(fail ? "failed" : "succeeded", 1)].map((v) => `event: job\ndata: ${JSON.stringify(v)}\n\n`).join("");
+      const events = [view("queued", 0), view("running", 0.5), view(fail ? "failed" : "succeeded", 1)]
+        .map((v) => `event: job\ndata: ${JSON.stringify(v)}\n\n`)
+        .join("");
       return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "text/event-stream" }, body: events });
     }
-    if (url.pathname === "/v1/jobs/j1") return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(view(fail ? "failed" : "succeeded", 1)) });
+    if (url.pathname === "/v1/jobs/j1")
+      return route.fulfill({
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify(view(fail ? "failed" : "succeeded", 1)),
+      });
     return route.fulfill({ status: 404, headers: cors });
   });
-  await page.route(`${FILES}/**`, (route: Route) => route.fulfill({
-    status: 200, body: output.body,
-    headers: { ...cors, "Content-Type": output.mime, "Content-Disposition": `attachment; filename="${output.name}"`, "Content-Security-Policy": "default-src 'none'; sandbox" },
-  }));
+  await page.route(`${FILES}/**`, (route: Route) =>
+    route.fulfill({
+      status: 200,
+      body: output.body,
+      headers: {
+        ...cors,
+        "Content-Type": output.mime,
+        "Content-Disposition": `attachment; filename="${output.name}"`,
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+      },
+    }),
+  );
   return server;
 }
 
@@ -133,7 +209,9 @@ async function runServerTool(page: Page, slug: string, files: { name: string; mi
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`));
+    document.addEventListener("securitypolicyviolation", (e) =>
+      console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`),
+    );
   });
   page.on("console", (m) => {
     if (m.type() === "error" && m.text().startsWith("CSP")) throw new Error(m.text());
@@ -141,18 +219,36 @@ test.beforeEach(async ({ page }) => {
 });
 
 const SERVER_TOOLS = [
-  { slug: "comprimir-pdf", input: async () => ({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(3) }),
-    output: { name: "fotos-comprimido.pdf", mime: "application/pdf" } },
-  { slug: "word-a-pdf", input: async () => ({ name: "carta.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: docx() }),
-    output: { name: "carta.pdf", mime: "application/pdf" } },
-  { slug: "pdf-a-word", input: async () => ({ name: "texto.pdf", mimeType: "application/pdf", buffer: await pdf(2) }),
-    output: { name: "texto.docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" } },
-  { slug: "ogg-a-mp3", input: async () => ({ name: "voz.ogg", mimeType: "audio/ogg", buffer: ogg() }),
-    output: { name: "voz.mp3", mime: "audio/mpeg" } },
+  {
+    slug: "comprimir-pdf",
+    input: async () => ({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(3) }),
+    output: { name: "fotos-comprimido.pdf", mime: "application/pdf" },
+  },
+  {
+    slug: "word-a-pdf",
+    input: async () => ({
+      name: "carta.docx",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      buffer: docx(),
+    }),
+    output: { name: "carta.pdf", mime: "application/pdf" },
+  },
+  {
+    slug: "pdf-a-word",
+    input: async () => ({ name: "texto.pdf", mimeType: "application/pdf", buffer: await pdf(2) }),
+    output: { name: "texto.docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+  },
+  {
+    slug: "ogg-a-mp3",
+    input: async () => ({ name: "voz.ogg", mimeType: "audio/ogg", buffer: ogg() }),
+    output: { name: "voz.mp3", mime: "audio/mpeg" },
+  },
 ];
 
 for (const tool of SERVER_TOOLS) {
-  test(`${tool.slug}: subida tus con sus metadatos, opciones del Anexo A, eventos del trabajo y descarga firmada`, async ({ page }) => {
+  test(`${tool.slug}: subida tus con sus metadatos, opciones del Anexo A, eventos del trabajo y descarga firmada`, async ({
+    page,
+  }) => {
     const input = await tool.input();
     const body = Buffer.from(`resultado de ${tool.slug}`);
     const server = await mockServer(page, { ...tool.output, body });
@@ -170,7 +266,9 @@ for (const tool of SERVER_TOOLS) {
 test("un PDF dañado ofrece repararlo y reparar-pdf recibe el mismo archivo (D-300)", async ({ page }) => {
   await mockServer(page, { name: "x.pdf", mime: "application/pdf", body: Buffer.from("x") }, "CORRUPT_FILE");
   await page.goto("/es/comprimir-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "roto.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "roto.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
   await page.getByRole("button", { name: "Empezar" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "dañado" })).toBeVisible();
   await page.getByRole("button", { name: "Reparar el PDF" }).click();
@@ -181,7 +279,9 @@ test("un PDF dañado ofrece repararlo y reparar-pdf recibe el mismo archivo (D-3
 test("un PDF con contraseña lleva al campo de la contraseña de la herramienta (D-300)", async ({ page }) => {
   await mockServer(page, { name: "x.pdf", mime: "application/pdf", body: Buffer.from("x") }, "PASSWORD_REQUIRED");
   await page.goto("/es/comprimir-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "cerrado.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "cerrado.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
   await page.getByRole("button", { name: "Empezar" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "protegido" })).toBeVisible();
   const field = page.getByLabel("Contraseña del PDF");
@@ -192,38 +292,69 @@ test("un PDF con contraseña lleva al campo de la contraseña de la herramienta 
 
 test("al llegar al límite del día se ofrece el pase, salvo a quien ya lo tiene (D-300)", async ({ browser }) => {
   for (const withPass of [false, true]) {
-    const page = await (await browser.newContext({ serviceWorkers: "block", baseURL: test.info().project.use.baseURL })).newPage();
-    await page.addInitScript(() => window.localStorage.setItem("conversor:anon", JSON.stringify({ token: "anon-e2e", until: Date.now() + 86_400_000 })));
+    const page = await (
+      await browser.newContext({ serviceWorkers: "block", baseURL: test.info().project.use.baseURL })
+    ).newPage();
+    await page.addInitScript(() =>
+      window.localStorage.setItem(
+        "conversor:anon",
+        JSON.stringify({ token: "anon-e2e", until: Date.now() + 86_400_000 }),
+      ),
+    );
     let sent = 0;
     await page.route(`${UP}/**`, (route: Route) => {
       const req = route.request();
       if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-      if (req.method() === "POST") return route.fulfill({ status: 201, headers: { ...cors, Location: `${UP}/files/subida1`, "Tus-Resumable": "1.0.0" } });
+      if (req.method() === "POST")
+        return route.fulfill({
+          status: 201,
+          headers: { ...cors, Location: `${UP}/files/subida1`, "Tus-Resumable": "1.0.0" },
+        });
       sent += req.postDataBuffer()?.length ?? 0;
-      return route.fulfill({ status: 204, headers: { ...cors, "Upload-Offset": String(sent), "Tus-Resumable": "1.0.0" } });
+      return route.fulfill({
+        status: 204,
+        headers: { ...cors, "Upload-Offset": String(sent), "Tus-Resumable": "1.0.0" },
+      });
     });
     if (withPass) {
-      await page.route("**/api/auth/get-session**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
-        user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
-        session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() } }) }));
-      await page.route("**/api/auth/token**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }));
+      await page.route("**/api/auth/get-session**", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
+            session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() },
+          }),
+        }),
+      );
+      await page.route("**/api/auth/token**", (route) =>
+        route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }),
+      );
     }
     await page.route(`${API}/**`, (route: Route) => {
       const req = route.request();
       const url = new URL(req.url());
       if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
       if (url.pathname === "/v1/billing/pass") {
-        return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" },
-          body: JSON.stringify({ active: withPass, expires_at: null, unlimited: false }) });
+        return route.fulfill({
+          status: 200,
+          headers: { ...cors, "Content-Type": "application/json" },
+          body: JSON.stringify({ active: withPass, expires_at: null, unlimited: false }),
+        });
       }
       if (req.method() === "POST" && url.pathname === "/v1/jobs") {
-        return route.fulfill({ status: 429, headers: { ...cors, "Content-Type": "application/json" },
-          body: JSON.stringify({ error: { code: "QUOTA_EXCEEDED", message: "Has llegado al límite diario." } }) });
+        return route.fulfill({
+          status: 429,
+          headers: { ...cors, "Content-Type": "application/json" },
+          body: JSON.stringify({ error: { code: "QUOTA_EXCEEDED", message: "Has llegado al límite diario." } }),
+        });
       }
       return route.fulfill({ status: 404, headers: cors });
     });
     await page.goto("/es/comprimir-pdf");
-    await page.locator('input[type="file"]').setInputFiles({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
     await page.getByRole("button", { name: "Empezar" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "límite diario" })).toBeVisible();
     const offer = page.locator('[data-pass-offer="limit"]');
@@ -232,7 +363,10 @@ test("al llegar al límite del día se ofrece el pase, salvo a quien ya lo tiene
       await expect(offer).toHaveCount(0);
     } else {
       await expect(offer).toContainText("Más margen con el pase de 24 horas");
-      await expect(offer.getByRole("link", { name: "Crear cuenta y conseguir el pase" })).toHaveAttribute("href", /\/es\/registro\?volver=/);
+      await expect(offer.getByRole("link", { name: "Crear cuenta y conseguir el pase" })).toHaveAttribute(
+        "href",
+        /\/es\/registro\?volver=/,
+      );
     }
     await page.context().close();
   }
@@ -244,22 +378,31 @@ test("una subida rechazada dice por qué y no se repite (D-287)", async ({ page 
   await page.route(`${UP}/**`, (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     posts += 1;
-    return route.fulfill({ status: 429, headers: { ...cors, "Content-Type": "application/json" },
-      body: JSON.stringify({ error: { code: "QUOTA_EXCEEDED", message: "Has llegado al límite diario." } }) });
+    return route.fulfill({
+      status: 429,
+      headers: { ...cors, "Content-Type": "application/json" },
+      body: JSON.stringify({ error: { code: "QUOTA_EXCEEDED", message: "Has llegado al límite diario." } }),
+    });
   });
   await page.goto("/es/comprimir-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
   await page.getByRole("button", { name: "Empezar" }).click();
   await expect(page.getByRole("alert").filter({ hasText: /límite diario/ })).toBeVisible();
   expect(posts).toBe(1);
 });
 
 test("si los extras del resultado no llegan, el resultado sigue en la página (D-287)", async ({ browser }) => {
-  const page = await (await browser.newContext({ serviceWorkers: "block", baseURL: test.info().project.use.baseURL })).newPage();
+  const page = await (
+    await browser.newContext({ serviceWorkers: "block", baseURL: test.info().project.use.baseURL })
+  ).newPage();
   const body = Buffer.from("resultado");
   await mockServer(page, { name: "fotos-comprimido.pdf", mime: "application/pdf", body });
   await page.goto("/es/comprimir-pdf");
-  await page.locator('input[type="file"]').setInputFiles({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
   // Desde que se crea la tarea, el código que falte por cargar ya no llega (red cortada o despliegue a mitad).
   const missing: string[] = [];
   page.on("request", (r) => {
@@ -282,11 +425,22 @@ function jwt(): string {
   return `${part({ alg: "EdDSA" })}.${part({ sub: "u-e2e", exp: Math.floor(Date.now() / 1000) + 900 })}.firma`;
 }
 
-test("pase de 24 h con el pago de prueba: pedido → captura → pase activo y factura en la cuenta (D-273)", async ({ page }) => {
-  await page.route("**/api/auth/get-session**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
-    user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
-    session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() } }) }));
-  await page.route("**/api/auth/token**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }));
+test("pase de 24 h con el pago de prueba: pedido → captura → pase activo y factura en la cuenta (D-273)", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/get-session**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
+        session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() },
+      }),
+    }),
+  );
+  await page.route("**/api/auth/token**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }),
+  );
   let order: unknown = null;
   let paid = false;
   const until = new Date(Date.now() + 86_400_000).toISOString();
@@ -294,12 +448,28 @@ test("pase de 24 h con el pago de prueba: pedido → captura → pase activo y f
     const req = route.request();
     const url = new URL(req.url());
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-    const json = (data: unknown) => route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    const json = (data: unknown) =>
+      route.fulfill({
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
     if (url.pathname === "/v1/billing/config") {
-      return json({ provider: "fake", client_id: "", env: "sandbox", currency: "EUR", price_cents: 100, base_cents: 83, vat_cents: 17,
-        vat_rate_bp: 2100, hours: 24, required: true });
+      return json({
+        provider: "fake",
+        client_id: "",
+        env: "sandbox",
+        currency: "EUR",
+        price_cents: 100,
+        base_cents: 83,
+        vat_cents: 17,
+        vat_rate_bp: 2100,
+        hours: 24,
+        required: true,
+      });
     }
-    if (url.pathname === "/v1/billing/pass") return json({ active: paid, expires_at: paid ? until : null, unlimited: false });
+    if (url.pathname === "/v1/billing/pass")
+      return json({ active: paid, expires_at: paid ? until : null, unlimited: false });
     if (req.method() === "POST" && url.pathname === "/v1/billing/orders") {
       expect(req.headers()["authorization"]).toMatch(/^Bearer .+\..+\..+$/);
       order = req.postDataJSON();
@@ -310,13 +480,33 @@ test("pase de 24 h con el pago de prueba: pedido → captura → pase activo y f
       return json({ status: "paid", pass_until: until });
     }
     if (url.pathname === "/v1/billing/orders") {
-      return json({ orders: paid ? [{ id: "o1", status: "paid", hours: 24, total_cents: 100, created_at: until, paid_at: until, refunded_at: null }] : [] });
+      return json({
+        orders: paid
+          ? [
+              {
+                id: "o1",
+                status: "paid",
+                hours: 24,
+                total_cents: 100,
+                created_at: until,
+                paid_at: until,
+                refunded_at: null,
+              },
+            ]
+          : [],
+      });
     }
     if (url.pathname === "/v1/billing/invoices") {
-      return json({ invoices: paid ? [{ id: "i1", number: "S2026-000001", kind: "F2", issued_at: until, total_cents: 100, rectifies_id: null }] : [] });
+      return json({
+        invoices: paid
+          ? [{ id: "i1", number: "S2026-000001", kind: "F2", issued_at: until, total_cents: 100, rectifies_id: null }]
+          : [],
+      });
     }
-    if (url.pathname === "/v1/billing/profile") return json({ name: "", tax_id: "", address: "", postal_code: "", city: "", country: "ES", complete: false });
-    if (url.pathname === "/v1/me") return json({ user_id: "u-e2e", plan: paid ? "pro" : "free", email: "ana@ejemplo.test" });
+    if (url.pathname === "/v1/billing/profile")
+      return json({ name: "", tax_id: "", address: "", postal_code: "", city: "", country: "ES", complete: false });
+    if (url.pathname === "/v1/me")
+      return json({ user_id: "u-e2e", plan: paid ? "pro" : "free", email: "ana@ejemplo.test" });
     return route.fulfill({ status: 404, headers: cors });
   });
 
@@ -337,7 +527,9 @@ test("pase de 24 h con el pago de prueba: pedido → captura → pase activo y f
   // Al volver de la ventana de PayPal, Better Auth pide otra vez la sesión; eso no puede devolver el formulario de pago
   // encima de «Pase activo» (D-303).
   let passReads = 0;
-  page.on("request", (req) => { if (req.url().endsWith("/v1/billing/pass")) passReads += 1; });
+  page.on("request", (req) => {
+    if (req.url().endsWith("/v1/billing/pass")) passReads += 1;
+  });
   const session = page.waitForResponse("**/api/auth/get-session**");
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await session;
@@ -359,11 +551,22 @@ test("pase: si no se puede preparar el pago lo dice y deja reintentar (D-303)", 
     const req = route.request();
     const url = new URL(req.url());
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-    const json = (status: number, data: unknown) => route.fulfill({ status, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    const json = (status: number, data: unknown) =>
+      route.fulfill({ status, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(data) });
     if (url.pathname === "/v1/billing/config") {
       if (!configOk) return json(503, { error: { code: "UNAVAILABLE", message: "" } });
-      return json(200, { provider: "fake", client_id: "", env: "sandbox", currency: "EUR", price_cents: 100, base_cents: 83, vat_cents: 17,
-        vat_rate_bp: 2100, hours: 24, required: true });
+      return json(200, {
+        provider: "fake",
+        client_id: "",
+        env: "sandbox",
+        currency: "EUR",
+        price_cents: 100,
+        base_cents: 83,
+        vat_cents: 17,
+        vat_rate_bp: 2100,
+        hours: 24,
+        required: true,
+      });
     }
     if (url.pathname === "/v1/billing/pass") return json(200, { active: false, expires_at: null, unlimited: false });
     return route.fulfill({ status: 404, headers: cors });
@@ -372,10 +575,19 @@ test("pase: si no se puede preparar el pago lo dice y deja reintentar (D-303)", 
   await expect(page.getByRole("link", { name: "Crear cuenta gratis" })).toBeVisible();
   await expect(page.locator("[data-pass-load-failed]")).toHaveCount(0);
 
-  await page.route("**/api/auth/get-session**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
-    user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
-    session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() } }) }));
-  await page.route("**/api/auth/token**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }));
+  await page.route("**/api/auth/get-session**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
+        session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() },
+      }),
+    }),
+  );
+  await page.route("**/api/auth/token**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }),
+  );
   await page.reload();
   const failed = page.locator("[data-pass-load-failed]");
   await expect(failed).toContainText("No hemos podido preparar el pago y no se ha cobrado nada.");
@@ -389,24 +601,45 @@ test("pase: si no se puede preparar el pago lo dice y deja reintentar (D-303)", 
 
 test("herramienta avanzada sin pase: ofrece el pase antes de subir nada (D-273)", async ({ page }) => {
   let uploads = 0;
-  await page.route(`${UP}/**`, (route) => { uploads += 1; return route.fulfill({ status: 500, headers: cors }); });
+  await page.route(`${UP}/**`, (route) => {
+    uploads += 1;
+    return route.fulfill({ status: 500, headers: cors });
+  });
   await page.route(`${API}/**`, (route: Route) => {
     const req = route.request();
     const url = new URL(req.url());
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (url.pathname === "/v1/billing/config") {
-      return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({
-        provider: "fake", client_id: "", env: "sandbox", currency: "EUR", price_cents: 100, base_cents: 83, vat_cents: 17, vat_rate_bp: 2100,
-        hours: 24, required: true }) });
+      return route.fulfill({
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "fake",
+          client_id: "",
+          env: "sandbox",
+          currency: "EUR",
+          price_cents: 100,
+          base_cents: 83,
+          vat_cents: 17,
+          vat_rate_bp: 2100,
+          hours: 24,
+          required: true,
+        }),
+      });
     }
     return route.fulfill({ status: 404, headers: cors });
   });
   await page.goto("/es/pdf-a-word");
   await expect(page.getByRole("note").filter({ hasText: "Herramienta avanzada" })).toBeVisible();
-  await page.locator('input[type="file"]').setInputFiles({ name: "carta.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "carta.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
   await page.getByRole("button", { name: "Empezar" }).click();
   const offer = page.locator("[data-pass-offer]");
   await expect(offer).toBeVisible();
-  await expect(offer.getByRole("link", { name: "Crear cuenta y conseguir el pase" })).toHaveAttribute("href", /\/es\/registro\?volver=/);
+  await expect(offer.getByRole("link", { name: "Crear cuenta y conseguir el pase" })).toHaveAttribute(
+    "href",
+    /\/es\/registro\?volver=/,
+  );
   expect(uploads).toBe(0);
 });

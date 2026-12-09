@@ -15,9 +15,24 @@ function blocks(key: string, locale: "es" | "en") {
 
 describe("páginas legales (D-304)", () => {
   it("trocea titulares con ancla y enlaces dentro del texto", () => {
-    expect(parseLegal(["## Tus derechos {#derechos}", "Escribe a [a@b.test](mailto:a@b.test) o mira «[Mi cuenta](@cuenta#privacidad)».", "## Sin ancla"])).toEqual([
+    expect(
+      parseLegal([
+        "## Tus derechos {#derechos}",
+        "Escribe a [a@b.test](mailto:a@b.test) o mira «[Mi cuenta](@cuenta#privacidad)».",
+        "## Sin ancla",
+      ]),
+    ).toEqual([
       { kind: "h2", id: "derechos", text: "Tus derechos" },
-      { kind: "p", pieces: ["Escribe a ", { label: "a@b.test", href: "mailto:a@b.test" }, " o mira «", { label: "Mi cuenta", href: "@cuenta#privacidad", page: "cuenta", hash: "privacidad" }, "»."] },
+      {
+        kind: "p",
+        pieces: [
+          "Escribe a ",
+          { label: "a@b.test", href: "mailto:a@b.test" },
+          " o mira «",
+          { label: "Mi cuenta", href: "@cuenta#privacidad", page: "cuenta", hash: "privacidad" },
+          "».",
+        ],
+      },
       { kind: "h2", text: "Sin ancla" },
     ]);
   });
@@ -29,7 +44,10 @@ describe("páginas legales (D-304)", () => {
   });
 
   it.each(LEGAL_KEYS)("%s: los dos idiomas tienen los mismos apartados y anclas, sin repetir", (key) => {
-    const ids = (locale: "es" | "en") => blocks(key, locale).filter((b) => b.kind === "h2").map((b) => (b.kind === "h2" ? b.id : ""));
+    const ids = (locale: "es" | "en") =>
+      blocks(key, locale)
+        .filter((b) => b.kind === "h2")
+        .map((b) => (b.kind === "h2" ? b.id : ""));
     expect(ids("es")).toEqual(ids("en"));
     expect(ids("es").every(Boolean)).toBe(true);
     expect(new Set(ids("es")).size).toBe(ids("es").length);
@@ -37,7 +55,9 @@ describe("páginas legales (D-304)", () => {
 
   it.each(LEGAL_KEYS)("%s: cada enlace va a una página que existe (y a una vista de la cuenta que existe)", (key) => {
     for (const locale of ["es", "en"] as const) {
-      const links = blocks(key, locale).flatMap((b) => (b.kind === "p" ? b.pieces.filter((p) => typeof p !== "string") : []));
+      const links = blocks(key, locale).flatMap((b) =>
+        b.kind === "p" ? b.pieces.filter((p) => typeof p !== "string") : [],
+      );
       expect(links.some((l) => l.href === "mailto:a@b.test")).toBe(true);
       for (const link of links) {
         if (link.href.startsWith("@")) {

@@ -41,7 +41,10 @@ export async function Footer({ locale }: { locale: Locale }) {
               </Link>
             ))}
           </nav>
-          <nav className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 content-start" aria-label={t("links")}>
+          <nav
+            className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 content-start"
+            aria-label={t("links")}
+          >
             {links.map(([key, label]) => (
               <Link key={key} href={pagePath(locale, key)} className="footer-link">
                 {label}

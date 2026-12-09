@@ -22,7 +22,8 @@ async function download(url: string): Promise<Blob> {
 
 function shareable(files: ActionFile[]): boolean {
   if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") return false;
-  if (!files.length || files.length > SHARE_MAX_FILES || files.reduce((sum, f) => sum + f.size, 0) > SHARE_MAX_BYTES) return false;
+  if (!files.length || files.length > SHARE_MAX_FILES || files.reduce((sum, f) => sum + f.size, 0) > SHARE_MAX_BYTES)
+    return false;
   try {
     return navigator.canShare({ files: files.map((f) => new File([], f.name, { type: fileType(f.name) })) });
   } catch {
@@ -40,14 +41,17 @@ function copyable(kind: "text" | "image" | null): boolean {
 /** El portapapeles solo admite PNG en todos los navegadores: el resto de imágenes se pasa a PNG aquí. */
 async function asPng(url: string, name: string): Promise<Blob> {
   const blob = await download(url);
-  if (name.toLowerCase().endsWith(".png")) return blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
+  if (name.toLowerCase().endsWith(".png"))
+    return blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
   const bitmap = await createImageBitmap(blob);
   const canvas = document.createElement("canvas");
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
   bitmap.close();
-  return new Promise((resolve, reject) => canvas.toBlob((png) => (png ? resolve(png) : reject(new Error("png"))), "image/png"));
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((png) => (png ? resolve(png) : reject(new Error("png"))), "image/png"),
+  );
 }
 
 async function asText(url: string): Promise<string> {
@@ -104,12 +108,25 @@ function ShareButton({ name, files, all }: { name: string; files: ActionFile[]; 
   };
   return (
     <>
-      <button type="button" className="btn-secondary btn" aria-busy={status === "busy"} onClick={() => void share()}
-        aria-label={all ? label : `${label} · ${name}`}>
+      <button
+        type="button"
+        className="btn-secondary btn"
+        aria-busy={status === "busy"}
+        onClick={() => void share()}
+        aria-label={all ? label : `${label} · ${name}`}
+      >
         {status === "busy" ? t("sharing") : label}
       </button>
-      {status === "again" && <span role="status" className="result-action-note text-sm">{t("shareAgain", { action: label })}</span>}
-      {status === "failed" && <span role="alert" className="result-action-note text-sm text-danger">{t("shareFailed")}</span>}
+      {status === "again" && (
+        <span role="status" className="result-action-note text-sm">
+          {t("shareAgain", { action: label })}
+        </span>
+      )}
+      {status === "failed" && (
+        <span role="alert" className="result-action-note text-sm text-danger">
+          {t("shareFailed")}
+        </span>
+      )}
     </>
   );
 }
@@ -143,11 +160,22 @@ function CopyButton({ file, kind }: { file: ActionFile; kind: "text" | "image" }
   const done = kind === "image" ? t("copiedImage") : t("copiedText");
   return (
     <>
-      <button type="button" className="btn-secondary btn" onClick={() => void copy()} aria-label={`${label} · ${file.name}`}>
+      <button
+        type="button"
+        className="btn-secondary btn"
+        onClick={() => void copy()}
+        aria-label={`${label} · ${file.name}`}
+      >
         {status === "done" ? done : label}
       </button>
-      <span role="status" className="sr-only">{status === "done" ? done : ""}</span>
-      {status === "failed" && <span role="alert" className="result-action-note text-sm text-danger">{t("copyFailed")}</span>}
+      <span role="status" className="sr-only">
+        {status === "done" ? done : ""}
+      </span>
+      {status === "failed" && (
+        <span role="alert" className="result-action-note text-sm text-danger">
+          {t("copyFailed")}
+        </span>
+      )}
     </>
   );
 }

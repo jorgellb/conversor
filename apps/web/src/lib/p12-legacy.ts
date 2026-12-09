@@ -28,12 +28,19 @@ function bytesOf(s: string): Uint8Array {
 
 /** Los bytes de un OCTET STRING de asn1js, también si viene troceado (forma construida, habitual en BER). */
 export function octets(node: asn1js.OctetString): Uint8Array {
-  const block = node.valueBlock as unknown as { isConstructed?: boolean; value?: asn1js.OctetString[]; valueHexView: Uint8Array };
+  const block = node.valueBlock as unknown as {
+    isConstructed?: boolean;
+    value?: asn1js.OctetString[];
+    valueHexView: Uint8Array;
+  };
   if (block.isConstructed && block.value?.length) {
     const parts = block.value.map(octets);
     const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
     let i = 0;
-    for (const part of parts) { out.set(part, i); i += part.length; }
+    for (const part of parts) {
+      out.set(part, i);
+      i += part.length;
+    }
     return out;
   }
   return new Uint8Array(block.valueHexView);
@@ -42,7 +49,11 @@ export function octets(node: asn1js.OctetString): Uint8Array {
 const buffer = (b: Uint8Array) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 
 /** Descifra con el PBE antiguo de PKCS#12; null si la contraseña no es la buena (relleno incorrecto). */
-export async function decryptLegacy(algorithm: pkijs.AlgorithmIdentifier, data: Uint8Array, password: string): Promise<Uint8Array | null> {
+export async function decryptLegacy(
+  algorithm: pkijs.AlgorithmIdentifier,
+  data: Uint8Array,
+  password: string,
+): Promise<Uint8Array | null> {
   const spec = PBE[algorithm.algorithmId];
   if (!spec) return null;
   const params = algorithm.algorithmParams as asn1js.Sequence;
@@ -71,18 +82,27 @@ export async function decryptLegacy(algorithm: pkijs.AlgorithmIdentifier, data: 
 }
 
 /** Las bolsas de un .p12 antiguo: SafeContents cifrados con el PBE de PKCS#12 y claves envueltas igual. */
-export async function legacySafeContents(safe: pkijs.AuthenticatedSafe, password: string): Promise<pkijs.SafeContents[]> {
+export async function legacySafeContents(
+  safe: pkijs.AuthenticatedSafe,
+  password: string,
+): Promise<pkijs.SafeContents[]> {
   const out: pkijs.SafeContents[] = [];
   for (const info of safe.safeContents) {
     if (info.contentType === "1.2.840.113549.1.7.1") {
       const content = info.content as unknown;
-      out.push(content instanceof pkijs.SafeContents ? content : pkijs.SafeContents.fromBER(buffer(octets(info.content as asn1js.OctetString))));
+      out.push(
+        content instanceof pkijs.SafeContents
+          ? content
+          : pkijs.SafeContents.fromBER(buffer(octets(info.content as asn1js.OctetString))),
+      );
     } else if (info.contentType === "1.2.840.113549.1.7.6") {
       // PKI.js, tras su intento fallido, puede haber dejado ya el EncryptedData leído.
       const content = info.content as unknown;
       // y la comparación de esquemas de asn1js marca el nodo: se vuelve a leer de sus propios bytes.
-      const encrypted = content instanceof pkijs.EncryptedData ? content
-        : new pkijs.EncryptedData({ schema: asn1js.fromBER((info.content as asn1js.Sequence).toBER(false)).result });
+      const encrypted =
+        content instanceof pkijs.EncryptedData
+          ? content
+          : new pkijs.EncryptedData({ schema: asn1js.fromBER((info.content as asn1js.Sequence).toBER(false)).result });
       const eci = encrypted.encryptedContentInfo;
       const payload = eci.encryptedContent ? octets(eci.encryptedContent) : new Uint8Array();
       const plain = await decryptLegacy(eci.contentEncryptionAlgorithm, payload, password);

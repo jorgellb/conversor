@@ -2,7 +2,13 @@
 // su manera (las clases ico-* de globals.css, solo sin «reducir movimiento»).
 import type { CSSProperties, ReactNode } from "react";
 
-const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+const stroke = {
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.7,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+};
 
 function delay(s: number): CSSProperties {
   return { animationDelay: `${s}s` };
@@ -33,7 +39,13 @@ const ICONS: Record<string, ReactNode> = {
   audio: (
     <>
       {[5, 8.5, 12, 15.5, 19].map((x, i) => (
-        <path key={x} {...stroke} className="ico-beat" style={delay(i * 0.12)} d={`M${x} ${[14, 9, 5, 8, 13][i]}v${[4, 10, 14, 10, 5][i]}`} />
+        <path
+          key={x}
+          {...stroke}
+          className="ico-beat"
+          style={delay(i * 0.12)}
+          d={`M${x} ${[14, 9, 5, 8, 13][i]}v${[4, 10, 14, 10, 5][i]}`}
+        />
       ))}
     </>
   ),
@@ -41,13 +53,25 @@ const ICONS: Record<string, ReactNode> = {
     <>
       <rect {...stroke} x="3" y="5.5" width="18" height="13" rx="2.5" />
       <path {...stroke} d="M3 9h18M3 15h18" opacity=".45" />
-      <path className="ico-hover" d="M10.5 9.8v4.4a.5.5 0 0 0 .76.43l3.6-2.2a.5.5 0 0 0 0-.86l-3.6-2.2a.5.5 0 0 0-.76.43Z" fill="currentColor" />
+      <path
+        className="ico-hover"
+        d="M10.5 9.8v4.4a.5.5 0 0 0 .76.43l3.6-2.2a.5.5 0 0 0 0-.86l-3.6-2.2a.5.5 0 0 0-.76.43Z"
+        fill="currentColor"
+      />
     </>
   ),
   ai: (
     <>
-      <path {...stroke} className="ico-hover" d="M11 3.5c.6 3.6 2.3 5.3 5.9 5.9-3.6.6-5.3 2.3-5.9 5.9-.6-3.6-2.3-5.3-5.9-5.9 3.6-.6 5.3-2.3 5.9-5.9Z" />
-      <path {...stroke} className="ico-spin" d="M17.5 14.5c.3 1.6 1 2.3 2.6 2.6-1.6.3-2.3 1-2.6 2.6-.3-1.6-1-2.3-2.6-2.6 1.6-.3 2.3-1 2.6-2.6Z" />
+      <path
+        {...stroke}
+        className="ico-hover"
+        d="M11 3.5c.6 3.6 2.3 5.3 5.9 5.9-3.6.6-5.3 2.3-5.9 5.9-.6-3.6-2.3-5.3-5.9-5.9 3.6-.6 5.3-2.3 5.9-5.9Z"
+      />
+      <path
+        {...stroke}
+        className="ico-spin"
+        d="M17.5 14.5c.3 1.6 1 2.3 2.6 2.6-1.6.3-2.3 1-2.6 2.6-.3-1.6-1-2.3-2.6-2.6 1.6-.3 2.3-1 2.6-2.6Z"
+      />
       <circle cx="6" cy="18" r="1.2" fill="currentColor" />
     </>
   ),
@@ -55,7 +79,14 @@ const ICONS: Record<string, ReactNode> = {
     <>
       <path {...stroke} d="M4 20h16" />
       {[6.5, 10.5, 14.5, 18.5].map((x, i) => (
-        <path key={x} {...stroke} strokeWidth={2.4} className="ico-beat" style={delay(i * 0.15)} d={`M${x} 19v-${[6, 11, 8, 13][i]}`} />
+        <path
+          key={x}
+          {...stroke}
+          strokeWidth={2.4}
+          className="ico-beat"
+          style={delay(i * 0.15)}
+          d={`M${x} 19v-${[6, 11, 8, 13][i]}`}
+        />
       ))}
     </>
   ),

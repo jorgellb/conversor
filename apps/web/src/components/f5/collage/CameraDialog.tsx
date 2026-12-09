@@ -21,7 +21,8 @@ export function CameraDialog({ onCapture, onClose }: { onCapture: (file: File) =
     (async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false,
+          video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false,
         });
         if (cancelled) return;
         const v = video.current;
@@ -68,22 +69,54 @@ export function CameraDialog({ onCapture, onClose }: { onCapture: (file: File) =
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="collage-camera-title">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="collage-camera-title"
+    >
       <div className="card flex w-full max-w-2xl flex-col gap-3 p-4">
-        <h2 id="collage-camera-title" className="font-semibold">{t("title")}</h2>
+        <h2 id="collage-camera-title" className="font-semibold">
+          {t("title")}
+        </h2>
         {error ? (
-          <p role="alert" className="text-sm text-danger">{error}</p>
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
         ) : (
-          <video ref={video} playsInline muted data-collage-camera className={`max-h-[60vh] w-full rounded bg-black ${facing === "user" ? "-scale-x-100" : ""}`} />
+          <video
+            ref={video}
+            playsInline
+            muted
+            data-collage-camera
+            className={`max-h-[60vh] w-full rounded bg-black ${facing === "user" ? "-scale-x-100" : ""}`}
+          />
         )}
         <div className="flex flex-wrap gap-2">
-          <button ref={captureButton} type="button" className="btn" disabled={!ready || Boolean(error)} onClick={() => void capture()}>{t("capture")}</button>
-          <button type="button" className="btn-secondary btn" disabled={Boolean(error)} onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}>
+          <button
+            ref={captureButton}
+            type="button"
+            className="btn"
+            disabled={!ready || Boolean(error)}
+            onClick={() => void capture()}
+          >
+            {t("capture")}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary btn"
+            disabled={Boolean(error)}
+            onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}
+          >
             {t("switch")}
           </button>
-          <button type="button" className="btn-secondary btn" onClick={onClose}>{t("close")}</button>
+          <button type="button" className="btn-secondary btn" onClick={onClose}>
+            {t("close")}
+          </button>
         </div>
-        <p aria-live="polite" className="muted text-sm">{status}</p>
+        <p aria-live="polite" className="muted text-sm">
+          {status}
+        </p>
       </div>
     </div>
   );

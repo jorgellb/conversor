@@ -8,13 +8,17 @@ import { waitHydrated } from "./hidratado";
 
 function watchUploads(page: Page): string[] {
   const sent: string[] = [];
-  page.on("request", (r) => { if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url()); });
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url());
+  });
   return sent;
 }
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`));
+    document.addEventListener("securitypolicyviolation", (e) =>
+      console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`),
+    );
   });
   page.on("console", (m) => {
     if (m.type() === "error" && m.text().startsWith("CSP")) throw new Error(m.text());
@@ -70,7 +74,9 @@ test("mermaid-a-svg: un error de sintaxis se señala y, corregido, el SVG lleva 
 test("mermaid-a-svg: abre el bloque mermaid de un Markdown y recuerda el borrador", async ({ page }) => {
   await page.goto("/es/mermaid-a-svg");
   const md = "# Notas\n\nTexto.\n\n```mermaid\nsequenceDiagram\n  Ana->>Luis: Hola\n```\n";
-  await page.locator('input[type="file"]').setInputFiles({ name: "notas.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "notas.md", mimeType: "text/markdown", buffer: Buffer.from(md) });
   await expect(page.locator("[data-mermaid-code]")).toHaveValue("sequenceDiagram\n  Ana->>Luis: Hola");
   await expect(page.getByLabel("Nombre del archivo")).toHaveValue("notas");
   await expect(page.locator("[data-mermaid-preview]")).toBeVisible({ timeout: 30_000 });

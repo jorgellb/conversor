@@ -83,7 +83,10 @@ export async function htmlFromFile(file: File, run: ServerRun): Promise<string> 
       const { marked } = await import("marked");
       const text = await file.text();
       return ext === "txt"
-        ? text.split(/\r?\n\r?\n/).map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\r?\n/g, "<br>")}</p>`).join("")
+        ? text
+            .split(/\r?\n\r?\n/)
+            .map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\r?\n/g, "<br>")}</p>`)
+            .join("")
         : await marked.parse(text, { gfm: true, async: false });
     }
     if (ext === "html" || ext === "htm") return bodyOf(await file.text());

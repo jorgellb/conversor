@@ -72,7 +72,11 @@ export interface Category {
   en: string;
 }
 
-const data = registryJson as unknown as { tools: ToolSpec[]; plans: Record<string, PlanLimits>; categories: Category[] };
+const data = registryJson as unknown as {
+  tools: ToolSpec[];
+  plans: Record<string, PlanLimits>;
+  categories: Category[];
+};
 
 export const TOOLS: ToolSpec[] = data.tools;
 export const PLANS = data.plans;

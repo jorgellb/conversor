@@ -39,7 +39,7 @@ function loadCv(): Promise<OpenCv> {
     await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `/opencv/opencv-${opencvPackage.version}.js`);
     return await (globalThis as unknown as { cv: Promise<OpenCv> }).cv;
   })().catch((err: unknown) => {
-    cvPromise = null;  // un fallo de red no deja el escáner roto: el siguiente intento vuelve a cargarlo
+    cvPromise = null; // un fallo de red no deja el escáner roto: el siguiente intento vuelve a cargarlo
     throw err;
   });
   return cvPromise;
@@ -64,7 +64,9 @@ function toCanvas(img: Raster): OffscreenCanvas {
 async function encode(img: Raster, filter: ScanFilter): Promise<ScannedPage> {
   // El documento en blanco y negro comprime mejor y sin artefactos en PNG; las fotos, en JPEG.
   const kind = filter === "documento" ? "png" : "jpg";
-  const blob = await toCanvas(img).convertToBlob(kind === "png" ? { type: "image/png" } : { type: "image/jpeg", quality: 0.85 });
+  const blob = await toCanvas(img).convertToBlob(
+    kind === "png" ? { type: "image/png" } : { type: "image/jpeg", quality: 0.85 },
+  );
   return { bytes: new Uint8Array(await blob.arrayBuffer()), kind, width: img.width, height: img.height };
 }
 
@@ -83,7 +85,9 @@ async function handle(msg: ScannerRequest): Promise<{ result: unknown; transfer:
   const raster = toRaster(msg.image);
   const quad = msg.crop ? detectQuad(cv, raster) : null;
   const straight = quad ? warpQuad(cv, raster, quad) : limitPixels(cv, raster);
-  const original = await createImageBitmap(new ImageData(new Uint8ClampedArray(straight.data), straight.width, straight.height));
+  const original = await createImageBitmap(
+    new ImageData(new Uint8ClampedArray(straight.data), straight.width, straight.height),
+  );
   const page = await encode(rotateQuarter(applyFilter(cv, straight, msg.filter), msg.rotation), msg.filter);
   const result: ProcessResult = { original, page, found: !!quad };
   return { result, transfer: [original, page.bytes.buffer] };

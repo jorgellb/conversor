@@ -106,7 +106,8 @@ export function organizedOrder(total: number, o: OrganizarOptions): number[] {
   let order: number[];
   if (o.orden?.length) {
     order = o.orden.map((p) => {
-      if (!Number.isInteger(p) || p < 1 || p > total) throw new ToolError("INVALID_OPTIONS", `Página ${p} fuera del documento`);
+      if (!Number.isInteger(p) || p < 1 || p > total)
+        throw new ToolError("INVALID_OPTIONS", `Página ${p} fuera del documento`);
       return p - 1;
     });
   } else {
@@ -160,7 +161,12 @@ async function groupsBySize(doc: PDFDocument, limitBytes: number): Promise<numbe
   return groups;
 }
 
-export async function dividir(files: InFile[], o: DividirOptions, progress?: Progress, locale?: Locale): Promise<ToolResult> {
+export async function dividir(
+  files: InFile[],
+  o: DividirOptions,
+  progress?: Progress,
+  locale?: Locale,
+): Promise<ToolResult> {
   const outputs: OutFile[] = [];
   const notes: string[] = [];
   for (const [fileIndex, file] of files.entries()) {
@@ -228,7 +234,12 @@ export async function dividir(files: InFile[], o: DividirOptions, progress?: Pro
         throw new ToolError("INVALID_OPTIONS", `Modo no válido: ${String(o.modo)}`);
     }
     for (const [n, group] of groups.entries()) {
-      outputs.push(pdfOut(partName(o.patron_nombre, file, n + 1, group[0], group[group.length - 1]), await savePdf(await subset(doc, group))));
+      outputs.push(
+        pdfOut(
+          partName(o.patron_nombre, file, n + 1, group[0], group[group.length - 1]),
+          await savePdf(await subset(doc, group)),
+        ),
+      );
     }
     progress?.((fileIndex + 1) / files.length);
   }

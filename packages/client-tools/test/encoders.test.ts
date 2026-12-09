@@ -18,7 +18,7 @@ function pattern(w: number, h: number, alpha = false): Rgba {
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       const i = (y * w + x) * 4;
-      img.data.set([(x * 7) & 255, (y * 13) & 255, (x * y) & 255, alpha ? (x + y) % 3 === 0 ? 0 : 200 : 255], i);
+      img.data.set([(x * 7) & 255, (y * 13) & 255, (x * y) & 255, alpha ? ((x + y) % 3 === 0 ? 0 : 200) : 255], i);
     }
   }
   return img;
@@ -43,7 +43,11 @@ function tiffRgba(bytes: Uint8Array): { width: number; height: number; data: Uin
 
 describe("codificadores propios", () => {
   it("BMP de 24 bits de abajo arriba, con la transparencia fundida sobre el fondo", () => {
-    const img = rgba(3, 2, [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 10, 20, 30, 0, 0, 0, 0, 255, 255, 255, 255, 255]);
+    const img = rgba(
+      3,
+      2,
+      [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 10, 20, 30, 0, 0, 0, 0, 255, 255, 255, 255, 255],
+    );
     const bmp = encodeBmp(img, "#102030");
     const v = new DataView(bmp.buffer);
     expect(latin1(bmp.subarray(0, 2))).toBe("BM");
@@ -60,11 +64,19 @@ describe("codificadores propios", () => {
   it("ICO con DIB de 32 bits y máscara para los pequeños y PNG para 256", () => {
     const small = pattern(16, 16, true);
     const png = b64(PNG_GPS);
-    const ico = encodeIco([{ size: 256, png }, { size: 16, rgba: small }]);
+    const ico = encodeIco([
+      { size: 256, png },
+      { size: 16, rgba: small },
+    ]);
     const dir = readIcoDirectory(ico);
-    expect(dir.map((d) => [d.width, d.png])).toEqual([[16, false], [256, true]]);
+    expect(dir.map((d) => [d.width, d.png])).toEqual([
+      [16, false],
+      [256, true],
+    ]);
     const dib = new DataView(ico.buffer, dir[0].offset);
-    expect([dib.getUint32(0, true), dib.getInt32(4, true), dib.getInt32(8, true), dib.getUint16(14, true)]).toEqual([40, 16, 32, 32]);
+    expect([dib.getUint32(0, true), dib.getInt32(4, true), dib.getInt32(8, true), dib.getUint16(14, true)]).toEqual([
+      40, 16, 32, 32,
+    ]);
     // El píxel (0,0) es transparente: su bit de la máscara AND (última fila guardada) vale 1.
     const maskStart = dir[0].offset + 40 + 16 * 16 * 4;
     const topRow = maskStart + 15 * 4;
@@ -111,7 +123,11 @@ describe("tipo real y animaciones", () => {
     expect(sniffImage(encodeBmp(pattern(2, 2)))).toBe("bmp");
     expect(sniffImage(encodeIco([{ size: 16, rgba: pattern(16, 16) }]))).toBe("ico");
     expect(sniffImage(await encodeAvif(nodeWasm, pattern(8, 8), { quality: 50, speed: 10 }))).toBe("avif");
-    expect(sniffImage(new TextEncoder().encode('﻿<?xml version="1.0"?>\n<!-- logo -->\n<svg xmlns="http://www.w3.org/2000/svg"/>'))).toBe("svg");
+    expect(
+      sniffImage(
+        new TextEncoder().encode('﻿<?xml version="1.0"?>\n<!-- logo -->\n<svg xmlns="http://www.w3.org/2000/svg"/>'),
+      ),
+    ).toBe("svg");
     expect(sniffImage(new TextEncoder().encode("<html><body>no</body></html>"))).toBeNull();
   });
 
@@ -163,8 +179,23 @@ describe("quitar-metadatos-foto", () => {
     const src = b64(JPEG_GPS);
     const { bytes, report } = removeMetadata(src, "jpg", "todo", true);
     const text = latin1(bytes);
-    for (const secret of ["Camara de prueba", "comentario privado", "Autor Demo", "GPSLatitude", "+40.4168", "ftypmp42"]) expect(text).not.toContain(secret);
-    expect(report).toMatchObject({ exif: true, gps: true, xmp: true, comments: true, trailer: true, orientationKept: true });
+    for (const secret of [
+      "Camara de prueba",
+      "comentario privado",
+      "Autor Demo",
+      "GPSLatitude",
+      "+40.4168",
+      "ftypmp42",
+    ])
+      expect(text).not.toContain(secret);
+    expect(report).toMatchObject({
+      exif: true,
+      gps: true,
+      xmp: true,
+      comments: true,
+      trailer: true,
+      orientationKept: true,
+    });
     const exif = extractExif(bytes);
     expect(exifOrientation(exif)).toBe(6);
     expect(ifd0Tags(exif!)).toEqual([0x0112]);
@@ -229,7 +260,8 @@ describe("quitar-metadatos-foto", () => {
   });
 
   it("deja en blanco las propiedades GPS del XMP sin cambiar la longitud", () => {
-    const xmp = '<x exif:GPSLatitude="40,25N" a="b"><exif:GPSAltitude>657/1</exif:GPSAltitude><dc:title>Hola</dc:title></x>';
+    const xmp =
+      '<x exif:GPSLatitude="40,25N" a="b"><exif:GPSAltitude>657/1</exif:GPSAltitude><dc:title>Hola</dc:title></x>';
     const { text, found } = blankXmpGps(xmp);
     expect(found).toBe(true);
     expect(text.length).toBe(xmp.length);

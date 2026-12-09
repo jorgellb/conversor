@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 LOAD = ROOT / "tests" / "load"
 E = json.loads((LOAD / "escenarios.json").read_text(encoding="utf-8"))
 SCRIPT = (LOAD / "k6.js").read_text(encoding="utf-8")
+# El guion pasa por oxfmt (D-322), que parte las líneas largas: las comprobaciones de texto que cruzan saltos de línea
+# se hacen con los espacios en blanco seguidos reducidos a uno.
+FLAT = re.sub(r"\s+", " ", SCRIPT)
 
 
 def _registry():
@@ -120,10 +123,9 @@ def test_cada_llegada_es_trabajo_creado_o_queue_full():
     assert "} catch (e) {" in body and "createdJobs.add(1" in body
 
     # La subida devuelve el estado de la respuesta que falló, y los 429 de los hooks de tusd llegan a sus contadores.
-    upload = _function("tusUpload")
-    for line in (line.strip() for line in upload.split("\n") if re.search(r"\breturn\b", line)):
-        failed = line.startswith("if (!check(") and "return { id: null, status:" in line
-        assert failed or line.startswith("return { id: location"), line
+    upload = re.sub(r"\s+", " ", _function("tusUpload"))
+    exits = re.findall(r"if \(!check\(.*?\)\) return \{ id: null, status: \w+\.status \}|return \{ id: location", upload)
+    assert len(exits) == len(re.findall(r"\breturn\b", upload)), upload
     assert "countLimit(create);" in upload and "countLimit(patch);" in upload
     session = _function("newAnonSession")
     assert "countLimit(res);" in session
@@ -144,7 +146,7 @@ def test_el_pico_tiene_clientes_para_trabajos_lentos_pero_aceptables():
     fn = _function("spikeMaxVus")
     assert "E.pico.trabajos / (E.pico.minutos * 60)" in fn and "deadlineMs(E.pico.herramienta)) / 1000" in fn
     assert "Math.max(E.pico.clientes, Math.ceil(" in fn
-    assert "preAllocatedVUs: E.pico.clientes, maxVUs: spikeMaxVus()" in SCRIPT
+    assert "preAllocatedVUs: E.pico.clientes, maxVUs: spikeMaxVus()" in FLAT
     # Y las peticiones por minuto de todos esos clientes caben en el límite subido durante la prueba.
     vus = E["comprimir"]["trabajos_simultaneos"] + E["audio"]["trabajos_simultaneos"] + needed
     assert E["limites_durante_la_prueba"]["RATE_LIMIT_PER_MINUTE"] >= vus * (60 / E["sondeo_s"] + 10)

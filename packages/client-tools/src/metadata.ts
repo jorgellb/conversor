@@ -51,9 +51,10 @@ export function scrubGps(b: Uint8Array, start: number, end: number): boolean {
   if (len < 8) return false;
   const le = b[start] === 0x49;
   const u16 = (o: number) => (le ? b[start + o] | (b[start + o + 1] << 8) : (b[start + o] << 8) | b[start + o + 1]);
-  const u32 = (o: number) => (le
-    ? (b[start + o] | (b[start + o + 1] << 8) | (b[start + o + 2] << 16) | (b[start + o + 3] << 24)) >>> 0
-    : ((b[start + o] << 24) | (b[start + o + 1] << 16) | (b[start + o + 2] << 8) | b[start + o + 3]) >>> 0);
+  const u32 = (o: number) =>
+    le
+      ? (b[start + o] | (b[start + o + 1] << 8) | (b[start + o + 2] << 16) | (b[start + o + 3] << 24)) >>> 0
+      : ((b[start + o] << 24) | (b[start + o + 1] << 16) | (b[start + o + 2] << 8) | b[start + o + 3]) >>> 0;
   const ifd0 = u32(4);
   if (ifd0 + 2 > len) return false;
   const count = u16(ifd0);
@@ -96,7 +97,36 @@ export function scrubGps(b: Uint8Array, start: number, end: number): boolean {
 
 /** EXIF mínimo con solo la orientación (para no perder el giro de la foto al quitar el resto). */
 export function orientationOnlyExif(orientation: number): Uint8Array {
-  return new Uint8Array([0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0, 0, 0]);
+  return new Uint8Array([
+    0x4d,
+    0x4d,
+    0,
+    0x2a,
+    0,
+    0,
+    0,
+    8,
+    0,
+    1,
+    0x01,
+    0x12,
+    0,
+    3,
+    0,
+    0,
+    0,
+    1,
+    0,
+    orientation,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+  ]);
 }
 
 // ——— XMP ———
@@ -105,14 +135,20 @@ export function orientationOnlyExif(orientation: number): Uint8Array {
 export function blankXmpGps(text: string): { text: string; found: boolean } {
   let found = false;
   const spaces = (s: string) => " ".repeat(s.length);
-  let out = text.replace(/(\s[\w.-]+:gps[\w.-]*\s*=\s*)(["'])([^"']*)\2/gi, (_m, pre: string, q: string, value: string) => {
-    if (value.trim()) found = true;
-    return `${pre}${q}${spaces(value)}${q}`;
-  });
-  out = out.replace(/(<([\w.-]+:gps[\w.-]*)(?:\s[^>]*)?>)([\s\S]*?)(<\/\2>)/gi, (_m, open: string, _n: string, inner: string, close: string) => {
-    if (inner.trim()) found = true;
-    return `${open}${spaces(inner)}${close}`;
-  });
+  let out = text.replace(
+    /(\s[\w.-]+:gps[\w.-]*\s*=\s*)(["'])([^"']*)\2/gi,
+    (_m, pre: string, q: string, value: string) => {
+      if (value.trim()) found = true;
+      return `${pre}${q}${spaces(value)}${q}`;
+    },
+  );
+  out = out.replace(
+    /(<([\w.-]+:gps[\w.-]*)(?:\s[^>]*)?>)([\s\S]*?)(<\/\2>)/gi,
+    (_m, open: string, _n: string, inner: string, close: string) => {
+      if (inner.trim()) found = true;
+      return `${open}${spaces(inner)}${close}`;
+    },
+  );
   return { text: out, found };
 }
 
@@ -131,7 +167,14 @@ export interface MetadataReport {
 }
 
 const emptyReport = (): MetadataReport => ({
-  exif: false, gps: false, xmp: false, iptc: false, comments: false, trailer: false, other: false, orientationKept: false,
+  exif: false,
+  gps: false,
+  xmp: false,
+  iptc: false,
+  comments: false,
+  trailer: false,
+  other: false,
+  orientationKept: false,
 });
 
 export type MetadataMode = "todo" | "solo_gps";
@@ -199,7 +242,10 @@ function scrubJpegGps(b: Uint8Array, trailerStart: number, report: MetadataRepor
     const end = Math.min(b.length, i + 2 + len);
     if (startsWith(b, i + 4, "Exif\0\0")) {
       if (scrubGps(b, i + 10, end)) report.gps = true;
-    } else if (startsWith(b, i + 4, "http://ns.adobe.com/xap/1.0/") || startsWith(b, i + 4, "http://ns.adobe.com/xmp/extension/")) {
+    } else if (
+      startsWith(b, i + 4, "http://ns.adobe.com/xap/1.0/") ||
+      startsWith(b, i + 4, "http://ns.adobe.com/xmp/extension/")
+    ) {
       const { text, found } = blankXmpGps(latin1(b.subarray(i + 4, end)));
       if (found) {
         b.set(latin1Bytes(text), i + 4);
@@ -307,7 +353,10 @@ function pngChunk(type: string, data: Uint8Array): Uint8Array {
 }
 
 function writePng(chunks: PngChunk[]): Uint8Array {
-  return concat([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), ...chunks.map((c) => pngChunk(c.type, c.data))]);
+  return concat([
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    ...chunks.map((c) => pngChunk(c.type, c.data)),
+  ]);
 }
 
 /** Texto de un tEXt, zTXt o iTXt: palabra clave, texto y cómo reconstruirlo. */
@@ -316,10 +365,19 @@ function pngText(chunk: PngChunk): { keyword: string; text: string; rebuild: (te
   const nul = d.indexOf(0);
   if (nul < 0) return null;
   const keyword = latin1(d.subarray(0, nul));
-  if (chunk.type === "tEXt") return { keyword, text: latin1(d.subarray(nul + 1)), rebuild: (t) => concat([d.subarray(0, nul + 1), latin1Bytes(t)]) };
+  if (chunk.type === "tEXt")
+    return {
+      keyword,
+      text: latin1(d.subarray(nul + 1)),
+      rebuild: (t) => concat([d.subarray(0, nul + 1), latin1Bytes(t)]),
+    };
   if (chunk.type === "zTXt") {
     const body = d.subarray(nul + 2);
-    return { keyword, text: latin1(inflateSync(body)), rebuild: (t) => concat([d.subarray(0, nul + 2), deflateSync(latin1Bytes(t))]) };
+    return {
+      keyword,
+      text: latin1(inflateSync(body)),
+      rebuild: (t) => concat([d.subarray(0, nul + 2), deflateSync(latin1Bytes(t))]),
+    };
   }
   if (chunk.type === "iTXt") {
     const compressed = d[nul + 1] === 1;
@@ -503,7 +561,12 @@ export function insertWebpExif(webp: Uint8Array, tiff: Uint8Array, width: number
 
 // ——— Entrada pública ———
 
-export function removeMetadata(bytes: Uint8Array, kind: SniffedImage, mode: MetadataMode, keepOrientation: boolean): { bytes: Uint8Array; report: MetadataReport } {
+export function removeMetadata(
+  bytes: Uint8Array,
+  kind: SniffedImage,
+  mode: MetadataMode,
+  keepOrientation: boolean,
+): { bytes: Uint8Array; report: MetadataReport } {
   const report = emptyReport();
   if (kind === "jpg") {
     if (mode === "todo") return { bytes: stripJpeg(bytes, keepOrientation, report), report };

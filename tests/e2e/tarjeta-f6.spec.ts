@@ -7,13 +7,17 @@ import { expect, test, type Page } from "@playwright/test";
 
 function watchUploads(page: Page): string[] {
   const sent: string[] = [];
-  page.on("request", (r) => { if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url()); });
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url());
+  });
   return sent;
 }
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`));
+    document.addEventListener("securitypolicyviolation", (e) =>
+      console.error(`CSP ${e.violatedDirective} ${e.blockedURI}`),
+    );
   });
   page.on("console", (m) => {
     if (m.type() === "error" && m.text().startsWith("CSP")) throw new Error(m.text());
@@ -48,7 +52,10 @@ async function downloads(page: Page): Promise<Map<string, Buffer>> {
   return out;
 }
 
-test("crear-tarjeta: díptica de Navidad con foto, para imprimir en casa y sin subir nada", async ({ page, request }) => {
+test("crear-tarjeta: díptica de Navidad con foto, para imprimir en casa y sin subir nada", async ({
+  page,
+  request,
+}) => {
   expect((await request.get("/es/crear-tarjeta")).headers()["permissions-policy"]).toContain("camera=(self)");
   const sent = watchUploads(page);
   await page.goto("/es/crear-tarjeta");
@@ -56,7 +63,9 @@ test("crear-tarjeta: díptica de Navidad con foto, para imprimir en casa y sin s
   await page.getByLabel("Ocasión").selectOption("navidad");
   await page.locator("[data-card-apply]").click();
   await expect(page.locator("[data-card-face]")).toHaveCount(4);
-  await page.locator('input[type="file"][multiple]').setInputFiles({ name: "abeto.jpg", mimeType: "image/jpeg", buffer: await solidJpeg(page, "#1f7a3a") });
+  await page
+    .locator('input[type="file"][multiple]')
+    .setInputFiles({ name: "abeto.jpg", mimeType: "image/jpeg", buffer: await solidJpeg(page, "#1f7a3a") });
   await expect(page.getByRole("button", { name: "Poner abeto.jpg en la tarjeta" })).toBeVisible({ timeout: 20_000 });
   await page.locator("[data-card-create]").click();
   const files = await downloads(page);
@@ -69,8 +78,11 @@ test("crear-tarjeta: díptica de Navidad con foto, para imprimir en casa y sin s
 test("crear-tarjeta: postal con lista de destinatarios para imprenta, con sangrado", async ({ page }) => {
   await page.goto("/es/crear-tarjeta");
   await expect(page.locator("[data-collage-stage]")).toBeVisible({ timeout: 20_000 });
-  const csv = "Nombre;Dirección;CP;Ciudad\nAna Núñez;Calle Mayor, 5;28013;Madrid\nLuis Peña;Rúa do Vilar 2;15705;Santiago\n";
-  await page.locator('input[type="file"][accept*=".csv"]').setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  const csv =
+    "Nombre;Dirección;CP;Ciudad\nAna Núñez;Calle Mayor, 5;28013;Madrid\nLuis Peña;Rúa do Vilar 2;15705;Santiago\n";
+  await page
+    .locator('input[type="file"][accept*=".csv"]')
+    .setInputFiles({ name: "lista.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await expect(page.locator("[data-card-recipients]")).toHaveText("2 destinatarios.");
   await page.locator("[data-card-address]").click();
   await expect(page.locator("[data-card-face='1']")).toHaveAttribute("aria-selected", "true");

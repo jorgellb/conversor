@@ -37,12 +37,20 @@ function getWorker(): Worker {
 function ask<T>(msg: Record<string, unknown>, transfer: Transferable[] = [], timeoutMs = 0): Promise<T> {
   const id = nextId++;
   return new Promise<T>((resolve, reject) => {
-    const timer = timeoutMs ? setTimeout(() => {
-      if (pending.delete(id)) reject(new Error("tiempo agotado"));
-    }, timeoutMs) : null;
+    const timer = timeoutMs
+      ? setTimeout(() => {
+          if (pending.delete(id)) reject(new Error("tiempo agotado"));
+        }, timeoutMs)
+      : null;
     pending.set(id, {
-      resolve: (v) => { if (timer) clearTimeout(timer); resolve(v as T); },
-      reject: (e) => { if (timer) clearTimeout(timer); reject(e); },
+      resolve: (v) => {
+        if (timer) clearTimeout(timer);
+        resolve(v as T);
+      },
+      reject: (e) => {
+        if (timer) clearTimeout(timer);
+        reject(e);
+      },
     });
     getWorker().postMessage({ ...msg, id }, transfer);
   });
@@ -53,7 +61,12 @@ export function detect(frame: ImageBitmap): Promise<Quad | null> {
   return ask({ type: "detect", frame }, [frame], 60_000);
 }
 
-export function processImage(image: ImageBitmap, filter: ScanFilter, rotation: number, crop: boolean): Promise<ProcessResult> {
+export function processImage(
+  image: ImageBitmap,
+  filter: ScanFilter,
+  rotation: number,
+  crop: boolean,
+): Promise<ProcessResult> {
   return ask({ type: "process", image, filter, rotation, crop }, [image]);
 }
 

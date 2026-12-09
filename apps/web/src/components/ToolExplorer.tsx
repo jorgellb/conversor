@@ -28,8 +28,14 @@ export function FavoriteStar({ slug, name }: { slug: string; name: string }) {
     return () => window.removeEventListener("conversor:prefs", sync);
   }, [slug]);
   return (
-    <button type="button" aria-pressed={on} aria-label={`${on ? t("unfavorite") : t("favorite")}: ${name}`} className="text-xl leading-none"
-      style={{ color: on ? "var(--color-brand-500)" : "var(--muted)" }} onClick={() => setOn(toggleFavorite(slug).includes(slug))}>
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={`${on ? t("unfavorite") : t("favorite")}: ${name}`}
+      className="text-xl leading-none"
+      style={{ color: on ? "var(--color-brand-500)" : "var(--muted)" }}
+      onClick={() => setOn(toggleFavorite(slug).includes(slug))}
+    >
       {on ? "★" : "☆"}
     </button>
   );
@@ -43,7 +49,9 @@ function List({ title, items }: { title: string; items: ToolLink[] }) {
       <ul className="flex flex-wrap gap-2">
         {items.map((tool) => (
           <li key={tool.slug}>
-            <PageLink href={tool.href} className="chip no-underline">{tool.name}</PageLink>
+            <PageLink href={tool.href} className="chip no-underline">
+              {tool.name}
+            </PageLink>
           </li>
         ))}
       </ul>
@@ -73,23 +81,46 @@ export function ToolExplorer({ tools }: { tools: ToolLink[] }) {
   );
   return (
     <div>
-      <label htmlFor="buscar" className="sr-only">{t("searchLabel")}</label>
+      <label htmlFor="buscar" className="sr-only">
+        {t("searchLabel")}
+      </label>
       <div className="relative">
-        <svg className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"
-          focusable="false" style={{ color: "var(--muted)" }}>
+        <svg
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+          style={{ color: "var(--muted)" }}
+        >
           <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
           <path d="m16 16 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
-        <input id="buscar" type="search" className="field py-3 pl-11 text-lg" placeholder={t("searchPlaceholder")} value={query}
-          onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
+        <input
+          id="buscar"
+          type="search"
+          className="field py-3 pl-11 text-lg"
+          placeholder={t("searchPlaceholder")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          autoComplete="off"
+        />
       </div>
       {query.trim() && (
         <ul className="mt-3 flex flex-col gap-1" aria-live="polite">
           {results.length === 0 && <li className="muted">{t("noResults")}</li>}
-          {corrected && <li className="muted text-sm" data-search-corrected>{t("searchCorrected", { query: corrected })}</li>}
+          {corrected && (
+            <li className="muted text-sm" data-search-corrected>
+              {t("searchCorrected", { query: corrected })}
+            </li>
+          )}
           {results.map((tool) => (
             <li key={tool.slug}>
-              <PageLink href={tool.href} className="block rounded-lg px-3 py-2 no-underline transition-colors hover:bg-[var(--card-2)]">
+              <PageLink
+                href={tool.href}
+                className="block rounded-lg px-3 py-2 no-underline transition-colors hover:bg-[var(--card-2)]"
+              >
                 <span className="font-medium">{tool.name}</span> <span className="muted text-sm">— {tool.summary}</span>
               </PageLink>
             </li>

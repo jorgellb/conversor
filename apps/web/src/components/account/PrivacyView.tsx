@@ -9,8 +9,16 @@ import { Card, Loaded, mine, useDates, useResource } from "./shared";
 
 const CHOICES = [1, 3, 6, 12, 24, 72, 168];
 
-export function PrivacyView({ account, onDelete, onAgain, deleteState }: {
-  account: unknown; onDelete: () => void; onAgain: () => void; deleteState: "" | "busy" | "stale" | "error";
+export function PrivacyView({
+  account,
+  onDelete,
+  onAgain,
+  deleteState,
+}: {
+  account: unknown;
+  onDelete: () => void;
+  onAgain: () => void;
+  deleteState: "" | "busy" | "stale" | "error";
 }) {
   const t = useTranslations("account");
   const { locale } = useDates();
@@ -31,11 +39,15 @@ export function PrivacyView({ account, onDelete, onAgain, deleteState }: {
       setBusy(false);
     }
   };
-  const keep = (value: string) => void act("keep", async () => {
-    const res = await mine<{ retention: Retention }>("/v1/me/settings", { method: "PUT", body: { retention_hours: value ? Number(value) : null } });
-    setRetention(res.retention);
-    return t("retentionSaved", { hours: res.retention.hours });
-  });
+  const keep = (value: string) =>
+    void act("keep", async () => {
+      const res = await mine<{ retention: Retention }>("/v1/me/settings", {
+        method: "PUT",
+        body: { retention_hours: value ? Number(value) : null },
+      });
+      setRetention(res.retention);
+      return t("retentionSaved", { hours: res.retention.hours });
+    });
   const clear = (scope: "files" | "history") => {
     if (!window.confirm(t(scope === "files" ? "clearFilesConfirm" : "clearHistoryConfirm"))) return;
     void act("clear", async () => {
@@ -43,17 +55,29 @@ export function PrivacyView({ account, onDelete, onAgain, deleteState }: {
       return t(scope === "files" ? "clearedFiles" : "clearedHistory", { n: res.cleared });
     });
   };
-  const exportData = () => void act("export", async () => {
-    const data = await mine<unknown>("/v1/me/export");
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ cuenta: account, api: data }, null, 2)], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = locale === "en" ? "my-data.json" : "mis-datos.json";
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    return t("exported");
-  }, t("exportError"));
-  const say = (where: string) => note?.where === where && <p role={note.bad ? "alert" : "status"} className={`mt-3 text-sm ${note.bad ? "checkout-error" : ""}`}>{note.text}</p>;
+  const exportData = () =>
+    void act(
+      "export",
+      async () => {
+        const data = await mine<unknown>("/v1/me/export");
+        const url = URL.createObjectURL(
+          new Blob([JSON.stringify({ cuenta: account, api: data }, null, 2)], { type: "application/json" }),
+        );
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = locale === "en" ? "my-data.json" : "mis-datos.json";
+        a.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        return t("exported");
+      },
+      t("exportError"),
+    );
+  const say = (where: string) =>
+    note?.where === where && (
+      <p role={note.bad ? "alert" : "status"} className={`mt-3 text-sm ${note.bad ? "checkout-error" : ""}`}>
+        {note.text}
+      </p>
+    );
 
   return (
     <>
@@ -66,9 +90,18 @@ export function PrivacyView({ account, onDelete, onAgain, deleteState }: {
             return (
               <label className="acc-field mt-3 max-w-xs">
                 <span>{t("retentionLabel")}</span>
-                <select className="field" disabled={busy} value={r.wanted && options.includes(r.wanted) ? String(r.wanted) : ""} onChange={(e) => keep(e.target.value)}>
+                <select
+                  className="field"
+                  disabled={busy}
+                  value={r.wanted && options.includes(r.wanted) ? String(r.wanted) : ""}
+                  onChange={(e) => keep(e.target.value)}
+                >
                   <option value="">{t("retentionPlan", { hours: r.max })}</option>
-                  {options.map((h) => <option key={h} value={h}>{t("retentionHours", { hours: h })}</option>)}
+                  {options.map((h) => (
+                    <option key={h} value={h}>
+                      {t("retentionHours", { hours: h })}
+                    </option>
+                  ))}
                 </select>
               </label>
             );
@@ -79,21 +112,41 @@ export function PrivacyView({ account, onDelete, onAgain, deleteState }: {
       <Card id="borrar" title={t("clearTitle")}>
         <p className="muted text-sm">{t("clearIntro")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className="btn-secondary btn" disabled={busy} onClick={() => clear("files")}>{t("clearFiles")}</button>
-          <button type="button" className="btn-secondary btn" disabled={busy} onClick={() => clear("history")}>{t("clearHistory")}</button>
+          <button type="button" className="btn-secondary btn" disabled={busy} onClick={() => clear("files")}>
+            {t("clearFiles")}
+          </button>
+          <button type="button" className="btn-secondary btn" disabled={busy} onClick={() => clear("history")}>
+            {t("clearHistory")}
+          </button>
         </div>
         {say("clear")}
       </Card>
       <Card id="datos" title={t("exportTitle")}>
         <p className="muted text-sm">{t("exportIntro")}</p>
-        <button type="button" className="btn-secondary btn mt-3" disabled={busy} onClick={exportData}>{t("export")}</button>
+        <button type="button" className="btn-secondary btn mt-3" disabled={busy} onClick={exportData}>
+          {t("export")}
+        </button>
         {say("export")}
       </Card>
       <Card id="eliminar" title={t("deleteTitle")} className="acc-card-danger">
         <p className="muted text-sm">{t("privacyText")}</p>
-        <button type="button" className="btn-secondary btn acc-danger mt-3" disabled={deleteState === "busy"} onClick={onDelete}>{t("delete")}</button>
+        <button
+          type="button"
+          className="btn-secondary btn acc-danger mt-3"
+          disabled={deleteState === "busy"}
+          onClick={onDelete}
+        >
+          {t("delete")}
+        </button>
         <div role="status">
-          {deleteState === "stale" && <p className="checkout-error mt-3 text-sm">{t("deleteStale")}{" "}<button type="button" className="underline" onClick={onAgain}>{t("signInAgain")}</button></p>}
+          {deleteState === "stale" && (
+            <p className="checkout-error mt-3 text-sm">
+              {t("deleteStale")}{" "}
+              <button type="button" className="underline" onClick={onAgain}>
+                {t("signInAgain")}
+              </button>
+            </p>
+          )}
           {deleteState === "error" && <p className="checkout-error mt-3 text-sm">{t("deleteError")}</p>}
         </div>
       </Card>

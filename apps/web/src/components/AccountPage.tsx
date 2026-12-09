@@ -39,7 +39,9 @@ export function AccountPage({ tools = {} }: { tools?: ToolMap }) {
     if (!session.data?.user) {
       // Un enlace del correo caducado vuelve aquí con ?error=…: la página de entrar lo explica (D-277).
       const error = new URLSearchParams(window.location.search).has("error") ? "&error=enlace" : "";
-      router.replace(`/${locale}/${locale === "en" ? "sign-in" : "entrar"}?volver=${encodeURIComponent(window.location.pathname)}${error}`);
+      router.replace(
+        `/${locale}/${locale === "en" ? "sign-in" : "entrar"}?volver=${encodeURIComponent(window.location.pathname)}${error}`,
+      );
     }
   }, [session.isPending, session.data, router, locale]);
 
@@ -48,7 +50,11 @@ export function AccountPage({ tools = {} }: { tools?: ToolMap }) {
     const sync = () => {
       setView(viewOfHash(window.location.hash));
       // Al cambiar de vista, el foco va a su título: un lector de pantalla se entera y se empieza por arriba.
-      if (!first) window.requestAnimationFrame(() => { title.current?.focus({ preventScroll: true }); title.current?.scrollIntoView({ block: "nearest" }); });
+      if (!first)
+        window.requestAnimationFrame(() => {
+          title.current?.focus({ preventScroll: true });
+          title.current?.scrollIntoView({ block: "nearest" });
+        });
       first = false;
     };
     sync();
@@ -73,14 +79,23 @@ export function AccountPage({ tools = {} }: { tools?: ToolMap }) {
     if (ready && list && link) list.scrollLeft = link.offsetLeft - list.offsetLeft - 16;
   }, [ready, view]);
 
-  const forget = () => { clearIdentity(); forgetPrefs(); };
-  const signOut = useCallback(async (back: string) => {
-    leaving.current = true;
-    forget();
-    await authClient.signOut();
-    router.replace(back);
-  }, [router]);
-  const signInAgain = () => void signOut(`/${locale}/${locale === "en" ? "sign-in" : "entrar"}?volver=${encodeURIComponent(window.location.pathname)}`);
+  const forget = () => {
+    clearIdentity();
+    forgetPrefs();
+  };
+  const signOut = useCallback(
+    async (back: string) => {
+      leaving.current = true;
+      forget();
+      await authClient.signOut();
+      router.replace(back);
+    },
+    [router],
+  );
+  const signInAgain = () =>
+    void signOut(
+      `/${locale}/${locale === "en" ? "sign-in" : "entrar"}?volver=${encodeURIComponent(window.location.pathname)}`,
+    );
 
   const deleteAccount = async () => {
     // Better Auth solo borra la cuenta con una sesión de menos de 24 h: se comprueba antes de borrar los datos, para no
@@ -107,7 +122,12 @@ export function AccountPage({ tools = {} }: { tools?: ToolMap }) {
   };
 
   const user = session.data?.user;
-  if (!user || !view) return <p className="acc-loading" role="status"><span className="sr-only">{t("loading")}</span></p>;
+  if (!user || !view)
+    return (
+      <p className="acc-loading" role="status">
+        <span className="sr-only">{t("loading")}</span>
+      </p>
+    );
 
   return (
     <div className="acc">
@@ -115,31 +135,69 @@ export function AccountPage({ tools = {} }: { tools?: ToolMap }) {
         <div className="min-w-0">
           <p className="eyebrow">{t("eyebrow")}</p>
           <h1 className="acc-title">{t("title")}</h1>
-          <p className="muted acc-break mt-1">{user.name && user.name !== user.email.split("@")[0] ? `${user.name} · ${user.email}` : user.email}</p>
+          <p className="muted acc-break mt-1">
+            {user.name && user.name !== user.email.split("@")[0] ? `${user.name} · ${user.email}` : user.email}
+          </p>
         </div>
-        <button type="button" className="btn-secondary btn" onClick={() => void signOut(`/${locale}`)}>{tn("signOut")}</button>
+        <button type="button" className="btn-secondary btn" onClick={() => void signOut(`/${locale}`)}>
+          {tn("signOut")}
+        </button>
       </header>
 
-      {params.get("pago") === "ok" && <p role="status" className="acc-flash">{t("paymentOk")}</p>}
-      {params.get("error") ? <p role="alert" className="auth-error mt-4">{t("linkExpired")}</p> : params.has("correo") && <p role="status" className="acc-flash">{t("emailStep")}</p>}
+      {params.get("pago") === "ok" && (
+        <p role="status" className="acc-flash">
+          {t("paymentOk")}
+        </p>
+      )}
+      {params.get("error") ? (
+        <p role="alert" className="auth-error mt-4">
+          {t("linkExpired")}
+        </p>
+      ) : (
+        params.has("correo") && (
+          <p role="status" className="acc-flash">
+            {t("emailStep")}
+          </p>
+        )
+      )}
 
       <div className="acc-layout">
         <nav ref={nav} className="acc-nav" aria-label={t("sectionsNav")}>
           <ul>
-            {VIEWS.map((id) => <li key={id}><a href={`#${id}`} aria-current={view === id ? "page" : undefined}>{t(`views.${id}`)}</a></li>)}
+            {VIEWS.map((id) => (
+              <li key={id}>
+                <a href={`#${id}`} aria-current={view === id ? "page" : undefined}>
+                  {t(`views.${id}`)}
+                </a>
+              </li>
+            ))}
           </ul>
         </nav>
         <div className="acc-main" data-view={view}>
-          <h2 id="vista-t" ref={title} tabIndex={-1} className="acc-view-title">{t(`views.${view}`)}</h2>
+          <h2 id="vista-t" ref={title} tabIndex={-1} className="acc-view-title">
+            {t(`views.${view}`)}
+          </h2>
           {view === "resumen" && <OverviewView tools={tools} />}
           {view === "archivos" && <FilesView tools={tools} />}
           {view === "compartidos" && <SharedView tools={tools} />}
           {view === "compras" && <PurchasesView />}
           {view === "perfil" && (
-            <ProfileView key={user.id} user={{ name: user.name ?? "", email: user.email }} sessionId={session.data?.session.id ?? ""} onAgain={signInAgain}
-              onUser={() => void session.refetch()} />
+            <ProfileView
+              key={user.id}
+              user={{ name: user.name ?? "", email: user.email }}
+              sessionId={session.data?.session.id ?? ""}
+              onAgain={signInAgain}
+              onUser={() => void session.refetch()}
+            />
           )}
-          {view === "privacidad" && <PrivacyView account={user} deleteState={danger} onDelete={() => void deleteAccount()} onAgain={signInAgain} />}
+          {view === "privacidad" && (
+            <PrivacyView
+              account={user}
+              deleteState={danger}
+              onDelete={() => void deleteAccount()}
+              onAgain={signInAgain}
+            />
+          )}
         </div>
       </div>
     </div>

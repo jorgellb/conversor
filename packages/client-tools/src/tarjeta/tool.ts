@@ -40,19 +40,24 @@ const MAX_CARDS = { casa: 500, imprenta: 200, imagen: 20 };
 const TEXTS = {
   es: {
     cards: (n: number) => (n === 1 ? "1 tarjeta." : `${n} tarjetas.`),
-    sheets: (n: number, per: number, long: boolean) => `${n === 1 ? "1 hoja" : `${n} hojas`} con ${per === 1 ? "1 tarjeta" : `${per} tarjetas`} por cara; imprime a doble cara girando por el lado ${long ? "largo" : "corto"}.`,
+    sheets: (n: number, per: number, long: boolean) =>
+      `${n === 1 ? "1 hoja" : `${n} hojas`} con ${per === 1 ? "1 tarjeta" : `${per} tarjetas`} por cara; imprime a doble cara girando por el lado ${long ? "largo" : "corto"}.`,
     fold: "Dobla por las marcas del centro.",
-    lowDpi: (list: string) => `Para imprenta conviene que las fotos lleguen a 300 ppp; estas se quedan por debajo: ${list}.`,
-    bleed: (b: number) => `Con ${b} mm de sangrado, TrimBox y BleedBox: el fondo y las fotos que tocan el borde llegan hasta el sangrado.`,
+    lowDpi: (list: string) =>
+      `Para imprenta conviene que las fotos lleguen a 300 ppp; estas se quedan por debajo: ${list}.`,
+    bleed: (b: number) =>
+      `Con ${b} mm de sangrado, TrimBox y BleedBox: el fondo y las fotos que tocan el borde llegan hasta el sangrado.`,
     limited: (n: number, max: number) => `Hay ${n} destinatarios: en imagen se exportan los ${max} primeros.`,
     missing: (list: string) => `Estos campos no están en la lista de destinatarios y salen vacíos: ${list}.`,
   },
   en: {
     cards: (n: number) => (n === 1 ? "1 card." : `${n} cards.`),
-    sheets: (n: number, per: number, long: boolean) => `${n === 1 ? "1 sheet" : `${n} sheets`} with ${per === 1 ? "1 card" : `${per} cards`} per side; print double-sided, flipping on the ${long ? "long" : "short"} edge.`,
+    sheets: (n: number, per: number, long: boolean) =>
+      `${n === 1 ? "1 sheet" : `${n} sheets`} with ${per === 1 ? "1 card" : `${per} cards`} per side; print double-sided, flipping on the ${long ? "long" : "short"} edge.`,
     fold: "Fold along the marks in the middle.",
     lowDpi: (list: string) => `For a print shop photos should reach 300 dpi; these fall short: ${list}.`,
-    bleed: (b: number) => `With ${b} mm bleed, TrimBox and BleedBox: the background and photos touching the edge reach into the bleed.`,
+    bleed: (b: number) =>
+      `With ${b} mm bleed, TrimBox and BleedBox: the background and photos touching the edge reach into the bleed.`,
     limited: (n: number, max: number) => `There are ${n} recipients: as images, only the first ${max} are exported.`,
     missing: (list: string) => `These fields are not in the recipient list and come out empty: ${list}.`,
   },
@@ -60,7 +65,9 @@ const TEXTS = {
 
 const n = (v: number) => (Math.round(v * 1000) / 1000).toString();
 /** Avance de cada carácter con las métricas de la fuente (fontkit), para el texto en curva. */
-async function measurer(env: CollageEnv): Promise<(font: FontKind, bold: boolean, italic: boolean, ch: string, size: number) => number> {
+async function measurer(
+  env: CollageEnv,
+): Promise<(font: FontKind, bold: boolean, italic: boolean, ch: string, size: number) => number> {
   const fonts = new Map<string, { unitsPerEm: number; glyphsForString(s: string): { advanceWidth: number }[] }>();
   if (env.fonts) {
     for (const [kind, style] of FONT_SET) {
@@ -83,7 +90,13 @@ async function measurer(env: CollageEnv): Promise<(font: FontKind, bold: boolean
 }
 
 /** Fotos de la tarjeta como recursos: cada combinación de foto y filtro es un recurso propio (id «foto#filtro»). */
-async function prepare(doc: CollageDoc, byName: Map<string, InFile>, env: CollageEnv, target: "pdf" | "raster", dpi: number) {
+async function prepare(
+  doc: CollageDoc,
+  byName: Map<string, InFile>,
+  env: CollageEnv,
+  target: "pdf" | "raster",
+  dpi: number,
+) {
   const codec = env.codec;
   if (!codec) throw new ToolError("INTERNAL", "Falta el códec");
   const store = new PhotoStore();
@@ -105,7 +118,12 @@ async function prepare(doc: CollageDoc, byName: Map<string, InFile>, env: Collag
   };
   const filtered: CollageDoc = {
     ...doc,
-    pages: doc.pages.map((p) => ({ ...p, cells: p.cells.map((c) => (c.photo && c.filter && c.filter !== "ninguno" ? { ...c, photo: idFor(c.photo, c.filter) } : c)) })),
+    pages: doc.pages.map((p) => ({
+      ...p,
+      cells: p.cells.map((c) =>
+        c.photo && c.filter && c.filter !== "ninguno" ? { ...c, photo: idFor(c.photo, c.filter) } : c,
+      ),
+    })),
   };
   for (const id of usedPhotos(filtered)) {
     const { name, filter } = virtual.get(id) ?? { name: id, filter: undefined };
@@ -127,7 +145,10 @@ async function prepare(doc: CollageDoc, byName: Map<string, InFile>, env: Collag
       // Para imagen basta la resolución de salida; para el PDF con filtro, la foto entera (hasta 4000 px de lado).
       const needed = target === "raster" ? neededFor(filtered, id, size, dpi) : 4000;
       const scale = Math.min(1, needed / Math.max(size.width, size.height));
-      const t = { width: Math.max(1, Math.round(size.width * scale)), height: Math.max(1, Math.round(size.height * scale)) };
+      const t = {
+        width: Math.max(1, Math.round(size.width * scale)),
+        height: Math.max(1, Math.round(size.height * scale)),
+      };
       const alpha = kind !== "jpg" && kind !== "bmp";
       let bytes: Uint8Array;
       if (filter) {
@@ -156,15 +177,23 @@ function neededFor(doc: CollageDoc, id: string, photo: { width: number; height: 
       const p = coverPlacement({ ...photoRect(c), zoom: c.zoom, panX: c.panX, panY: c.panY, fit: c.fit }, photo);
       px = Math.max(px, (Math.max(p.w, p.h) * dpi) / 25.4);
     }
-    if (page.background?.kind === "imagen" && page.background.image === id) px = Math.max(px, (Math.max(doc.paper.width, doc.paper.height) * 1.5 * dpi) / 25.4);
+    if (page.background?.kind === "imagen" && page.background.image === id)
+      px = Math.max(px, (Math.max(doc.paper.width, doc.paper.height) * 1.5 * dpi) / 25.4);
   }
   return Math.ceil(px) || 2000;
 }
 
 /** Fotos que no llegan a 300 ppp en la tarjeta (imprenta), en sus huecos y de fondo. */
-function lowDpi(doc: CollageDoc, sizes: Map<string, { width: number; height: number }>, virtual: Map<string, { name: string }>): string[] {
+function lowDpi(
+  doc: CollageDoc,
+  sizes: Map<string, { width: number; height: number }>,
+  virtual: Map<string, { name: string }>,
+): string[] {
   const out = new Set<string>();
-  const check = (id: string, box: { x: number; y: number; w: number; h: number; zoom: number; panX: number; panY: number; fit?: "contain" }) => {
+  const check = (
+    id: string,
+    box: { x: number; y: number; w: number; h: number; zoom: number; panX: number; panY: number; fit?: "contain" },
+  ) => {
     const name = virtual.get(id)?.name ?? id;
     const size = sizes.get(name);
     if (!size) return;
@@ -172,9 +201,11 @@ function lowDpi(doc: CollageDoc, sizes: Map<string, { width: number; height: num
     if ((size.width / p.w) * 25.4 < 295) out.add(name);
   };
   for (const page of doc.pages) {
-    for (const c of page.cells) if (c.photo) check(c.photo, { ...photoRect(c), zoom: c.zoom, panX: c.panX, panY: c.panY, fit: c.fit });
+    for (const c of page.cells)
+      if (c.photo) check(c.photo, { ...photoRect(c), zoom: c.zoom, panX: c.panX, panY: c.panY, fit: c.fit });
     const bg = page.background ?? doc.background;
-    if (bg?.kind === "imagen" && bg.image) check(bg.image, { x: 0, y: 0, w: doc.paper.width, h: doc.paper.height, zoom: 1, panX: 0, panY: 0 });
+    if (bg?.kind === "imagen" && bg.image)
+      check(bg.image, { x: 0, y: 0, w: doc.paper.width, h: doc.paper.height, zoom: 1, panX: 0, panY: 0 });
   }
   return [...out];
 }
@@ -184,18 +215,39 @@ type Placement = { face: number; x: number; y: number; clip?: [number, number, n
 /** Cómo va cada cara en la «pieza» que se imprime: la postal, una cara; la díptica, dos caras abiertas por el pliegue. */
 function pieces(card: CardDoc): { width: number; height: number; front: Placement[]; back: Placement[] } {
   const { width: W, height: H } = card.size;
-  if (card.format === "postal") return { width: W, height: H, front: [{ face: 0, x: 0, y: 0 }], back: [{ face: 1, x: 0, y: 0 }] };
+  if (card.format === "postal")
+    return { width: W, height: H, front: [{ face: 0, x: 0, y: 0 }], back: [{ face: 1, x: 0, y: 0 }] };
   // Fuera: contraportada a la izquierda y portada a la derecha; dentro: interior izquierdo e interior derecho.
-  return { width: 2 * W, height: H, front: [{ face: 3, x: 0, y: 0 }, { face: 0, x: W, y: 0 }], back: [{ face: 1, x: 0, y: 0 }, { face: 2, x: W, y: 0 }] };
+  return {
+    width: 2 * W,
+    height: H,
+    front: [
+      { face: 3, x: 0, y: 0 },
+      { face: 0, x: W, y: 0 },
+    ],
+    back: [
+      { face: 1, x: 0, y: 0 },
+      { face: 2, x: W, y: 0 },
+    ],
+  };
 }
 
 function cropMarks(x: number, y: number, w: number, h: number, gap: number, o = MARK): string {
   const d: string[] = [];
   const a = gap + o.offset;
   const b = gap + o.offset + o.length;
-  for (const [cx, sx] of [[x, -1], [x + w, 1]] as const) {
-    for (const [cy, sy] of [[y, -1], [y + h, 1]] as const) {
-      d.push(`M${n(cx + sx * a)} ${n(cy)} L${n(cx + sx * b)} ${n(cy)}`, `M${n(cx)} ${n(cy + sy * a)} L${n(cx)} ${n(cy + sy * b)}`);
+  for (const [cx, sx] of [
+    [x, -1],
+    [x + w, 1],
+  ] as const) {
+    for (const [cy, sy] of [
+      [y, -1],
+      [y + h, 1],
+    ] as const) {
+      d.push(
+        `M${n(cx + sx * a)} ${n(cy)} L${n(cx + sx * b)} ${n(cy)}`,
+        `M${n(cx)} ${n(cy + sy * a)} L${n(cx)} ${n(cy + sy * b)}`,
+      );
     }
   }
   return `<path d="${d.join(" ")}" fill="none" stroke="#000000" stroke-width="${o.width}"/>`;
@@ -216,7 +268,15 @@ interface Compose {
 }
 
 /** El contenido de una pieza (una o dos caras) en (ox, oy), con su sangrado recortado por fuera y nunca sobre la otra cara. */
-function pieceSvg(c: Compose, doc: CollageDoc, list: Placement[], ox: number, oy: number, bleed: number, key: string): { defs: string; body: string } {
+function pieceSvg(
+  c: Compose,
+  doc: CollageDoc,
+  list: Placement[],
+  ox: number,
+  oy: number,
+  bleed: number,
+  key: string,
+): { defs: string; body: string } {
   const { width: W, height: H } = c.card.size;
   const defs: string[] = [];
   const body: string[] = [];
@@ -225,17 +285,29 @@ function pieceSvg(c: Compose, doc: CollageDoc, list: Placement[], ox: number, oy
     // Por el pliegue (entre las dos caras de la díptica) no hay sangrado: ni se recorta ahí ni se alargan las fotos.
     const left = list.length === 2 && i === 1 ? 0 : bleed;
     const right = list.length === 2 && i === 0 ? 0 : bleed;
-    const parts = collageSvgParts(doc, pl.face, c.assets, { target: c.target, idPrefix: pre, measure: c.measure, bleed,
-      bleedEdges: { left: left > 0, right: right > 0, top: true, bottom: true } });
-    defs.push(parts.defs, `<clipPath id="${pre}corte"><rect x="${n(-left)}" y="${n(-bleed)}" width="${n(W + left + right)}" height="${n(H + 2 * bleed)}"/></clipPath>`);
-    body.push(`<g transform="translate(${n(ox + pl.x)} ${n(oy + pl.y)})"><g clip-path="url(#${pre}corte)">${parts.body}</g></g>`);
+    const parts = collageSvgParts(doc, pl.face, c.assets, {
+      target: c.target,
+      idPrefix: pre,
+      measure: c.measure,
+      bleed,
+      bleedEdges: { left: left > 0, right: right > 0, top: true, bottom: true },
+    });
+    defs.push(
+      parts.defs,
+      `<clipPath id="${pre}corte"><rect x="${n(-left)}" y="${n(-bleed)}" width="${n(W + left + right)}" height="${n(H + 2 * bleed)}"/></clipPath>`,
+    );
+    body.push(
+      `<g transform="translate(${n(ox + pl.x)} ${n(oy + pl.y)})"><g clip-path="url(#${pre}corte)">${parts.body}</g></g>`,
+    );
   });
   return { defs: defs.join(""), body: body.join("") };
 }
 
 function svgDoc(width: number, height: number, defs: string, body: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${n(width)}mm" height="${n(height)}mm" viewBox="0 0 ${n(width)} ${n(height)}">`
-    + `<defs>${defs}</defs>${body}</svg>`;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${n(width)}mm" height="${n(height)}mm" viewBox="0 0 ${n(width)} ${n(height)}">` +
+    `<defs>${defs}</defs>${body}</svg>`
+  );
 }
 
 export async function crearTarjeta(files: InFile[], o: CrearTarjetaOptions, env: CollageEnv): Promise<ToolResult> {
@@ -254,16 +326,30 @@ export async function crearTarjeta(files: InFile[], o: CrearTarjetaOptions, env:
   }
   const chosen = rows.slice(0, MAX_CARDS[salida]);
   if (card.recipients) {
-    const known = new Set(card.recipients.headers.map((h) => h.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")));
+    const known = new Set(
+      card.recipients.headers.map((h) => h.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")),
+    );
     const { usedFields } = await import("./model");
     const missing = usedFields(card).filter((f) => !known.has(f.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")));
-    if (missing.length) notes.push(t.missing(missing.slice(0, 8).map((m) => `{${m}}`).join(", ")));
+    if (missing.length)
+      notes.push(
+        t.missing(
+          missing
+            .slice(0, 8)
+            .map((m) => `{${m}}`)
+            .join(", "),
+        ),
+      );
   }
   const prepared = await prepare(card.collage, byName, env, target, IMAGE_DPI);
   notes.push(...prepared.notes);
   const docs = chosen.map((row) => cardFor({ ...card, collage: prepared.doc }, row));
   // Con los campos de cada destinatario, un QR puede pasar de lo que cabe: se avisa en lugar de recortarlo (D-235).
-  for (const d of docs) for (const p of d.pages) for (const it of p.items) if (it.kind === "qr" && qrBytes(it.data) > QR_MAX_BYTES) throw new ToolError("INVALID_OPTIONS", "tarjeta_qr_largo");
+  for (const d of docs)
+    for (const p of d.pages)
+      for (const it of p.items)
+        if (it.kind === "qr" && qrBytes(it.data) > QR_MAX_BYTES)
+          throw new ToolError("INVALID_OPTIONS", "tarjeta_qr_largo");
   const measure = await measurer(env);
   const c: Compose = { card, docs, assets: prepared.assets, target, measure };
   const piece = pieces(card);
@@ -274,22 +360,46 @@ export async function crearTarjeta(files: InFile[], o: CrearTarjetaOptions, env:
   if (salida === "imagen") {
     const wasm = env.wasm;
     if (!wasm || !env.codec) throw new ToolError("INTERNAL", "Falta el WebAssembly");
-    const fontBuffers = fonts ? [...new Set((await Promise.all(FONT_SET.map(([k, s]) => fonts(k, s)))).filter((f): f is Uint8Array => Boolean(f)))] : [];
+    const fontBuffers = fonts
+      ? [
+          ...new Set(
+            (await Promise.all(FONT_SET.map(([k, s]) => fonts(k, s)))).filter((f): f is Uint8Array => Boolean(f)),
+          ),
+        ]
+      : [];
     // Postal: frente y reverso; díptica: la portada y el interior abierto.
-    const views: { suffix: string; list: Placement[]; width: number }[] = card.format === "postal"
-      ? [{ suffix: "frente", list: piece.front, width: piece.width }, { suffix: "reverso", list: piece.back, width: piece.width }]
-      : [{ suffix: "portada", list: [{ face: 0, x: 0, y: 0 }], width: card.size.width }, { suffix: "interior", list: piece.back, width: piece.width }];
+    const views: { suffix: string; list: Placement[]; width: number }[] =
+      card.format === "postal"
+        ? [
+            { suffix: "frente", list: piece.front, width: piece.width },
+            { suffix: "reverso", list: piece.back, width: piece.width },
+          ]
+        : [
+            { suffix: "portada", list: [{ face: 0, x: 0, y: 0 }], width: card.size.width },
+            { suffix: "interior", list: piece.back, width: piece.width },
+          ];
     for (const [k, doc] of docs.entries()) {
       for (const view of views) {
         const parts = pieceSvg(c, doc, view.list, 0, 0, 0, `v${k}${view.suffix}`);
         const svg = new TextEncoder().encode(svgDoc(view.width, piece.height, parts.defs, parts.body));
         const px = Math.round((view.width / 25.4) * IMAGE_DPI);
-        const rendered = await renderSvg(wasm, svg, { mode: "width", value: px }, { fonts: fontBuffers, background: "#FFFFFF", images: prepared.store.bytes });
+        const rendered = await renderSvg(
+          wasm,
+          svg,
+          { mode: "width", value: px },
+          { fonts: fontBuffers, background: "#FFFFFF", images: prepared.store.bytes },
+        );
         let bytes = rendered.png;
         if (o.formato_imagen === "jpg") {
           const img = await env.codec.fromRgba!(rendered.pixels);
           try {
-            bytes = await env.codec.encode(img, { width: img.width, height: img.height, format: "jpg", quality: 0.9, background: "#FFFFFF" });
+            bytes = await env.codec.encode(img, {
+              width: img.width,
+              height: img.height,
+              format: "jpg",
+              quality: 0.9,
+              background: "#FFFFFF",
+            });
           } finally {
             env.codec.close?.(img);
           }
@@ -298,7 +408,11 @@ export async function crearTarjeta(files: InFile[], o: CrearTarjetaOptions, env:
           bytes = setPngDpi(bytes, IMAGE_DPI);
         }
         const ext = o.formato_imagen === "jpg" ? "jpg" : "png";
-        outputs.push({ name: `tarjeta${docs.length > 1 ? `-${k + 1}` : ""}-${view.suffix}.${ext}`, bytes, mime: ext === "jpg" ? "image/jpeg" : "image/png" });
+        outputs.push({
+          name: `tarjeta${docs.length > 1 ? `-${k + 1}` : ""}-${view.suffix}.${ext}`,
+          bytes,
+          mime: ext === "jpg" ? "image/jpeg" : "image/png",
+        });
       }
       env.progress?.((k + 1) / docs.length);
     }
@@ -318,14 +432,23 @@ export async function crearTarjeta(files: InFile[], o: CrearTarjetaOptions, env:
     const ph = piece.height + 2 * (bleed + SLUG);
     const o0 = bleed + SLUG;
     for (const [k, doc] of docs.entries()) {
-      for (const [side, list] of [["a", piece.front], ["b", piece.back]] as const) {
+      for (const [side, list] of [
+        ["a", piece.front],
+        ["b", piece.back],
+      ] as const) {
         const parts = pieceSvg(c, doc, list, o0, o0, bleed, `p${k}${side}`);
-        const marks = cropMarks(o0, o0, piece.width, piece.height, bleed)
-          + (card.format === "diptica" ? foldMarks(o0 + card.size.width, o0, piece.height, bleed) : "");
+        const marks =
+          cropMarks(o0, o0, piece.width, piece.height, bleed) +
+          (card.format === "diptica" ? foldMarks(o0 + card.size.width, o0, piece.height, bleed) : "");
         const page = await addPage(svgDoc(pw, ph, parts.defs, parts.body + marks), pw, ph);
         // PDF tiene el origen abajo: con márgenes iguales arriba y abajo, las cajas son las mismas.
         page.setTrimBox(o0 * MM_PT, o0 * MM_PT, piece.width * MM_PT, piece.height * MM_PT);
-        page.setBleedBox(SLUG * MM_PT, SLUG * MM_PT, (piece.width + 2 * bleed) * MM_PT, (piece.height + 2 * bleed) * MM_PT);
+        page.setBleedBox(
+          SLUG * MM_PT,
+          SLUG * MM_PT,
+          (piece.width + 2 * bleed) * MM_PT,
+          (piece.height + 2 * bleed) * MM_PT,
+        );
       }
       env.progress?.((k + 1) / docs.length);
     }
@@ -334,7 +457,11 @@ export async function crearTarjeta(files: InFile[], o: CrearTarjetaOptions, env:
     const low = lowDpi(prepared.doc, prepared.sizes, prepared.virtual);
     if (low.length) notes.push(t.lowDpi(low.slice(0, 6).join(", ")));
     if (card.format === "diptica") notes.push(t.fold);
-    outputs.push({ name: "tarjeta-imprenta.pdf", bytes: await pdf.save({ useObjectStreams: true }), mime: "application/pdf" });
+    outputs.push({
+      name: "tarjeta-imprenta.pdf",
+      bytes: await pdf.save({ useObjectStreams: true }),
+      mime: "application/pdf",
+    });
     return { outputs, notes };
   }
 

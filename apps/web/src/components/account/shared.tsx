@@ -33,17 +33,33 @@ export function useResource<T>(path: string) {
   useEffect(() => {
     alive.current = true;
     void reload();
-    return () => { alive.current = false; };
+    return () => {
+      alive.current = false;
+    };
   }, [reload]);
   return { data, failed, reload, setData };
 }
 
-export function Card({ id, title, aside, children, className = "" }: { id?: string; title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({
+  id,
+  title,
+  aside,
+  children,
+  className = "",
+}: {
+  id?: string;
+  title: string;
+  aside?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
   const key = id ?? title.toLowerCase().replace(/[^a-z]+/g, "-");
   return (
     <section id={id} className={`acc-card ${className}`} aria-labelledby={`${key}-t`}>
       <div className="acc-card-head">
-        <h3 id={`${key}-t`} className="acc-h2">{title}</h3>
+        <h3 id={`${key}-t`} className="acc-h2">
+          {title}
+        </h3>
         {aside}
       </div>
       {children}
@@ -55,27 +71,49 @@ export function LoadError({ onRetry }: { onRetry: () => void }) {
   const t = useTranslations("account");
   return (
     <p role="alert" className="auth-error">
-      {t("loadError")}{" "}<button type="button" className="underline" onClick={onRetry}>{t("retry")}</button>
+      {t("loadError")}{" "}
+      <button type="button" className="underline" onClick={onRetry}>
+        {t("retry")}
+      </button>
     </p>
   );
 }
 
 /** Contenido de un recurso: cargando, error con «Reintentar» o los datos. */
-export function Loaded<T>({ from, children }: { from: { data: T | null; failed: boolean; reload: () => Promise<void> }; children: (data: T) => ReactNode }) {
+export function Loaded<T>({
+  from,
+  children,
+}: {
+  from: { data: T | null; failed: boolean; reload: () => Promise<void> };
+  children: (data: T) => ReactNode;
+}) {
   const t = useTranslations("account");
-  if (from.data === null) return from.failed ? <LoadError onRetry={() => void from.reload()} /> : <p className="acc-loading" role="status"><span className="sr-only">{t("loading")}</span></p>;
+  if (from.data === null)
+    return from.failed ? (
+      <LoadError onRetry={() => void from.reload()} />
+    ) : (
+      <p className="acc-loading" role="status">
+        <span className="sr-only">{t("loading")}</span>
+      </p>
+    );
   return <>{children(from.data)}</>;
 }
 
 export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  return <div className="acc-empty"><p className="muted">{children}</p>{action}</div>;
+  return (
+    <div className="acc-empty">
+      <p className="muted">{children}</p>
+      {action}
+    </div>
+  );
 }
 
 export function useDates() {
   const locale = useLocale();
   const lang = locale === "en" ? "en-GB" : "es-ES";
   return {
-    locale, lang,
+    locale,
+    lang,
     day: (iso: string) => new Date(iso).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" }),
     when: (iso: string) => new Date(iso).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" }),
     hour: (iso: string) => new Date(iso).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }),
@@ -98,7 +136,17 @@ export async function downloadOutput(job: JobRow, index: number): Promise<boolea
 const SHOWN = 3;
 
 /** Una tarea del historial, con sus descargas mientras duren. */
-export function JobItem({ job, tools, onDelete, onGone }: { job: JobRow; tools: ToolMap; onDelete?: (job: JobRow) => void; onGone?: () => void }) {
+export function JobItem({
+  job,
+  tools,
+  onDelete,
+  onGone,
+}: {
+  job: JobRow;
+  tools: ToolMap;
+  onDelete?: (job: JobRow) => void;
+  onGone?: () => void;
+}) {
   const t = useTranslations("account");
   const { locale, when } = useDates();
   const [gone, setGone] = useState(false);
@@ -119,29 +167,53 @@ export function JobItem({ job, tools, onDelete, onGone }: { job: JobRow; tools: 
       <div className="acc-job-main">
         <p className="acc-job-title">
           {tool ? <Link href={tool.href}>{tool.name}</Link> : job.tool}
-          <span className={`acc-badge acc-badge-${status}`}>{t.has(`status.${status}`) ? t(`status.${status}`) : status}</span>
+          <span className={`acc-badge acc-badge-${status}`}>
+            {t.has(`status.${status}`) ? t(`status.${status}`) : status}
+          </span>
         </p>
-        {names.length > 0 && <p className="acc-job-files" title={names.join(", ")}>{names.join(", ")}</p>}
+        {names.length > 0 && (
+          <p className="acc-job-files" title={names.join(", ")}>
+            {names.join(", ")}
+          </p>
+        )}
         <p className="acc-job-meta">
           {when(job.created_at)}
           {open && job.expires_at && <> · {t("expiresIn", { time: timeLeft(job.expires_at) })}</>}
           {job.status === "running" && <> · {Math.round((job.progress ?? 0) * 100)} %</>}
         </p>
         {job.status === "failed" && job.error?.message && <p className="acc-job-error">{job.error.message}</p>}
-        {gone && <p role="status" className="acc-job-error">{t("fileGone")}</p>}
+        {gone && (
+          <p role="status" className="acc-job-error">
+            {t("fileGone")}
+          </p>
+        )}
       </div>
       <div className="acc-job-actions">
-        {open && shown.map((o) => (
-          <button key={o.i} type="button" className="btn-secondary btn acc-small" onClick={() => void get(o.i)} aria-label={`${t("download")} ${o.name}`}>
-            <span className="acc-file-name">{o.name}</span><span className="muted">{formatBytes(o.size, locale)}</span>
-          </button>
-        ))}
+        {open &&
+          shown.map((o) => (
+            <button
+              key={o.i}
+              type="button"
+              className="btn-secondary btn acc-small"
+              onClick={() => void get(o.i)}
+              aria-label={`${t("download")} ${o.name}`}
+            >
+              <span className="acc-file-name">{o.name}</span>
+              <span className="muted">{formatBytes(o.size, locale)}</span>
+            </button>
+          ))}
         {open && outputs.length > SHOWN && !all && (
-          <button type="button" className="acc-link" onClick={() => setAll(true)}>{t("moreFiles", { n: outputs.length - SHOWN })}</button>
+          <button type="button" className="acc-link" onClick={() => setAll(true)}>
+            {t("moreFiles", { n: outputs.length - SHOWN })}
+          </button>
         )}
         {onDelete && status !== "expired" && (
-          <button type="button" className="acc-link acc-danger" onClick={() => onDelete(job)}
-            aria-label={`${job.status === "queued" || job.status === "running" ? t("cancelTask") : t("deleteFiles")}: ${tool?.name ?? job.tool}`}>
+          <button
+            type="button"
+            className="acc-link acc-danger"
+            onClick={() => onDelete(job)}
+            aria-label={`${job.status === "queued" || job.status === "running" ? t("cancelTask") : t("deleteFiles")}: ${tool?.name ?? job.tool}`}
+          >
             {job.status === "queued" || job.status === "running" ? t("cancelTask") : t("deleteFiles")}
           </button>
         )}

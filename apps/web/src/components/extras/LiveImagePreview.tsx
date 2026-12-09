@@ -32,18 +32,32 @@ function useObjectUrl(blob: Blob | null): string | null {
 
 /** Medidas al cargar; `false` si el navegador no sabe pintarla (TIFF en Chrome, HEIC fuera de Safari). */
 function usePicture(url: string | null) {
-  const [state, setState] = useState<{ url: string | null; dims: Dims | null; broken: boolean }>({ url: null, dims: null, broken: false });
+  const [state, setState] = useState<{ url: string | null; dims: Dims | null; broken: boolean }>({
+    url: null,
+    dims: null,
+    broken: false,
+  });
   const current = state.url === url ? state : { url, dims: null, broken: false };
   return {
     dims: current.dims,
     broken: current.broken,
     onLoad: (e: SyntheticEvent<HTMLImageElement>) =>
-      setState({ url, dims: { width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight }, broken: false }),
+      setState({
+        url,
+        dims: { width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight },
+        broken: false,
+      }),
     onError: () => setState({ url, dims: null, broken: true }),
   };
 }
 
-export function LiveImagePreview({ slug, files, options, passwords, paused }: {
+export function LiveImagePreview({
+  slug,
+  files,
+  options,
+  passwords,
+  paused,
+}: {
   slug: string;
   files: File[];
   options: Record<string, unknown>;
@@ -58,7 +72,10 @@ export function LiveImagePreview({ slug, files, options, passwords, paused }: {
   const inputs = useMemo(() => (input && !tooBig ? [input] : null), [input, tooBig]);
   const live = useLiveRun(slug, inputs, options, passwords, paused);
   const output = live.result?.outputs.find((o) => !o.name.toLowerCase().endsWith(".zip")) ?? null;
-  const outputBlob = useMemo(() => (output ? new Blob([new Uint8Array(output.bytes)], { type: output.mime }) : null), [output]);
+  const outputBlob = useMemo(
+    () => (output ? new Blob([new Uint8Array(output.bytes)], { type: output.mime }) : null),
+    [output],
+  );
   const beforeUrl = useObjectUrl(inputs ? input : null);
   const afterUrl = useObjectUrl(outputBlob);
   const before = usePicture(beforeUrl);
@@ -67,19 +84,30 @@ export function LiveImagePreview({ slug, files, options, passwords, paused }: {
   const [actual, setActual] = useState(false);
 
   if (!input) return null;
-  if (tooBig) return <p className="live-preview-note muted text-sm">{t("livePreviewImageTooBig", { mb: LIVE_IMAGE_MAX_MB })}</p>;
+  if (tooBig)
+    return <p className="live-preview-note muted text-sm">{t("livePreviewImageTooBig", { mb: LIVE_IMAGE_MAX_MB })}</p>;
   const busy = live.busy;
   const failed = !busy && live.error !== null;
   const compare = !before.broken && !!beforeUrl;
   const saving = output && input.size ? Math.round((1 - output.bytes.length / input.size) * 100) : null;
   const dims = (d: Dims | null) => (d ? ` · ${t("pixels", { width: d.width, height: d.height })}` : "");
   return (
-    <figure className="live-image" aria-busy={busy} data-live-preview={busy ? "busy" : failed ? "failed" : output ? "ready" : "pending"}
-      data-after-bytes={output?.bytes.length}>
+    <figure
+      className="live-image"
+      aria-busy={busy}
+      data-live-preview={busy ? "busy" : failed ? "failed" : output ? "ready" : "pending"}
+      data-after-bytes={output?.bytes.length}
+    >
       <figcaption>
         <span className="font-semibold">{t("livePreview")}</span>
         <span className="muted text-sm">
-          {busy ? t("livePreviewBusy") : failed ? t("livePreviewFailed") : compare ? t("livePreviewCompare") : t("livePreviewHint")}
+          {busy
+            ? t("livePreviewBusy")
+            : failed
+              ? t("livePreviewFailed")
+              : compare
+                ? t("livePreviewCompare")
+                : t("livePreviewHint")}
         </span>
       </figcaption>
       {afterUrl && !after.broken && (
@@ -87,34 +115,67 @@ export function LiveImagePreview({ slug, files, options, passwords, paused }: {
           {compare && (
             <img className="live-image-before" src={beforeUrl} alt="" onLoad={before.onLoad} onError={before.onError} />
           )}
-          <img className="live-image-after" src={afterUrl} alt={t("livePreviewImageAlt")} onLoad={after.onLoad} onError={after.onError}
-            style={compare ? { clipPath: `inset(0 0 0 ${split}%)` } : undefined} />
+          <img
+            className="live-image-after"
+            src={afterUrl}
+            alt={t("livePreviewImageAlt")}
+            onLoad={after.onLoad}
+            onError={after.onError}
+            style={compare ? { clipPath: `inset(0 0 0 ${split}%)` } : undefined}
+          />
           {compare && (
             <>
               <span className="live-image-divider" style={{ left: `${split}%` }} aria-hidden="true" />
-              <span className="live-image-tag" data-side="before" aria-hidden="true">{t("before")}</span>
-              <span className="live-image-tag" data-side="after" aria-hidden="true">{t("after")}</span>
-              <input type="range" className="live-image-range" min={0} max={100} value={split} aria-label={t("livePreviewSplit")}
-                aria-valuetext={`${split} %`} onChange={(e) => setSplit(Number(e.target.value))} />
+              <span className="live-image-tag" data-side="before" aria-hidden="true">
+                {t("before")}
+              </span>
+              <span className="live-image-tag" data-side="after" aria-hidden="true">
+                {t("after")}
+              </span>
+              <input
+                type="range"
+                className="live-image-range"
+                min={0}
+                max={100}
+                value={split}
+                aria-label={t("livePreviewSplit")}
+                aria-valuetext={`${split} %`}
+                onChange={(e) => setSplit(Number(e.target.value))}
+              />
             </>
           )}
         </div>
       )}
       {after.broken && <p className="muted text-sm">{t("livePreviewNoPicture")}</p>}
       <div className="live-image-stats">
-        <span>{t("before")}: {formatSize(input.size, locale)}{dims(before.dims)}</span>
+        <span>
+          {t("before")}: {formatSize(input.size, locale)}
+          {dims(before.dims)}
+        </span>
         {output && (
           <span>
-            {t("after")}: {formatSize(output.bytes.length, locale)}{dims(after.dims)}
+            {t("after")}: {formatSize(output.bytes.length, locale)}
+            {dims(after.dims)}
             {saving !== null && saving !== 0 && (
-              <> · <strong className={saving > 0 ? "result-saving" : undefined}>
-                {saving > 0 ? t("livePreviewSmaller", { percent: saving }) : t("livePreviewBigger", { percent: -saving })}
-              </strong></>
+              <>
+                {" "}
+                ·{" "}
+                <strong className={saving > 0 ? "result-saving" : undefined}>
+                  {saving > 0
+                    ? t("livePreviewSmaller", { percent: saving })
+                    : t("livePreviewBigger", { percent: -saving })}
+                </strong>
+              </>
             )}
           </span>
         )}
         {afterUrl && !after.broken && (
-          <button type="button" className="btn-secondary btn btn-sm" aria-pressed={actual} onClick={() => setActual(!actual)}>
+          <button
+            type="button"
+            className="btn-secondary btn btn-sm"
+            aria-pressed={actual}
+            onClick={() => setActual(!actual)}
+          >
             {t("livePreviewActual")}
           </button>
         )}

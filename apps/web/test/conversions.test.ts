@@ -29,7 +29,11 @@ describe("convertir-archivo: rutas desde el registro (7.22)", () => {
     expect(find("png", "docx")).toMatchObject({ tool: "imagen-a-texto", preset: { salida: "docx" } });
     expect(find("png", "xlsx")).toMatchObject({ tool: "imagen-a-excel", preset: { formato: "xlsx" } });
     expect(find("tiff", "pdf")?.tool).toBe("tiff-a-pdf");
-    expect(Object.values(routes).flat().some((r) => r.tool === "ticket-a-excel")).toBe(false);
+    expect(
+      Object.values(routes)
+        .flat()
+        .some((r) => r.tool === "ticket-a-excel"),
+    ).toBe(false);
   });
 
   it("nunca a sí mismo, sin «todos» ni «ambos», y solo conversores", () => {

@@ -10,7 +10,10 @@ export function bookletOrder(pages: number, binding: "izquierda" | "derecha" = "
   for (let s = 0; s < pages / 4; s += 1) {
     const front: [number, number] = [pages - 1 - 2 * s, 2 * s];
     const back: [number, number] = [2 * s + 1, pages - 2 - 2 * s];
-    sides.push(binding === "izquierda" ? front : [front[1], front[0]], binding === "izquierda" ? back : [back[1], back[0]]);
+    sides.push(
+      binding === "izquierda" ? front : [front[1], front[0]],
+      binding === "izquierda" ? back : [back[1], back[0]],
+    );
   }
   return sides;
 }
@@ -24,4 +27,3 @@ export function padToFour(count: number, keepBackCover: boolean): (number | null
   if (keepBackCover && count > 1) return [...list.slice(0, -1), ...Array(blanks).fill(null), count - 1];
   return [...list, ...Array(blanks).fill(null)];
 }
-

@@ -52,7 +52,7 @@ uv venv .venv && uv pip install --python .venv -r pyproject.toml --extra pdf --e
 de OCR, LibreOffice y FFmpeg se saltan si falta el programa.
 
 ```bash
-npm ci && npm run lint && npm test && npm run typecheck && npm run build
+npm ci && npm run lint && npm run format:check && npm test && npm run typecheck && npm run build
 ```
 
 ```bash

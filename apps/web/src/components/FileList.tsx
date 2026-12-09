@@ -4,7 +4,14 @@
 // la primera página del PDF) y lo que hace falta para ponerlos en orden: páginas, medidas o si pide contraseña. El orden se
 // cambia arrastrando el asa, con ↑ y ↓ (también con el teclado) o por nombre de una vez.
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 
 import { askViewer, askWorker, ClientToolError } from "@/lib/client-runner";
 import { extOf, formatSize, stemOf } from "@/lib/file-name";
@@ -29,7 +36,16 @@ const THUMB_TIMEOUT_MS = 20_000;
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("timeout")), ms);
-    promise.then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
+    promise.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
   });
 }
 
@@ -62,13 +78,18 @@ async function pdfThumb(file: File): Promise<Thumb> {
   try {
     doc = await askWorker("__open", file);
   } catch (err) {
-    if (err instanceof ClientToolError && (err.code === "PASSWORD_REQUIRED" || err.code === "WRONG_PASSWORD")) return { url: null, locked: true };
+    if (err instanceof ClientToolError && (err.code === "PASSWORD_REQUIRED" || err.code === "WRONG_PASSWORD"))
+      return { url: null, locked: true };
     throw err;
   }
   try {
     const first = doc.pages[0];
     if (!first) return { url: null, pages: 0 };
-    const { bitmap } = await askViewer<{ bitmap: ImageBitmap }>("__page", { docId: doc.docId, index: 0, scale: THUMB_PX / Math.max(first.width, first.height) });
+    const { bitmap } = await askViewer<{ bitmap: ImageBitmap }>("__page", {
+      docId: doc.docId,
+      index: 0,
+      scale: THUMB_PX / Math.max(first.width, first.height),
+    });
     try {
       return { url: await canvasUrl(bitmap, bitmap.width, bitmap.height), pages: doc.pages.length };
     } finally {
@@ -82,8 +103,10 @@ async function pdfThumb(file: File): Promise<Thumb> {
 function makeThumb(file: File, pdf: boolean): Promise<Thumb> {
   const ext = extOf(file.name);
   if (ext === "svg") return Promise.resolve({ url: URL.createObjectURL(file) });
-  if (IMAGE_THUMB.has(ext) && file.size <= IMAGE_THUMB_MAX) return withTimeout(imageThumb(file), THUMB_TIMEOUT_MS).catch(() => ({ url: null }));
-  if (ext === "pdf" && pdf && file.size <= PDF_THUMB_MAX) return withTimeout(pdfThumb(file), THUMB_TIMEOUT_MS).catch(() => ({ url: null }));
+  if (IMAGE_THUMB.has(ext) && file.size <= IMAGE_THUMB_MAX)
+    return withTimeout(imageThumb(file), THUMB_TIMEOUT_MS).catch(() => ({ url: null }));
+  if (ext === "pdf" && pdf && file.size <= PDF_THUMB_MAX)
+    return withTimeout(pdfThumb(file), THUMB_TIMEOUT_MS).catch(() => ({ url: null }));
   return Promise.resolve({ url: null });
 }
 
@@ -125,13 +148,18 @@ function useThumbnails(files: File[], pdf: boolean, paused: boolean): Map<File, 
         setVersion((v) => v + 1);
       }
     })();
-    return () => { stop = true; };
+    return () => {
+      stop = true;
+    };
   }, [files, pdf, paused]);
-  useEffect(() => () => {
-    latest.current = [];
-    for (const thumb of cache.current.values()) if (thumb.url) URL.revokeObjectURL(thumb.url);
-    cache.current.clear();
-  }, []);
+  useEffect(
+    () => () => {
+      latest.current = [];
+      for (const thumb of cache.current.values()) if (thumb.url) URL.revokeObjectURL(thumb.url);
+      cache.current.clear();
+    },
+    [],
+  );
   return cache.current;
 }
 
@@ -166,7 +194,16 @@ interface Drag {
   frame: number;
 }
 
-export function FileList({ files, disabled, pdfThumbs, onReorder, onRemove, onClear, badge, extra }: {
+export function FileList({
+  files,
+  disabled,
+  pdfThumbs,
+  onReorder,
+  onRemove,
+  onClear,
+  badge,
+  extra,
+}: {
   files: File[];
   disabled: boolean;
   /** Miniatura de los PDF: solo donde el motor ya hace falta (herramientas del navegador) y sin «ahorro de datos». */
@@ -221,14 +258,22 @@ export function FileList({ files, disabled, pdfThumbs, onReorder, onRemove, onCl
     refocus.current = null;
     const row = rows.current.get(r.key);
     const button = row?.querySelector<HTMLButtonElement>(`[data-move="${r.dir}"]`);
-    (button && !button.disabled ? button : row?.querySelector<HTMLButtonElement>(`[data-move="${r.dir === "up" ? "down" : "up"}"]`))?.focus();
+    (button && !button.disabled
+      ? button
+      : row?.querySelector<HTMLButtonElement>(`[data-move="${r.dir === "up" ? "down" : "up"}"]`)
+    )?.focus();
   });
 
   const scrollTick = () => {
     const d = drag.current;
     if (!d) return;
     const edge = 72;
-    const speed = d.y < edge ? -Math.ceil((edge - d.y) / 6) : d.y > window.innerHeight - edge ? Math.ceil((d.y - window.innerHeight + edge) / 6) : 0;
+    const speed =
+      d.y < edge
+        ? -Math.ceil((edge - d.y) / 6)
+        : d.y > window.innerHeight - edge
+          ? Math.ceil((d.y - window.innerHeight + edge) / 6)
+          : 0;
     if (speed) {
       // Sin el desplazamiento suave de la página: cada fotograma empezaría uno nuevo.
       window.scrollBy({ top: speed, behavior: "instant" });
@@ -248,7 +293,14 @@ export function FileList({ files, disabled, pdfThumbs, onReorder, onRemove, onCl
     } catch {
       // Sin captura, la fila sigue al puntero mientras esté encima del asa.
     }
-    drag.current = { file, key, grab: e.clientY - li.getBoundingClientRect().top, y: e.clientY, shift: 0, frame: requestAnimationFrame(scrollTick) };
+    drag.current = {
+      file,
+      key,
+      grab: e.clientY - li.getBoundingClientRect().top,
+      y: e.clientY,
+      shift: 0,
+      frame: requestAnimationFrame(scrollTick),
+    };
     setDragging(key);
   };
   const drop = () => {
@@ -280,14 +332,27 @@ export function FileList({ files, disabled, pdfThumbs, onReorder, onRemove, onCl
     <section aria-label={t("files")} className="file-list">
       <div className="file-list-head">
         <h2 className="font-semibold">{t("files")}</h2>
-        {movable && <span className="muted text-sm">{t("fileSummary", { count: files.length, size: formatSize(total, locale) })}</span>}
+        {movable && (
+          <span className="muted text-sm">
+            {t("fileSummary", { count: files.length, size: formatSize(total, locale) })}
+          </span>
+        )}
         {movable && (
           <span className="file-list-tools">
-            <button type="button" className="btn-secondary btn btn-sm" disabled={disabled || sorted}
-              onClick={() => { onReorder(byName); setAnnounce(t("sortedByName")); }}>
+            <button
+              type="button"
+              className="btn-secondary btn btn-sm"
+              disabled={disabled || sorted}
+              onClick={() => {
+                onReorder(byName);
+                setAnnounce(t("sortedByName"));
+              }}
+            >
               {t("sortByName")}
             </button>
-            <button type="button" className="btn-secondary btn btn-sm" disabled={disabled} onClick={onClear}>{t("removeAll")}</button>
+            <button type="button" className="btn-secondary btn btn-sm" disabled={disabled} onClick={onClear}>
+              {t("removeAll")}
+            </button>
           </span>
         )}
       </div>
@@ -301,50 +366,102 @@ export function FileList({ files, disabled, pdfThumbs, onReorder, onRemove, onCl
             thumb?.pages !== undefined ? t("pageCount", { count: thumb.pages }) : null,
             thumb?.width && thumb.height ? t("pixels", { width: thumb.width, height: thumb.height }) : null,
             thumb?.locked ? t("locked") : null,
-          ].filter(Boolean).join(" · ");
+          ]
+            .filter(Boolean)
+            .join(" · ");
           return (
-            <li key={key} ref={(el) => { if (el) rows.current.set(key, el); else rows.current.delete(key); }}
-              className="file-row card" data-dragging={dragging === key ? "" : undefined}>
+            <li
+              key={key}
+              ref={(el) => {
+                if (el) rows.current.set(key, el);
+                else rows.current.delete(key);
+              }}
+              className="file-row card"
+              data-dragging={dragging === key ? "" : undefined}
+            >
               {movable && (
                 // Solo con puntero: con el teclado (y el lector de pantalla) están ↑ y ↓.
-                <span className="file-row-handle" aria-hidden="true" title={t("dragToSort")} data-disabled={disabled ? "" : undefined}
-                  onPointerDown={(e) => grab(e, f)} onPointerMove={(e) => { if (drag.current) { drag.current.y = e.clientY; follow(); } }}
-                  onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop}>
+                <span
+                  className="file-row-handle"
+                  aria-hidden="true"
+                  title={t("dragToSort")}
+                  data-disabled={disabled ? "" : undefined}
+                  onPointerDown={(e) => grab(e, f)}
+                  onPointerMove={(e) => {
+                    if (drag.current) {
+                      drag.current.y = e.clientY;
+                      follow();
+                    }
+                  }}
+                  onPointerUp={drop}
+                  onPointerCancel={drop}
+                  onLostPointerCapture={drop}
+                >
                   <svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor">
-                    <circle cx="2.5" cy="3" r="1.4" /><circle cx="7.5" cy="3" r="1.4" /><circle cx="2.5" cy="8" r="1.4" />
-                    <circle cx="7.5" cy="8" r="1.4" /><circle cx="2.5" cy="13" r="1.4" /><circle cx="7.5" cy="13" r="1.4" />
+                    <circle cx="2.5" cy="3" r="1.4" />
+                    <circle cx="7.5" cy="3" r="1.4" />
+                    <circle cx="2.5" cy="8" r="1.4" />
+                    <circle cx="7.5" cy="8" r="1.4" />
+                    <circle cx="2.5" cy="13" r="1.4" />
+                    <circle cx="7.5" cy="13" r="1.4" />
                   </svg>
                 </span>
               )}
               <span className="file-row-thumb" aria-hidden="true" data-ext={ext}>
-                {thumb?.url
-                  ? <img src={thumb.url} alt="" />
-                  : <span>{ext.slice(0, 4).toUpperCase()}</span>}
+                {thumb?.url ? <img src={thumb.url} alt="" /> : <span>{ext.slice(0, 4).toUpperCase()}</span>}
               </span>
               <span className="file-row-info">
                 {badge && <span className="file-row-badge">{badge(f, i)}</span>}
                 {/* Si no cabe, se recorta el nombre y no la extensión. */}
-                <span className="file-row-name" title={f.name}><span>{stemOf(f.name)}</span><span>{f.name.slice(stemOf(f.name).length)}</span></span>
+                <span className="file-row-name" title={f.name}>
+                  <span>{stemOf(f.name)}</span>
+                  <span>{f.name.slice(stemOf(f.name).length)}</span>
+                </span>
                 <span className="muted text-sm">{meta}</span>
               </span>
               {extra?.(f, i)}
               <span className="file-row-actions">
                 {movable && (
                   <>
-                    <button type="button" className="btn-secondary btn btn-icon" data-move="up" disabled={disabled || i === 0}
-                      onClick={() => step(i, "up")} aria-label={`${t("moveUp")} ${f.name}`}>↑</button>
-                    <button type="button" className="btn-secondary btn btn-icon" data-move="down" disabled={disabled || i === files.length - 1}
-                      onClick={() => step(i, "down")} aria-label={`${t("moveDown")} ${f.name}`}>↓</button>
+                    <button
+                      type="button"
+                      className="btn-secondary btn btn-icon"
+                      data-move="up"
+                      disabled={disabled || i === 0}
+                      onClick={() => step(i, "up")}
+                      aria-label={`${t("moveUp")} ${f.name}`}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary btn btn-icon"
+                      data-move="down"
+                      disabled={disabled || i === files.length - 1}
+                      onClick={() => step(i, "down")}
+                      aria-label={`${t("moveDown")} ${f.name}`}
+                    >
+                      ↓
+                    </button>
                   </>
                 )}
-                <button type="button" className="btn-secondary btn btn-icon" disabled={disabled} onClick={() => onRemove(i)}
-                  aria-label={`${t("remove")} ${f.name}`}>✕</button>
+                <button
+                  type="button"
+                  className="btn-secondary btn btn-icon"
+                  disabled={disabled}
+                  onClick={() => onRemove(i)}
+                  aria-label={`${t("remove")} ${f.name}`}
+                >
+                  ✕
+                </button>
               </span>
             </li>
           );
         })}
       </ol>
-      <p className="sr-only" role="status">{announce}</p>
+      <p className="sr-only" role="status">
+        {announce}
+      </p>
     </section>
   );
 }

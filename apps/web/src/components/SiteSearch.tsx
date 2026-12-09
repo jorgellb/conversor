@@ -13,10 +13,19 @@ import type { SearchTool } from "@/lib/search-index";
 import { OWN_PERMISSIONS } from "./PageLink";
 
 export type SiteSearchLabels = {
-  open: string; title: string; placeholder: string; close: string; loading: string; error: string; retry: string; none: string;
+  open: string;
+  title: string;
+  placeholder: string;
+  close: string;
+  loading: string;
+  error: string;
+  retry: string;
+  none: string;
   /** Con «{query}»: la búsqueda corregida. */
   corrected: string;
-  popular: string; recent: string; inBrowser: string;
+  popular: string;
+  recent: string;
+  inBrowser: string;
 };
 
 type Index = { tools: SearchTool[]; popular: string[] };
@@ -25,7 +34,9 @@ const indexes = new Map<string, Promise<Index>>();
 function loadIndex(locale: string): Promise<Index> {
   const pending = indexes.get(locale);
   if (pending) return pending;
-  const next: Promise<Index> = fetch(`/api/search/${locale}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+  const next: Promise<Index> = fetch(`/api/search/${locale}`).then((r) =>
+    r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
+  );
   indexes.set(locale, next);
   next.catch(() => indexes.delete(locale));
   return next;
@@ -95,7 +106,9 @@ export function SiteSearch({ locale, labels }: { locale: string; labels: SiteSea
       const byId = new Map(index.tools.map((t) => [t.id, t]));
       const pick = (ids: string[]) => ids.map((x) => byId.get(x)).filter((t): t is SearchTool => Boolean(t));
       const mine = pick(recents).slice(0, 5);
-      return mine.length ? { items: mine, heading: labels.recent, corrected: null } : { items: pick(index.popular), heading: labels.popular, corrected: null };
+      return mine.length
+        ? { items: mine, heading: labels.recent, corrected: null }
+        : { items: pick(index.popular), heading: labels.popular, corrected: null };
     }
     const found = findTools(query, index.tools, 8, vocab);
     return { items: found.tools, heading: null, corrected: found.corrected };
@@ -119,23 +132,54 @@ export function SiteSearch({ locale, labels }: { locale: string; labels: SiteSea
 
   return (
     <>
-      <button type="button" className="site-search-btn" onClick={open} aria-haspopup="dialog" aria-label={labels.open}
-        onPointerEnter={() => void loadIndex(locale).catch(() => undefined)}>
+      <button
+        type="button"
+        className="site-search-btn"
+        onClick={open}
+        aria-haspopup="dialog"
+        aria-label={labels.open}
+        onPointerEnter={() => void loadIndex(locale).catch(() => undefined)}
+      >
         <SearchIcon />
-        <span className="site-search-text" aria-hidden="true">{labels.open}</span>
-        <kbd className="site-search-kbd" aria-hidden="true">/</kbd>
+        <span className="site-search-text" aria-hidden="true">
+          {labels.open}
+        </span>
+        <kbd className="site-search-kbd" aria-hidden="true">
+          /
+        </kbd>
       </button>
-      <dialog ref={dialogRef} className="search-dialog" aria-labelledby={`${id}-title`} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <dialog
+        ref={dialogRef}
+        className="search-dialog"
+        aria-labelledby={`${id}-title`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) close();
+        }}
+      >
         <div className="search-panel">
-          <h2 id={`${id}-title`} className="sr-only">{labels.title}</h2>
+          <h2 id={`${id}-title`} className="sr-only">
+            {labels.title}
+          </h2>
           <div className="search-field">
             <SearchIcon />
             <input
-              type="search" autoFocus autoComplete="off" spellCheck={false} enterKeyHint="go" placeholder={labels.placeholder}
-              aria-label={labels.title} role="combobox" aria-expanded={count > 0} aria-controls={`${id}-list`} aria-autocomplete="list"
+              type="search"
+              autoFocus
+              autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              placeholder={labels.placeholder}
+              aria-label={labels.title}
+              role="combobox"
+              aria-expanded={count > 0}
+              aria-controls={`${id}-list`}
+              aria-autocomplete="list"
               aria-activedescendant={count ? optionId(Math.min(active, count - 1)) : undefined}
               value={query}
-              onChange={(e) => { setQuery(e.target.value); setActive(0); }}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActive(0);
+              }}
               onKeyDown={(e) => {
                 // En un campo de búsqueda, Chromium y Firefox gastan el primer Esc en vaciarlo: aquí cierra siempre.
                 if (e.key === "Escape") {
@@ -150,29 +194,62 @@ export function SiteSearch({ locale, labels }: { locale: string; labels: SiteSea
                 }
               }}
             />
-            <button type="button" className="search-close" onClick={close}>{labels.close}</button>
+            <button type="button" className="search-close" onClick={close}>
+              {labels.close}
+            </button>
           </div>
           <div className="search-body" aria-live="polite">
             {!index && !failed && <p className="muted search-note">{labels.loading}</p>}
             {failed && (
               <p className="search-note" role="alert">
-                {labels.error} <button type="button" className="search-retry" onClick={load}>{labels.retry}</button>
+                {labels.error}{" "}
+                <button type="button" className="search-retry" onClick={load}>
+                  {labels.retry}
+                </button>
               </p>
             )}
             {index && query.trim() && !count && <p className="muted search-note">{labels.none}</p>}
-            {view.corrected && <p className="muted search-note" data-search-corrected>{labels.corrected.replace("{query}", view.corrected)}</p>}
-            {view.heading && count > 0 && <p className="eyebrow search-heading" id={`${id}-heading`}>{view.heading}</p>}
-            <ul ref={listRef} id={`${id}-list`} role="listbox" aria-label={view.heading ?? labels.title} className="search-results">
+            {view.corrected && (
+              <p className="muted search-note" data-search-corrected>
+                {labels.corrected.replace("{query}", view.corrected)}
+              </p>
+            )}
+            {view.heading && count > 0 && (
+              <p className="eyebrow search-heading" id={`${id}-heading`}>
+                {view.heading}
+              </p>
+            )}
+            <ul
+              ref={listRef}
+              id={`${id}-list`}
+              role="listbox"
+              aria-label={view.heading ?? labels.title}
+              className="search-results"
+            >
               {view.items.map((tool, i) => (
                 // Sin enlace dentro: una opción no puede llevar otro control (axe, «nested-interactive»). Con Ctrl, ⌘ o la
                 // rueda se abre en otra pestaña, como un enlace.
-                <li key={tool.id} id={optionId(i)} role="option" aria-selected={i === active} data-index={i} data-href={tool.href}
-                  className="search-option" onPointerMove={() => setActive(i)}
-                  onClick={(e) => (e.metaKey || e.ctrlKey ? window.open(tool.href, "_blank", "noopener") : go(tool.href))}
-                  onAuxClick={(e) => { if (e.button === 1) window.open(tool.href, "_blank", "noopener"); }}>
+                <li
+                  key={tool.id}
+                  id={optionId(i)}
+                  role="option"
+                  aria-selected={i === active}
+                  data-index={i}
+                  data-href={tool.href}
+                  className="search-option"
+                  onPointerMove={() => setActive(i)}
+                  onClick={(e) =>
+                    e.metaKey || e.ctrlKey ? window.open(tool.href, "_blank", "noopener") : go(tool.href)
+                  }
+                  onAuxClick={(e) => {
+                    if (e.button === 1) window.open(tool.href, "_blank", "noopener");
+                  }}
+                >
                   <span className="search-name">
                     {tool.name}
-                    {tool.client && <span className="mm-local" title={labels.inBrowser} aria-label={labels.inBrowser} role="img" />}
+                    {tool.client && (
+                      <span className="mm-local" title={labels.inBrowser} aria-label={labels.inBrowser} role="img" />
+                    )}
                   </span>
                   <span className="search-summary">{tool.summary}</span>
                 </li>

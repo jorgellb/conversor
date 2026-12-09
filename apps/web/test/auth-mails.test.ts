@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { existingAccountMail, localeOfLink, magicMail, resetMail, verifyMail } from "../src/lib/auth-mails";
 
-const link = (back: string) => `http://localhost:3000/api/auth/verify-email?token=abc&callbackURL=${encodeURIComponent(back)}`;
+const link = (back: string) =>
+  `http://localhost:3000/api/auth/verify-email?token=abc&callbackURL=${encodeURIComponent(back)}`;
 
 describe("correos de la cuenta (D-277)", () => {
   it("toma el idioma de la página a la que se vuelve", () => {
@@ -21,11 +22,17 @@ describe("correos de la cuenta (D-277)", () => {
   });
 
   it("el token de la contraseña nueva va en el fragmento, no en la consulta", () => {
-    const es = resetMail(`http://localhost:3000/api/auth/reset-password/tok?callbackURL=${encodeURIComponent("/es/nueva-contrasena")}`, "tok");
+    const es = resetMail(
+      `http://localhost:3000/api/auth/reset-password/tok?callbackURL=${encodeURIComponent("/es/nueva-contrasena")}`,
+      "tok",
+    );
     const url = new URL(/https?:\/\/\S+/.exec(es.text)![0]);
     expect(url.pathname).toBe("/es/nueva-contrasena");
     expect(url.hash).toBe("#tok");
     expect(url.search).toBe("");
-    expect(resetMail(`http://x/api/auth/reset-password/tok?callbackURL=${encodeURIComponent("/en/new-password")}`, "tok").text).toContain("/en/new-password#tok");
+    expect(
+      resetMail(`http://x/api/auth/reset-password/tok?callbackURL=${encodeURIComponent("/en/new-password")}`, "tok")
+        .text,
+    ).toContain("/en/new-password#tok");
   });
 });

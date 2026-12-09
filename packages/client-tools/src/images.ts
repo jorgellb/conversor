@@ -1,5 +1,14 @@
 // imagenes-a-pdf, jpg-a-pdf y png-a-pdf en el navegador (A.1): los JPEG se incrustan sin recomprimir.
-import { PDFDocument, clip, degrees, endPath, popGraphicsState, pushGraphicsState, rectangle, type PDFImage } from "@cantoo/pdf-lib";
+import {
+  PDFDocument,
+  clip,
+  degrees,
+  endPath,
+  popGraphicsState,
+  pushGraphicsState,
+  rectangle,
+  type PDFImage,
+} from "@cantoo/pdf-lib";
 
 import {
   MM_TO_PT,
@@ -83,7 +92,13 @@ export function placement(o: ImagenesAPdfOptions, page: [number, number], w: num
   else scale = Math.min(areaW / w, areaH / h);
   const dw = w * scale;
   const dh = h * scale;
-  return { x: m + (areaW - dw) / 2, y: m + (areaH - dh) / 2, width: dw, height: dh, clip: { x: m, y: m, width: areaW, height: areaH } };
+  return {
+    x: m + (areaW - dw) / 2,
+    y: m + (areaH - dh) / 2,
+    width: dw,
+    height: dh,
+    clip: { x: m, y: m, width: areaW, height: areaH },
+  };
 }
 
 const MIRRORED = new Set([2, 4, 5, 7]);
@@ -120,14 +135,25 @@ async function addImagePage(doc: PDFDocument, file: InFile, o: ImagenesAPdfOptio
     } else if (orientation === 8) {
       page.drawImage(image, { x: p.x + p.width, y: p.y, width: p.height, height: p.width, rotate: degrees(90) });
     } else if (orientation === 3) {
-      page.drawImage(image, { x: p.x + p.width, y: p.y + p.height, width: p.width, height: p.height, rotate: degrees(180) });
+      page.drawImage(image, {
+        x: p.x + p.width,
+        y: p.y + p.height,
+        width: p.width,
+        height: p.height,
+        rotate: degrees(180),
+      });
     } else {
       page.drawImage(image, { x: p.x, y: p.y, width: p.width, height: p.height });
     }
   };
   if (needsClip) {
     // «Rellenar recortando»: lo que sobresale del área útil se recorta.
-    page.pushOperators(pushGraphicsState(), rectangle(p.clip.x, p.clip.y, p.clip.width, p.clip.height), clip(), endPath());
+    page.pushOperators(
+      pushGraphicsState(),
+      rectangle(p.clip.x, p.clip.y, p.clip.width, p.clip.height),
+      clip(),
+      endPath(),
+    );
     draw();
     page.pushOperators(popGraphicsState());
   } else {
@@ -135,7 +161,13 @@ async function addImagePage(doc: PDFDocument, file: InFile, o: ImagenesAPdfOptio
   }
 }
 
-export async function imagenesAPdf(files: InFile[], o: ImagenesAPdfOptions, toPng?: ToPng, progress?: Progress, locale?: Locale): Promise<ToolResult> {
+export async function imagenesAPdf(
+  files: InFile[],
+  o: ImagenesAPdfOptions,
+  toPng?: ToPng,
+  progress?: Progress,
+  locale?: Locale,
+): Promise<ToolResult> {
   if (!files.length) throw new ToolError("TOO_MANY_FILES", "Hacen falta imágenes");
   const outputs: OutFile[] = [];
   if (o.unir) {
@@ -144,7 +176,11 @@ export async function imagenesAPdf(files: InFile[], o: ImagenesAPdfOptions, toPn
       await addImagePage(doc, file, o, toPng);
       progress?.((i + 1) / files.length);
     }
-    if (o.marcadores) addOutline(doc, files.map((f, i) => ({ title: stem(f.name), pageIndex: i })));
+    if (o.marcadores)
+      addOutline(
+        doc,
+        files.map((f, i) => ({ title: stem(f.name), pageIndex: i })),
+      );
     const name = files.length === 1 ? derivedName(files[0].name, "", "pdf") : "imagenes.pdf";
     outputs.push(pdfOut(name, await savePdf(doc)));
   } else {

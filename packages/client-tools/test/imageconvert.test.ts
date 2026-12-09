@@ -17,16 +17,32 @@ import { nodeWasm } from "./wasm-node";
 
 const FONTS = path.join(import.meta.dirname, "../../../apps/web/public/fonts");
 const FILES: Record<FontKind, Record<FontStyle, string>> = {
-  sans: { regular: "NotoSans-Regular", bold: "NotoSans-Bold", italic: "NotoSans-Italic", bolditalic: "NotoSans-BoldItalic" },
-  serif: { regular: "NotoSerif-Regular", bold: "NotoSerif-Bold", italic: "NotoSerif-Italic", bolditalic: "NotoSerif-BoldItalic" },
-  mono: { regular: "NotoSansMono-Regular", bold: "NotoSansMono-Bold", italic: "NotoSansMono-Regular", bolditalic: "NotoSansMono-Bold" },
+  sans: {
+    regular: "NotoSans-Regular",
+    bold: "NotoSans-Bold",
+    italic: "NotoSans-Italic",
+    bolditalic: "NotoSans-BoldItalic",
+  },
+  serif: {
+    regular: "NotoSerif-Regular",
+    bold: "NotoSerif-Bold",
+    italic: "NotoSerif-Italic",
+    bolditalic: "NotoSerif-BoldItalic",
+  },
+  mono: {
+    regular: "NotoSansMono-Regular",
+    bold: "NotoSansMono-Bold",
+    italic: "NotoSansMono-Regular",
+    bolditalic: "NotoSansMono-Bold",
+  },
 };
 
 function env(log?: NodeCodecLog, extra: Partial<ClientEnv> = {}): ClientEnv {
   return {
     codec: nodeCodec(log),
     wasm: nodeWasm,
-    fonts: async (kind, style = "regular") => new Uint8Array(readFileSync(path.join(FONTS, `${FILES[kind][style]}.ttf`))),
+    fonts: async (kind, style = "regular") =>
+      new Uint8Array(readFileSync(path.join(FONTS, `${FILES[kind][style]}.ttf`))),
     ...extra,
   };
 }
@@ -34,14 +50,41 @@ function env(log?: NodeCodecLog, extra: Partial<ClientEnv> = {}): ClientEnv {
 const JPG = { name: "foto.jpg", bytes: b64(JPEG_GPS) };
 const PNG = { name: "logo.png", bytes: b64(PNG_GPS) };
 const SVG = (body: string, w = 40, h = 20) =>
-  new TextEncoder().encode(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`);
+  new TextEncoder().encode(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`,
+  );
 
-const CONVERT = { calidad: 80, fondo: "#FFFFFF", sin_perdida: false, velocidad: "rapida", tamanos_ico: [16, 32, 48, 256], ajuste: "encajar", conservar_metadatos: false, paginas: "todas" };
+const CONVERT = {
+  calidad: 80,
+  fondo: "#FFFFFF",
+  sin_perdida: false,
+  velocidad: "rapida",
+  tamanos_ico: [16, 32, 48, 256],
+  ajuste: "encajar",
+  conservar_metadatos: false,
+  paginas: "todas",
+};
 
 describe("conversiones de imagen (7.11)", () => {
   it("registra todas las herramientas nuevas como de navegador", () => {
-    for (const slug of ["jpg-a-png", "webp-a-png", "gif-a-png", "jpg-a-webp", "png-a-webp", "avif-a-jpg", "bmp-a-jpg", "tiff-a-jpg",
-      "jpg-a-avif", "png-a-ico", "convertir-imagen", "svg-a-png", "svg-a-jpg", "crear-favicon", "quitar-metadatos-foto", "imagen-a-base64"]) {
+    for (const slug of [
+      "jpg-a-png",
+      "webp-a-png",
+      "gif-a-png",
+      "jpg-a-webp",
+      "png-a-webp",
+      "avif-a-jpg",
+      "bmp-a-jpg",
+      "tiff-a-jpg",
+      "jpg-a-avif",
+      "png-a-ico",
+      "convertir-imagen",
+      "svg-a-png",
+      "svg-a-jpg",
+      "crear-favicon",
+      "quitar-metadatos-foto",
+      "imagen-a-base64",
+    ]) {
       expect(CLIENT_TOOLS).toContain(slug);
     }
   });
@@ -61,7 +104,12 @@ describe("conversiones de imagen (7.11)", () => {
 
   it("png-a-webp con pérdida y sin pérdida conserva la transparencia", async () => {
     for (const sin_perdida of [false, true]) {
-      const res = await runClientTool("png-a-webp", [PNG], { calidad: 80, sin_perdida, conservar_metadatos: false }, env());
+      const res = await runClientTool(
+        "png-a-webp",
+        [PNG],
+        { calidad: 80, sin_perdida, conservar_metadatos: false },
+        env(),
+      );
       expect(res.outputs[0].name).toBe("logo.webp");
       const back = await decodeWasm(nodeWasm, "webp", res.outputs[0].bytes);
       expect([back.width, back.height]).toEqual([40, 30]);
@@ -75,7 +123,12 @@ describe("conversiones de imagen (7.11)", () => {
   });
 
   it("jpg-a-webp con metadatos inserta el EXIF en un WebP extendido", async () => {
-    const res = await runClientTool("jpg-a-webp", [JPG], { calidad: 80, sin_perdida: false, conservar_metadatos: true }, env());
+    const res = await runClientTool(
+      "jpg-a-webp",
+      [JPG],
+      { calidad: 80, sin_perdida: false, conservar_metadatos: true },
+      env(),
+    );
     const out = res.outputs[0].bytes;
     expect(new TextDecoder("latin1").decode(out.subarray(12, 16))).toBe("VP8X");
     expect(out[20] & 0x08).toBe(0x08);
@@ -90,7 +143,12 @@ describe("conversiones de imagen (7.11)", () => {
     expect(sniffImage(avif.outputs[0].bytes)).toBe("avif");
     const decoded = await decodeWasm(nodeWasm, "avif", avif.outputs[0].bytes);
     expect([decoded.width, decoded.height]).toEqual([48, 64]);
-    const jpg = await runClientTool("avif-a-jpg", [{ name: "foto.avif", bytes: avif.outputs[0].bytes }], { calidad: 90, fondo: "#FFFFFF" }, env());
+    const jpg = await runClientTool(
+      "avif-a-jpg",
+      [{ name: "foto.avif", bytes: avif.outputs[0].bytes }],
+      { calidad: 90, fondo: "#FFFFFF" },
+      env(),
+    );
     expect(sniffImage(jpg.outputs[0].bytes)).toBe("jpg");
     const back = await readImage(jpg.outputs[0].bytes);
     expect([back.width, back.height]).toEqual([48, 64]);
@@ -101,30 +159,49 @@ describe("conversiones de imagen (7.11)", () => {
     const all = await runClientTool("tiff-a-jpg", [tiff], { calidad: 90, fondo: "#FFFFFF", paginas: "todas" }, env());
     expect(all.outputs.map((o) => o.name)).toEqual(["escaneo-p1.jpg", "escaneo-p2.jpg", "imagenes-jpg.zip"]);
     const sizes = await Promise.all(all.outputs.slice(0, 2).map(async (o) => readImage(o.bytes)));
-    expect(sizes.map((s) => [s.width, s.height])).toEqual([[30, 20], [16, 8]]);
+    expect(sizes.map((s) => [s.width, s.height])).toEqual([
+      [30, 20],
+      [16, 8],
+    ]);
     const second = sizes[1].data;
     expect(second[0]).toBeGreaterThan(180); // página roja
     expect(second[2]).toBeLessThan(80);
-    const first = await runClientTool("tiff-a-jpg", [tiff], { calidad: 90, fondo: "#FFFFFF", paginas: "primera" }, env(undefined, { locale: "en" }));
+    const first = await runClientTool(
+      "tiff-a-jpg",
+      [tiff],
+      { calidad: 90, fondo: "#FFFFFF", paginas: "primera" },
+      env(undefined, { locale: "en" }),
+    );
     expect(first.outputs.map((o) => o.name)).toEqual(["escaneo.jpg"]);
     expect(first.notes).toEqual(["escaneo.tif: the TIFF has 2 pages; the first one was converted."]);
   });
 
   it("png-a-ico: tamaños elegidos, imagen centrada en un cuadrado transparente y aviso", async () => {
     const log: NodeCodecLog = { encodes: [] };
-    const res = await runClientTool("png-a-ico", [PNG], { tamanos_ico: [48, 16, 256, 999], ajuste: "encajar" }, env(log));
+    const res = await runClientTool(
+      "png-a-ico",
+      [PNG],
+      { tamanos_ico: [48, 16, 256, 999], ajuste: "encajar" },
+      env(log),
+    );
     const ico = res.outputs[0];
     expect(ico.name).toBe("logo.ico");
     expect(ico.mime).toBe("image/x-icon");
     const dir = readIcoDirectory(ico.bytes);
-    expect(dir.map((d) => [d.width, d.png])).toEqual([[16, false], [48, false], [256, true]]);
+    expect(dir.map((d) => [d.width, d.png])).toEqual([
+      [16, false],
+      [48, false],
+      [256, true],
+    ]);
     expect(log.encodes[0]).toMatchObject({ width: 256, height: 256, fit: "contain", format: "png" });
     expect(res.notes).toEqual(["logo.png: no era cuadrada; se ha centrado con fondo transparente."]);
     // Fila superior del icono de 16 (40×30 encajado deja franjas arriba y abajo): transparente.
     const dib = dir[0].offset + 40;
     const topRowStored = dib + 15 * 16 * 4;
     expect(ico.bytes[topRowStored + 8 * 4 + 3]).toBe(0);
-    await expect(runClientTool("png-a-ico", [PNG], { tamanos_ico: [999], ajuste: "encajar" }, env())).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
+    await expect(
+      runClientTool("png-a-ico", [PNG], { tamanos_ico: [999], ajuste: "encajar" }, env()),
+    ).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
   });
 
   it("convertir-imagen a GIF, BMP con fondo y TIFF", async () => {
@@ -141,11 +218,22 @@ describe("conversiones de imagen (7.11)", () => {
     expect(tiff.outputs.map((o) => o.name)).toEqual(["logo.tiff", "foto.tiff", "imagenes-tiff.zip"]);
     expect(Object.keys(unzipSync(tiff.outputs[2].bytes))).toEqual(["logo.tiff", "foto.tiff"]);
     // El TIFF resultante se puede volver a convertir.
-    const again = await runClientTool("convertir-imagen", [{ name: "logo.tiff", bytes: tiff.outputs[0].bytes }], { ...CONVERT, formato: "png" }, env());
+    const again = await runClientTool(
+      "convertir-imagen",
+      [{ name: "logo.tiff", bytes: tiff.outputs[0].bytes }],
+      { ...CONVERT, formato: "png" },
+      env(),
+    );
     const img = await readImage(again.outputs[0].bytes);
     expect([img.width, img.height]).toEqual([40, 30]);
-    await expect(runClientTool("convertir-imagen", [{ name: "x.png", bytes: new TextEncoder().encode("hola") }], { ...CONVERT, formato: "png" }, env()))
-      .rejects.toMatchObject({ code: "UNSUPPORTED_FORMAT" });
+    await expect(
+      runClientTool(
+        "convertir-imagen",
+        [{ name: "x.png", bytes: new TextEncoder().encode("hola") }],
+        { ...CONVERT, formato: "png" },
+        env(),
+      ),
+    ).rejects.toMatchObject({ code: "UNSUPPORTED_FORMAT" });
   });
 });
 
@@ -154,19 +242,31 @@ describe("svg-a-png y svg-a-jpg (A.10)", () => {
 
   it("tamaño original, 2× y ancho personalizado manteniendo la proporción", async () => {
     const svg = { name: "dibujo.svg", bytes: SVG(rect) };
-    for (const [o, size] of [[{ tamano: "original", ancho: 1000 }, [40, 20]], [{ tamano: "2x", ancho: 1000 }, [80, 40]], [{ tamano: "ancho", ancho: 1000 }, [1000, 500]]] as const) {
+    for (const [o, size] of [
+      [{ tamano: "original", ancho: 1000 }, [40, 20]],
+      [{ tamano: "2x", ancho: 1000 }, [80, 40]],
+      [{ tamano: "ancho", ancho: 1000 }, [1000, 500]],
+    ] as const) {
       const res = await runClientTool("svg-a-png", [svg], o, env());
       const img = await readImage(res.outputs[0].bytes);
       expect([img.width, img.height]).toEqual(size);
       expect(Array.from(img.data.subarray(0, 4))).toEqual([0, 0, 255, 128]);
     }
-    await expect(runClientTool("svg-a-png", [svg], { tamano: "ancho", ancho: 20000 }, env())).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
+    await expect(runClientTool("svg-a-png", [svg], { tamano: "ancho", ancho: 20000 }, env())).rejects.toMatchObject({
+      code: "INVALID_OPTIONS",
+    });
   });
 
   it("JPG con fondo, calidad y texto con las fuentes Noto; avisa de las imágenes externas", async () => {
-    const body = '<text x="2" y="16" font-family="Arial" font-size="16" fill="#000">Ñu</text><image href="https://ejemplo.test/a.png" width="5" height="5"/>';
+    const body =
+      '<text x="2" y="16" font-family="Arial" font-size="16" fill="#000">Ñu</text><image href="https://ejemplo.test/a.png" width="5" height="5"/>';
     const log: NodeCodecLog = { encodes: [] };
-    const res = await runClientTool("svg-a-jpg", [{ name: "texto.svg", bytes: SVG(body) }], { tamano: "2x", ancho: 1000, fondo: "#FFFF00", calidad: 70 }, env(log));
+    const res = await runClientTool(
+      "svg-a-jpg",
+      [{ name: "texto.svg", bytes: SVG(body) }],
+      { tamano: "2x", ancho: 1000, fondo: "#FFFF00", calidad: 70 },
+      env(log),
+    );
     expect(res.outputs[0].name).toBe("texto.jpg");
     expect(log.encodes[0]).toMatchObject({ format: "jpg", quality: 0.7, background: "#FFFF00" });
     const img = await readImage(res.outputs[0].bytes);
@@ -177,13 +277,22 @@ describe("svg-a-png y svg-a-jpg (A.10)", () => {
     let ink = 0;
     for (let i = 0; i < img.data.length; i += 4) if (img.data[i] < 80 && img.data[i + 1] < 80) ink += 1;
     expect(ink).toBeGreaterThan(50);
-    expect(res.notes).toEqual(["texto.svg: enlaza imágenes externas, que no se cargan (solo se pintan las incrustadas)."]);
+    expect(res.notes).toEqual([
+      "texto.svg: enlaza imágenes externas, que no se cargan (solo se pintan las incrustadas).",
+    ]);
   });
 
   it("rechaza lo que no es SVG y los SVG que no se pueden leer", async () => {
-    await expect(runClientTool("svg-a-png", [PNG], { tamano: "original", ancho: 1000 }, env())).rejects.toMatchObject({ code: "UNSUPPORTED_FORMAT" });
-    const broken = { name: "roto.svg", bytes: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect') };
-    await expect(runClientTool("svg-a-png", [broken], { tamano: "original", ancho: 1000 }, env())).rejects.toMatchObject({ code: "CORRUPT_FILE" });
+    await expect(runClientTool("svg-a-png", [PNG], { tamano: "original", ancho: 1000 }, env())).rejects.toMatchObject({
+      code: "UNSUPPORTED_FORMAT",
+    });
+    const broken = {
+      name: "roto.svg",
+      bytes: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect'),
+    };
+    await expect(
+      runClientTool("svg-a-png", [broken], { tamano: "original", ancho: 1000 }, env()),
+    ).rejects.toMatchObject({ code: "CORRUPT_FILE" });
   });
 });
 
@@ -192,8 +301,16 @@ describe("crear-favicon", () => {
 
   it("desde PNG: ICO, iconos de Apple y Android, maskable, manifiesto y código HTML", async () => {
     const res = await runClientTool("crear-favicon", [PNG], OPTIONS, env());
-    expect(res.outputs.map((o) => o.name)).toEqual(["favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-mask.png",
-      "manifest.webmanifest", "codigo-html.txt", "favicon.zip"]);
+    expect(res.outputs.map((o) => o.name)).toEqual([
+      "favicon.ico",
+      "apple-touch-icon.png",
+      "icon-192.png",
+      "icon-512.png",
+      "icon-mask.png",
+      "manifest.webmanifest",
+      "codigo-html.txt",
+      "favicon.zip",
+    ]);
     const byName = Object.fromEntries(res.outputs.map((o) => [o.name, o.bytes]));
     expect(readIcoDirectory(byName["favicon.ico"]).map((d) => d.width)).toEqual([16, 32, 48]);
     const apple = await readImage(byName["apple-touch-icon.png"]);
@@ -205,7 +322,11 @@ describe("crear-favicon", () => {
     expect([icon.width, icon.height, icon.data[3]]).toEqual([512, 512, 0]); // transparente fuera de la imagen
     const manifest = JSON.parse(new TextDecoder().decode(byName["manifest.webmanifest"]));
     expect(manifest).toMatchObject({ name: "Producto Demo", theme_color: "#112233" });
-    expect(manifest.icons.map((i: { src: string }) => i.src)).toEqual(["/icon-192.png", "/icon-512.png", "/icon-mask.png"]);
+    expect(manifest.icons.map((i: { src: string }) => i.src)).toEqual([
+      "/icon-192.png",
+      "/icon-512.png",
+      "/icon-mask.png",
+    ]);
     expect(res.display?.[0]).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
     expect(res.display?.[0]).not.toContain("icon.svg");
     expect(Object.keys(unzipSync(byName["favicon.zip"]))).toHaveLength(7);
@@ -216,7 +337,9 @@ describe("crear-favicon", () => {
     const res = await runClientTool("crear-favicon", [svg], { ...OPTIONS, nombre: "" }, env());
     expect(res.outputs.map((o) => o.name)).toContain("icon.svg");
     expect(res.display?.[0]).toContain('<link rel="icon" href="/icon.svg" type="image/svg+xml">');
-    const manifest = JSON.parse(new TextDecoder().decode(res.outputs.find((o) => o.name === "manifest.webmanifest")!.bytes));
+    const manifest = JSON.parse(
+      new TextDecoder().decode(res.outputs.find((o) => o.name === "manifest.webmanifest")!.bytes),
+    );
     expect(manifest.name).toBe("marca");
     expect(res.notes).toEqual([]);
   });
@@ -224,17 +347,44 @@ describe("crear-favicon", () => {
 
 describe("quitar-metadatos-foto e imagen-a-base64", () => {
   it("quita los metadatos con nota por archivo y rechaza otros formatos", async () => {
-    const res = await runClientTool("quitar-metadatos-foto", [JPG, PNG], { que: "todo", conservar_orientacion: true }, env());
-    expect(res.outputs.map((o) => o.name)).toEqual(["foto-sin-metadatos.jpg", "logo-sin-metadatos.png", "fotos-sin-metadatos.zip"]);
-    expect(res.outputs[0].note).toBe("Quitado: EXIF, ubicación GPS, XMP, comentarios, datos añadidos tras la imagen (vídeo de Motion Photo, profundidad o miniaturas). "
-      + "Se conserva la orientación para que la foto no salga girada.");
-    const gps = await runClientTool("quitar-metadatos-foto", [JPG], { que: "solo_gps", conservar_orientacion: true }, env(undefined, { locale: "en" }));
+    const res = await runClientTool(
+      "quitar-metadatos-foto",
+      [JPG, PNG],
+      { que: "todo", conservar_orientacion: true },
+      env(),
+    );
+    expect(res.outputs.map((o) => o.name)).toEqual([
+      "foto-sin-metadatos.jpg",
+      "logo-sin-metadatos.png",
+      "fotos-sin-metadatos.zip",
+    ]);
+    expect(res.outputs[0].note).toBe(
+      "Quitado: EXIF, ubicación GPS, XMP, comentarios, datos añadidos tras la imagen (vídeo de Motion Photo, profundidad o miniaturas). " +
+        "Se conserva la orientación para que la foto no salga girada.",
+    );
+    const gps = await runClientTool(
+      "quitar-metadatos-foto",
+      [JPG],
+      { que: "solo_gps", conservar_orientacion: true },
+      env(undefined, { locale: "en" }),
+    );
     expect(gps.outputs[0].name).toBe("foto-sin-gps.jpg");
     expect(gps.outputs[0].note).toBe("GPS location removed; the rest of the metadata is kept.");
-    const clean = await runClientTool("quitar-metadatos-foto", [{ name: "limpia.jpg", bytes: gps.outputs[0].bytes }], { que: "solo_gps", conservar_orientacion: true }, env());
+    const clean = await runClientTool(
+      "quitar-metadatos-foto",
+      [{ name: "limpia.jpg", bytes: gps.outputs[0].bytes }],
+      { que: "solo_gps", conservar_orientacion: true },
+      env(),
+    );
     expect(clean.outputs[0].note).toBe("No tenía ubicación GPS.");
-    await expect(runClientTool("quitar-metadatos-foto", [{ name: "a.tiff", bytes: b64(TIFF_2P) }], { que: "todo", conservar_orientacion: true }, env()))
-      .rejects.toMatchObject({ code: "UNSUPPORTED_FORMAT" });
+    await expect(
+      runClientTool(
+        "quitar-metadatos-foto",
+        [{ name: "a.tiff", bytes: b64(TIFF_2P) }],
+        { que: "todo", conservar_orientacion: true },
+        env(),
+      ),
+    ).rejects.toMatchObject({ code: "UNSUPPORTED_FORMAT" });
   });
 
   it("imagen-a-base64 en data URI, CSS y HTML; si es muy largo, solo en el TXT", async () => {
@@ -244,11 +394,21 @@ describe("quitar-metadatos-foto e imagen-a-base64", () => {
     expect(uri.outputs[0].name).toBe("logo-base64.txt");
     const css = await runClientTool("imagen-a-base64", [JPG], { formato: "css" }, env());
     expect(css.display?.[0]).toMatch(/^background-image: url\("data:image\/jpeg;base64,[^"]+"\);$/);
-    const html = await runClientTool("imagen-a-base64", [{ name: "s.svg", bytes: SVG("") }], { formato: "html" }, env());
+    const html = await runClientTool(
+      "imagen-a-base64",
+      [{ name: "s.svg", bytes: SVG("") }],
+      { formato: "html" },
+      env(),
+    );
     expect(html.display?.[0]).toMatch(/^<img src="data:image\/svg\+xml;base64,[^"]+" alt="">$/);
     const big = new Uint8Array(200_000);
     big.set(PNG.bytes.subarray(0, 16));
-    const long = await runClientTool("imagen-a-base64", [{ name: "grande.png", bytes: big }], { formato: "base64" }, env());
+    const long = await runClientTool(
+      "imagen-a-base64",
+      [{ name: "grande.png", bytes: big }],
+      { formato: "base64" },
+      env(),
+    );
     expect(long.display).toEqual([]);
     expect(long.notes).toEqual(["grande.png: el texto es demasiado largo para mostrarlo aquí; descarga el TXT."]);
     expect(long.outputs[0].bytes.length).toBe(Math.ceil(200_000 / 3) * 4);

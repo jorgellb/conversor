@@ -1,7 +1,17 @@
 // escribir-pdf (A.1, F6-O1, D-234): plantillas propias (carta, presupuesto, CV, acta, informe, certificado, folleto y
 // solicitud) en HTML del editor, con los huecos entre corchetes para cambiarlos. Cada una sugiere sus opciones de página.
 
-export const TEMPLATE_KEYS = ["blanco", "carta", "presupuesto", "cv", "acta", "informe", "certificado", "folleto", "solicitud"] as const;
+export const TEMPLATE_KEYS = [
+  "blanco",
+  "carta",
+  "presupuesto",
+  "cv",
+  "acta",
+  "informe",
+  "certificado",
+  "folleto",
+  "solicitud",
+] as const;
 export type TemplateKey = (typeof TEMPLATE_KEYS)[number];
 
 export interface Template {

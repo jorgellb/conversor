@@ -11,7 +11,18 @@ import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 
 import { OptionsForm, defaultsOf } from "../OptionsForm";
-import { addEnvironment, addLights, canvasPng, frameCamera, isModel, loadModel, ModelError, overrideColor, placeOnFloor, type ViewAngle } from "./model3d";
+import {
+  addEnvironment,
+  addLights,
+  canvasPng,
+  frameCamera,
+  isModel,
+  loadModel,
+  ModelError,
+  overrideColor,
+  placeOnFloor,
+  type ViewAngle,
+} from "./model3d";
 
 type Values = Record<string, unknown>;
 interface Rendered {
@@ -46,7 +57,8 @@ export async function renderToPng(root: THREE.Object3D, o: RenderOptions): Promi
     renderer.setSize(size, size, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
-    if (o.fondo !== "transparente") scene.background = new THREE.Color(o.fondo === "blanco" ? "#ffffff" : o.color_fondo);
+    if (o.fondo !== "transparente")
+      scene.background = new THREE.Color(o.fondo === "blanco" ? "#ffffff" : o.color_fondo);
     addLights(scene);
     await addEnvironment(scene, renderer);
     scene.add(root);
@@ -81,10 +93,13 @@ export function RenderModelView({ spec }: { spec: ClientSpec }) {
     if (Object.keys(saved).length) setValues((v) => ({ ...v, ...saved }));
   }, [spec.slug]);
 
-  useEffect(() => () => {
-    results.forEach((r) => URL.revokeObjectURL(r.url));
-    if (zip) URL.revokeObjectURL(zip);
-  }, [results, zip]);
+  useEffect(
+    () => () => {
+      results.forEach((r) => URL.revokeObjectURL(r.url));
+      if (zip) URL.revokeObjectURL(zip);
+    },
+    [results, zip],
+  );
 
   const models = files.filter((f) => isModel(f.name));
 
@@ -99,12 +114,21 @@ export function RenderModelView({ spec }: { spec: ClientSpec }) {
     for (const [i, main] of models.entries()) {
       setRunning(i / models.length);
       try {
-        const loaded = await loadModel(main, files.filter((f) => f !== main), { missing: (name) => t("missing", { name }), ktx2: t("ktx2") }, o.eje_vertical);
+        const loaded = await loadModel(
+          main,
+          files.filter((f) => f !== main),
+          { missing: (name) => t("missing", { name }), ktx2: t("ktx2") },
+          o.eje_vertical,
+        );
         try {
           placeOnFloor(loaded.root);
           if (o.color_modelo === "propio") overrideColor(loaded.root, o.color);
           const bytes = await renderToPng(loaded.root, o);
-          done.push({ name: `${main.name.replace(/\.[^.]+$/, "")}.png`, bytes, url: URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "image/png" })) });
+          done.push({
+            name: `${main.name.replace(/\.[^.]+$/, "")}.png`,
+            bytes,
+            url: URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "image/png" })),
+          });
         } finally {
           loaded.dispose();
         }
@@ -113,7 +137,9 @@ export function RenderModelView({ spec }: { spec: ClientSpec }) {
           failed.push(t("noWebgl"));
           break;
         }
-        failed.push(`${main.name}: ${err instanceof ModelError && err.code === "MISSING" ? t("error.MISSING", { names: err.message }) : t(`error.${err instanceof ModelError ? err.code : "CORRUPT_FILE"}`)}`);
+        failed.push(
+          `${main.name}: ${err instanceof ModelError && err.code === "MISSING" ? t("error.MISSING", { names: err.message }) : t(`error.${err instanceof ModelError ? err.code : "CORRUPT_FILE"}`)}`,
+        );
       }
     }
     setResults(done);
@@ -134,40 +160,93 @@ export function RenderModelView({ spec }: { spec: ClientSpec }) {
     if (done.length) recordUse(spec.slug);
   }
 
-  const background = values.fondo === "transparente" ? "repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 50% / 16px 16px"
-    : values.fondo === "blanco" ? "#fff" : String(values.color_fondo);
+  const background =
+    values.fondo === "transparente"
+      ? "repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 50% / 16px 16px"
+      : values.fondo === "blanco"
+        ? "#fff"
+        : String(values.color_fondo);
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="flex flex-col gap-4">
-        <div className="card flex flex-col gap-3 p-4"
-          onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); setFiles(Array.from(e.dataTransfer.files).slice(0, spec.maxFiles ?? 20)); }}>
-          <button type="button" className="btn" onClick={() => fileRef.current?.click()} data-render-open>{t("openModels")}</button>
-          <input ref={fileRef} type="file" multiple className="sr-only" aria-label={t("openModels")} data-render-input
+        <div
+          className="card flex flex-col gap-3 p-4"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            setFiles(Array.from(e.dataTransfer.files).slice(0, spec.maxFiles ?? 20));
+          }}
+        >
+          <button type="button" className="btn" onClick={() => fileRef.current?.click()} data-render-open>
+            {t("openModels")}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            className="sr-only"
+            aria-label={t("openModels")}
+            data-render-input
             accept=".stl,.obj,.mtl,.3mf,.ply,.glb,.gltf,.bin,.amf,.png,.jpg,.jpeg,.webp"
-            onChange={(e) => { setFiles(Array.from(e.target.files ?? []).slice(0, spec.maxFiles ?? 20)); e.target.value = ""; }} />
+            onChange={(e) => {
+              setFiles(Array.from(e.target.files ?? []).slice(0, spec.maxFiles ?? 20));
+              e.target.value = "";
+            }}
+          />
           <p className="muted text-sm">{models.length ? t("chosen", { n: models.length }) : t("formats")}</p>
         </div>
         <section aria-label={tt("options")}>
           <h2 className="mb-2 font-semibold">{tt("options")}</h2>
-          <OptionsForm properties={properties} values={values} onChange={setValues} locale={locale} secretFields={spec.secretFields} moreLabel={t("moreOptions")} />
+          <OptionsForm
+            properties={properties}
+            values={values}
+            onChange={setValues}
+            locale={locale}
+            secretFields={spec.secretFields}
+            moreLabel={t("moreOptions")}
+          />
         </section>
-        <button type="button" className="btn" disabled={!models.length || running !== null} onClick={() => void run()} data-render-run>
+        <button
+          type="button"
+          className="btn"
+          disabled={!models.length || running !== null}
+          onClick={() => void run()}
+          data-render-run
+        >
           {running !== null ? t("rendering", { pct: Math.round(running * 100) }) : t("render")}
         </button>
         <p className="muted text-xs">{t("privacy")}</p>
       </div>
       <aside className="flex flex-col gap-4" aria-label={tt("result")}>
-        <div aria-live="polite" className="sr-only">{status}</div>
-        {errors.map((e) => <p key={e} role="alert" className="card border-danger p-3 text-sm text-danger">{e}</p>)}
+        <div aria-live="polite" className="sr-only">
+          {status}
+        </div>
+        {errors.map((e) => (
+          <p key={e} role="alert" className="card border-danger p-3 text-sm text-danger">
+            {e}
+          </p>
+        ))}
         {results.length > 0 && (
           <section className="card flex flex-col gap-3 p-4">
             <h2 className="font-semibold">{tt("result")}</h2>
-            {zip && <a className="btn" href={zip} download="renders.zip" data-render-zip>{t("downloadAll")}</a>}
+            {zip && (
+              <a className="btn" href={zip} download="renders.zip" data-render-zip>
+                {t("downloadAll")}
+              </a>
+            )}
             <ul className="grid grid-cols-2 gap-3">
               {results.map((r) => (
                 <li key={r.url} className="flex flex-col gap-1">
-                  <img src={r.url} alt={r.name} className="aspect-square w-full rounded border object-contain" style={{ background }} data-render-image />
-                  <a className="text-sm underline" href={r.url} download={r.name}>{t("download", { name: r.name })}</a>
+                  <img
+                    src={r.url}
+                    alt={r.name}
+                    className="aspect-square w-full rounded border object-contain"
+                    style={{ background }}
+                    data-render-image
+                  />
+                  <a className="text-sm underline" href={r.url} download={r.name}>
+                    {t("download", { name: r.name })}
+                  </a>
                 </li>
               ))}
             </ul>

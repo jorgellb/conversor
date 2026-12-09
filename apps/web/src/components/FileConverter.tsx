@@ -54,15 +54,19 @@ export function FileConverter({ routes, basePath }: { routes: Record<string, Opt
       // Fuera de la dirección: al recargar o compartirla, el envío ya no existe.
       params.delete("compartido");
       window.history.replaceState(null, "", `${basePath}${params.size ? `?${params}` : ""}`);
-      void takeShared(id).catch(() => []).then((list) => (list.length ? chooseRef.current(list) : setSharedNote(t("sharedMissing"))));
+      void takeShared(id)
+        .catch(() => [])
+        .then((list) => (list.length ? chooseRef.current(list) : setSharedNote(t("sharedMissing"))));
     }
     onLaunchFiles((list) => void chooseRef.current(list));
   }, [basePath, t]);
 
   const kinds = [...new Set(found.map((f) => f.kind))];
   const kind = kinds.length === 1 ? kinds[0] : null;
-  const options = kind ? routes[kind] ?? [] : [];
-  const groups = (Object.keys(GROUPS) as Group[]).map((g) => [g, options.filter((o) => groupOf(o.to) === g)] as const).filter(([, list]) => list.length);
+  const options = kind ? (routes[kind] ?? []) : [];
+  const groups = (Object.keys(GROUPS) as Group[])
+    .map((g) => [g, options.filter((o) => groupOf(o.to) === g)] as const)
+    .filter(([, list]) => list.length);
   const mismatched = found.filter((f) => f.kind && f.declared && f.declared !== f.kind);
 
   function go(to: string) {
@@ -75,19 +79,41 @@ export function FileConverter({ routes, basePath }: { routes: Record<string, Opt
     <div className="flex flex-col gap-4">
       <PageHero kind="convert" title={t("title")} intro={t("intro")} />
       <label
-        className="card dropzone flex cursor-pointer flex-col items-center gap-2 p-8 text-center" data-dragging={dragging || undefined}
-        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        className="card dropzone flex cursor-pointer flex-col items-center gap-2 p-8 text-center"
+        data-dragging={dragging || undefined}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
         onDragLeave={() => setDragging(false)}
-        onDrop={(e) => { e.preventDefault(); setDragging(false); void choose(Array.from(e.dataTransfer.files)); }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          void choose(Array.from(e.dataTransfer.files));
+        }}
       >
         <span className="drop-title">{t("drop")}</span>
         <span className="btn">{t("choose")}</span>
-        <input type="file" multiple className="sr-only" data-converter-files data-drop-anywhere onChange={(e) => { void choose(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+        <input
+          type="file"
+          multiple
+          className="sr-only"
+          data-converter-files
+          data-drop-anywhere
+          onChange={(e) => {
+            void choose(Array.from(e.target.files ?? []));
+            e.target.value = "";
+          }}
+        />
         <span className="muted text-xs">{t("privacy")}</span>
       </label>
       {/* Fuera del <label>: dentro, cada pulsación abriría además el selector de archivos del equipo. */}
       <FileSources accept={[]} multiple onFiles={(list) => void choose(list)} />
-      {sharedNote && <p role="alert" data-shared-missing>{sharedNote}</p>}
+      {sharedNote && (
+        <p role="alert" data-shared-missing>
+          {sharedNote}
+        </p>
+      )}
       {busy && <p className="muted text-sm">{t("detecting")}</p>}
       {found.length > 0 && !busy && (
         <section aria-live="polite" className="flex flex-col gap-3" data-converter-result>
@@ -112,8 +138,13 @@ export function FileConverter({ routes, basePath }: { routes: Record<string, Opt
                     <ul className="flex flex-wrap gap-2">
                       {list.map((o) => (
                         <li key={o.to}>
-                          <button type="button" className="btn-secondary btn" data-converter-to={o.to} onClick={() => go(o.to)}
-                            title={t(WHERE[o.where])}>
+                          <button
+                            type="button"
+                            className="btn-secondary btn"
+                            data-converter-to={o.to}
+                            onClick={() => go(o.to)}
+                            title={t(WHERE[o.where])}
+                          >
                             {formatName(o.to)}
                             <span className="muted ml-1 text-xs">{t(`${WHERE[o.where]}Short`)}</span>
                           </button>

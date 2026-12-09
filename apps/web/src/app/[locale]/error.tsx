@@ -30,7 +30,11 @@ export default function LocaleError({ error }: { error: Error & { digest?: strin
   }, [error]);
 
   if (reloading) {
-    return <p className="muted mx-auto max-w-2xl px-4 py-16 text-center" role="status">{t("updating")}</p>;
+    return (
+      <p className="muted mx-auto max-w-2xl px-4 py-16 text-center" role="status">
+        {t("updating")}
+      </p>
+    );
   }
   // Sin `lib/site`, que trae el catálogo entero: esta página tiene que cargar aunque falle casi todo.
   const contact = `/${locale}/${locale === "en" ? "contact" : "contacto"}`;
@@ -40,13 +44,21 @@ export default function LocaleError({ error }: { error: Error & { digest?: strin
       <p className="muted mt-3">{t(stale ? "staleText" : "text")}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         {/* Recarga completa: tras un despliegue, el código que falta es el de la versión anterior. */}
-        <button type="button" className="btn" onClick={() => window.location.reload()}>{t("reload")}</button>
-        <Link className="btn-secondary btn" href={`/${locale}`}>{t("home")}</Link>
+        <button type="button" className="btn" onClick={() => window.location.reload()}>
+          {t("reload")}
+        </button>
+        <Link className="btn-secondary btn" href={`/${locale}`}>
+          {t("home")}
+        </Link>
       </div>
       <p className="muted mt-8 text-sm">
         {t.rich(error.digest ? "reportCode" : "report", {
           code: error.digest ?? "",
-          contact: (chunks) => <Link href={contact} className="underline">{chunks}</Link>,
+          contact: (chunks) => (
+            <Link href={contact} className="underline">
+              {chunks}
+            </Link>
+          ),
           mono: (chunks) => <code className="select-all">{chunks}</code>,
         })}
       </p>

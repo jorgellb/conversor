@@ -17,7 +17,10 @@ export type Quad = [Point, Point, Point, Point];
 export type ScanFilter = "documento" | "gris" | "color" | "original";
 export type ScanPageSize = "auto" | "A4" | "Letter";
 
-const PAGE_SIZES: Record<Exclude<ScanPageSize, "auto">, [number, number]> = { A4: [595.28, 841.89], Letter: [612, 792] };
+const PAGE_SIZES: Record<Exclude<ScanPageSize, "auto">, [number, number]> = {
+  A4: [595.28, 841.89],
+  Letter: [612, 792],
+};
 /** Lado largo de la página en «automático»: el de un A4, con las proporciones de la foto. */
 const AUTO_LONG_SIDE = 841.89;
 
@@ -70,7 +73,14 @@ export function detectQuad(cv: OpenCv, img: Raster, maxSide = 500, minFraction =
   const kernel = cv.Mat.ones(3, 3, cv.CV_8U);
   const mats = [src, small, gray, edges, kernel];
   try {
-    cv.resize(src, small, new cv.Size(Math.max(1, Math.round(img.width * scale)), Math.max(1, Math.round(img.height * scale))), 0, 0, cv.INTER_AREA);
+    cv.resize(
+      src,
+      small,
+      new cv.Size(Math.max(1, Math.round(img.width * scale)), Math.max(1, Math.round(img.height * scale))),
+      0,
+      0,
+      cv.INTER_AREA,
+    );
     cv.cvtColor(small, gray, cv.COLOR_RGBA2GRAY);
     cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
     const minArea = small.cols * small.rows * minFraction;
@@ -97,7 +107,9 @@ export function detectQuad(cv: OpenCv, img: Raster, maxSide = 500, minFraction =
               for (let k = 0; k < 4; k++) small4.push({ x: approx.data32S[k * 2], y: approx.data32S[k * 2 + 1] });
               // El borde de la propia foto (imagen lisa, umbral sin documento) no es un documento.
               const edge = 3;
-              const onBorder = small4.every((p) => p.x <= edge || p.y <= edge || p.x >= small.cols - 1 - edge || p.y >= small.rows - 1 - edge);
+              const onBorder = small4.every(
+                (p) => p.x <= edge || p.y <= edge || p.x >= small.cols - 1 - edge || p.y >= small.rows - 1 - edge,
+              );
               if (!onBorder) return orderCorners(small4.map((p) => ({ x: p.x / scale, y: p.y / scale })));
             }
           } finally {

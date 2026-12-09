@@ -2,13 +2,20 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 // IA (F3) con el servidor simulado: cuenta, aviso de 6.6 con casilla obligatoria, peticiones que quedan y «no disponible
 // temporalmente». El trabajo real (proveedor falso, reservas y caché) lo prueba pytest (tests/test_ia.py).
-const WEB = process.env.WEB_URL ?? "http://127.0.0.1:3100", API = "http://127.0.0.1:8100", UP = "http://127.0.0.1:8180", FILES = "http://127.0.0.1:8190";
+const WEB = process.env.WEB_URL ?? "http://127.0.0.1:3100",
+  API = "http://127.0.0.1:8100",
+  UP = "http://127.0.0.1:8180",
+  FILES = "http://127.0.0.1:8190";
 const cors = {
-  "Access-Control-Allow-Origin": WEB, "Access-Control-Allow-Methods": "GET, POST, PATCH, HEAD, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept-Language, Tus-Resumable, Upload-Length, Upload-Offset, Upload-Metadata, Upload-Defer-Length, X-Requested-With",
+  "Access-Control-Allow-Origin": WEB,
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "Authorization, Content-Type, Accept-Language, Tus-Resumable, Upload-Length, Upload-Offset, Upload-Metadata, Upload-Defer-Length, X-Requested-With",
   "Access-Control-Expose-Headers": "Location, Upload-Offset, Upload-Length, Tus-Resumable",
 };
-const PDF = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
+const PDF = Buffer.from(
+  "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
+);
 
 function jwt(): string {
   const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -16,18 +23,39 @@ function jwt(): string {
 }
 
 async function signedIn(page: Page) {
-  await page.route("**/api/auth/get-session**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
-    user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
-    session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() } }) }));
-  await page.route("**/api/auth/token**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }));
+  await page.route("**/api/auth/get-session**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
+        session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() },
+      }),
+    }),
+  );
+  await page.route("**/api/auth/token**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }),
+  );
 }
 
 function budget(tools: Record<string, boolean>, remaining = 3) {
-  return { user: { used: 3 - remaining, limit: 3, remaining }, per_task: 5, pages_per_task: 30, available: true, pro_only: false,
-    reset_at: "2026-11-06T00:00:00+00:00", reset_local: "01:00", consent_required: true, consent_version: "2026-11-05", tools };
+  return {
+    user: { used: 3 - remaining, limit: 3, remaining },
+    per_task: 5,
+    pages_per_task: 30,
+    available: true,
+    pro_only: false,
+    reset_at: "2026-11-06T00:00:00+00:00",
+    reset_local: "01:00",
+    consent_required: true,
+    consent_version: "2026-11-05",
+    tools,
+  };
 }
 
-test("resumir-pdf: sin cuenta pide iniciar sesión; con cuenta, el aviso es obligatorio y viaja con el trabajo", async ({ page }) => {
+test("resumir-pdf: sin cuenta pide iniciar sesión; con cuenta, el aviso es obligatorio y viaja con el trabajo", async ({
+  page,
+}) => {
   await page.goto("/es/resumir-pdf");
   await expect(page.getByRole("heading", { name: "Resumir PDF" })).toBeVisible();
   const panel = page.locator("[data-ai-panel]");
@@ -41,26 +69,59 @@ test("resumir-pdf: sin cuenta pide iniciar sesión; con cuenta, el aviso es obli
   await page.route(`${UP}/**`, (route: Route) => {
     const req = route.request();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-    if (req.method() === "POST") return route.fulfill({ status: 201, headers: { ...cors, Location: `${UP}/files/subida1`, "Tus-Resumable": "1.0.0" } });
+    if (req.method() === "POST")
+      return route.fulfill({
+        status: 201,
+        headers: { ...cors, Location: `${UP}/files/subida1`, "Tus-Resumable": "1.0.0" },
+      });
     if (req.method() === "PATCH") {
       offset += req.postDataBuffer()?.length ?? 0;
-      return route.fulfill({ status: 204, headers: { ...cors, "Upload-Offset": String(offset), "Tus-Resumable": "1.0.0" } });
+      return route.fulfill({
+        status: 204,
+        headers: { ...cors, "Upload-Offset": String(offset), "Tus-Resumable": "1.0.0" },
+      });
     }
-    return route.fulfill({ status: 200, headers: { ...cors, "Upload-Offset": String(offset), "Upload-Length": String(offset), "Tus-Resumable": "1.0.0" } });
+    return route.fulfill({
+      status: 200,
+      headers: { ...cors, "Upload-Offset": String(offset), "Upload-Length": String(offset), "Tus-Resumable": "1.0.0" },
+    });
   });
   await page.route(`${API}/**`, (route: Route) => {
     const req = route.request();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (req.url().endsWith("/v1/ai/budget")) {
-      return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(budget({ "resumir-pdf": true })) });
+      return route.fulfill({
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify(budget({ "resumir-pdf": true })),
+      });
     }
     if (req.method() === "POST" && req.url().endsWith("/v1/jobs")) {
       created = req.postDataJSON();
-      return route.fulfill({ status: 201, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({
-        id: "j1", tool: "resumir-pdf", status: "succeeded", progress: 1, message: null, error: null, expires_at: null,
-        inputs: [{ name: "acta.pdf", size: offset }],
-        outputs: [{ name: "acta-resumen.docx", size: 10, mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          note: "Peticiones de IA usadas: 1.", url: `${FILES}/d/j1/acta-resumen.docx?t=x`, url_expires_in: 900 }] }) });
+      return route.fulfill({
+        status: 201,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: "j1",
+          tool: "resumir-pdf",
+          status: "succeeded",
+          progress: 1,
+          message: null,
+          error: null,
+          expires_at: null,
+          inputs: [{ name: "acta.pdf", size: offset }],
+          outputs: [
+            {
+              name: "acta-resumen.docx",
+              size: 10,
+              mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              note: "Peticiones de IA usadas: 1.",
+              url: `${FILES}/d/j1/acta-resumen.docx?t=x`,
+              url_expires_in: 900,
+            },
+          ],
+        }),
+      });
     }
     return route.fulfill({ status: 404, headers: cors });
   });
@@ -68,9 +129,12 @@ test("resumir-pdf: sin cuenta pide iniciar sesión; con cuenta, el aviso es obli
   await expect(panel).toContainText("Te quedan 3 peticiones de IA hoy; se renuevan a las 01:00 (hora de Madrid).");
   await expect(panel).toContainText("Antes de usar la IA");
   await expect(panel).toContainText("puede estar fuera de la Unión Europea");
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "acta.pdf", mimeType: "application/pdf", buffer: PDF });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({ name: "acta.pdf", mimeType: "application/pdf", buffer: PDF });
   const run = page.getByRole("button", { name: "Empezar", exact: true });
-  await expect(run).toBeDisabled();  // sin la casilla no se puede empezar
+  await expect(run).toBeDisabled(); // sin la casilla no se puede empezar
   await panel.locator("[data-ai-consent]").check();
   await expect(run).toBeEnabled();
   await run.click();
@@ -87,34 +151,47 @@ test("resumir-pdf: sin modelo, «no disponible temporalmente»; sin peticiones, 
   let remaining = 3;
   await page.route(`${API}/**`, (route: Route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-    return route.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(budget(tools, remaining)) });
+    return route.fulfill({
+      status: 200,
+      headers: { ...cors, "Content-Type": "application/json" },
+      body: JSON.stringify(budget(tools, remaining)),
+    });
   });
   await page.goto("/en/summarize-pdf");
   const panel = page.locator("[data-ai-panel]");
   await expect(panel.locator("[data-ai-unavailable]")).toHaveText(/Temporarily unavailable/);
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "a.pdf", mimeType: "application/pdf", buffer: PDF });
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({ name: "a.pdf", mimeType: "application/pdf", buffer: PDF });
   await panel.locator("[data-ai-consent]").check();
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled();
   tools = { "resumir-pdf": true };
   remaining = 0;
   await page.goto("/es/resumir-pdf");
-  await expect(panel).toContainText("Hoy ya no te quedan peticiones de IA. Vuelve a partir de las 01:00 (hora de Madrid).");
+  await expect(panel).toContainText(
+    "Hoy ya no te quedan peticiones de IA. Vuelve a partir de las 01:00 (hora de Madrid).",
+  );
 });
 
-test("lote B de F3: formularios de preguntas, fichas, presentación y traducción con sus opciones dependientes", async ({ page }) => {
+test("lote B de F3: formularios de preguntas, fichas, presentación y traducción con sus opciones dependientes", async ({
+  page,
+}) => {
   await page.goto("/es/generador-de-preguntas");
   await expect(page.getByRole("heading", { name: "Generador de preguntas" })).toBeVisible();
   await expect(page.getByLabel("Número de preguntas")).toHaveValue("10");
   await expect(page.getByLabel("Opciones por pregunta")).toBeVisible();
   await page.getByLabel("Tipo de pregunta").selectOption("verdadero_falso");
-  await expect(page.getByLabel("Opciones por pregunta")).toHaveCount(0);  // solo con test o mezcla
+  await expect(page.getByLabel("Opciones por pregunta")).toHaveCount(0); // solo con test o mezcla
   await expect(page.getByLabel("Soluciones")).toBeVisible();
   await page.getByLabel("Formato").selectOption("gift");
-  await expect(page.getByLabel("Soluciones")).toHaveCount(0);  // Moodle ya lleva las correctas
+  await expect(page.getByLabel("Soluciones")).toHaveCount(0); // Moodle ya lleva las correctas
   await expect(page.locator("[data-ai-panel]")).toContainText("Las herramientas de IA necesitan una cuenta gratuita.");
 
   await page.goto("/es/pdf-a-fichas");
-  await expect(page.getByLabel("Formato").locator("option", { hasText: "Anki o Quizlet (TXT con tabuladores)" })).toHaveCount(1);
+  await expect(
+    page.getByLabel("Formato").locator("option", { hasText: "Anki o Quizlet (TXT con tabuladores)" }),
+  ).toHaveCount(1);
   await page.goto("/es/pdf-a-presentacion");
   await expect(page.getByLabel("Notas del orador")).toBeChecked();
   await expect(page.getByLabel("Número de diapositivas (con la portada)")).toHaveValue("10");
@@ -133,12 +210,14 @@ test("lote C de F3: imagen a texto sin IA, imagen a Excel con la IA opcional y t
   await expect(page.locator('input[type="file"]').first()).toHaveAttribute("accept", ".jpg,.png,.webp,.tiff,.bmp,.gif");
   await expect(page.getByLabel("Idiomas del texto")).toHaveValue("spa, eng");
   await expect(page.getByLabel("Salida")).toHaveValue("txt");
-  await expect(page.getByLabel("Salida").locator("option", { hasText: "PDF con capa de texto (buscable)" })).toHaveCount(1);
+  await expect(
+    page.getByLabel("Salida").locator("option", { hasText: "PDF con capa de texto (buscable)" }),
+  ).toHaveCount(1);
   await expect(page.getByLabel("Enderezar")).toBeChecked();
   await page.getByText("Opciones adicionales", { exact: true }).click();
   await expect(page.getByLabel("Girar las imágenes que estén de lado o del revés")).not.toBeChecked();
   await expect(page.getByLabel("Un solo archivo con todas las imágenes")).not.toBeChecked();
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);  // contenido sin revisar (D-15)
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/); // contenido sin revisar (D-15)
 
   // imagen-a-excel: con «usar IA» (por defecto) pide cuenta; apagada, el panel de IA desaparece.
   await page.goto("/es/imagen-a-excel");
@@ -152,14 +231,14 @@ test("lote C de F3: imagen a texto sin IA, imagen a Excel con la IA opcional y t
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.getByLabel("Formato")).toHaveValue("xlsx");
   await expect(page.getByLabel("Hojas")).toHaveValue("una_por_tabla");
-  await expect(page.getByLabel("Separador")).toHaveCount(0);  // solo en CSV
+  await expect(page.getByLabel("Separador")).toHaveCount(0); // solo en CSV
   await page.getByText("Opciones adicionales", { exact: true }).click();
   await expect(page.getByLabel("Convertir los números (1.234,56) en números de verdad")).toBeChecked();
   await expect(page.getByLabel("Idiomas del OCR")).toHaveValue("spa, eng");
   await page.getByLabel("Formato").selectOption("csv");
   await expect(page.getByLabel("Separador")).toHaveValue("coma");
   await expect(page.getByLabel("Hojas")).toHaveCount(0);
-  await expect(page.getByLabel("Convertir los números (1.234,56) en números de verdad")).toHaveCount(0);  // solo en XLSX
+  await expect(page.getByLabel("Convertir los números (1.234,56) en números de verdad")).toHaveCount(0); // solo en XLSX
 
   // ticket-a-excel: hasta 20 tickets; las filas y el separador solo para CSV.
   await page.goto("/en/receipt-to-excel");
@@ -187,14 +266,18 @@ test("lote C de F3: imagen a texto sin IA, imagen a Excel con la IA opcional y t
   await expect(page.getByLabel("Idioma de los tickets (para el OCR)")).toHaveValue("auto");
 });
 
-test("lote E de F3: traducir subtítulos y resumir reunión, con sus opciones y los formatos de audio y vídeo", async ({ page }) => {
+test("lote E de F3: traducir subtítulos y resumir reunión, con sus opciones y los formatos de audio y vídeo", async ({
+  page,
+}) => {
   // traducir-subtitulos: subtítulos o, si no los hay, audio o vídeo (se transcriben antes en av.heavy).
   await page.goto("/es/traducir-subtitulos");
   await expect(page.getByRole("heading", { name: "Traducir subtítulos" })).toBeVisible();
   await expect(page.locator("[data-ai-panel]")).toContainText("Las herramientas de IA necesitan una cuenta gratuita.");
   await expect(page.locator('input[type="file"]').first()).toHaveAttribute(
-    "accept", ".srt,.vtt,.ass,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.aiff,.wma,.amr,.mp4,.mov,.mkv,.webm,.avi");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);  // contenido sin revisar (D-15)
+    "accept",
+    ".srt,.vtt,.ass,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.aiff,.wma,.amr,.mp4,.mov,.mkv,.webm,.avi",
+  );
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/); // contenido sin revisar (D-15)
   await expect(page.getByLabel("Traducir al")).toHaveValue("es");
   await expect(page.getByLabel("Traducir al").locator("option")).toHaveCount(12);
   await expect(page.getByLabel("Formato")).toHaveValue("mismo");
@@ -212,12 +295,19 @@ test("lote E de F3: traducir subtítulos y resumir reunión, con sus opciones y 
   await expect(page.getByRole("heading", { name: "Resumir reunión" })).toBeVisible();
   await expect(page.locator("[data-ai-panel]")).toContainText("Las herramientas de IA necesitan una cuenta gratuita.");
   await expect(page.locator('input[type="file"]').first()).toHaveAttribute(
-    "accept", ".mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.aiff,.wma,.amr,.mp4,.mov,.mkv,.webm,.avi");
+    "accept",
+    ".mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.aiff,.wma,.amr,.mp4,.mov,.mkv,.webm,.avi",
+  );
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.getByLabel("Idioma de la reunión")).toHaveValue("auto");
   await expect(page.getByLabel("Extensión del resumen")).toHaveValue("media");
   await expect(page.getByLabel("Idioma del resumen")).toHaveValue("reunion");
-  for (const label of ["Temas tratados", "Decisiones", "Tareas, con responsable y fecha si se dicen", "Preguntas abiertas"]) {
+  for (const label of [
+    "Temas tratados",
+    "Decisiones",
+    "Tareas, con responsable y fecha si se dicen",
+    "Preguntas abiertas",
+  ]) {
     await expect(page.getByLabel(label, { exact: true })).toBeChecked();
   }
   await expect(page.getByLabel("Añadir la transcripción completa al final")).not.toBeChecked();

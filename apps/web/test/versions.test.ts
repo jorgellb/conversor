@@ -4,7 +4,12 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = path.join(import.meta.dirname, "..", "..", "..");
-const MANIFESTS = ["package.json", "apps/web/package.json", "packages/client-tools/package.json", "packages/registry/package.json"];
+const MANIFESTS = [
+  "package.json",
+  "apps/web/package.json",
+  "packages/client-tools/package.json",
+  "packages/registry/package.json",
+];
 
 describe("versiones fijadas (01-1, regla 2)", () => {
   it("ninguna dependencia npm usa rangos (^, ~, *, latest, >=)", () => {

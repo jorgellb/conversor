@@ -38,7 +38,10 @@ export function PasswordPage({ mode }: { mode: "forgot" | "reset" }) {
     e.preventDefault();
     setStatus("busy");
     const res = forgot
-      ? await authClient.requestPasswordReset({ email, redirectTo: `/${locale}/${locale === "en" ? "new-password" : "nueva-contrasena"}` })
+      ? await authClient.requestPasswordReset({
+          email,
+          redirectTo: `/${locale}/${locale === "en" ? "new-password" : "nueva-contrasena"}`,
+        })
       : await authClient.resetPassword({ newPassword: password, token: token ?? "" });
     if (!res.error) setStatus("done");
     else setStatus(res.error.code === "INVALID_TOKEN" ? "invalid" : authErrorKey(res.error));
@@ -59,29 +62,54 @@ export function PasswordPage({ mode }: { mode: "forgot" | "reset" }) {
               {forgot ? (
                 <div className="auth-field">
                   <label htmlFor="auth-email">{t("email")}</label>
-                  <input id="auth-email" className="field" type="email" required value={email}
-                    onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder={t("emailPlaceholder")} />
+                  <input
+                    id="auth-email"
+                    className="field"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
+                    placeholder={t("emailPlaceholder")}
+                  />
                 </div>
               ) : (
                 <PasswordField label={t("newPassword")} value={password} onChange={setPassword} isNew />
               )}
-              <SubmitButton busy={status === "busy" || (!forgot && token === null)}>{forgot ? t("forgotSubmit") : t("resetSubmit")}</SubmitButton>
+              <SubmitButton busy={status === "busy" || (!forgot && token === null)}>
+                {forgot ? t("forgotSubmit") : t("resetSubmit")}
+              </SubmitButton>
             </form>
           </>
         )}
 
         <div role="status" aria-live="polite">
-          {(status === "error" || status === "tooMany" || status === "offline") && <p className="auth-error">{t(status)}</p>}
+          {(status === "error" || status === "tooMany" || status === "offline") && (
+            <p className="auth-error">{t(status)}</p>
+          )}
           {status === "invalid" && <Notice title={t("invalidTitle")} text={t("invalidText")} />}
-          {status === "done" && (forgot
-            ? <Notice title={t("sentTitle")} text={t("forgotSent")} email={email} hint={t("sentHint")} />
-            : <Notice title={t("resetDoneTitle")} text={t("resetDone")} />)}
+          {status === "done" &&
+            (forgot ? (
+              <Notice title={t("sentTitle")} text={t("forgotSent")} email={email} hint={t("sentHint")} />
+            ) : (
+              <Notice title={t("resetDoneTitle")} text={t("resetDone")} />
+            ))}
         </div>
 
-        {status === "invalid" && <Link className="btn auth-again" href={forgotHref}>{t("askAgain")}</Link>}
-        {status === "done" && !forgot && <Link className="btn auth-again" href={signInHref}>{t("submitSignIn")}</Link>}
+        {status === "invalid" && (
+          <Link className="btn auth-again" href={forgotHref}>
+            {t("askAgain")}
+          </Link>
+        )}
+        {status === "done" && !forgot && (
+          <Link className="btn auth-again" href={signInHref}>
+            {t("submitSignIn")}
+          </Link>
+        )}
         {!(status === "done" && !forgot) && (
-          <p className="auth-switch"><Link href={signInHref}>{t("backToSignIn")}</Link></p>
+          <p className="auth-switch">
+            <Link href={signInHref}>{t("backToSignIn")}</Link>
+          </p>
         )}
       </div>
       <AccountAside />

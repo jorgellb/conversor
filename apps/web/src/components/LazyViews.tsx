@@ -19,7 +19,9 @@ function early<P extends object>(View: ComponentType<P>): ComponentType<P> {
 
 export const PdfEditor = dynamic(() => import("./editor/PdfEditor").then((m) => early(m.PdfEditor)));
 export const FormDesigner = dynamic(() => import("./editor/FormDesigner").then((m) => early(m.FormDesigner)));
-export const SignatureRequestView = dynamic(() => import("./sign/SignatureRequestView").then((m) => early(m.SignatureRequestView)));
+export const SignatureRequestView = dynamic(() =>
+  import("./sign/SignatureRequestView").then((m) => early(m.SignatureRequestView)),
+);
 export const InvoiceDesigner = dynamic(() => import("./invoice/InvoiceDesigner").then((m) => early(m.InvoiceDesigner)));
 export const SignerPage = dynamic(() => import("./sign/SignerPage").then((m) => early(m.SignerPage)));
 export const PdfViewer = dynamic(() => import("./viewer/PdfViewer").then((m) => early(m.PdfViewer)));
@@ -37,9 +39,18 @@ export const CardView = dynamic(() => import("./f6/tarjeta/CardView").then((m) =
 // Mientras llega el código, un hueco del mismo alto: sin él la página saltaba al aparecer el visor (CLS).
 const viewerSpace = () => <div aria-hidden="true" style={{ minHeight: "calc(min(70vh, 40rem) + 3.5rem)" }} />;
 const formSpace = () => <div aria-hidden="true" style={{ minHeight: "28rem" }} />;
-export const Viewer3D = dynamic(() => import("./f7/Viewer3D").then((m) => m.Viewer3D), { ssr: false, loading: viewerSpace });
-export const GcodeViewer = dynamic(() => import("./f7/GcodeViewer").then((m) => m.GcodeViewer), { ssr: false, loading: viewerSpace });
-export const RenderModelView = dynamic(() => import("./f7/RenderModelView").then((m) => m.RenderModelView), { ssr: false, loading: formSpace });
+export const Viewer3D = dynamic(() => import("./f7/Viewer3D").then((m) => m.Viewer3D), {
+  ssr: false,
+  loading: viewerSpace,
+});
+export const GcodeViewer = dynamic(() => import("./f7/GcodeViewer").then((m) => m.GcodeViewer), {
+  ssr: false,
+  loading: viewerSpace,
+});
+export const RenderModelView = dynamic(() => import("./f7/RenderModelView").then((m) => m.RenderModelView), {
+  ssr: false,
+  loading: formSpace,
+});
 // El editor de documentos solo en el navegador: TipTap mide y edita el DOM.
 export const WriterView = dynamic(() => import("./f6/escribir/WriterView").then((m) => m.WriterView), { ssr: false });
 export const ChatPdfView = dynamic(() => import("./f3/ChatPdfView").then((m) => early(m.ChatPdfView)));

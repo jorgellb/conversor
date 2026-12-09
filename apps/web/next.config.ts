@@ -34,7 +34,11 @@ const nextConfig: NextConfig = {
       "elkjs/lib/elk.bundled.js": path.join(import.meta.dirname, "src/lib/elk-stub.ts"),
       "is-generator-function": path.join(import.meta.dirname, "src/lib/is-generator-function.js"),
     };
-    if (!config.target || config.target === "web") config.resolve.fallback = { ...config.resolve.fallback, stream: path.join(import.meta.dirname, "src/lib/stream-stub.cjs") };
+    if (!config.target || config.target === "web")
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        stream: path.join(import.meta.dirname, "src/lib/stream-stub.cjs"),
+      };
     return config;
   },
   // URL del WebAssembly con el resumen de su contenido (scripts/copy-wasm.mjs lo copia a public/codecs/).
@@ -67,13 +71,18 @@ const nextConfig: NextConfig = {
       {
         // La cámara solo se permite en escaner-pdf, crear-collage, crear-tarjeta y firmar-pdf (12.4; la firma con la cámara de A.6); esta regla
         // va después y sustituye a la general.
-        source: "/:locale(es|en)/:slug(escaner-pdf|pdf-scanner|crear-collage|collage-maker|crear-tarjeta|card-maker|firmar-pdf|sign-pdf)",
-        headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()" }],
+        source:
+          "/:locale(es|en)/:slug(escaner-pdf|pdf-scanner|crear-collage|collage-maker|crear-tarjeta|card-maker|firmar-pdf|sign-pdf)",
+        headers: [
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()" },
+        ],
       },
       {
         // El dictado de escribir-pdf usa el micrófono con la Web Speech API del navegador (A.1, D-236).
         source: "/:locale(es|en)/:slug(escribir-pdf|write-pdf)",
-        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()" }],
+        headers: [
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()" },
+        ],
       },
     ];
   },

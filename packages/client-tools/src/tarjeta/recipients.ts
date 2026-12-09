@@ -22,7 +22,10 @@ export function decodeText(bytes: Uint8Array): string {
 
 /** El separador que da el mismo número de columnas (más de una) en las primeras líneas. */
 function sniff(text: string): string {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim()).slice(0, 10);
+  const lines = text
+    .split(/\r?\n/)
+    .filter((l) => l.trim())
+    .slice(0, 10);
   let best = ",";
   let score = -1;
   for (const sep of [";", ",", "\t"]) {
@@ -88,7 +91,9 @@ function parseCsvRows(text: string, sep: string): string[][] {
 const unguard = (v: string) => (/^'[=+\-@]/.test(v) ? v.slice(1) : v);
 
 function tidy(rows: string[][], locale: "es" | "en" = "es"): Recipients {
-  const clean = rows.map((r) => r.map((v) => unguard(v.trim()).slice(0, CARD_LIMITS.cell))).filter((r) => r.some((v) => v));
+  const clean = rows
+    .map((r) => r.map((v) => unguard(v.trim()).slice(0, CARD_LIMITS.cell)))
+    .filter((r) => r.some((v) => v));
   if (clean.length < 2) throw new ToolError("CORRUPT_FILE", "tarjeta_sin_destinatarios");
   const width = Math.min(CARD_LIMITS.headers, Math.max(...clean.map((r) => r.length)));
   const headers = clean[0].slice(0, width).map((h, i) => h || `${locale === "en" ? "Column" : "Columna"} ${i + 1}`);
@@ -104,13 +109,14 @@ export function parseCsv(bytes: Uint8Array, locale: "es" | "en" = "es"): Recipie
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-const unxml = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e: string) => {
-  if (e[0] === "#") {
-    const code = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-    return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
-  }
-  return ENTITIES[e.toLowerCase()] ?? "";
-});
+const unxml = (s: string) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, e: string) => {
+    if (e[0] === "#") {
+      const code = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
+    }
+    return ENTITIES[e.toLowerCase()] ?? "";
+  });
 
 interface Element {
   attrs: string;
@@ -150,7 +156,9 @@ function texts(fragment: string): string {
     if (start < 0 || end < 0) break;
     clean = clean.slice(0, start) + clean.slice(end + 4);
   }
-  return elements(clean, "t").map((e) => unxml(e.body)).join("");
+  return elements(clean, "t")
+    .map((e) => unxml(e.body))
+    .join("");
 }
 
 const attr = (attrs: string, name: string) => new RegExp(`(?:^|\\s)${name}="([^"]*)"`).exec(attrs)?.[1];
@@ -169,7 +177,12 @@ export function parseXlsx(bytes: Uint8Array, locale: "es" | "en" = "es"): Recipi
       filter: (f) => {
         total += f.originalSize;
         if (total > MAX_XML) throw new ToolError("LIMIT_EXCEEDED", "Excel demasiado grande al descomprimir");
-        return f.name === "xl/sharedStrings.xml" || f.name === "xl/workbook.xml" || f.name === "xl/_rels/workbook.xml.rels" || /^xl\/worksheets\/sheet\d+\.xml$/.test(f.name);
+        return (
+          f.name === "xl/sharedStrings.xml" ||
+          f.name === "xl/workbook.xml" ||
+          f.name === "xl/_rels/workbook.xml.rels" ||
+          /^xl\/worksheets\/sheet\d+\.xml$/.test(f.name)
+        );
       },
     });
   } catch (err) {
@@ -177,14 +190,20 @@ export function parseXlsx(bytes: Uint8Array, locale: "es" | "en" = "es"): Recipi
     throw new ToolError("CORRUPT_FILE", "xlsx");
   }
   const dec = new TextDecoder();
-  const shared = files["xl/sharedStrings.xml"] ? elements(dec.decode(files["xl/sharedStrings.xml"]), "si").map((e) => texts(e.body)) : [];
+  const shared = files["xl/sharedStrings.xml"]
+    ? elements(dec.decode(files["xl/sharedStrings.xml"]), "si").map((e) => texts(e.body))
+    : [];
   // La primera hoja del libro (por su relación), o sheet1.
   let sheetPath = "xl/worksheets/sheet1.xml";
   const wb = files["xl/workbook.xml"] ? dec.decode(files["xl/workbook.xml"]) : "";
   const rels = files["xl/_rels/workbook.xml.rels"] ? dec.decode(files["xl/_rels/workbook.xml.rels"]) : "";
   const firstSheet = elements(wb, "sheet")[0];
   const firstId = firstSheet ? attr(firstSheet.attrs, "r:id") : undefined;
-  const target = firstId ? elements(rels, "Relationship").map((e) => e.attrs).find((a) => attr(a, "Id") === firstId) : undefined;
+  const target = firstId
+    ? elements(rels, "Relationship")
+        .map((e) => e.attrs)
+        .find((a) => attr(a, "Id") === firstId)
+    : undefined;
   const path = target ? attr(target, "Target") : undefined;
   if (path) sheetPath = path.startsWith("/") ? path.slice(1) : `xl/${path.replace(/^\.\//, "")}`;
   const sheet = files[sheetPath] ?? Object.entries(files).find(([k]) => k.startsWith("xl/worksheets/"))?.[1];

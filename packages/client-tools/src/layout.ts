@@ -67,7 +67,16 @@ function shown(page: PDFPage): { width: number; height: number } {
  * Dibuja una página incrustada derecha (con su /Rotate aplicado) dentro del rectángulo (x, y, w, h) de la hoja,
  * escalada para encajar y centrada. Devuelve el rectángulo que ocupa.
  */
-function drawUpright(sheet: PDFPage, embedded: PDFEmbeddedPage, rotation: Rotation, x: number, y: number, w: number, h: number, scale?: number) {
+function drawUpright(
+  sheet: PDFPage,
+  embedded: PDFEmbeddedPage,
+  rotation: Rotation,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  scale?: number,
+) {
   const W = rotation === 90 || rotation === 270 ? embedded.height : embedded.width;
   const H = rotation === 90 || rotation === 270 ? embedded.width : embedded.height;
   const s = scale ?? Math.min(w / W, h / H);
@@ -89,10 +98,13 @@ async function embedAll(target: PDFDocument, source: PDFDocument): Promise<PDFEm
   const pages = source.getPages();
   // Una página sin contenido (en blanco de verdad, sin /Contents) no se puede incrustar: se le da uno vacío (D-318).
   for (const p of pages) if (!p.node.Contents()) p.pushOperators();
-  return target.embedPages(pages, pages.map((p) => {
-    const b = p.getCropBox();
-    return { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height };
-  }));
+  return target.embedPages(
+    pages,
+    pages.map((p) => {
+      const b = p.getCropBox();
+      return { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height };
+    }),
+  );
 }
 
 // ---------------------------------------------------------------- cambiar-tamano-pagina-pdf
@@ -107,7 +119,12 @@ export interface CambiarTamanoOptions {
   contenido: "escalar" | "centrar";
 }
 
-export async function cambiarTamano(files: InFile[], o: CambiarTamanoOptions, progress?: Progress, locale?: Locale): Promise<ToolResult> {
+export async function cambiarTamano(
+  files: InFile[],
+  o: CambiarTamanoOptions,
+  progress?: Progress,
+  locale?: Locale,
+): Promise<ToolResult> {
   const outputs: OutFile[] = [];
   for (const [n, file] of files.entries()) {
     const src = await loadPdf(file);
@@ -148,12 +165,39 @@ export interface VariasPorHojaOptions {
 }
 
 const GRIDS: Record<number, [number, number][]> = {
-  2: [[2, 1], [1, 2]], 3: [[3, 1], [1, 3]], 4: [[2, 2]], 6: [[3, 2], [2, 3]], 8: [[4, 2], [2, 4]],
-  9: [[3, 3]], 12: [[4, 3], [3, 4]], 16: [[4, 4]],
+  2: [
+    [2, 1],
+    [1, 2],
+  ],
+  3: [
+    [3, 1],
+    [1, 3],
+  ],
+  4: [[2, 2]],
+  6: [
+    [3, 2],
+    [2, 3],
+  ],
+  8: [
+    [4, 2],
+    [2, 4],
+  ],
+  9: [[3, 3]],
+  12: [
+    [4, 3],
+    [3, 4],
+  ],
+  16: [[4, 4]],
 };
 
 /** Mejor rejilla (columnas, filas) y orientación de hoja para que las páginas salgan lo más grandes posible. */
-export function bestGrid(n: number, pageW: number, pageH: number, sheet: [number, number], orientation: VariasPorHojaOptions["orientacion"]) {
+export function bestGrid(
+  n: number,
+  pageW: number,
+  pageH: number,
+  sheet: [number, number],
+  orientation: VariasPorHojaOptions["orientacion"],
+) {
   const grids = GRIDS[n];
   if (!grids) throw new ToolError("INVALID_OPTIONS", `Páginas por hoja no válidas: ${n}`);
   let best: { cols: number; rows: number; size: [number, number]; scale: number } | null = null;
@@ -168,7 +212,11 @@ export function bestGrid(n: number, pageW: number, pageH: number, sheet: [number
   return best!;
 }
 
-export async function variasPorHoja(files: InFile[], o: VariasPorHojaOptions, progress?: Progress): Promise<ToolResult> {
+export async function variasPorHoja(
+  files: InFile[],
+  o: VariasPorHojaOptions,
+  progress?: Progress,
+): Promise<ToolResult> {
   const outputs: OutFile[] = [];
   for (const [n, file] of files.entries()) {
     const src = await loadPdf(file);
@@ -189,7 +237,15 @@ export async function variasPorHoja(files: InFile[], o: VariasPorHojaOptions, pr
         if (o.direccion === "rtl") col = grid.cols - 1 - col;
         const x = col * cellW + (cellW * pad) / 2;
         const y = SH - (row + 1) * cellH + (cellH * pad) / 2;
-        const rect = drawUpright(sheet, embedded[start + k], rotationOf(pages[start + k]), x, y, cellW * (1 - pad), cellH * (1 - pad));
+        const rect = drawUpright(
+          sheet,
+          embedded[start + k],
+          rotationOf(pages[start + k]),
+          x,
+          y,
+          cellW * (1 - pad),
+          cellH * (1 - pad),
+        );
         if (o.bordes) {
           sheet.drawRectangle({ ...rect, borderColor: hexColor(o.color_borde), borderWidth: o.ancho_borde });
         }
@@ -222,7 +278,12 @@ const BOOKLET_SHEETS: Record<FolletoOptions["papel"], string | [number, number]>
   letter_media_carta: "Letter",
 };
 
-export async function folleto(files: InFile[], o: FolletoOptions, progress?: Progress, locale?: Locale): Promise<ToolResult> {
+export async function folleto(
+  files: InFile[],
+  o: FolletoOptions,
+  progress?: Progress,
+  locale?: Locale,
+): Promise<ToolResult> {
   const outputs: OutFile[] = [];
   for (const [n, file] of files.entries()) {
     const src = await loadPdf(file);
@@ -258,7 +319,10 @@ export async function folleto(files: InFile[], o: FolletoOptions, progress?: Pro
       const reversed = await PDFDocument.create();
       const backPages = await reversed.copyPages(backs, backs.getPageIndices().reverse());
       backPages.forEach((p) => reversed.addPage(p));
-      const parts = [pdfOut(`${stem(file.name)}-folleto-anversos.pdf`, await savePdf(fronts)), pdfOut(`${stem(file.name)}-folleto-reversos.pdf`, await savePdf(reversed))];
+      const parts = [
+        pdfOut(`${stem(file.name)}-folleto-anversos.pdf`, await savePdf(fronts)),
+        pdfOut(`${stem(file.name)}-folleto-reversos.pdf`, await savePdf(reversed)),
+      ];
       outputs.push(...parts, zipOutputs(parts, `${stem(file.name)}-folleto.zip`));
     } else {
       outputs.push(pdfOut(derivedName(file.name, "-folleto", "pdf"), await savePdf(single)));
@@ -297,7 +361,10 @@ interface Margins {
 }
 
 /** Lleva márgenes de la página vista (izquierda, arriba…) a los bordes del espacio de usuario según /Rotate. */
-export function marginsToUser(m: Margins, rotation: Rotation): { left: number; right: number; bottom: number; top: number } {
+export function marginsToUser(
+  m: Margins,
+  rotation: Rotation,
+): { left: number; right: number; bottom: number; top: number } {
   switch (rotation) {
     case 90:
       return { bottom: m.left, top: m.right, right: m.bottom, left: m.top };
@@ -312,7 +379,10 @@ export function marginsToUser(m: Margins, rotation: Rotation): { left: number; r
 
 /** Caja del contenido no blanco de un ráster (en píxeles), o `null` si la página está en blanco. */
 export function contentBounds(img: { width: number; height: number; data: Uint8ClampedArray }, threshold = 245) {
-  let minX = img.width, minY = img.height, maxX = -1, maxY = -1;
+  let minX = img.width,
+    minY = img.height,
+    maxX = -1,
+    maxY = -1;
   for (let y = 0; y < img.height; y += 1) {
     for (let x = 0; x < img.width; x += 1) {
       const i = (y * img.width + x) * 4;
@@ -327,7 +397,13 @@ export function contentBounds(img: { width: number; height: number; data: Uint8C
   return maxX < 0 ? null : { minX, minY, maxX, maxY };
 }
 
-export async function recortar(files: InFile[], o: RecortarOptions, renderer?: PdfRenderer, progress?: Progress, locale?: Locale): Promise<ToolResult> {
+export async function recortar(
+  files: InFile[],
+  o: RecortarOptions,
+  renderer?: PdfRenderer,
+  progress?: Progress,
+  locale?: Locale,
+): Promise<ToolResult> {
   if (o.automatico && !renderer) throw new ToolError("INTERNAL", "Falta el renderizador para el recorte automático");
   const outputs: OutFile[] = [];
   const notes: string[] = [];
@@ -372,7 +448,12 @@ export async function recortar(files: InFile[], o: RecortarOptions, renderer?: P
           throw new ToolError("INVALID_OPTIONS", `Los márgenes dejan vacía la página ${i + 1}`);
         }
         const u = marginsToUser(m, rotation);
-        const rect = { x: box.x + u.left, y: box.y + u.bottom, width: box.width - u.left - u.right, height: box.height - u.bottom - u.top };
+        const rect = {
+          x: box.x + u.left,
+          y: box.y + u.bottom,
+          width: box.width - u.left - u.right,
+          height: box.height - u.bottom - u.top,
+        };
         if (o.caja === "TrimBox") page.setTrimBox(rect.x, rect.y, rect.width, rect.height);
         else page.setCropBox(rect.x, rect.y, rect.width, rect.height);
       }
@@ -435,7 +516,12 @@ export function flattenAnnotations(doc: PDFDocument): number {
         const [rx0, ry0, rx1, ry1] = numbers(annot.lookupMaybe(PDFName.of("Rect"), PDFArray), [0, 0, 0, 0]);
         const [bx0, by0, bx1, by1] = numbers(stream.dict.lookupMaybe(PDFName.of("BBox"), PDFArray), [0, 0, 1, 1]);
         const [a, b, c, d, e, f] = numbers(stream.dict.lookupMaybe(PDFName.of("Matrix"), PDFArray), [1, 0, 0, 1, 0, 0]);
-        const corners = [[bx0, by0], [bx1, by0], [bx0, by1], [bx1, by1]].map(([x, y]) => [a * x + c * y + e, b * x + d * y + f]);
+        const corners = [
+          [bx0, by0],
+          [bx1, by0],
+          [bx0, by1],
+          [bx1, by1],
+        ].map(([x, y]) => [a * x + c * y + e, b * x + d * y + f]);
         const tx0 = Math.min(...corners.map((p) => p[0]));
         const ty0 = Math.min(...corners.map((p) => p[1]));
         const tx1 = Math.max(...corners.map((p) => p[0]));
@@ -458,7 +544,12 @@ export function flattenAnnotations(doc: PDFDocument): number {
   return count;
 }
 
-export async function aplanar(files: InFile[], o: AplanarOptions, progress?: Progress, locale?: Locale): Promise<ToolResult> {
+export async function aplanar(
+  files: InFile[],
+  o: AplanarOptions,
+  progress?: Progress,
+  locale?: Locale,
+): Promise<ToolResult> {
   const outputs: OutFile[] = [];
   const notes: string[] = [];
   for (const [n, file] of files.entries()) {
@@ -476,4 +567,3 @@ export async function aplanar(files: InFile[], o: AplanarOptions, progress?: Pro
   }
   return { outputs: withBatchZip(outputs, "pdf-aplanados.zip"), notes };
 }
-

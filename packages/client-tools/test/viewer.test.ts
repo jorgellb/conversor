@@ -9,7 +9,10 @@ describe("lector-pdf: marcadores y capa de texto (A.7)", () => {
   it("lee los marcadores con su página de destino", async () => {
     const doc = await PDFDocument.create();
     for (let i = 0; i < 3; i += 1) doc.addPage([300, 300]);
-    addOutline(doc, [{ title: "Introducción", pageIndex: 0 }, { title: "Capítulo 2: Año fiscal", pageIndex: 2 }]);
+    addOutline(doc, [
+      { title: "Introducción", pageIndex: 0 },
+      { title: "Capítulo 2: Año fiscal", pageIndex: 2 },
+    ]);
     const pdf = await nodeRenderer.open(await doc.save());
     try {
       expect(pdf.outline()).toEqual([
@@ -80,7 +83,8 @@ describe("lector-pdf: enlaces pulsables (A.7, D-23 y D-152)", () => {
     const p1 = doc.addPage([400, 300]);
     const p2 = doc.addPage([400, 300]);
     if (rotate) p1.setRotation(degrees(rotate));
-    const annot = (dict: Record<string, unknown>) => p1.node.addAnnot(doc.context.register(doc.context.obj({ Type: "Annot", Subtype: "Link", ...dict })));
+    const annot = (dict: Record<string, unknown>) =>
+      p1.node.addAnnot(doc.context.register(doc.context.obj({ Type: "Annot", Subtype: "Link", ...dict })));
     annot({ Rect: [20, 250, 120, 270], Dest: [p2.ref, PDFName.of("Fit")] });
     annot({ Rect: [20, 200, 120, 220], A: { S: "URI", URI: PDFString.of("https://example.com/informe?a=1") } });
     annot({ Rect: [20, 150, 120, 170], A: { S: "GoTo", D: [p2.ref, PDFName.of("XYZ"), null, null, null] } });

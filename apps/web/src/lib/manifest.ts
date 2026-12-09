@@ -66,7 +66,13 @@ export async function buildManifest(locale: Locale): Promise<MetadataRoute.Manif
   const shortcuts = SHORTCUTS.flatMap((slug) => {
     const tool = toolBySlugEs(slug);
     if (!tool || disabledByEnv(slug)) return [];
-    return [{ name: nameOf(tool, locale), url: toolPath(locale, tool), icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] }];
+    return [
+      {
+        name: nameOf(tool, locale),
+        url: toolPath(locale, tool),
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      },
+    ];
   });
   const types = openWithTypes();
   return {

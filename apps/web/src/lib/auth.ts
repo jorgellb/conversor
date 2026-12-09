@@ -61,13 +61,19 @@ function build() {
     // Better Auth (3 cada 10 s o cada minuto). La sesión y el JWT se piden en cada página: con 30 por minuto, quien navega
     // deprisa, o varias personas tras la misma IP (oficina, CGNAT del móvil), parecía no haber entrado (D-267).
     rateLimit: {
-      enabled: true, window: 60, max: 30,
+      enabled: true,
+      window: 60,
+      max: 30,
       customRules: { "/get-session": { window: 60, max: 600 }, "/token": { window: 60, max: 300 } },
     },
     advanced: {
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] },
       // Los correos salen sin que la respuesta los espere: el tiempo del SMTP no revela si el correo tiene cuenta (D-277).
-      backgroundTasks: { handler: (task) => { void task; } },
+      backgroundTasks: {
+        handler: (task) => {
+          void task;
+        },
+      },
     },
     plugins: [
       jwt({
@@ -76,7 +82,11 @@ function build() {
           issuer: baseURL,
           audience: baseURL,
           expirationTime: "15m",
-          definePayload: ({ user }) => ({ email: user.email, email_verified: user.emailVerified, role: (user as { role?: string }).role ?? "user" }),
+          definePayload: ({ user }) => ({
+            email: user.email,
+            email_verified: user.emailVerified,
+            role: (user as { role?: string }).role ?? "user",
+          }),
         },
       }),
       admin(),

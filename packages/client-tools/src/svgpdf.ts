@@ -56,7 +56,8 @@ const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"'
 
 function decodeEntities(v: string): string {
   return v.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
-    if (e[0] === "#") return String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+    if (e[0] === "#")
+      return String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
     return ENTITIES[e] ?? m;
   });
 }
@@ -65,21 +66,24 @@ function decodeEntities(v: string): string {
 export function parseSvg(text: string): SvgNode {
   const root: SvgNode = { name: "#root", attrs: {}, children: [] };
   const stack: SvgNode[] = [root];
-  const tag = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<\/\s*([\w:.-]+)\s*>|<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
+  const tag =
+    /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<\/\s*([\w:.-]+)\s*>|<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
   let m: RegExpExecArray | null;
   let last = 0;
   while ((m = tag.exec(text))) {
     const between = text.slice(last, m.index);
     last = tag.lastIndex;
     const current = stack[stack.length - 1];
-    if (between.trim() && (current.name === "text" || current.name === "tspan")) current.text = (current.text ?? "") + decodeEntities(between);
+    if (between.trim() && (current.name === "text" || current.name === "tspan"))
+      current.text = (current.text ?? "") + decodeEntities(between);
     if (m[1]) {
       if (stack.length > 1) stack.pop();
       continue;
     }
     if (!m[2]) continue;
     const attrs: Record<string, string> = {};
-    for (const a of m[3].matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1]] = decodeEntities(a[2] ?? a[3] ?? "");
+    for (const a of m[3].matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g))
+      attrs[a[1]] = decodeEntities(a[2] ?? a[3] ?? "");
     const node: SvgNode = { name: m[2].replace(/^svg:/, ""), attrs, children: [] };
     stack[stack.length - 1].children.push(node);
     if (!m[4]) stack.push(node);
@@ -96,13 +100,19 @@ const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
 
 export function multiply(m: Matrix, n: Matrix): Matrix {
   return [
-    m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
-    m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
-    m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
+    m[0] * n[0] + m[2] * n[1],
+    m[1] * n[0] + m[3] * n[1],
+    m[0] * n[2] + m[2] * n[3],
+    m[1] * n[2] + m[3] * n[3],
+    m[0] * n[4] + m[2] * n[5] + m[4],
+    m[1] * n[4] + m[3] * n[5] + m[5],
   ];
 }
 
-const apply = (m: Matrix, x: number, y: number): [number, number] => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+const apply = (m: Matrix, x: number, y: number): [number, number] => [
+  m[0] * x + m[2] * y + m[4],
+  m[1] * x + m[3] * y + m[5],
+];
 
 const numbers = (s: string) => (s.match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) ?? []).map(Number);
 
@@ -128,10 +138,24 @@ export function parseTransform(value: string | undefined): Matrix {
 }
 
 /** Trazado absoluto: movimientos, líneas, curvas cúbicas y cierres. */
-export type Seg = ["M", number, number] | ["L", number, number] | ["C", number, number, number, number, number, number] | ["Z"];
+export type Seg =
+  | ["M", number, number]
+  | ["L", number, number]
+  | ["C", number, number, number, number, number, number]
+  | ["Z"];
 
 /** Arco elíptico de SVG como curvas cúbicas (SVG 1.1, apéndice F.6). */
-function arcToCubics(x1: number, y1: number, rxIn: number, ryIn: number, angle: number, large: boolean, sweep: boolean, x2: number, y2: number): Seg[] {
+function arcToCubics(
+  x1: number,
+  y1: number,
+  rxIn: number,
+  ryIn: number,
+  angle: number,
+  large: boolean,
+  sweep: boolean,
+  x2: number,
+  y2: number,
+): Seg[] {
   if (x1 === x2 && y1 === y2) return [];
   let rx = Math.abs(rxIn);
   let ry = Math.abs(ryIn);
@@ -166,7 +190,10 @@ function arcToCubics(x1: number, y1: number, rxIn: number, ryIn: number, angle: 
   const count = Math.max(1, Math.ceil(Math.abs(delta) / (Math.PI / 2) - 1e-9));
   const step = delta / count;
   const k = (4 / 3) * Math.tan(step / 4);
-  const map = (x: number, y: number): [number, number] => [cx + rx * x * cos - ry * y * sin, cy + rx * x * sin + ry * y * cos];
+  const map = (x: number, y: number): [number, number] => [
+    cx + rx * x * cos - ry * y * sin,
+    cy + rx * x * sin + ry * y * cos,
+  ];
   const out: Seg[] = [];
   for (let i = 0; i < count; i += 1) {
     const a1 = theta + i * step;
@@ -266,7 +293,15 @@ export function parsePathData(d: string): Seg[] {
       }
       const ex = (rel ? x : 0) + num();
       const ey = (rel ? y : 0) + num();
-      out.push(["C", x + (2 / 3) * (qx - x), y + (2 / 3) * (qy - y), ex + (2 / 3) * (qx - ex), ey + (2 / 3) * (qy - ey), ex, ey]);
+      out.push([
+        "C",
+        x + (2 / 3) * (qx - x),
+        y + (2 / 3) * (qy - y),
+        ex + (2 / 3) * (qx - ex),
+        ey + (2 / 3) * (qy - ey),
+        ex,
+        ey,
+      ]);
       lastQuad = [qx, qy];
       lastCtrl = null;
       x = ex;
@@ -332,10 +367,16 @@ export function shapePath(node: SvgNode): Seg[] | null {
       const ox = rx * (1 - KAPPA);
       const oy = ry * (1 - KAPPA);
       return [
-        ["M", x + rx, y], ["L", x + w - rx, y], ["C", x + w - ox, y, x + w, y + oy, x + w, y + ry],
-        ["L", x + w, y + h - ry], ["C", x + w, y + h - oy, x + w - ox, y + h, x + w - rx, y + h],
-        ["L", x + rx, y + h], ["C", x + ox, y + h, x, y + h - oy, x, y + h - ry],
-        ["L", x, y + ry], ["C", x, y + oy, x + ox, y, x + rx, y], ["Z"],
+        ["M", x + rx, y],
+        ["L", x + w - rx, y],
+        ["C", x + w - ox, y, x + w, y + oy, x + w, y + ry],
+        ["L", x + w, y + h - ry],
+        ["C", x + w, y + h - oy, x + w - ox, y + h, x + w - rx, y + h],
+        ["L", x + rx, y + h],
+        ["C", x + ox, y + h, x, y + h - oy, x, y + h - ry],
+        ["L", x, y + ry],
+        ["C", x, y + oy, x + ox, y, x + rx, y],
+        ["Z"],
       ];
     }
     case "circle":
@@ -351,7 +392,13 @@ export function shapePath(node: SvgNode): Seg[] | null {
 
 // ——— Color y pintura ———
 
-const NAMED: Record<string, [number, number, number]> = { black: [0, 0, 0], white: [255, 255, 255], red: [255, 0, 0], green: [0, 128, 0], blue: [0, 0, 255] };
+const NAMED: Record<string, [number, number, number]> = {
+  black: [0, 0, 0],
+  white: [255, 255, 255],
+  red: [255, 0, 0],
+  green: [0, 128, 0],
+  blue: [0, 0, 255],
+};
 
 export function parseColor(value: string | undefined): [number, number, number] | null {
   const v = (value ?? "").trim().toLowerCase();
@@ -507,34 +554,53 @@ function emitPath(ctx: Context, segs: Seg[], m: Matrix): void {
   for (const s of segs) {
     if (s[0] === "M") ctx.ops.push(moveTo(...apply(m, s[1], s[2])));
     else if (s[0] === "L") ctx.ops.push(lineTo(...apply(m, s[1], s[2])));
-    else if (s[0] === "C") ctx.ops.push(appendBezierCurve(...apply(m, s[1], s[2]), ...apply(m, s[3], s[4]), ...apply(m, s[5], s[6])));
+    else if (s[0] === "C")
+      ctx.ops.push(appendBezierCurve(...apply(m, s[1], s[2]), ...apply(m, s[3], s[4]), ...apply(m, s[5], s[6])));
     else ctx.ops.push(closePath());
   }
 }
 
-function shadingName(ctx: Context, g: Gradient, bbox: [number, number, number, number] | null): { name: PDFName; matrix: Matrix } {
+function shadingName(
+  ctx: Context,
+  g: Gradient,
+  bbox: [number, number, number, number] | null,
+): { name: PDFName; matrix: Matrix } {
   const a = g.attrs;
   const userSpace = a.gradientUnits === "userSpaceOnUse";
   let matrix = parseTransform(a.gradientTransform);
   if (!userSpace && bbox) matrix = multiply([bbox[2], 0, 0, bbox[3], bbox[0], bbox[1]], matrix);
-  const pct = (v: string | undefined, def: number) => (v === undefined ? def : v.trim().endsWith("%") ? parseFloat(v) / 100 : parseFloat(v));
-  const coords = g.kind === "linear"
-    ? [pct(a.x1, 0), pct(a.y1, 0), pct(a.x2, 1), pct(a.y2, 0)]
-    : [pct(a.fx, pct(a.cx, 0.5)), pct(a.fy, pct(a.cy, 0.5)), 0, pct(a.cx, 0.5), pct(a.cy, 0.5), pct(a.r, 0.5)];
+  const pct = (v: string | undefined, def: number) =>
+    v === undefined ? def : v.trim().endsWith("%") ? parseFloat(v) / 100 : parseFloat(v);
+  const coords =
+    g.kind === "linear"
+      ? [pct(a.x1, 0), pct(a.y1, 0), pct(a.x2, 1), pct(a.y2, 0)]
+      : [pct(a.fx, pct(a.cx, 0.5)), pct(a.fy, pct(a.cy, 0.5)), 0, pct(a.cx, 0.5), pct(a.cy, 0.5), pct(a.r, 0.5)];
   // Paradas en orden y sin tramos vacíos; antes de la primera y después de la última, su color (como en SVG).
-  const sorted = (g.stops.length ? g.stops : [{ offset: 0, color: [0, 0, 0] as [number, number, number] }])
-    .map((st, i, all) => ({ ...st, offset: Math.max(st.offset, ...all.slice(0, i).map((p) => p.offset)) }));
-  const stops = [{ ...sorted[0], offset: 0 }, ...sorted, { ...sorted[sorted.length - 1], offset: 1 }]
-    .filter((st, i, all) => i === 0 || st.offset > all[i - 1].offset || i === all.length - 1);
+  const sorted = (g.stops.length ? g.stops : [{ offset: 0, color: [0, 0, 0] as [number, number, number] }]).map(
+    (st, i, all) => ({ ...st, offset: Math.max(st.offset, ...all.slice(0, i).map((p) => p.offset)) }),
+  );
+  const stops = [{ ...sorted[0], offset: 0 }, ...sorted, { ...sorted[sorted.length - 1], offset: 1 }].filter(
+    (st, i, all) => i === 0 || st.offset > all[i - 1].offset || i === all.length - 1,
+  );
   const c = (rgb: [number, number, number]) => rgb.map((v) => v / 255);
-  const pairs = stops.slice(1).map((st, i) => [stops[i], st] as const).filter(([a0, a1]) => a1.offset > a0.offset);
+  const pairs = stops
+    .slice(1)
+    .map((st, i) => [stops[i], st] as const)
+    .filter(([a0, a1]) => a1.offset > a0.offset);
   const segments = pairs.length ? pairs : [[stops[0], stops[0]] as const];
-  const fns = segments.map(([s0, s1]) => ctx.doc.context.obj({ FunctionType: 2, Domain: [0, 1], C0: c(s0.color), C1: c(s1.color), N: 1 }));
-  const fn = fns.length === 1
-    ? fns[0]
-    : ctx.doc.context.obj({
-      FunctionType: 3, Domain: [0, 1], Functions: fns, Bounds: segments.slice(1).map(([s0]) => s0.offset), Encode: fns.flatMap(() => [0, 1]),
-    });
+  const fns = segments.map(([s0, s1]) =>
+    ctx.doc.context.obj({ FunctionType: 2, Domain: [0, 1], C0: c(s0.color), C1: c(s1.color), N: 1 }),
+  );
+  const fn =
+    fns.length === 1
+      ? fns[0]
+      : ctx.doc.context.obj({
+          FunctionType: 3,
+          Domain: [0, 1],
+          Functions: fns,
+          Bounds: segments.slice(1).map(([s0]) => s0.offset),
+          Encode: fns.flatMap(() => [0, 1]),
+        });
   const shading = ctx.doc.context.obj({
     ShadingType: g.kind === "linear" ? 2 : 3,
     ColorSpace: "DeviceRGB",
@@ -580,7 +646,8 @@ function applyClip(ctx: Context, id: string, m: Matrix): boolean {
   const collect = (node: SvgNode, parent: Matrix) => {
     const local = multiply(parent, parseTransform(node.attrs.transform));
     const segs = shapePath(node);
-    if (segs) shapes.push({ segs, m: local, evenodd: (style(node, "clip-rule") ?? style(node, "fill-rule")) === "evenodd" });
+    if (segs)
+      shapes.push({ segs, m: local, evenodd: (style(node, "clip-rule") ?? style(node, "fill-rule")) === "evenodd" });
     else if (node.name === "g") for (const c of node.children) collect(c, local);
   };
   for (const c of cp.children) collect(c, m);
@@ -628,11 +695,22 @@ async function drawImage(ctx: Context, node: SvgNode, m: Matrix): Promise<void> 
     w = natural.width * s;
     h = natural.height * s;
   }
-  ctx.ops.push(pushGraphicsState(), concatTransformationMatrix(...multiply(m, [w, 0, 0, -h, dx, dy + h])), drawObject(name), popGraphicsState());
+  ctx.ops.push(
+    pushGraphicsState(),
+    concatTransformationMatrix(...multiply(m, [w, 0, 0, -h, dx, dy + h])),
+    drawObject(name),
+    popGraphicsState(),
+  );
 }
 
 async function draw(ctx: Context, node: SvgNode, parent: Matrix): Promise<void> {
-  if (style(node, "display") === "none" || node.name === "defs" || node.name === "clipPath" || node.name.endsWith("Gradient")) return;
+  if (
+    style(node, "display") === "none" ||
+    node.name === "defs" ||
+    node.name === "clipPath" ||
+    node.name.endsWith("Gradient")
+  )
+    return;
   const m = multiply(parent, parseTransform(node.attrs.transform));
   const clipId = refId(node.attrs["clip-path"]);
   if (node.name === "g" || node.name === "svg") {
@@ -672,7 +750,10 @@ async function draw(ctx: Context, node: SvgNode, parent: Matrix): Promise<void> 
     emitPath(ctx, segs, m);
     ctx.ops.push(evenodd ? clipEvenOdd() : clip(), endPath());
     const { name, matrix } = shadingName(ctx, gradient, bboxOf(segs));
-    ctx.ops.push(concatTransformationMatrix(...multiply(m, matrix)), PDFOperator.of(PDFOperatorNames.ShadingFill, [name]));
+    ctx.ops.push(
+      concatTransformationMatrix(...multiply(m, matrix)),
+      PDFOperator.of(PDFOperatorNames.ShadingFill, [name]),
+    );
   } else if (fillColor) {
     ctx.ops.push(setFillingRgbColor(...(fillColor.map((v) => v / 255) as [number, number, number])));
     emitPath(ctx, segs, m);
@@ -686,7 +767,12 @@ async function draw(ctx: Context, node: SvgNode, parent: Matrix): Promise<void> 
     // Grosor del trazo en el espacio de la página (escala media de la transformación).
     const scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
     const strokeAlpha = alphaOf(style(node, "stroke-opacity")) * opacity;
-    ctx.ops.push(pushGraphicsState(), ...opacityOps(ctx, 1, strokeAlpha), setStrokingRgbColor(...(strokeColor.map((v) => v / 255) as [number, number, number])), setLineWidth(width * scale));
+    ctx.ops.push(
+      pushGraphicsState(),
+      ...opacityOps(ctx, 1, strokeAlpha),
+      setStrokingRgbColor(...(strokeColor.map((v) => v / 255) as [number, number, number])),
+      setLineWidth(width * scale),
+    );
     emitPath(ctx, segs, m);
     ctx.ops.push(stroke(), popGraphicsState());
   }
@@ -696,11 +782,13 @@ function collectDefs(node: SvgNode, ctx: Pick<Context, "clips" | "gradients">): 
   for (const c of node.children) {
     if (c.name === "clipPath" && c.attrs.id) ctx.clips.set(c.attrs.id, c);
     else if ((c.name === "linearGradient" || c.name === "radialGradient") && c.attrs.id) {
-      const stops = c.children.filter((s) => s.name === "stop").map((s) => {
-        const raw = s.attrs.offset ?? "0";
-        const offset = Math.max(0, Math.min(1, raw.trim().endsWith("%") ? parseFloat(raw) / 100 : parseFloat(raw)));
-        return { offset, color: parseColor(style(s, "stop-color")) ?? [0, 0, 0] as [number, number, number] };
-      });
+      const stops = c.children
+        .filter((s) => s.name === "stop")
+        .map((s) => {
+          const raw = s.attrs.offset ?? "0";
+          const offset = Math.max(0, Math.min(1, raw.trim().endsWith("%") ? parseFloat(raw) / 100 : parseFloat(raw)));
+          return { offset, color: parseColor(style(s, "stop-color")) ?? ([0, 0, 0] as [number, number, number]) };
+        });
       ctx.gradients.set(c.attrs.id, { kind: c.name === "linearGradient" ? "linear" : "radial", attrs: c.attrs, stops });
     }
     collectDefs(c, ctx);
@@ -738,8 +826,18 @@ export async function addSvgPage(doc: PDFDocument, svgText: string, o: SvgPdfOpt
   const ph = o.pageSize?.height ?? height * 0.75;
   const page = doc.addPage([pw, ph]);
   const ctx: Context = {
-    doc, page, clips: new Map(), gradients: new Map(), ops: [], shadings: 0, images: new Map(), warnings: new Set(),
-    fonts: o.fonts, embedded: new Map(), alphas: new Map(), refs: o.images,
+    doc,
+    page,
+    clips: new Map(),
+    gradients: new Map(),
+    ops: [],
+    shadings: 0,
+    images: new Map(),
+    warnings: new Set(),
+    fonts: o.fonts,
+    embedded: new Map(),
+    alphas: new Map(),
+    refs: o.images,
   };
   collectDefs(svg, ctx);
   const sx = pw / viewBox[2];
@@ -751,7 +849,11 @@ export async function addSvgPage(doc: PDFDocument, svgText: string, o: SvgPdfOpt
   return [...ctx.warnings];
 }
 
-export async function svgToPdf(svgText: string, title?: string, fonts?: FontLoader): Promise<{ bytes: Uint8Array; warnings: string[] }> {
+export async function svgToPdf(
+  svgText: string,
+  title?: string,
+  fonts?: FontLoader,
+): Promise<{ bytes: Uint8Array; warnings: string[] }> {
   const doc = await PDFDocument.create();
   if (title) doc.setTitle(title);
   const warnings = await addSvgPage(doc, svgText, { fonts });

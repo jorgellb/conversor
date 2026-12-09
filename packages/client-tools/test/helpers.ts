@@ -4,12 +4,17 @@ import type { InFile } from "../src/common";
 import { pageContent } from "../src/pdfutil";
 
 /** PDF de prueba: la página i mide (200 + i) puntos de ancho para poder comprobar el orden. */
-export async function makePdf(name: string, pages: number, opts: { blankAt?: number[]; text?: boolean } = {}): Promise<InFile> {
+export async function makePdf(
+  name: string,
+  pages: number,
+  opts: { blankAt?: number[]; text?: boolean } = {},
+): Promise<InFile> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   for (let i = 0; i < pages; i += 1) {
     const page = doc.addPage([200 + i, 300]);
-    if (opts.text !== false && !opts.blankAt?.includes(i)) page.drawText(`Pagina ${i + 1}`, { x: 20, y: 150, size: 12, font });
+    if (opts.text !== false && !opts.blankAt?.includes(i))
+      page.drawText(`Pagina ${i + 1}`, { x: 20, y: 150, size: 12, font });
   }
   return { name, bytes: await doc.save() };
 }

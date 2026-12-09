@@ -6,7 +6,10 @@ import { isStaleBuild, mayAutoReload } from "../src/lib/stale-build";
 describe("versión nueva de la web (D-305)", () => {
   it.each([
     { name: "ChunkLoadError", message: "Loading chunk 4821 failed." },
-    { name: "Error", message: "Loading chunk static/chunks/0f3a.js failed. (error: https://x/_next/static/chunks/0f3a.js)" },
+    {
+      name: "Error",
+      message: "Loading chunk static/chunks/0f3a.js failed. (error: https://x/_next/static/chunks/0f3a.js)",
+    },
     { name: "Error", message: "Loading CSS chunk 77 failed." },
     { name: "TypeError", message: "Failed to fetch dynamically imported module: https://x/_next/static/chunks/a.js" },
     { name: "TypeError", message: "Importing a module script failed." },

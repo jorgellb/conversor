@@ -9,7 +9,11 @@ test("pdf-a-audio: solo PDF, opciones de la voz, adicionales y límite de caract
   await expect(page.locator('input[type="file"]')).toHaveAttribute("accept", ".pdf");
   await expect(page.getByLabel("Páginas", { exact: true })).toHaveValue("todas");
   await expect(page.getByLabel("Idioma del texto")).toHaveValue("auto");
-  await expect(page.getByLabel("Idioma del texto").locator("option")).toHaveText(["Detectar el idioma", "Español", "Inglés"]);
+  await expect(page.getByLabel("Idioma del texto").locator("option")).toHaveText([
+    "Detectar el idioma",
+    "Español",
+    "Inglés",
+  ]);
   await expect(page.getByLabel("Voz", { exact: true })).toHaveValue("predeterminada");
   await expect(page.getByLabel("Velocidad (1 = normal; 2 = el doble de rápido)")).toHaveValue("1");
   await expect(page.getByLabel("Calidad MP3")).toHaveValue("128");
@@ -28,7 +32,11 @@ test("pdf-to-audio en inglés: etiquetas, voces y límite con separador inglés"
   await page.goto("/en/pdf-to-audio");
   await expect(page.getByRole("heading", { level: 1, name: "PDF to audio" })).toBeVisible();
   await expect(page.getByLabel("Text language")).toHaveValue("auto");
-  await expect(page.getByLabel("Voice", { exact: true }).locator("option")).toHaveText(["The recommended one", "Female voice", "Male voice"]);
+  await expect(page.getByLabel("Voice", { exact: true }).locator("option")).toHaveText([
+    "The recommended one",
+    "Female voice",
+    "Male voice",
+  ]);
   await expect(page.getByLabel("MP3 quality").locator("option")).toHaveText(["128 kbps", "192 kbps"]);
   const row = page.getByRole("row", { name: /Characters read per task/ });
   await expect(row.getByRole("cell")).toHaveText(["300,000"]);

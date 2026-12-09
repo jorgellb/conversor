@@ -7,14 +7,24 @@ import { open } from "./helpers";
 import { JPEG_40x20, JPEG_40x20_ROT6, PNG_30x30, WEBP_EXIF, b64 } from "./images.fixture";
 
 const IMG = {
-  tamano_pagina: "A4", dpi: 150, ancho: 210, alto: 297, unidad: "mm", orientacion: "auto", margen: "10",
-  margen_personalizado: 0, unir: true, marcadores: false, ajuste: "encajar",
+  tamano_pagina: "A4",
+  dpi: 150,
+  ancho: 210,
+  alto: 297,
+  unidad: "mm",
+  orientacion: "auto",
+  margen: "10",
+  margen_personalizado: 0,
+  unir: true,
+  marcadores: false,
+  ajuste: "encajar",
 };
 
 function rawImages(doc: Awaited<ReturnType<typeof open>>): Uint8Array[] {
   const found: Uint8Array[] = [];
   for (const [, obj] of doc.context.enumerateIndirectObjects()) {
-    if (obj instanceof PDFRawStream && obj.dict.get(PDFName.of("Subtype"))?.toString() === "/Image") found.push(obj.contents);
+    if (obj instanceof PDFRawStream && obj.dict.get(PDFName.of("Subtype"))?.toString() === "/Image")
+      found.push(obj.contents);
   }
   return found;
 }
@@ -32,17 +42,31 @@ describe("imagenes-a-pdf en el navegador", () => {
   });
 
   it("respeta la orientación EXIF 6 (foto en vertical)", async () => {
-    const res = await runClientTool("jpg-a-pdf", [{ name: "movil.jpg", bytes: b64(JPEG_40x20_ROT6) }], { ...IMG, tamano_pagina: "segun_imagen", margen: "0", dpi: 72 });
+    const res = await runClientTool("jpg-a-pdf", [{ name: "movil.jpg", bytes: b64(JPEG_40x20_ROT6) }], {
+      ...IMG,
+      tamano_pagina: "segun_imagen",
+      margen: "0",
+      dpi: 72,
+    });
     const page = (await open(res.outputs[0].bytes)).getPage(0);
     expect(Math.round(page.getWidth())).toBe(20);
     expect(Math.round(page.getHeight())).toBe(40);
   });
 
   it("varias imágenes por separado con ZIP, y marcadores al unir", async () => {
-    const files = [{ name: "a.jpg", bytes: b64(JPEG_40x20) }, { name: "b.png", bytes: b64(PNG_30x30) }];
+    const files = [
+      { name: "a.jpg", bytes: b64(JPEG_40x20) },
+      { name: "b.png", bytes: b64(PNG_30x30) },
+    ];
     const sep = await runClientTool("imagenes-a-pdf", files, { ...IMG, unir: false });
     expect(sep.outputs.map((o) => o.name)).toEqual(["a.pdf", "b.pdf", "imagenes-pdf.zip"]);
-    const joined = await runClientTool("imagenes-a-pdf", files, { ...IMG, marcadores: true, tamano_pagina: "personalizado", ancho: 100, alto: 100 });
+    const joined = await runClientTool("imagenes-a-pdf", files, {
+      ...IMG,
+      marcadores: true,
+      tamano_pagina: "personalizado",
+      ancho: 100,
+      alto: 100,
+    });
     const doc = await open(joined.outputs[0].bytes);
     expect(doc.getPageCount()).toBe(2);
     expect(Math.round(doc.getPage(1).getWidth())).toBe(283);
@@ -84,7 +108,11 @@ describe("EXIF", () => {
 function fakeCodec(log: object[]): ImageCodec {
   return {
     async decode(file) {
-      return { width: file.name.includes("grande") ? 4000 : 40, height: file.name.includes("grande") ? 3000 : 20, source: file.name };
+      return {
+        width: file.name.includes("grande") ? 4000 : 40,
+        height: file.name.includes("grande") ? 3000 : 20,
+        source: file.name,
+      };
     },
     async encode(img: Decoded, target) {
       log.push({ src: img.source, ...target });
@@ -105,8 +133,12 @@ describe("herramientas de imagen", () => {
 
   it("webp-a-jpg con fondo, calidad y metadatos conservados", async () => {
     const log: Record<string, unknown>[] = [];
-    const res = await runClientTool("webp-a-jpg", [{ name: "foto.webp", bytes: b64(WEBP_EXIF) }],
-      { calidad: 80, fondo: "#FF0000", conservar_metadatos: true }, { codec: fakeCodec(log) });
+    const res = await runClientTool(
+      "webp-a-jpg",
+      [{ name: "foto.webp", bytes: b64(WEBP_EXIF) }],
+      { calidad: 80, fondo: "#FF0000", conservar_metadatos: true },
+      { codec: fakeCodec(log) },
+    );
     expect(log[0]).toMatchObject({ format: "jpg", quality: 0.8, background: "#FF0000" });
     expect(res.outputs[0].name).toBe("foto.jpg");
     expect(new TextDecoder("latin1").decode(extractExif(res.outputs[0].bytes)!)).toContain("Camara de prueba");
@@ -115,18 +147,30 @@ describe("herramientas de imagen", () => {
   it("comprimir-imagen nunca devuelve un archivo mayor y respeta el ancho máximo", async () => {
     const log: Record<string, unknown>[] = [];
     const small = b64(JPEG_40x20).slice(0, 200);
-    const res = await runClientTool("comprimir-imagen", [{ name: "mini.jpg", bytes: small }],
-      { calidad: 75, formato: "mismo", ancho_maximo: null, quitar_metadatos: false }, { codec: fakeCodec(log) });
+    const res = await runClientTool(
+      "comprimir-imagen",
+      [{ name: "mini.jpg", bytes: small }],
+      { calidad: 75, formato: "mismo", ancho_maximo: null, quitar_metadatos: false },
+      { codec: fakeCodec(log) },
+    );
     expect(res.outputs[0].note).toBe("NOT_SMALLER");
     expect(res.outputs[0].bytes.length).toBe(200);
-    await runClientTool("comprimir-imagen", [{ name: "grande.jpg", bytes: b64(JPEG_40x20) }],
-      { calidad: 75, formato: "webp", ancho_maximo: 1000, quitar_metadatos: true }, { codec: fakeCodec(log) });
+    await runClientTool(
+      "comprimir-imagen",
+      [{ name: "grande.jpg", bytes: b64(JPEG_40x20) }],
+      { calidad: 75, formato: "webp", ancho_maximo: 1000, quitar_metadatos: true },
+      { codec: fakeCodec(log) },
+    );
     expect(log[1]).toMatchObject({ width: 1000, height: 750, format: "webp" });
   });
 
   it("redimensionar-imagen nombra la salida con las dimensiones", async () => {
-    const res = await runClientTool("redimensionar-imagen", [{ name: "grande.png", bytes: b64(PNG_30x30) }],
-      { modo: "ancho", porcentaje: 50, ancho: 800, alto: 600, formato: "mismo", calidad: 90 }, { codec: fakeCodec([]) });
+    const res = await runClientTool(
+      "redimensionar-imagen",
+      [{ name: "grande.png", bytes: b64(PNG_30x30) }],
+      { modo: "ancho", porcentaje: 50, ancho: 800, alto: 600, formato: "mismo", calidad: 90 },
+      { codec: fakeCodec([]) },
+    );
     expect(res.outputs[0].name).toBe("grande-800x600.png");
   });
 });

@@ -6,14 +6,26 @@ import { CLOUD_CSP, cloudConfig } from "./cloud-config";
 const TURNSTILE = "https://challenges.cloudflare.com";
 // Botones de PayPal (D-273), solo en la página del pase: los dominios que pide la guía de CSP de PayPal.
 const PAYPAL_SLUGS = new Set<string>(["pase", "pass"]);
-const PAYPAL = { script: ["https://*.paypal.com", "https://*.paypalobjects.com"], connect: ["https://*.paypal.com", "https://*.paypalobjects.com"],
-  frame: ["https://*.paypal.com"], img: ["https://*.paypal.com", "https://*.paypalobjects.com"] };
+const PAYPAL = {
+  script: ["https://*.paypal.com", "https://*.paypalobjects.com"],
+  connect: ["https://*.paypal.com", "https://*.paypalobjects.com"],
+  frame: ["https://*.paypal.com"],
+  img: ["https://*.paypal.com", "https://*.paypalobjects.com"],
+};
 
 // Páginas con Turnstile: herramientas que pueden subir archivos (servidor o híbridas), los dos conversores (pueden acabar
 // en una herramienta de servidor), escaner-pdf (su OCR opcional al terminar sube el PDF a ocr-pdf) y la página del
 // firmante de solicitar-firmas (el código de verificación lleva Turnstile, D-202).
-const TURNSTILE_SLUGS = new Set<string>(["conversor-pdf", "pdf-converter", "convertir-archivo", "file-converter", "escaner-pdf", "pdf-scanner",
-  "firmar-documento", "sign-document"]);
+const TURNSTILE_SLUGS = new Set<string>([
+  "conversor-pdf",
+  "pdf-converter",
+  "convertir-archivo",
+  "file-converter",
+  "escaner-pdf",
+  "pdf-scanner",
+  "firmar-documento",
+  "sign-document",
+]);
 // Páginas con la fila de orígenes del archivo (D-298): las de herramienta y los dos conversores.
 const CONVERTER_SLUGS = ["conversor-pdf", "pdf-converter", "convertir-archivo", "file-converter"];
 const TOOL_SLUGS = new Set<string>(CONVERTER_SLUGS);
@@ -43,7 +55,13 @@ export function buildCsp(nonce: string, pathname: string): string {
   // se permite en todas las páginas de herramienta, y su script sigue cargándose solo al pedir esa sesión.
   const turnstile = TURNSTILE_SLUGS.has(slug) || Boolean(cloud?.importUrl);
   // blob: para leer resultados del navegador («Seguir con otra herramienta», vista previa del folleto).
-  const connect = ["'self'", "blob:", origin(process.env.PUBLIC_API_URL), origin(process.env.PUBLIC_UPLOAD_URL), origin(process.env.PUBLIC_FILES_URL)];
+  const connect = [
+    "'self'",
+    "blob:",
+    origin(process.env.PUBLIC_API_URL),
+    origin(process.env.PUBLIC_UPLOAD_URL),
+    origin(process.env.PUBLIC_FILES_URL),
+  ];
   if (turnstile) connect.push(TURNSTILE);
   if (dev) connect.push("ws:");
   const script = ["'self'", `'nonce-${nonce}'`, "'wasm-unsafe-eval'"];

@@ -8,8 +8,20 @@ import * as THREE from "three";
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 
-import { addEnvironment, canvasPng, eachMaterial, formatMm, frameCamera, isModel, loadModel, ModelError, overrideColor, placeOnFloor,
-  type LoadedModel, type ViewAngle } from "./model3d";
+import {
+  addEnvironment,
+  canvasPng,
+  eachMaterial,
+  formatMm,
+  frameCamera,
+  isModel,
+  loadModel,
+  ModelError,
+  overrideColor,
+  placeOnFloor,
+  type LoadedModel,
+  type ViewAngle,
+} from "./model3d";
 import { useThreeView } from "./useThreeView";
 
 type Axis = "x" | "y" | "z";
@@ -56,7 +68,12 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
     measure.current.group.clear();
     (async () => {
       try {
-        const loaded = await loadModel(main, files.filter((f) => f !== main), { missing: (name) => t("missing", { name }), ktx2: t("ktx2") }, up);
+        const loaded = await loadModel(
+          main,
+          files.filter((f) => f !== main),
+          { missing: (name) => t("missing", { name }), ktx2: t("ktx2") },
+          up,
+        );
         if (cancelled) {
           loaded.dispose();
           return;
@@ -82,8 +99,11 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
         recordUse(spec.slug);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof ModelError && err.code === "MISSING" ? t("error.MISSING", { names: err.message })
-            : t(`error.${err instanceof ModelError ? err.code : "CORRUPT_FILE"}`));
+          setError(
+            err instanceof ModelError && err.code === "MISSING"
+              ? t("error.MISSING", { names: err.message })
+              : t(`error.${err instanceof ModelError ? err.code : "CORRUPT_FILE"}`),
+          );
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -143,9 +163,12 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
   // Sección: el plano deja ver lo que queda por debajo de la posición elegida en el eje.
   useEffect(() => {
     if (!model || !view || !box) return;
-    const axis = section ? new THREE.Vector3(section === "x" ? -1 : 0, section === "y" ? -1 : 0, section === "z" ? -1 : 0) : null;
+    const axis = section
+      ? new THREE.Vector3(section === "x" ? -1 : 0, section === "y" ? -1 : 0, section === "z" ? -1 : 0)
+      : null;
     if (axis) {
-      const lo = box.min[section as Axis], hi = box.max[section as Axis];
+      const lo = box.min[section as Axis],
+        hi = box.max[section as Axis];
       plane.current.normal.copy(axis);
       plane.current.constant = lo + ((hi - lo) * sectionAt) / 100;
     }
@@ -159,27 +182,37 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
     view.invalidate();
   }, [model, view, box, section, sectionAt, color]);
 
-  const setAngle = useCallback((angle: ViewAngle) => {
-    if (!view || !box) return;
-    const center = frameCamera(view.camera, box, angle);
-    view.controls.target.copy(center);
-    view.controls.update();
-    view.invalidate();
-  }, [view, box]);
+  const setAngle = useCallback(
+    (angle: ViewAngle) => {
+      if (!view || !box) return;
+      const center = frameCamera(view.camera, box, angle);
+      view.controls.target.copy(center);
+      view.controls.update();
+      view.invalidate();
+    },
+    [view, box],
+  );
 
   // Medir: dos clics sobre el modelo (sin arrastrar) dan la distancia entre los puntos.
   useEffect(() => {
     if (!view || !model || !measuring) return;
     const canvas = view.renderer.domElement;
     let downAt: [number, number] | null = null;
-    const down = (e: PointerEvent) => { downAt = [e.clientX, e.clientY]; };
+    const down = (e: PointerEvent) => {
+      downAt = [e.clientX, e.clientY];
+    };
     const upHandler = (e: PointerEvent) => {
       if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
       const rect = canvas.getBoundingClientRect();
-      const pointer = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      const pointer = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1,
+      );
       const ray = new THREE.Raycaster();
       ray.setFromCamera(pointer, view.camera);
-      const hit = ray.intersectObject(model.root, true).find((h) => !section || plane.current.distanceToPoint(h.point) >= 0);
+      const hit = ray
+        .intersectObject(model.root, true)
+        .find((h) => !section || plane.current.distanceToPoint(h.point) >= 0);
       if (!hit) return;
       const m = measure.current;
       if (m.points.length >= 2) {
@@ -193,12 +226,18 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
       }
       m.points.push(hit.point.clone());
       const radius = Math.max(box!.getSize(new THREE.Vector3()).length() / 300, 0.05);
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 8), new THREE.MeshBasicMaterial({ color: 0xdc2626, depthTest: false }));
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 12, 8),
+        new THREE.MeshBasicMaterial({ color: 0xdc2626, depthTest: false }),
+      );
       dot.renderOrder = 10;
       dot.position.copy(hit.point);
       m.group.add(dot);
       if (m.points.length === 2) {
-        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(m.points), new THREE.LineBasicMaterial({ color: 0xdc2626, depthTest: false }));
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(m.points),
+          new THREE.LineBasicMaterial({ color: 0xdc2626, depthTest: false }),
+        );
         line.renderOrder = 10;
         m.group.add(line);
         const d = m.points[0].distanceTo(m.points[1]);
@@ -252,60 +291,146 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn" onClick={() => fileRef.current?.click()} data-visor-open>{t("open")}</button>
-        <input ref={fileRef} type="file" multiple className="sr-only" aria-label={t("open")} data-visor-input
+        <button type="button" className="btn" onClick={() => fileRef.current?.click()} data-visor-open>
+          {t("open")}
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          className="sr-only"
+          aria-label={t("open")}
+          data-visor-input
           accept=".stl,.obj,.mtl,.3mf,.ply,.glb,.gltf,.bin,.amf,.png,.jpg,.jpeg,.webp"
-          onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
+          onChange={(e) => {
+            pick(e.target.files);
+            e.target.value = "";
+          }}
+        />
         {models.length > 1 && (
           <label className="flex items-center gap-2 text-sm">
             <span>{t("model")}</span>
             <select className="input w-auto" value={current} onChange={(e) => setCurrent(Number(e.target.value))}>
-              {models.map((f, i) => <option key={f.name + i} value={i}>{f.name}</option>)}
+              {models.map((f, i) => (
+                <option key={f.name + i} value={i}>
+                  {f.name}
+                </option>
+              ))}
             </select>
           </label>
         )}
         <p className="muted text-sm">{t("formats")}</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
-        <div className="card relative h-[min(70vh,40rem)] min-h-80 overflow-hidden p-0"
-          onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files); }}>
-          <div ref={mountRef} className="h-full w-full" role="img" aria-label={model ? t("canvasModel", { name: model.name }) : t("canvasEmpty")} data-visor-canvas />
+        <div
+          className="card relative h-[min(70vh,40rem)] min-h-80 overflow-hidden p-0"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            pick(e.dataTransfer.files);
+          }}
+        >
+          <div
+            ref={mountRef}
+            className="h-full w-full"
+            role="img"
+            aria-label={model ? t("canvasModel", { name: model.name }) : t("canvasEmpty")}
+            data-visor-canvas
+          />
           {!model && !loading && !failed && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
               <p className="muted">{t("drop")}</p>
             </div>
           )}
-          {loading && <div className="absolute inset-0 flex items-center justify-center bg-white/60 dark:bg-black/40"><p role="status">{t("loading")}</p></div>}
-          {failed && <p role="alert" className="absolute inset-0 flex items-center justify-center p-6 text-center">{t("noWebgl")}</p>}
+          {loading && (
+            <div className="absolute inset-0 flex items-center justify-center bg-white/60 dark:bg-black/40">
+              <p role="status">{t("loading")}</p>
+            </div>
+          )}
+          {failed && (
+            <p role="alert" className="absolute inset-0 flex items-center justify-center p-6 text-center">
+              {t("noWebgl")}
+            </p>
+          )}
         </div>
         <aside className="flex flex-col gap-4" aria-label={t("tools")}>
           {model && size && (
             <section className="card flex flex-col gap-1 p-4 text-sm" data-visor-info>
               <h2 className="mb-1 font-semibold">{model.name}</h2>
-              <p>{t("size")}: <span data-visor-size>{formatMm(size.x, locale)} × {formatMm(size.z, locale)} × {formatMm(size.y, locale)}</span></p>
+              <p>
+                {t("size")}:{" "}
+                <span data-visor-size>
+                  {formatMm(size.x, locale)} × {formatMm(size.z, locale)} × {formatMm(size.y, locale)}
+                </span>
+              </p>
               <p className="muted text-xs">{t("sizeHelp")}</p>
-              {model.points ? <p>{t("points", { n: model.points.toLocaleString(locale) })}</p>
-                : <p>{t("triangles", { n: model.triangles.toLocaleString(locale) })}</p>}
+              {model.points ? (
+                <p>{t("points", { n: model.points.toLocaleString(locale) })}</p>
+              ) : (
+                <p>{t("triangles", { n: model.triangles.toLocaleString(locale) })}</p>
+              )}
               <p>{t("parts", { n: model.meshes })}</p>
-              {distance !== null && <p className="font-semibold" data-visor-distance>{t("distance", { value: formatMm(distance, locale) })}</p>}
-              {model.warnings.map((w) => <p key={w} className="text-warn">{w}</p>)}
+              {distance !== null && (
+                <p className="font-semibold" data-visor-distance>
+                  {t("distance", { value: formatMm(distance, locale) })}
+                </p>
+              )}
+              {model.warnings.map((w) => (
+                <p key={w} className="text-warn">
+                  {w}
+                </p>
+              ))}
             </section>
           )}
           <section className="card flex flex-col gap-3 p-4 text-sm">
             <div>
               <h2 className="mb-2 font-semibold">{t("views")}</h2>
               <div className="flex flex-wrap gap-2">
-                {ANGLES.map((a) => <button key={a} type="button" className="btn-secondary btn" disabled={!model} onClick={() => setAngle(a)}>{t(`angle.${a}`)}</button>)}
+                {ANGLES.map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    className="btn-secondary btn"
+                    disabled={!model}
+                    onClick={() => setAngle(a)}
+                  >
+                    {t(`angle.${a}`)}
+                  </button>
+                ))}
               </div>
             </div>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={wireframe} onChange={(e) => setWireframe(e.target.checked)} />{t("wireframe")}</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} />{t("grid")}</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={showBox} onChange={(e) => setShowBox(e.target.checked)} />{t("box")}</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={measuring} disabled={!model} onChange={(e) => setMeasuring(e.target.checked)} data-visor-measure />{t("measure")}</label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={wireframe} onChange={(e) => setWireframe(e.target.checked)} />
+              {t("wireframe")}
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} />
+              {t("grid")}
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={showBox} onChange={(e) => setShowBox(e.target.checked)} />
+              {t("box")}
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={measuring}
+                disabled={!model}
+                onChange={(e) => setMeasuring(e.target.checked)}
+                data-visor-measure
+              />
+              {t("measure")}
+            </label>
             {measuring && <p className="muted text-xs">{t("measureHelp")}</p>}
             <label className="flex flex-col gap-1">
               <span>{t("section")}</span>
-              <select className="input" value={section} disabled={!model} onChange={(e) => setSection(e.target.value as Axis | "")} data-visor-section>
+              <select
+                className="input"
+                value={section}
+                disabled={!model}
+                onChange={(e) => setSection(e.target.value as Axis | "")}
+                data-visor-section
+              >
                 <option value="">{t("sectionOff")}</option>
                 <option value="x">{t("sectionAxis", { axis: "X" })}</option>
                 <option value="z">{t("sectionAxis", { axis: "Y" })}</option>
@@ -315,14 +440,28 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
             {section && (
               <label className="flex flex-col gap-1">
                 <span>{t("sectionAt", { pct: sectionAt })}</span>
-                <input type="range" min={0} max={100} value={sectionAt} onChange={(e) => setSectionAt(Number(e.target.value))} />
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={sectionAt}
+                  onChange={(e) => setSectionAt(Number(e.target.value))}
+                />
               </label>
             )}
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-2">
-                <input type="checkbox" checked={Boolean(color)} disabled={!model} onChange={(e) => setColor(e.target.checked ? "#e67610" : "")} />{t("color")}
+                <input
+                  type="checkbox"
+                  checked={Boolean(color)}
+                  disabled={!model}
+                  onChange={(e) => setColor(e.target.checked ? "#e67610" : "")}
+                />
+                {t("color")}
               </label>
-              {color && <input type="color" aria-label={t("color")} value={color} onChange={(e) => setColor(e.target.value)} />}
+              {color && (
+                <input type="color" aria-label={t("color")} value={color} onChange={(e) => setColor(e.target.value)} />
+              )}
             </div>
             <label className="flex flex-col gap-1">
               <span>{t("up")}</span>
@@ -332,13 +471,21 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
                 <option value="y">{t("upY")}</option>
               </select>
             </label>
-            <button type="button" className="btn" disabled={!model} onClick={() => void capture()} data-visor-capture>{t("capture")}</button>
+            <button type="button" className="btn" disabled={!model} onClick={() => void capture()} data-visor-capture>
+              {t("capture")}
+            </button>
           </section>
           <p className="muted text-xs">{t("privacy")}</p>
         </aside>
       </div>
-      <div aria-live="polite" className="sr-only">{status}</div>
-      {error && <p role="alert" className="card border-danger p-3 text-sm text-danger" data-visor-error>{error}</p>}
+      <div aria-live="polite" className="sr-only">
+        {status}
+      </div>
+      {error && (
+        <p role="alert" className="card border-danger p-3 text-sm text-danger" data-visor-error>
+          {error}
+        </p>
+      )}
     </div>
   );
 }

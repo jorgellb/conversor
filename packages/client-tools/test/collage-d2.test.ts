@@ -6,7 +6,17 @@ import { PDFName, PDFRawStream } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { captionText, cutMarks, footprint, pageNumberText, reserved, type Box } from "../src/collage/decor";
-import { addPhotos, defaultMeta, fillAll, realSizeCapacity, relayout, removePhoto, swapCells, syncFraming, type PageMeta } from "../src/collage/editor";
+import {
+  addPhotos,
+  defaultMeta,
+  fillAll,
+  realSizeCapacity,
+  relayout,
+  removePhoto,
+  swapCells,
+  syncFraming,
+  type PageMeta,
+} from "../src/collage/editor";
 import { contentArea, layoutCells, realSizeGrid, usableArea } from "../src/collage/layouts";
 import { coverPlacement, emptyDoc, type Cell, type CollageDoc } from "../src/collage/model";
 import { collageSvg, photoRect } from "../src/collage/svg";
@@ -22,14 +32,30 @@ import { nodeWasm } from "./wasm-node";
 
 const FONTS = path.join(import.meta.dirname, "../../../apps/web/public/fonts");
 const FONT_FILES: Record<FontKind, Record<FontStyle, string>> = {
-  sans: { regular: "NotoSans-Regular", bold: "NotoSans-Bold", italic: "NotoSans-Italic", bolditalic: "NotoSans-BoldItalic" },
-  serif: { regular: "NotoSerif-Regular", bold: "NotoSerif-Bold", italic: "NotoSerif-Italic", bolditalic: "NotoSerif-BoldItalic" },
-  mono: { regular: "NotoSansMono-Regular", bold: "NotoSansMono-Bold", italic: "NotoSansMono-Regular", bolditalic: "NotoSansMono-Bold" },
+  sans: {
+    regular: "NotoSans-Regular",
+    bold: "NotoSans-Bold",
+    italic: "NotoSans-Italic",
+    bolditalic: "NotoSans-BoldItalic",
+  },
+  serif: {
+    regular: "NotoSerif-Regular",
+    bold: "NotoSerif-Bold",
+    italic: "NotoSerif-Italic",
+    bolditalic: "NotoSerif-BoldItalic",
+  },
+  mono: {
+    regular: "NotoSansMono-Regular",
+    bold: "NotoSansMono-Bold",
+    italic: "NotoSansMono-Regular",
+    bolditalic: "NotoSansMono-Bold",
+  },
 };
 const env = (): ClientEnv => ({
   codec: nodeCodec(),
   wasm: nodeWasm,
-  fonts: async (kind, style = "regular") => new Uint8Array(readFileSync(path.join(FONTS, `${FONT_FILES[kind][style]}.ttf`))),
+  fonts: async (kind, style = "regular") =>
+    new Uint8Array(readFileSync(path.join(FONTS, `${FONT_FILES[kind][style]}.ttf`))),
 });
 
 async function solidJpeg(color: [number, number, number], w = 60, h = 80): Promise<Uint8Array> {
@@ -41,7 +67,8 @@ async function solidJpeg(color: [number, number, number], w = 60, h = 80): Promi
 
 const CARNE: PageMeta = { template: "tamano", count: 20, seed: 1, size: { preset: "carne-ue", w: 35, h: 45 } };
 const photos = new Map(Array.from({ length: 12 }, (_, i) => [`f${i}.jpg`, { width: 400, height: 300 }]));
-const pageOf = (doc: CollageDoc, meta: PageMeta) => relayout({ ...doc, pages: [{ cells: [], items: [] }] }, 0, meta, photos);
+const pageOf = (doc: CollageDoc, meta: PageMeta) =>
+  relayout({ ...doc, pages: [{ cells: [], items: [] }] }, 0, meta, photos);
 
 describe("tamaño real (A.1)", () => {
   const doc = emptyDoc();
@@ -53,7 +80,14 @@ describe("tamaño real (A.1)", () => {
     expect(realSizeCapacity(doc, { ...CARNE, rotate: true })).toBe(21);
     // DNI y pasaporte españoles: 26 × 32 mm (RD 255/2025 y RD 896/2003).
     expect(realSizeCapacity(doc, { ...CARNE, size: { preset: "dni", w: 26, h: 32 } })).toBe(42);
-    const cells = layoutCells("tamano", Array.from({ length: 20 }, (_, i) => ({ id: `${i}`, aspect: 1 })), area, 4, 1, { size: CARNE.size });
+    const cells = layoutCells(
+      "tamano",
+      Array.from({ length: 20 }, (_, i) => ({ id: `${i}`, aspect: 1 })),
+      area,
+      4,
+      1,
+      { size: CARNE.size },
+    );
     expect(cells).toHaveLength(20);
     for (const c of cells) expect([c.w, c.h, c.rotation]).toEqual([35, 45, 0]);
     // Centrada: el mismo margen a izquierda y derecha.
@@ -61,11 +95,25 @@ describe("tamaño real (A.1)", () => {
     const right = Math.max(...cells.map((c) => c.x + c.w));
     expect(left).toBeCloseTo(doc.paper.width - right, 6);
     // Las que no caben se quedan fuera.
-    expect(layoutCells("tamano", Array.from({ length: 30 }, (_, i) => ({ id: `${i}`, aspect: 1 })), area, 4, 1, { size: CARNE.size })).toHaveLength(20);
+    expect(
+      layoutCells(
+        "tamano",
+        Array.from({ length: 30 }, (_, i) => ({ id: `${i}`, aspect: 1 })),
+        area,
+        4,
+        1,
+        { size: CARNE.size },
+      ),
+    ).toHaveLength(20);
   });
 
   it("documento ID-1 por las dos caras: una encima de otra, con las esquinas de la tarjeta", () => {
-    const meta: PageMeta = { template: "tamano", count: 2, seed: 1, size: { preset: "id1", w: 85.6, h: 54, radius: 3.18, columns: 1 } };
+    const meta: PageMeta = {
+      template: "tamano",
+      count: 2,
+      seed: 1,
+      size: { preset: "id1", w: 85.6, h: 54, radius: 3.18, columns: 1 },
+    };
     const d = pageOf(doc, meta);
     const [front, back] = d.pages[0].cells;
     expect([front.w, front.h, front.radius]).toEqual([85.6, 54, 3.18]);
@@ -77,7 +125,13 @@ describe("tamaño real (A.1)", () => {
   });
 
   it("girar las copias: celdas a 90° que ocupan alto por ancho", () => {
-    const meta: PageMeta = { template: "tamano", count: 2, seed: 1, size: { preset: "10x15", w: 100, h: 150 }, rotate: true };
+    const meta: PageMeta = {
+      template: "tamano",
+      count: 2,
+      seed: 1,
+      size: { preset: "10x15", w: 100, h: 150 },
+      rotate: true,
+    };
     expect(realSizeCapacity(doc, { ...meta, rotate: false })).toBe(1);
     expect(realSizeCapacity(doc, meta)).toBe(2);
     const cells = pageOf(doc, meta).pages[0].cells;
@@ -101,14 +155,47 @@ describe("tamaño real (A.1)", () => {
   });
 
   it("encuadre igual en todas las copias de la misma foto y una foto en todas las celdas", () => {
-    const cells: Cell[] = ["a", "b", "a"].map((photo, i) => ({ id: `c${i}`, x: i * 40, y: 0, w: 35, h: 45, rotation: 0, shape: "rect", photo, zoom: 1, panX: 0, panY: 0 }));
+    const cells: Cell[] = ["a", "b", "a"].map((photo, i) => ({
+      id: `c${i}`,
+      x: i * 40,
+      y: 0,
+      w: 35,
+      h: 45,
+      rotation: 0,
+      shape: "rect",
+      photo,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+    }));
     const page = { cells: cells.map((c, i) => (i === 0 ? { ...c, zoom: 2, panX: 0.5 } : c)), items: [] };
-    expect(syncFraming(page, 0).cells.map((c) => [c.photo, c.zoom, c.panX])).toEqual([["a", 2, 0.5], ["b", 1, 0], ["a", 2, 0.5]]);
-    expect(fillAll(page, 0).cells.map((c) => [c.photo, c.zoom])).toEqual([["a", 2], ["a", 2], ["a", 2]]);
+    expect(syncFraming(page, 0).cells.map((c) => [c.photo, c.zoom, c.panX])).toEqual([
+      ["a", 2, 0.5],
+      ["b", 1, 0],
+      ["a", 2, 0.5],
+    ]);
+    expect(fillAll(page, 0).cells.map((c) => [c.photo, c.zoom])).toEqual([
+      ["a", 2],
+      ["a", 2],
+      ["a", 2],
+    ]);
   });
 
   it("marcas de corte en cada esquina, por fuera y sin entrar en las fotos vecinas", () => {
-    const cell = (x: number, extra: Partial<Cell> = {}): Cell => ({ id: `c${x}`, x, y: 20, w: 35, h: 45, rotation: 0, shape: "rect", photo: "a", zoom: 1, panX: 0, panY: 0, ...extra });
+    const cell = (x: number, extra: Partial<Cell> = {}): Cell => ({
+      id: `c${x}`,
+      x,
+      y: 20,
+      w: 35,
+      h: 45,
+      rotation: 0,
+      shape: "rect",
+      photo: "a",
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      ...extra,
+    });
     expect(cutMarks({ cells: [cell(10)], items: [] })).toEqual([]);
     const single = cutMarks({ cells: [cell(10)], items: [], realSize: { cutMarks: true } });
     expect(single).toHaveLength(8);
@@ -124,13 +211,24 @@ describe("tamaño real (A.1)", () => {
       }
     }
     // Sin foto no se imprime, y con un giro que no es múltiplo de 90° no hay marcas.
-    expect(cutMarks({ cells: [cell(10, { photo: null }), cell(60, { rotation: 30 })], items: [], realSize: { cutMarks: true } })).toEqual([]);
+    expect(
+      cutMarks({
+        cells: [cell(10, { photo: null }), cell(60, { rotation: 30 })],
+        items: [],
+        realSize: { cutMarks: true },
+      }),
+    ).toEqual([]);
   });
 });
 
 describe("documentación fotográfica (A.1)", () => {
-  const base: CollageDoc = { ...emptyDoc(), header: "Informe de obra", pageNumbers: "Página {n} de {total}", captions: { number: true, date: true },
-    photoDates: { "f0.jpg": "12/03/2026 10:45", "f1.jpg": "13/03/2026 09:00" } };
+  const base: CollageDoc = {
+    ...emptyDoc(),
+    header: "Informe de obra",
+    pageNumbers: "Página {n} de {total}",
+    captions: { number: true, date: true },
+    photoDates: { "f0.jpg": "12/03/2026 10:45", "f1.jpg": "13/03/2026 09:00" },
+  };
   const meta: PageMeta = { template: "documentacion", count: 4, seed: 1 };
 
   it("cuatro fotos por página con su pie; lo que sobra va a páginas nuevas", () => {
@@ -138,7 +236,13 @@ describe("documentación fotográfica (A.1)", () => {
     let metas = [meta];
     expect(d.pages[0].cells).toHaveLength(4);
     for (const c of d.pages[0].cells) expect(c.captionHeight).toBe(7);
-    ({ doc: d, metas } = addPhotos(d, metas, 0, Array.from({ length: 6 }, (_, i) => `f${i}.jpg`), photos));
+    ({ doc: d, metas } = addPhotos(
+      d,
+      metas,
+      0,
+      Array.from({ length: 6 }, (_, i) => `f${i}.jpg`),
+      photos,
+    ));
     expect(d.pages).toHaveLength(2);
     expect(metas).toHaveLength(2);
     expect(d.pages[1].cells.map((c) => c.photo)).toEqual(["f4.jpg", "f5.jpg", null, null]);
@@ -154,10 +258,20 @@ describe("documentación fotográfica (A.1)", () => {
 
   it("marcos 4:3 del mayor tamaño que caben, alineados arriba como en un informe", () => {
     const area = contentArea(base, true);
-    const two = layoutCells("documentacion", [0, 1].map((i) => ({ id: `${i}`, aspect: 4 / 3 })), area, 4);
+    const two = layoutCells(
+      "documentacion",
+      [0, 1].map((i) => ({ id: `${i}`, aspect: 4 / 3 })),
+      area,
+      4,
+    );
     expect(two.map((c) => c.x)).toEqual([two[0].x, two[0].x]);
     expect(two[0].w).toBeGreaterThan(150);
-    const six = layoutCells("documentacion", Array.from({ length: 6 }, (_, i) => ({ id: `${i}`, aspect: 4 / 3 })), area, 4);
+    const six = layoutCells(
+      "documentacion",
+      Array.from({ length: 6 }, (_, i) => ({ id: `${i}`, aspect: 4 / 3 })),
+      area,
+      4,
+    );
     expect(new Set(six.map((c) => c.x.toFixed(3))).size).toBe(2);
     expect(new Set(six.map((c) => c.y.toFixed(3))).size).toBe(3);
     expect(six[0].y).toBeCloseTo(area.y, 9);
@@ -170,7 +284,10 @@ describe("documentación fotográfica (A.1)", () => {
     const c = d.pages[0].cells[0];
     expect(c).toMatchObject({ fit: "contain", panY: 1 });
     const r = photoRect(c);
-    const p = coverPlacement({ ...r, zoom: c.zoom, panX: c.panX, panY: c.panY, fit: c.fit }, { width: 400, height: 300 });
+    const p = coverPlacement(
+      { ...r, zoom: c.zoom, panX: c.panX, panY: c.panY, fit: c.fit },
+      { width: 400, height: 300 },
+    );
     expect(p.w).toBeLessThanOrEqual(r.w + 1e-9);
     expect(p.h).toBeLessThanOrEqual(r.h + 1e-9);
     expect(p.y + p.h).toBeCloseTo(r.y + r.h, 9);
@@ -180,8 +297,20 @@ describe("documentación fotográfica (A.1)", () => {
 
   it("pie numerado en todo el documento con la fecha de captura y el texto propio", () => {
     let d = relayout({ ...base, pages: [{ cells: [], items: [] }] }, 0, meta, photos);
-    ({ doc: d } = addPhotos(d, [meta], 0, Array.from({ length: 6 }, (_, i) => `f${i}.jpg`), photos));
-    d = { ...d, pages: d.pages.map((p, pi) => ({ ...p, cells: p.cells.map((c, i) => (pi === 0 && i === 0 ? { ...c, caption: "Fachada norte" } : c)) })) };
+    ({ doc: d } = addPhotos(
+      d,
+      [meta],
+      0,
+      Array.from({ length: 6 }, (_, i) => `f${i}.jpg`),
+      photos,
+    ));
+    d = {
+      ...d,
+      pages: d.pages.map((p, pi) => ({
+        ...p,
+        cells: p.cells.map((c, i) => (pi === 0 && i === 0 ? { ...c, caption: "Fachada norte" } : c)),
+      })),
+    };
     expect(captionText(d, 0, 0)).toBe("1. 12/03/2026 10:45 — Fachada norte");
     expect(captionText(d, 0, 1)).toBe("2. 13/03/2026 09:00");
     expect(captionText(d, 1, 1)).toBe("6.");
@@ -197,7 +326,12 @@ describe("documentación fotográfica (A.1)", () => {
   it("en el SVG: encabezado, números de página y pies recortados a su franja", () => {
     let d = relayout({ ...base, pages: [{ cells: [], items: [] }] }, 0, meta, photos);
     ({ doc: d } = addPhotos(d, [meta], 0, ["f0.jpg", "f1.jpg"], photos));
-    const assets = new Map(["f0.jpg", "f1.jpg"].map((id) => [id, { href: "data:image/png;base64,AA==", width: 400, height: 300, orientation: 1 }]));
+    const assets = new Map(
+      ["f0.jpg", "f1.jpg"].map((id) => [
+        id,
+        { href: "data:image/png;base64,AA==", width: 400, height: 300, orientation: 1 },
+      ]),
+    );
     const svg = collageSvg(d, 0, assets, { target: "pdf" });
     expect(svg).toContain(">Informe de obra</text>");
     expect(svg).toContain(">Página 1 de 1</text>");
@@ -214,11 +348,23 @@ describe("documentación fotográfica (A.1)", () => {
 describe("exportación a tamaño real y documentación", () => {
   it("PDF de la hoja de carné: 35 × 45 mm exactos, una sola foto incrustada, 20 copias y marcas de corte", async () => {
     const jpeg = await solidJpeg([200, 20, 20]);
-    let d = relayout({ ...emptyDoc(), shadow: true, frame: "grueso", pages: [{ cells: [], items: [] }] }, 0, CARNE, photos);
+    let d = relayout(
+      { ...emptyDoc(), shadow: true, frame: "grueso", pages: [{ cells: [], items: [] }] },
+      0,
+      CARNE,
+      photos,
+    );
     ({ doc: d } = addPhotos(d, [CARNE], 0, ["carne.jpg"], new Map([["carne.jpg", { width: 60, height: 80 }]])));
-    const res = await runClientTool("crear-collage", [{ name: "carne.jpg", bytes: jpeg }], { doc: d, formato: "pdf", resolucion: 300 }, env());
+    const res = await runClientTool(
+      "crear-collage",
+      [{ name: "carne.jpg", bytes: jpeg }],
+      { doc: d, formato: "pdf", resolucion: 300 },
+      env(),
+    );
     const pdf = await open(res.outputs[0].bytes);
-    const images = [...pdf.context.enumerateIndirectObjects()].filter(([, o]) => o instanceof PDFRawStream && String(o.dict.get(PDFName.of("Subtype"))) === "/Image");
+    const images = [...pdf.context.enumerateIndirectObjects()].filter(
+      ([, o]) => o instanceof PDFRawStream && String(o.dict.get(PDFName.of("Subtype"))) === "/Image",
+    );
     expect(images).toHaveLength(1);
     const content = new TextDecoder("latin1").decode(pageContent(pdf.getPage(0)));
     expect(content.match(/\bDo\b/g)).toHaveLength(20);
@@ -241,7 +387,7 @@ describe("exportación a tamaño real y documentación", () => {
     }
     expect(Math.abs(red - 35 * k)).toBeLessThan(3);
     // Sin sombra ni marco aunque el documento los tenga: justo fuera de la foto, papel blanco.
-    const outside = ((y * img.width) + Math.round((c.x + c.w + 0.5) * k)) * 4;
+    const outside = (y * img.width + Math.round((c.x + c.w + 0.5) * k)) * 4;
     expect(img.data[outside]).toBeGreaterThan(240);
     // Marca de corte horizontal a la izquierda de la esquina superior izquierda.
     const mark = (Math.round(c.y * k) * img.width + Math.round((c.x - 2.5) * k)) * 4;
@@ -252,12 +398,26 @@ describe("exportación a tamaño real y documentación", () => {
     const jpeg = await solidJpeg([20, 120, 200]);
     let d = relayout({ ...emptyDoc(), pages: [{ cells: [], items: [] }] }, 0, CARNE, photos);
     ({ doc: d } = addPhotos(d, [CARNE], 0, ["c.jpg"], new Map([["c.jpg", { width: 60, height: 80 }]])));
-    const png = (await runClientTool("crear-collage", [{ name: "c.jpg", bytes: jpeg }], { doc: d, formato: "png", resolucion: 150 }, env())).outputs[0].bytes;
+    const png = (
+      await runClientTool(
+        "crear-collage",
+        [{ name: "c.jpg", bytes: jpeg }],
+        { doc: d, formato: "png", resolucion: 150 },
+        env(),
+      )
+    ).outputs[0].bytes;
     const at = new TextDecoder("latin1").decode(png).indexOf("pHYs");
     expect(at).toBeGreaterThan(0);
     const ppm = new DataView(png.buffer, png.byteOffset + at + 4, 9);
     expect([ppm.getUint32(0), ppm.getUint32(4), ppm.getUint8(8)]).toEqual([5906, 5906, 1]);
-    const jpg = (await runClientTool("crear-collage", [{ name: "c.jpg", bytes: jpeg }], { doc: d, formato: "jpg", resolucion: 300 }, env())).outputs[0].bytes;
+    const jpg = (
+      await runClientTool(
+        "crear-collage",
+        [{ name: "c.jpg", bytes: jpeg }],
+        { doc: d, formato: "jpg", resolucion: 300 },
+        env(),
+      )
+    ).outputs[0].bytes;
     expect(String.fromCharCode(...jpg.subarray(6, 10))).toBe("JFIF");
     expect([jpg[13], (jpg[14] << 8) | jpg[15], (jpg[16] << 8) | jpg[17]]).toEqual([1, 300, 300]);
   });
@@ -266,17 +426,40 @@ describe("exportación a tamaño real y documentación", () => {
     const jpeg = await solidJpeg([90, 160, 90]);
     const meta: PageMeta = { template: "documentacion", count: 2, seed: 1 };
     const sizes = new Map(["a.jpg", "b.jpg", "c.jpg"].map((id) => [id, { width: 60, height: 80 }]));
-    let d = relayout({ ...emptyDoc(), header: "Informe de obra · Calle Mayor 1", pageNumbers: "Página {n} de {total}", captions: { number: true, date: true },
-      photoDates: { "a.jpg": "12/03/2026 10:45" }, pages: [{ cells: [], items: [] }] }, 0, meta, sizes);
+    let d = relayout(
+      {
+        ...emptyDoc(),
+        header: "Informe de obra · Calle Mayor 1",
+        pageNumbers: "Página {n} de {total}",
+        captions: { number: true, date: true },
+        photoDates: { "a.jpg": "12/03/2026 10:45" },
+        pages: [{ cells: [], items: [] }],
+      },
+      0,
+      meta,
+      sizes,
+    );
     ({ doc: d } = addPhotos(d, [meta], 0, ["a.jpg", "b.jpg", "c.jpg"], sizes));
-    d = { ...d, pages: d.pages.map((p, pi) => ({ ...p, cells: p.cells.map((c, i) => (pi === 0 && i === 0 ? { ...c, caption: "Fachada norte" } : c)) })) };
+    d = {
+      ...d,
+      pages: d.pages.map((p, pi) => ({
+        ...p,
+        cells: p.cells.map((c, i) => (pi === 0 && i === 0 ? { ...c, caption: "Fachada norte" } : c)),
+      })),
+    };
     const files = ["a.jpg", "b.jpg", "c.jpg"].map((name) => ({ name, bytes: jpeg }));
     const res = await runClientTool("crear-collage", files, { doc: d, formato: "pdf", resolucion: 300 }, env());
     const reader = await nodeRenderer.open(res.outputs[0].bytes);
     try {
       expect(reader.pageCount).toBe(2);
-      const page1 = reader.text(0).map((ch) => ch.ch).join("");
-      const page2 = reader.text(1).map((ch) => ch.ch).join("");
+      const page1 = reader
+        .text(0)
+        .map((ch) => ch.ch)
+        .join("");
+      const page2 = reader
+        .text(1)
+        .map((ch) => ch.ch)
+        .join("");
       expect(page1).toContain("Informe de obra · Calle Mayor 1");
       expect(page1).toContain("1. 12/03/2026 10:45 — Fachada norte");
       expect(page1).toContain("2.");
@@ -298,11 +481,20 @@ describe("fecha EXIF y resolución en la cabecera", () => {
     v.setUint32(4, 8);
     v.setUint16(8, 2);
     // IFD0: DateTime (0x0132, ASCII, 20 bytes en 38) y puntero EXIF (0x8769, LONG) a 58.
-    v.setUint16(10, 0x0132); v.setUint16(12, 2); v.setUint32(14, 20); v.setUint32(18, 38);
-    v.setUint16(22, 0x8769); v.setUint16(24, 4); v.setUint32(26, 1); v.setUint32(30, 58);
+    v.setUint16(10, 0x0132);
+    v.setUint16(12, 2);
+    v.setUint32(14, 20);
+    v.setUint32(18, 38);
+    v.setUint16(22, 0x8769);
+    v.setUint16(24, 4);
+    v.setUint32(26, 1);
+    v.setUint32(30, 58);
     if (dateTime) b.set(new TextEncoder().encode(dateTime), 38);
     v.setUint16(58, 1);
-    v.setUint16(60, 0x9003); v.setUint16(62, 2); v.setUint32(64, 20); v.setUint32(68, 76);
+    v.setUint16(60, 0x9003);
+    v.setUint16(62, 2);
+    v.setUint32(64, 20);
+    v.setUint32(68, 76);
     if (original) b.set(new TextEncoder().encode(original), 76);
     return b;
   }
@@ -318,7 +510,12 @@ describe("fecha EXIF y resolución en la cabecera", () => {
   it("pHYs con su CRC (sustituye al que hubiera) y densidad JFIF, también si el JPEG no tenía JFIF", async () => {
     expect(crc32(new TextEncoder().encode("IEND"))).toBe(0xae426082);
     const codec = nodeCodec();
-    const source = await codec.encode(await codec.fromRgba!(rgba(192, 100)), { width: 192, height: 100, format: "png", quality: 1 });
+    const source = await codec.encode(await codec.fromRgba!(rgba(192, 100)), {
+      width: 192,
+      height: 100,
+      format: "png",
+      quality: 1,
+    });
     const png = setPngDpi(setPngDpi(source, 72), 300);
     const text = new TextDecoder("latin1").decode(png);
     expect(text.split("pHYs").length - 1).toBe(1);

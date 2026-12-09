@@ -21,10 +21,18 @@ export const PageBreak = Node.create({
   atom: true,
   selectable: true,
   parseHTML: () => [{ tag: "hr.salto-pagina" }, { tag: 'div[data-type="page-break"]' }],
-  renderHTML: ({ HTMLAttributes }) => ["hr", mergeAttributes(HTMLAttributes, { class: "salto-pagina", "data-type": "page-break" })],
+  renderHTML: ({ HTMLAttributes }) => [
+    "hr",
+    mergeAttributes(HTMLAttributes, { class: "salto-pagina", "data-type": "page-break" }),
+  ],
   addCommands() {
     // Con un párrafo detrás: si no, el nodo queda seleccionado y lo siguiente que se escribe lo sustituye.
-    return { insertPageBreak: () => ({ commands }) => commands.insertContent([{ type: this.name }, { type: "paragraph" }]) };
+    return {
+      insertPageBreak:
+        () =>
+        ({ commands }) =>
+          commands.insertContent([{ type: this.name }, { type: "paragraph" }]),
+    };
   },
   addKeyboardShortcuts() {
     return { "Mod-Enter": () => this.editor.commands.insertPageBreak() };
@@ -49,7 +57,10 @@ export const Columns = Node.create({
   renderHTML: ({ HTMLAttributes }) => ["div", mergeAttributes(HTMLAttributes, { class: "columnas" }), 0],
   addCommands() {
     return {
-      insertColumns: (count) => ({ commands }) => commands.insertContent({ type: this.name, attrs: { count }, content: [{ type: "paragraph" }] }),
+      insertColumns:
+        (count) =>
+        ({ commands }) =>
+          commands.insertContent({ type: this.name, attrs: { count }, content: [{ type: "paragraph" }] }),
     };
   },
 });
@@ -61,12 +72,26 @@ export const Footnote = Node.create({
   inline: true,
   atom: true,
   addAttributes() {
-    return { text: { default: "", parseHTML: (el) => el.getAttribute("data-nota") ?? "", renderHTML: (attrs) => ({ "data-nota": String(attrs.text ?? "") }) } };
+    return {
+      text: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-nota") ?? "",
+        renderHTML: (attrs) => ({ "data-nota": String(attrs.text ?? "") }),
+      },
+    };
   },
   parseHTML: () => [{ tag: "sup.nota" }],
-  renderHTML: ({ HTMLAttributes, node }) => ["sup", mergeAttributes(HTMLAttributes, { class: "nota", title: String(node.attrs.text ?? "") })],
+  renderHTML: ({ HTMLAttributes, node }) => [
+    "sup",
+    mergeAttributes(HTMLAttributes, { class: "nota", title: String(node.attrs.text ?? "") }),
+  ],
   addCommands() {
-    return { insertFootnote: (text) => ({ commands }) => commands.insertContent({ type: this.name, attrs: { text } }) };
+    return {
+      insertFootnote:
+        (text) =>
+        ({ commands }) =>
+          commands.insertContent({ type: this.name, attrs: { text } }),
+    };
   },
 });
 
@@ -78,8 +103,16 @@ export const FormField = Node.create({
   atom: true,
   addAttributes() {
     return {
-      tipo: { default: "texto", parseHTML: (el) => el.getAttribute("data-tipo") ?? "texto", renderHTML: (a) => ({ "data-tipo": a.tipo }) },
-      nombre: { default: "campo", parseHTML: (el) => el.getAttribute("data-nombre") ?? "campo", renderHTML: (a) => ({ "data-nombre": a.nombre }) },
+      tipo: {
+        default: "texto",
+        parseHTML: (el) => el.getAttribute("data-tipo") ?? "texto",
+        renderHTML: (a) => ({ "data-tipo": a.tipo }),
+      },
+      nombre: {
+        default: "campo",
+        parseHTML: (el) => el.getAttribute("data-nombre") ?? "campo",
+        renderHTML: (a) => ({ "data-nombre": a.nombre }),
+      },
       ancho: {
         default: 50,
         parseHTML: (el) => Math.max(5, Math.min(180, Number(el.getAttribute("data-ancho")) || 50)),
@@ -88,9 +121,18 @@ export const FormField = Node.create({
     };
   },
   parseHTML: () => [{ tag: "span.campo-editor" }],
-  renderHTML: ({ HTMLAttributes, node }) => ["span", mergeAttributes(HTMLAttributes, { class: "campo-editor", title: String(node.attrs.nombre) }), String(node.attrs.nombre)],
+  renderHTML: ({ HTMLAttributes, node }) => [
+    "span",
+    mergeAttributes(HTMLAttributes, { class: "campo-editor", title: String(node.attrs.nombre) }),
+    String(node.attrs.nombre),
+  ],
   addCommands() {
-    return { insertField: (attrs) => ({ commands }) => commands.insertContent({ type: this.name, attrs }) };
+    return {
+      insertField:
+        (attrs) =>
+        ({ commands }) =>
+          commands.insertContent({ type: this.name, attrs }),
+    };
   },
 });
 
@@ -101,9 +143,17 @@ export const TableOfContents = Node.create({
   atom: true,
   selectable: true,
   parseHTML: () => [{ tag: 'nav[data-type="indice"]' }],
-  renderHTML: ({ HTMLAttributes }) => ["nav", mergeAttributes(HTMLAttributes, { "data-type": "indice", class: "indice-editor" })],
+  renderHTML: ({ HTMLAttributes }) => [
+    "nav",
+    mergeAttributes(HTMLAttributes, { "data-type": "indice", class: "indice-editor" }),
+  ],
   addCommands() {
-    return { insertToc: () => ({ commands }) => commands.insertContent([{ type: this.name }, { type: "paragraph" }]) };
+    return {
+      insertToc:
+        () =>
+        ({ commands }) =>
+          commands.insertContent([{ type: this.name }, { type: "paragraph" }]),
+    };
   },
 });
 
@@ -114,7 +164,8 @@ export const SizedImage = Image.extend({
       ...this.parent?.(),
       width: {
         default: 100,
-        parseHTML: (el) => Math.max(10, Math.min(100, Number((el.getAttribute("data-ancho") ?? "").replace("%", "")) || 100)),
+        parseHTML: (el) =>
+          Math.max(10, Math.min(100, Number((el.getAttribute("data-ancho") ?? "").replace("%", "")) || 100)),
         renderHTML: (a) => ({ "data-ancho": String(a.width), style: `width:${a.width}%` }),
       },
     };

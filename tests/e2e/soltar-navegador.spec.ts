@@ -17,25 +17,37 @@ async function pdf(): Promise<number[]> {
 }
 
 /** Arrastra y suelta archivos sobre un elemento; devuelve si la página atendió cada evento (si no, el navegador abre el archivo). */
-function dropOn(page: Page, selector: string, files: { name: string; bytes: number[] }[]): Promise<Record<string, boolean>> {
-  return page.evaluate(({ selector, files }) => {
-    const data = new DataTransfer();
-    for (const f of files) data.items.add(new File([new Uint8Array(f.bytes)], f.name, { type: "application/pdf" }));
-    const handled: Record<string, boolean> = {};
-    for (const type of ["dragover", "drop"]) {
-      const event = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data });
-      document.querySelector(selector)!.dispatchEvent(event);
-      handled[type] = event.defaultPrevented;
-    }
-    return handled;
-  }, { selector, files });
+function dropOn(
+  page: Page,
+  selector: string,
+  files: { name: string; bytes: number[] }[],
+): Promise<Record<string, boolean>> {
+  return page.evaluate(
+    ({ selector, files }) => {
+      const data = new DataTransfer();
+      for (const f of files) data.items.add(new File([new Uint8Array(f.bytes)], f.name, { type: "application/pdf" }));
+      const handled: Record<string, boolean> = {};
+      for (const type of ["dragover", "drop"]) {
+        const event = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data });
+        document.querySelector(selector)!.dispatchEvent(event);
+        handled[type] = event.defaultPrevented;
+      }
+      return handled;
+    },
+    { selector, files },
+  );
 }
 
 test("una herramienta recibe los archivos soltados fuera del recuadro", async ({ page }) => {
   await page.goto("/es/unir-pdf");
   await waitHydrated(page, "main input[type=file]");
   const bytes = await pdf();
-  expect(await dropOn(page, "h1", [{ name: "uno.pdf", bytes }, { name: "dos.pdf", bytes }])).toEqual({ dragover: true, drop: true });
+  expect(
+    await dropOn(page, "h1", [
+      { name: "uno.pdf", bytes },
+      { name: "dos.pdf", bytes },
+    ]),
+  ).toEqual({ dragover: true, drop: true });
   const main = page.locator("main");
   await expect(main.getByText("uno.pdf", { exact: true })).toBeVisible();
   await expect(main.getByText("dos.pdf", { exact: true })).toBeVisible();
@@ -46,13 +58,18 @@ test("una herramienta recibe los archivos soltados fuera del recuadro", async ({
 
 test("soltado antes de hidratar, el archivo espera a que la herramienta esté lista", async ({ page }) => {
   let release!: () => void;
-  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route(/\/_next\/static\/chunks\/.+\.js(\?.*)?$/, async (route) => {
     await gate;
     await route.continue();
   });
   await page.goto("/es/unir-pdf", { waitUntil: "domcontentloaded" });
-  expect(await dropOn(page, "h1", [{ name: "pronto.pdf", bytes: await pdf() }])).toEqual({ dragover: true, drop: true });
+  expect(await dropOn(page, "h1", [{ name: "pronto.pdf", bytes: await pdf() }])).toEqual({
+    dragover: true,
+    drop: true,
+  });
   release();
   await expect(page.locator("main").getByText("pronto.pdf", { exact: true })).toBeVisible();
 });

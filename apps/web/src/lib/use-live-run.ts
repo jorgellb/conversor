@@ -20,8 +20,13 @@ export interface LiveRun {
 }
 
 /** `inputs` tiene que ser estable entre renders (useMemo): cada array nuevo la rehace. `null`, sin tarea. */
-export function useLiveRun(slug: string, inputs: File[] | null, options: Record<string, unknown>, passwords: Record<string, string>,
-                           paused: boolean): LiveRun {
+export function useLiveRun(
+  slug: string,
+  inputs: File[] | null,
+  options: Record<string, unknown>,
+  passwords: Record<string, string>,
+  paused: boolean,
+): LiveRun {
   const locale = useLocale();
   const optionsKey = JSON.stringify(options);
   const latest = useRef({ slug, inputs, options, passwords, locale });
@@ -32,7 +37,9 @@ export function useLiveRun(slug: string, inputs: File[] | null, options: Record<
   useEffect(() => {
     const f = flow.current;
     f.alive = true;
-    return () => { f.alive = false; };
+    return () => {
+      f.alive = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -59,7 +66,14 @@ export function useLiveRun(slug: string, inputs: File[] | null, options: Record<
           break;
         }
         try {
-          const result = await runInBrowser(now.slug, now.inputs, now.options, () => undefined, now.passwords, now.locale);
+          const result = await runInBrowser(
+            now.slug,
+            now.inputs,
+            now.options,
+            () => undefined,
+            now.passwords,
+            now.locale,
+          );
           if (!f.again && f.alive) setState({ result, busy: false, error: null });
         } catch (err) {
           const code = err instanceof ClientToolError ? err.code : "INTERNAL";

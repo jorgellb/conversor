@@ -24,6 +24,7 @@ const opencvDir = path.dirname(require.resolve("@techstark/opencv-js/package.jso
 const { version } = JSON.parse(readFileSync(path.join(opencvDir, "package.json"), "utf-8"));
 const target = path.join(pub, "opencv");
 mkdirSync(target, { recursive: true });
-for (const old of readdirSync(target)) if (old.startsWith("opencv-") && old !== `opencv-${version}.js`) rmSync(path.join(target, old));
+for (const old of readdirSync(target))
+  if (old.startsWith("opencv-") && old !== `opencv-${version}.js`) rmSync(path.join(target, old));
 copyFileSync(path.join(opencvDir, "dist", "opencv.js"), path.join(target, `opencv-${version}.js`));
 console.log(`opencv-${version}.js copiado a public/opencv/`);

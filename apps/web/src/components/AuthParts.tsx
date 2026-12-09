@@ -18,8 +18,18 @@ export function authErrorKey(error: { status?: number; code?: string }): "tooMan
 
 export function MailMark() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
-      aria-hidden="true" focusable="false">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
       <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
       <path d="m4 7.5 8 6 8-6" />
     </svg>
@@ -28,8 +38,18 @@ export function MailMark() {
 
 function EyeMark({ off }: { off: boolean }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
-      aria-hidden="true" focusable="false">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
       <circle cx="12" cy="12" r="2.8" />
       {off && <path d="m4 4 16 16" />}
@@ -37,8 +57,18 @@ function EyeMark({ off }: { off: boolean }) {
   );
 }
 
-export function PasswordField({ label, value, onChange, isNew, id = "auth-password" }: {
-  label: string; value: string; onChange: (v: string) => void; isNew: boolean; id?: string;
+export function PasswordField({
+  label,
+  value,
+  onChange,
+  isNew,
+  id = "auth-password",
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  isNew: boolean;
+  id?: string;
 }) {
   const t = useTranslations("auth");
   const [visible, setVisible] = useState(false);
@@ -48,16 +78,36 @@ export function PasswordField({ label, value, onChange, isNew, id = "auth-passwo
     <div className="auth-field">
       <label htmlFor={id}>{label}</label>
       <div className="auth-password">
-        <input id={id} className="field" type={visible ? "text" : "password"} required minLength={isNew ? MIN_PASSWORD : undefined} maxLength={128}
-          value={value} onChange={(e) => onChange(e.target.value)} autoComplete={isNew ? "new-password" : "current-password"}
-          autoCapitalize="none" spellCheck={false} aria-describedby={isNew ? `${id}-pista` : undefined} />
-        <button type="button" className="auth-eye" onClick={() => setVisible((v) => !v)} aria-controls={id} aria-label={toggle} title={toggle}>
+        <input
+          id={id}
+          className="field"
+          type={visible ? "text" : "password"}
+          required
+          minLength={isNew ? MIN_PASSWORD : undefined}
+          maxLength={128}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          autoComplete={isNew ? "new-password" : "current-password"}
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-describedby={isNew ? `${id}-pista` : undefined}
+        />
+        <button
+          type="button"
+          className="auth-eye"
+          onClick={() => setVisible((v) => !v)}
+          aria-controls={id}
+          aria-label={toggle}
+          title={toggle}
+        >
           <EyeMark off={visible} />
         </button>
       </div>
       {isNew && (
         <div className="auth-meter" data-ok={filled === MIN_PASSWORD}>
-          <span className="auth-meter-bar" aria-hidden="true"><span style={{ transform: `scaleX(${filled / MIN_PASSWORD})` }} /></span>
+          <span className="auth-meter-bar" aria-hidden="true">
+            <span style={{ transform: `scaleX(${filled / MIN_PASSWORD})` }} />
+          </span>
           <span id={`${id}-pista`}>{t("passwordHint")}</span>
         </div>
       )}
@@ -69,7 +119,13 @@ export function SubmitButton({ busy, children }: { busy: boolean; children: Reac
   // Sin JavaScript todavía, enviar el formulario solo recargaría la página y borraría lo escrito (D-283).
   const ready = useHydrated();
   return (
-    <button className="btn btn-lg auth-submit" type="submit" disabled={busy || !ready} aria-busy={busy} data-waiting={!ready || undefined}>
+    <button
+      className="btn btn-lg auth-submit"
+      type="submit"
+      disabled={busy || !ready}
+      aria-busy={busy}
+      data-waiting={!ready || undefined}
+    >
       {busy && <span className="auth-spinner" aria-hidden="true" />}
       {children}
     </button>
@@ -82,8 +138,12 @@ export function Notice({ title, text, email, hint }: { title: string; text: stri
   useEffect(() => ref.current?.focus(), []);
   return (
     <div className="auth-sent">
-      <span className="auth-sent-mark"><MailMark /></span>
-      <h1 ref={ref} tabIndex={-1} className="auth-title">{title}</h1>
+      <span className="auth-sent-mark">
+        <MailMark />
+      </span>
+      <h1 ref={ref} tabIndex={-1} className="auth-title">
+        {title}
+      </h1>
       <p>{text}</p>
       {email && <p className="auth-sent-email">{email}</p>}
       {hint && <p className="muted">{hint}</p>}
@@ -99,7 +159,10 @@ export function AccountAside() {
       <h2 className="auth-aside-title">{t("asideSignIn")}</h2>
       <dl className="auth-items">
         {(["pass", "invoices", "usage", "history"] as const).map((key) => (
-          <div key={key}><dt>{t(`items.${key}.title`)}</dt><dd>{t(`items.${key}.text`)}</dd></div>
+          <div key={key}>
+            <dt>{t(`items.${key}.title`)}</dt>
+            <dd>{t(`items.${key}.text`)}</dd>
+          </div>
         ))}
       </dl>
       <p className="auth-aside-note">{t("noteSignIn")}</p>

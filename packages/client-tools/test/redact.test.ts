@@ -1,4 +1,16 @@
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRawStream, PDFString, StandardFonts, degrees, rgb } from "@cantoo/pdf-lib";
+import {
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFNumber,
+  PDFRawStream,
+  PDFString,
+  StandardFonts,
+  degrees,
+  rgb,
+} from "@cantoo/pdf-lib";
 import { strToU8, unzlibSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
@@ -22,7 +34,10 @@ async function samplePdf(): Promise<Uint8Array> {
   p1.drawLine({ start: { x: 30, y: 300 }, end: { x: 300, y: 340 }, thickness: 3, color: rgb(0, 0, 1) });
   const p2 = doc.addPage([400, 400]);
   p2.drawText("Anexo sin datos personales", { x: 50, y: 300, size: 12, font });
-  addOutline(doc, [{ title: "Datos de Juan Pérez", pageIndex: 0 }, { title: "Anexo", pageIndex: 1 }]);
+  addOutline(doc, [
+    { title: "Datos de Juan Pérez", pageIndex: 0 },
+    { title: "Anexo", pageIndex: 1 },
+  ]);
   return doc.save();
 }
 
@@ -64,9 +79,17 @@ describe("redactar-pdf rasterizando (16.4 y 16.6)", () => {
     const areas: Area[] = [...findMatches(pages, "Juan Pérez"), ...findPattern(pages, "dni")].flatMap((m) => m.areas);
     // Área extra que cubre parte de la imagen y de la línea azul.
     areas.push({ page: 0, x: 40, y: 50, width: 60, height: 40 });
-    const res = await runClientTool("redactar-pdf", [{ name: "exp.pdf", bytes: original }], {
-      color: "#000000", texto: "", metodo: "rasterizar", model: { areas, terminos: ["Juan Pérez", "12345678Z"] },
-    }, { renderer: nodeRenderer });
+    const res = await runClientTool(
+      "redactar-pdf",
+      [{ name: "exp.pdf", bytes: original }],
+      {
+        color: "#000000",
+        texto: "",
+        metodo: "rasterizar",
+        model: { areas, terminos: ["Juan Pérez", "12345678Z"] },
+      },
+      { renderer: nodeRenderer },
+    );
     const out = res.outputs[0].bytes;
     const text = await pagesText(out);
     const page1 = text[0].chars.map((c) => c.ch).join("");
@@ -79,7 +102,11 @@ describe("redactar-pdf rasterizando (16.4 y 16.6)", () => {
     const doc = await nodeRenderer.open(out);
     const img = await doc.render(0, 1);
     doc.close();
-    for (const [x, y] of [[45, 55], [95, 85], [70, 70]]) {
+    for (const [x, y] of [
+      [45, 55],
+      [95, 85],
+      [70, 70],
+    ]) {
       const p = (y * img.width + x) * 4;
       expect(img.data[p] + img.data[p + 1] + img.data[p + 2]).toBeLessThan(40);
     }
@@ -95,9 +122,17 @@ describe("redactar-pdf rasterizando (16.4 y 16.6)", () => {
   it("pone el texto en el recuadro y lo admite en la comprobación", async () => {
     const original = await samplePdf();
     const areas = findMatches(await pagesText(original), "Juan Pérez García").flatMap((m) => m.areas);
-    const res = await runClientTool("redactar-pdf", [{ name: "x.pdf", bytes: original }], {
-      color: "#000000", texto: "OCULTO", metodo: "rasterizar", model: { areas, terminos: ["Juan Pérez García"] },
-    }, { renderer: nodeRenderer });
+    const res = await runClientTool(
+      "redactar-pdf",
+      [{ name: "x.pdf", bytes: original }],
+      {
+        color: "#000000",
+        texto: "OCULTO",
+        metodo: "rasterizar",
+        model: { areas, terminos: ["Juan Pérez García"] },
+      },
+      { renderer: nodeRenderer },
+    );
     const text = (await pagesText(res.outputs[0].bytes))[0].chars.map((c) => c.ch).join("");
     expect(text).toContain("OCULTO");
     expect(text).not.toContain("Juan");
@@ -105,10 +140,27 @@ describe("redactar-pdf rasterizando (16.4 y 16.6)", () => {
 
   it("sin áreas o con un método no disponible, falla", async () => {
     const bytes = await samplePdf();
-    await expect(runClientTool("redactar-pdf", [{ name: "x.pdf", bytes }], { color: "#000000", texto: "", metodo: "rasterizar", model: { areas: [] } },
-      { renderer: nodeRenderer })).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
-    await expect(runClientTool("redactar-pdf", [{ name: "x.pdf", bytes }], { color: "#000000", texto: "", metodo: "borrar", model: { areas: [{ page: 0, x: 1, y: 1, width: 5, height: 5 }] } },
-      { renderer: nodeRenderer })).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
+    await expect(
+      runClientTool(
+        "redactar-pdf",
+        [{ name: "x.pdf", bytes }],
+        { color: "#000000", texto: "", metodo: "rasterizar", model: { areas: [] } },
+        { renderer: nodeRenderer },
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
+    await expect(
+      runClientTool(
+        "redactar-pdf",
+        [{ name: "x.pdf", bytes }],
+        {
+          color: "#000000",
+          texto: "",
+          metodo: "borrar",
+          model: { areas: [{ page: 0, x: 1, y: 1, width: 5, height: 5 }] },
+        },
+        { renderer: nodeRenderer },
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
   });
 });
 
@@ -118,7 +170,9 @@ function rawText(bytes: Uint8Array, doc: PDFDocument): string {
   for (const [, obj] of doc.context.enumerateIndirectObjects()) {
     if (!(obj instanceof PDFRawStream)) continue;
     try {
-      parts.push(new TextDecoder("latin1").decode(obj.dict.get(PDFName.of("Filter")) ? unzlibSync(obj.contents) : obj.contents));
+      parts.push(
+        new TextDecoder("latin1").decode(obj.dict.get(PDFName.of("Filter")) ? unzlibSync(obj.contents) : obj.contents),
+      );
     } catch {
       parts.push(new TextDecoder("latin1").decode(obj.contents));
     }
@@ -128,7 +182,9 @@ function rawText(bytes: Uint8Array, doc: PDFDocument): string {
 
 /** El texto buscado en claro o como cadena hexadecimal (como lo escribe pdf-lib con las fuentes estándar). */
 function leaks(raw: string, text: string): boolean {
-  const hex = Array.from(new TextEncoder().encode(text)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const hex = Array.from(new TextEncoder().encode(text))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
   return raw.includes(text) || raw.toLowerCase().includes(hex);
 }
 
@@ -165,9 +221,17 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
     // Área que cubre parte de la imagen y de la línea azul (de 30,300 a 300,340 desde abajo).
     const extra = { page: 0, x: 40, y: 50, width: 60, height: 40 };
     areas.push(extra);
-    const res = await runClientTool("redactar-pdf", [{ name: "exp.pdf", bytes: original }], {
-      color: "#000000", texto: "", metodo: "eliminar", model: { areas, terminos: ["Juan Pérez", "12345678Z"] },
-    }, { renderer: nodeRenderer, locale: "en" });
+    const res = await runClientTool(
+      "redactar-pdf",
+      [{ name: "exp.pdf", bytes: original }],
+      {
+        color: "#000000",
+        texto: "",
+        metodo: "eliminar",
+        model: { areas, terminos: ["Juan Pérez", "12345678Z"] },
+      },
+      { renderer: nodeRenderer, locale: "en" },
+    );
     const out = res.outputs[0].bytes;
     expect(res.outputs[0].name).toBe("exp-redactado.pdf");
     const text = await pagesText(out);
@@ -187,7 +251,11 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
     const doc = await nodeRenderer.open(out);
     const img = await doc.render(0, 1);
     doc.close();
-    for (const [x, y] of [[45, 55], [95, 85], [70, 70]]) {
+    for (const [x, y] of [
+      [45, 55],
+      [95, 85],
+      [70, 70],
+    ]) {
       const p = (y * img.width + x) * 4;
       expect(img.data[p] + img.data[p + 1] + img.data[p + 2]).toBeLessThan(40);
     }
@@ -201,8 +269,12 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
     const at = (x: number, y: number) => Array.from(around.data.slice((y * 400 + x) * 4, (y * 400 + x) * 4 + 3));
     expect(at(140, 70)).not.toEqual([255, 255, 255]); // imagen a la derecha del área
     // La imagen original de 30 × 30 ya no está en el archivo.
-    const originals = [...pdf.context.enumerateIndirectObjects()].filter(([, o]) => o instanceof PDFRawStream
-      && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image") && (o.dict.get(PDFName.of("Width")) as PDFNumber)?.asNumber() === 30);
+    const originals = [...pdf.context.enumerateIndirectObjects()].filter(
+      ([, o]) =>
+        o instanceof PDFRawStream &&
+        o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image") &&
+        (o.dict.get(PDFName.of("Width")) as PDFNumber)?.asNumber() === 30,
+    );
     expect(originals).toHaveLength(0);
     expect(pdf.getTitle()).toBeUndefined();
     expect(res.notes.join(" ")).toMatch(/can still be selected/);
@@ -219,7 +291,12 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
     const field = form.createTextField("dni");
     field.setText("12345678Z");
     field.addToPage(page, { x: 40, y: 270, width: 120, height: 20 });
-    const link = doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [40, 295, 200, 315], A: { S: "URI", URI: PDFString.of("https://example.com/") } });
+    const link = doc.context.obj({
+      Type: "Annot",
+      Subtype: "Link",
+      Rect: [40, 295, 200, 315],
+      A: { S: "URI", URI: PDFString.of("https://example.com/") },
+    });
     page.node.addAnnot(doc.context.register(link));
     const bytes = await doc.save();
     const pages = await pagesText(bytes);
@@ -229,9 +306,17 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
     expect(areas.every((a) => a.x > 290 && a.x < 310)).toBe(true);
     // El campo (de y = 270 a 290 en la página) queda al lado, en la franja x = 270-290 de la vista.
     areas.push({ page: 0, x: 266, y: 35, width: 28, height: 130 });
-    const res = await runClientTool("redactar-pdf", [{ name: "girada.pdf", bytes }], {
-      color: "#000000", texto: "OCULTO", metodo: "eliminar", model: { areas, terminos: ["998877"] },
-    }, { renderer: nodeRenderer });
+    const res = await runClientTool(
+      "redactar-pdf",
+      [{ name: "girada.pdf", bytes }],
+      {
+        color: "#000000",
+        texto: "OCULTO",
+        metodo: "eliminar",
+        model: { areas, terminos: ["998877"] },
+      },
+      { renderer: nodeRenderer },
+    );
     const out = res.outputs[0].bytes;
     const text = (await pagesText(out))[0].chars.map((c) => c.ch).join("");
     expect(text).not.toContain("998877");
@@ -260,9 +345,17 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
       ...findMatches(await pagesText(bytes), "secreto 4455").flatMap((m) => m.areas),
       { page: 1, x: 100, y: 100, width: 80, height: 50 },
     ];
-    const res = await runClientTool("redactar-pdf", [{ name: "grupo.pdf", bytes }], {
-      color: "#000000", texto: "", metodo: "eliminar", model: { areas, terminos: ["4455"] },
-    }, { renderer: nodeRenderer });
+    const res = await runClientTool(
+      "redactar-pdf",
+      [{ name: "grupo.pdf", bytes }],
+      {
+        color: "#000000",
+        texto: "",
+        metodo: "eliminar",
+        model: { areas, terminos: ["4455"] },
+      },
+      { renderer: nodeRenderer },
+    );
     const out = res.outputs[0].bytes;
     const text = await pagesText(out);
     expect(text[0].chars.map((c) => c.ch).join("")).not.toContain("4455");
@@ -287,28 +380,53 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
       const ctx = doc.context;
       const utf16 = (text: string) => PDFHexString.fromText(text);
       // Estructura de etiquetas con el texto repetido en /ActualText, /Alt, /E y /T.
-      const elem = ctx.register(ctx.obj({ Type: "StructElem", S: "P", ActualText: utf16("Secreto 776655"), Alt: utf16("Secreto 776655"),
-        E: utf16("776655"), T: PDFString.of("Cuenta 776655") }));
+      const elem = ctx.register(
+        ctx.obj({
+          Type: "StructElem",
+          S: "P",
+          ActualText: utf16("Secreto 776655"),
+          Alt: utf16("Secreto 776655"),
+          E: utf16("776655"),
+          T: PDFString.of("Cuenta 776655"),
+        }),
+      );
       doc.catalog.set(PDFName.of("StructTreeRoot"), ctx.register(ctx.obj({ Type: "StructTreeRoot", K: [elem] })));
       doc.catalog.set(PDFName.of("MarkInfo"), ctx.obj({ Marked: true }));
       page.node.set(PDFName.of("StructParents"), PDFNumber.of(0));
       // Capa XFA con el valor de un campo.
-      const xfa = ctx.register(ctx.flateStream("<xdp:xdp><xfa:datasets><cuenta>776655</cuenta></xfa:datasets></xdp:xdp>"));
+      const xfa = ctx.register(
+        ctx.flateStream("<xdp:xdp><xfa:datasets><cuenta>776655</cuenta></xfa:datasets></xdp:xdp>"),
+      );
       doc.catalog.set(PDFName.of("AcroForm"), ctx.obj({ Fields: [], XFA: [PDFString.of("datasets"), xfa] }));
       // Un enlace fuera del área con el término en la URL.
-      const link = ctx.obj({ Type: "Annot", Subtype: "Link", Rect: [50, 90, 200, 120], A: { S: "URI", URI: PDFString.of("https://example.com/?c=776655") } });
+      const link = ctx.obj({
+        Type: "Annot",
+        Subtype: "Link",
+        Rect: [50, 90, 200, 120],
+        A: { S: "URI", URI: PDFString.of("https://example.com/?c=776655") },
+      });
       page.node.addAnnot(ctx.register(link));
       const bytes = await doc.save();
       const areas = findMatches(await pagesText(bytes), "776655").flatMap((m) => m.areas);
-      const res = await runClientTool("redactar-pdf", [{ name: "etiquetado.pdf", bytes }], {
-        color: "#000000", texto: "", metodo, model: { areas, terminos: ["776655"] },
-      }, { renderer: nodeRenderer });
+      const res = await runClientTool(
+        "redactar-pdf",
+        [{ name: "etiquetado.pdf", bytes }],
+        {
+          color: "#000000",
+          texto: "",
+          metodo,
+          model: { areas, terminos: ["776655"] },
+        },
+        { renderer: nodeRenderer },
+      );
       const out = res.outputs[0].bytes;
       const pdf = await PDFDocument.load(out);
       const raw = rawText(out, pdf);
       expect(leaks(raw, "776655")).toBe(false);
       // UTF-16BE (como se guardan /ActualText y /Alt).
-      const utf16hex = Array.from("776655").map((c) => c.charCodeAt(0).toString(16).padStart(4, "0")).join("");
+      const utf16hex = Array.from("776655")
+        .map((c) => c.charCodeAt(0).toString(16).padStart(4, "0"))
+        .join("");
       expect(raw.toLowerCase()).not.toContain(utf16hex);
       expect(pdf.catalog.get(PDFName.of("StructTreeRoot"))).toBeUndefined();
       expect(pdf.catalog.lookup(PDFName.of("AcroForm"), PDFDict).get(PDFName.of("XFA"))).toBeUndefined();
@@ -330,9 +448,17 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
     const bytes = await doc.save();
     const areas = findMatches(await pagesText(bytes), "5566").flatMap((m) => m.areas);
     for (const metodo of ["eliminar", "rasterizar"] as const) {
-      const run = runClientTool("redactar-pdf", [{ name: "marcado.pdf", bytes }], {
-        color: "#000000", texto: "", metodo, model: { areas, terminos: ["5566"] },
-      }, { renderer: nodeRenderer });
+      const run = runClientTool(
+        "redactar-pdf",
+        [{ name: "marcado.pdf", bytes }],
+        {
+          color: "#000000",
+          texto: "",
+          metodo,
+          model: { areas, terminos: ["5566"] },
+        },
+        { renderer: nodeRenderer },
+      );
       if (metodo === "rasterizar") {
         // La página entera pasa a imagen: el flujo con el contenido marcado desaparece.
         const out = (await run).outputs[0].bytes;
@@ -340,7 +466,10 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
       } else {
         // PDFium regenera el contenido y conserva el contenido marcado: la comprobación de todo el archivo lo
         // encuentra y no se entrega nada (mejor un error que un archivo con el dato).
-        await expect(run).rejects.toMatchObject({ code: "REDACTION_FAILED", message: expect.stringMatching(/dentro del archivo/) });
+        await expect(run).rejects.toMatchObject({
+          code: "REDACTION_FAILED",
+          message: expect.stringMatching(/dentro del archivo/),
+        });
       }
     }
   });
@@ -353,9 +482,17 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
     page.drawImage(await doc.embedPng(b64(PNG_30x30)), { x: 120, y: 150, width: 120, height: 60 });
     const bytes = await doc.save();
     const area: Area = { page: 0, x: 90, y: 220, width: 70, height: 40 };
-    const res = await runClientTool("redactar-pdf", [{ name: "capas.pdf", bytes }], {
-      color: "#000000", texto: "", metodo: "eliminar", model: { areas: [area] },
-    }, { renderer: nodeRenderer });
+    const res = await runClientTool(
+      "redactar-pdf",
+      [{ name: "capas.pdf", bytes }],
+      {
+        color: "#000000",
+        texto: "",
+        metodo: "eliminar",
+        model: { areas: [area] },
+      },
+      { renderer: nodeRenderer },
+    );
     const render = async (b: Uint8Array) => {
       const d = await nodeRenderer.open(b);
       try {
@@ -372,23 +509,45 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
         const near = x > area.x - 3 && x < area.x + area.width + 3 && y > area.y - 3 && y < area.y + area.height + 3;
         if (near) continue;
         const p = (y * 400 + x) * 4;
-        if (Math.abs(before.data[p] - after.data[p]) + Math.abs(before.data[p + 1] - after.data[p + 1]) + Math.abs(before.data[p + 2] - after.data[p + 2]) > 30) differ += 1;
+        if (
+          Math.abs(before.data[p] - after.data[p]) +
+            Math.abs(before.data[p + 1] - after.data[p + 1]) +
+            Math.abs(before.data[p + 2] - after.data[p + 2]) >
+          30
+        )
+          differ += 1;
       }
     }
     // Solo varía el suavizado de los bordes de los objetos convertidos en imagen (líneas de un píxel).
     expect(differ).toBeLessThan(1000);
-    const at = (img: { data: Uint8ClampedArray }, x: number, y: number) => Array.from(img.data.slice((y * 400 + x) * 4, (y * 400 + x) * 4 + 3));
+    const at = (img: { data: Uint8ClampedArray }, x: number, y: number) =>
+      Array.from(img.data.slice((y * 400 + x) * 4, (y * 400 + x) * 4 + 3));
     // Azul solo, azul bajo el rojo semitransparente, rojo solo e imagen encima: igual que antes.
-    for (const [x, y] of [[60, 250], [125, 280], [180, 280], [220, 200], [130, 205]]) expect(at(after, x, y)).toEqual(at(before, x, y));
+    for (const [x, y] of [
+      [60, 250],
+      [125, 280],
+      [180, 280],
+      [220, 200],
+      [130, 205],
+    ])
+      expect(at(after, x, y)).toEqual(at(before, x, y));
     expect(await whiteInside(await withoutBoxes(res.outputs[0].bytes), area)).toBe(true);
   });
 
   it("«rasterizar» tampoco deja el contenido sustituido dentro del archivo", async () => {
     const original = await samplePdf();
     const areas = findMatches(await pagesText(original), "Juan Pérez").flatMap((m) => m.areas);
-    const res = await runClientTool("redactar-pdf", [{ name: "x.pdf", bytes: original }], {
-      color: "#000000", texto: "", metodo: "rasterizar", model: { areas, terminos: ["Juan Pérez"] },
-    }, { renderer: nodeRenderer });
+    const res = await runClientTool(
+      "redactar-pdf",
+      [{ name: "x.pdf", bytes: original }],
+      {
+        color: "#000000",
+        texto: "",
+        metodo: "rasterizar",
+        model: { areas, terminos: ["Juan Pérez"] },
+      },
+      { renderer: nodeRenderer },
+    );
     const out = res.outputs[0].bytes;
     expect(leaks(rawText(out, await PDFDocument.load(out)), "Juan P")).toBe(false);
   });
@@ -405,14 +564,21 @@ describe("redactar-pdf: adjuntos, campos y miniaturas (A.6)", () => {
     page.drawText("Texto que se queda", { x: 50, y: 100, size: 14, font });
     await doc.attach(zipSync({ "word/document.xml": strToU8("<w>cuenta 776655</w>") }), "original.docx");
     const inner = await PDFDocument.create();
-    inner.addPage([200, 200]).drawText("Secreto 776655", { x: 20, y: 100, size: 12, font: await inner.embedFont(StandardFonts.Helvetica) });
+    inner
+      .addPage([200, 200])
+      .drawText("Secreto 776655", { x: 20, y: 100, size: 12, font: await inner.embedFont(StandardFonts.Helvetica) });
     await doc.attach(await inner.save(), "anexo.pdf");
     await doc.attach(strToU8("<inv><iban>776655</iban></inv>"), "factur-x.xml", { mimeType: "text/xml" });
     const ctx = doc.context;
     const payload = ctx.register(ctx.flateStream("nota 776655", { Type: "EmbeddedFile" }));
     const fs = ctx.obj({ Type: "Filespec", F: PDFString.of("nota.txt"), EF: { F: payload } });
-    page.node.addAnnot(ctx.register(ctx.obj({ Type: "Annot", Subtype: "FileAttachment", Rect: [300, 20, 320, 40], FS: fs })));
-    doc.catalog.set(PDFName.of("AF"), ctx.obj([ctx.register(ctx.obj({ Type: "Filespec", F: PDFString.of("af.txt"), EF: { F: payload } }))]));
+    page.node.addAnnot(
+      ctx.register(ctx.obj({ Type: "Annot", Subtype: "FileAttachment", Rect: [300, 20, 320, 40], FS: fs })),
+    );
+    doc.catalog.set(
+      PDFName.of("AF"),
+      ctx.obj([ctx.register(ctx.obj({ Type: "Filespec", F: PDFString.of("af.txt"), EF: { F: payload } }))]),
+    );
     return doc.save();
   }
 
@@ -420,13 +586,22 @@ describe("redactar-pdf: adjuntos, campos y miniaturas (A.6)", () => {
     it(`«${metodo}» quita los adjuntos (comprimidos o de texto) y termina bien`, async () => {
       const bytes = await withAttachments();
       const areas = findMatches(await pagesText(bytes), "776655").flatMap((m) => m.areas);
-      const res = await runClientTool("redactar-pdf", [{ name: "factura.pdf", bytes }], {
-        color: "#000000", texto: "", metodo, model: { areas, terminos: ["776655"] },
-      }, { renderer: nodeRenderer });
+      const res = await runClientTool(
+        "redactar-pdf",
+        [{ name: "factura.pdf", bytes }],
+        {
+          color: "#000000",
+          texto: "",
+          metodo,
+          model: { areas, terminos: ["776655"] },
+        },
+        { renderer: nodeRenderer },
+      );
       const out = res.outputs[0].bytes;
       const pdf = await PDFDocument.load(out);
-      const embedded = [...pdf.context.enumerateIndirectObjects()].filter(([, obj]) =>
-        obj instanceof PDFRawStream && obj.dict.get(PDFName.of("Type")) === PDFName.of("EmbeddedFile"));
+      const embedded = [...pdf.context.enumerateIndirectObjects()].filter(
+        ([, obj]) => obj instanceof PDFRawStream && obj.dict.get(PDFName.of("Type")) === PDFName.of("EmbeddedFile"),
+      );
       expect(embedded).toHaveLength(0);
       expect(pdf.catalog.lookupMaybe(PDFName.of("Names"), PDFDict)?.get(PDFName.of("EmbeddedFiles"))).toBeUndefined();
       expect(pdf.catalog.get(PDFName.of("AF"))).toBeUndefined();
@@ -446,9 +621,17 @@ describe("redactar-pdf: adjuntos, campos y miniaturas (A.6)", () => {
     field.setText("DNI99887766X");
     field.addToPage(page, { x: 50, y: 300, width: 200, height: 30 });
     const bytes = await doc.save();
-    const res = await runClientTool("redactar-pdf", [{ name: "formulario.pdf", bytes }], {
-      color: "#000000", texto: "", metodo: "rasterizar", model: { areas: [{ page: 0, x: 40, y: 60, width: 230, height: 50 }], terminos: [] },
-    }, { renderer: nodeRenderer, locale: "en" });
+    const res = await runClientTool(
+      "redactar-pdf",
+      [{ name: "formulario.pdf", bytes }],
+      {
+        color: "#000000",
+        texto: "",
+        metodo: "rasterizar",
+        model: { areas: [{ page: 0, x: 40, y: 60, width: 230, height: 50 }], terminos: [] },
+      },
+      { renderer: nodeRenderer, locale: "en" },
+    );
     const out = res.outputs[0].bytes;
     const pdf = await PDFDocument.load(out);
     expect(pdf.getForm().getFields()).toHaveLength(0);
@@ -463,16 +646,31 @@ describe("redactar-pdf: adjuntos, campos y miniaturas (A.6)", () => {
       const page = doc.addPage([400, 400]);
       page.drawText("Secreto 776655", { x: 50, y: 300, size: 14, font });
       const ctx = doc.context;
-      const thumb = ctx.register(ctx.flateStream(new Uint8Array(4 * 4 * 3), {
-        Type: "XObject", Subtype: "Image", Width: 4, Height: 4, ColorSpace: "DeviceRGB", BitsPerComponent: 8,
-      }));
+      const thumb = ctx.register(
+        ctx.flateStream(new Uint8Array(4 * 4 * 3), {
+          Type: "XObject",
+          Subtype: "Image",
+          Width: 4,
+          Height: 4,
+          ColorSpace: "DeviceRGB",
+          BitsPerComponent: 8,
+        }),
+      );
       page.node.set(PDFName.of("Thumb"), thumb);
       doc.addPage([400, 400]).node.set(PDFName.of("Thumb"), thumb);
       const bytes = await doc.save();
       const areas = findMatches(await pagesText(bytes), "776655").flatMap((m) => m.areas);
-      const res = await runClientTool("redactar-pdf", [{ name: "miniatura.pdf", bytes }], {
-        color: "#000000", texto: "", metodo, model: { areas, terminos: ["776655"] },
-      }, { renderer: nodeRenderer });
+      const res = await runClientTool(
+        "redactar-pdf",
+        [{ name: "miniatura.pdf", bytes }],
+        {
+          color: "#000000",
+          texto: "",
+          metodo,
+          model: { areas, terminos: ["776655"] },
+        },
+        { renderer: nodeRenderer },
+      );
       const pdf = await PDFDocument.load(res.outputs[0].bytes);
       for (const p of pdf.getPages()) expect(p.node.get(PDFName.of("Thumb"))).toBeUndefined();
     });
@@ -483,8 +681,8 @@ describe("cadenas de un flujo de contenido (comprobación de redactar-pdf)", () 
   it("lee literales con escapes y paréntesis, hexadecimales y salta comentarios, diccionarios e imágenes en línea", async () => {
     const { contentStrings } = await import("../src/redact");
     const bytes = new TextEncoder().encode(
-      "% (comentario)\nBT (a\\(b\\) \\101 (c)) Tj <48 6f6C61> Tj <</ActualText <FEFF0041>>> BDC ET\n"
-      + "BI /W 1 /H 1 /BPC 8 /CS /G ID (x) EI\nre f",
+      "% (comentario)\nBT (a\\(b\\) \\101 (c)) Tj <48 6f6C61> Tj <</ActualText <FEFF0041>>> BDC ET\n" +
+        "BI /W 1 /H 1 /BPC 8 /CS /G ID (x) EI\nre f",
     );
     const parts = contentStrings(bytes).map((b) => Array.from(b));
     expect(parts).toEqual([

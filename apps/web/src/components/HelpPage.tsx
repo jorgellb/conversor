@@ -18,7 +18,11 @@ const TOPICS = [
 ] as const;
 
 /** Las que mandan a una herramienta: si este despliegue la tiene apagada, la pregunta no se enseña. */
-const TOOL_OF: Partial<Record<string, string>> = { password: "desbloquear-pdf", scanned: "ocr-pdf", broken: "reparar-pdf" };
+const TOOL_OF: Partial<Record<string, string>> = {
+  password: "desbloquear-pdf",
+  scanned: "ocr-pdf",
+  broken: "reparar-pdf",
+};
 
 /**
  * Centro de ayuda (D-302): las dudas de verdad (dónde va el archivo, cuánto se guarda, qué hacer si sale mal, límites,
@@ -35,17 +39,29 @@ export async function HelpPage({ locale }: { locale: Locale }) {
   const account = (view: string) => `${pagePath(locale, "cuenta")}#${view}`;
   const values = {
     product: SITE_NAME,
-    anon: Number(anon.retention_hours), free: Number(free.retention_hours),
-    anonMb: Number(anon.max_file_mb), anonFiles: Number(anon.files_per_task),
-    freeMb: Number(free.max_file_mb), freeFiles: Number(free.files_per_task),
-    passGb: Number(pro.max_file_mb) / 1024, passFiles: Number(pro.files_per_task),
-    anonLight: Number(anon.light_tasks_day), freeLight: Number(free.light_tasks_day),
+    anon: Number(anon.retention_hours),
+    free: Number(free.retention_hours),
+    anonMb: Number(anon.max_file_mb),
+    anonFiles: Number(anon.files_per_task),
+    freeMb: Number(free.max_file_mb),
+    freeFiles: Number(free.files_per_task),
+    passGb: Number(pro.max_file_mb) / 1024,
+    passFiles: Number(pro.files_per_task),
+    anonLight: Number(anon.light_tasks_day),
+    freeLight: Number(free.light_tasks_day),
     n: TOOLS.filter((x) => !x.canonical_of && !disabledByEnv(x.slug_es)).length,
-    privacy: link(account("privacidad")), files: link(account("archivos")),
-    compare: link(`${pagePath(locale, "precios")}#comparar`), list: link(`${pagePath(locale, "precios")}#incluidas`),
-    faq: link(`${pagePath(locale, "precios")}#preguntas`), converter: link(pagePath(locale, "convertirArchivo")),
-    policy: link(`${pagePath(locale, "privacidad")}#datos`), contact: link(pagePath(locale, "contacto")), forgot: link(pagePath(locale, "recuperar")),
-    unlock: link(tool("desbloquear-pdf")), ocr: link(tool("ocr-pdf")), repair: link(tool("reparar-pdf")),
+    privacy: link(account("privacidad")),
+    files: link(account("archivos")),
+    compare: link(`${pagePath(locale, "precios")}#comparar`),
+    list: link(`${pagePath(locale, "precios")}#incluidas`),
+    faq: link(`${pagePath(locale, "precios")}#preguntas`),
+    converter: link(pagePath(locale, "convertirArchivo")),
+    policy: link(`${pagePath(locale, "privacidad")}#datos`),
+    contact: link(pagePath(locale, "contacto")),
+    forgot: link(pagePath(locale, "recuperar")),
+    unlock: link(tool("desbloquear-pdf")),
+    ocr: link(tool("ocr-pdf")),
+    repair: link(tool("reparar-pdf")),
   };
   const topics = TOPICS.map((topic) => ({
     id: topic.id,
@@ -57,7 +73,11 @@ export async function HelpPage({ locale }: { locale: Locale }) {
       <div className="help-layout">
         <nav className="help-nav" aria-label={t("topicsNav")}>
           <ul>
-            {topics.map((topic) => <li key={topic.id}><a href={`#${topic.id}`}>{t(`topics.${topic.id}`)}</a></li>)}
+            {topics.map((topic) => (
+              <li key={topic.id}>
+                <a href={`#${topic.id}`}>{t(`topics.${topic.id}`)}</a>
+              </li>
+            ))}
           </ul>
         </nav>
         <div className="min-w-0">
@@ -75,7 +95,9 @@ export async function HelpPage({ locale }: { locale: Locale }) {
           <aside className="help-more" aria-labelledby="help-more-h">
             <h2 id="help-more-h">{t("moreTitle")}</h2>
             <p>{t("moreText")}</p>
-            <Link className="btn-secondary btn" href={pagePath(locale, "contacto")}>{t("moreCta")}</Link>
+            <Link className="btn-secondary btn" href={pagePath(locale, "contacto")}>
+              {t("moreCta")}
+            </Link>
           </aside>
         </div>
       </div>

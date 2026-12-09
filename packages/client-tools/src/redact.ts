@@ -43,7 +43,12 @@ export interface RedactarOptions {
 
 const fold = (s: string) => Array.from(s).map(foldChar).join("");
 
-function paint(img: { width: number; height: number; data: Uint8ClampedArray }, area: Area, scale: number, color: [number, number, number]) {
+function paint(
+  img: { width: number; height: number; data: Uint8ClampedArray },
+  area: Area,
+  scale: number,
+  color: [number, number, number],
+) {
   const x0 = Math.max(0, Math.floor(area.x * scale));
   const y0 = Math.max(0, Math.floor(area.y * scale));
   const x1 = Math.min(img.width, Math.ceil((area.x + area.width) * scale));
@@ -60,7 +65,13 @@ function paint(img: { width: number; height: number; data: Uint8ClampedArray }, 
 }
 
 /** Sustituye el contenido de la página por la imagen (misma página: los marcadores siguen apuntando a ella). */
-function replaceWithImage(doc: PDFDocument, page: PDFPage, img: { width: number; height: number; data: Uint8ClampedArray }, W: number, H: number) {
+function replaceWithImage(
+  doc: PDFDocument,
+  page: PDFPage,
+  img: { width: number; height: number; data: Uint8ClampedArray },
+  W: number,
+  H: number,
+) {
   const rgbBytes = new Uint8Array(img.width * img.height * 3);
   for (let p = 0, q = 0; p < img.data.length; p += 4, q += 3) {
     rgbBytes[q] = img.data[p];
@@ -68,12 +79,29 @@ function replaceWithImage(doc: PDFDocument, page: PDFPage, img: { width: number;
     rgbBytes[q + 2] = img.data[p + 2];
   }
   const image = doc.context.flateStream(rgbBytes, {
-    Type: "XObject", Subtype: "Image", Width: img.width, Height: img.height, ColorSpace: "DeviceRGB", BitsPerComponent: 8,
+    Type: "XObject",
+    Subtype: "Image",
+    Width: img.width,
+    Height: img.height,
+    ColorSpace: "DeviceRGB",
+    BitsPerComponent: 8,
   });
   const imageRef = doc.context.register(image);
   const content = doc.context.flateStream(`q\n${W} 0 0 ${H} 0 0 cm\n/Im0 Do\nQ\n`);
   const leaf = page.node;
-  for (const key of ["CropBox", "BleedBox", "TrimBox", "ArtBox", "Annots", "Group", "Thumb", "PieceInfo", "StructParents", "B"]) leaf.delete(PDFName.of(key));
+  for (const key of [
+    "CropBox",
+    "BleedBox",
+    "TrimBox",
+    "ArtBox",
+    "Annots",
+    "Group",
+    "Thumb",
+    "PieceInfo",
+    "StructParents",
+    "B",
+  ])
+    leaf.delete(PDFName.of(key));
   leaf.set(PDFName.of("MediaBox"), doc.context.obj([0, 0, W, H]));
   leaf.set(PDFName.of("Rotate"), PDFNumber.of(0));
   leaf.set(PDFName.of("Resources"), doc.context.obj({ XObject: { Im0: imageRef } }));
@@ -178,7 +206,8 @@ function stripStructure(doc: PDFDocument): boolean {
     // La miniatura es una imagen de la página original y /PieceInfo guarda datos privados de la aplicación que la creó.
     for (const key of ["StructParents", "Thumb", "PieceInfo"]) page.node.delete(PDFName.of(key));
     const annots = page.node.Annots();
-    for (let i = 0; annots && i < annots.size(); i += 1) annots.lookupMaybe(i, PDFDict)?.delete(PDFName.of("StructParent"));
+    for (let i = 0; annots && i < annots.size(); i += 1)
+      annots.lookupMaybe(i, PDFDict)?.delete(PDFName.of("StructParent"));
   }
   const acroForm = catalog.lookupMaybe(PDFName.of("AcroForm"), PDFDict);
   if (acroForm?.has(PDFName.of("XFA"))) {
@@ -230,7 +259,8 @@ function stripAttachments(doc: PDFDocument): number {
   for (const page of doc.getPages()) {
     const annots = page.node.Annots();
     for (let i = (annots?.size() ?? 0) - 1; annots && i >= 0; i -= 1) {
-      if (annots.lookupMaybe(i, PDFDict)?.lookup(PDFName.of("Subtype")) === PDFName.of("FileAttachment")) annots.remove(i);
+      if (annots.lookupMaybe(i, PDFDict)?.lookup(PDFName.of("Subtype")) === PDFName.of("FileAttachment"))
+        annots.remove(i);
     }
   }
   return removed;
@@ -248,7 +278,12 @@ function removeMetadata(doc: PDFDocument) {
 export function pruneUnreachable(doc: PDFDocument): number {
   const ctx = doc.context;
   const seen = new Set<string>();
-  const stack: (PDFObject | undefined)[] = [ctx.trailerInfo.Root, ctx.trailerInfo.Info, ctx.trailerInfo.Encrypt, ctx.trailerInfo.ID];
+  const stack: (PDFObject | undefined)[] = [
+    ctx.trailerInfo.Root,
+    ctx.trailerInfo.Info,
+    ctx.trailerInfo.Encrypt,
+    ctx.trailerInfo.ID,
+  ];
   while (stack.length) {
     const obj = stack.pop();
     if (!obj) continue;
@@ -281,7 +316,12 @@ function areaInUser(page: PDFPage, a: Area): Box4 {
   const m = viewMatrix(page);
   const { height: H } = displayedSize(page);
   const pts = [toUser(m, a.x, H - a.y), toUser(m, a.x + a.width, H - a.y - a.height)];
-  return [Math.min(pts[0][0], pts[1][0]), Math.min(pts[0][1], pts[1][1]), Math.max(pts[0][0], pts[1][0]), Math.max(pts[0][1], pts[1][1])];
+  return [
+    Math.min(pts[0][0], pts[1][0]),
+    Math.min(pts[0][1], pts[1][1]),
+    Math.max(pts[0][0], pts[1][0]),
+    Math.max(pts[0][1], pts[1][1]),
+  ];
 }
 
 /** Quita las anotaciones (enlaces, comentarios, campos) que tocan un área; los campos afectados se quitan enteros. */
@@ -298,7 +338,10 @@ function removeAnnotationsUnder(doc: PDFDocument, areas: Area[]): number {
     for (let i = annots.size() - 1; i >= 0; i -= 1) {
       const ref = annots.get(i);
       const annot = annots.lookupMaybe(i, PDFDict);
-      const rect = annot?.lookupMaybe(PDFName.of("Rect"), PDFArray)?.asArray().map((v) => (v instanceof PDFNumber ? v.asNumber() : NaN));
+      const rect = annot
+        ?.lookupMaybe(PDFName.of("Rect"), PDFArray)
+        ?.asArray()
+        .map((v) => (v instanceof PDFNumber ? v.asNumber() : NaN));
       if (!annot || !rect || rect.length !== 4 || rect.some((v) => !Number.isFinite(v))) continue;
       const [x0, x1] = [Math.min(rect[0], rect[2]), Math.max(rect[0], rect[2])];
       const [y0, y1] = [Math.min(rect[1], rect[3]), Math.max(rect[1], rect[3])];
@@ -311,7 +354,12 @@ function removeAnnotationsUnder(doc: PDFDocument, areas: Area[]): number {
     // Las ventanas emergentes de las anotaciones quitadas.
     for (let i = annots.size() - 1; i >= 0; i -= 1) {
       const parent = annots.lookupMaybe(i, PDFDict)?.get(PDFName.of("Parent"));
-      if (parent instanceof PDFRef && removedRefs.has(parent.tag) && annots.lookupMaybe(i, PDFDict)?.lookup(PDFName.of("Subtype")) === PDFName.of("Popup")) annots.remove(i);
+      if (
+        parent instanceof PDFRef &&
+        removedRefs.has(parent.tag) &&
+        annots.lookupMaybe(i, PDFDict)?.lookup(PDFName.of("Subtype")) === PDFName.of("Popup")
+      )
+        annots.remove(i);
     }
   }
   if (widgets.size) {
@@ -338,7 +386,14 @@ function inside(box: [number, number, number, number], a: Area): boolean {
 }
 
 /** Comprobación posterior (A.6): si falla, la tarea falla con REDACTION_FAILED. */
-async function verify(bytes: Uint8Array, renderer: PdfiumRenderer, areas: Area[], terms: string[], label: string, color: [number, number, number]) {
+async function verify(
+  bytes: Uint8Array,
+  renderer: PdfiumRenderer,
+  areas: Area[],
+  terms: string[],
+  label: string,
+  color: [number, number, number],
+) {
   const doc = await renderer.open(bytes);
   try {
     const foldedTerms = terms.map(fold).filter(Boolean);
@@ -346,25 +401,40 @@ async function verify(bytes: Uint8Array, renderer: PdfiumRenderer, areas: Area[]
       const chars: TextChar[] = doc.text(i);
       const pageText = fold(chars.map((c) => c.ch).join(""));
       for (const term of foldedTerms) {
-        if (pageText.includes(term)) throw new ToolError("REDACTION_FAILED", `El texto redactado sigue en la página ${i + 1}`);
+        if (pageText.includes(term))
+          throw new ToolError("REDACTION_FAILED", `El texto redactado sigue en la página ${i + 1}`);
       }
       const pageAreas = areas.filter((a) => a.page === i);
       if (!pageAreas.length) continue;
-      const leftover = chars.filter((c) => c.box && pageAreas.some((a) => inside(c.box!, a))).map((c) => c.ch).join("");
-      if (leftover.split(label).join("").trim()) throw new ToolError("REDACTION_FAILED", `Queda texto dentro de un área en la página ${i + 1}`);
+      const leftover = chars
+        .filter((c) => c.box && pageAreas.some((a) => inside(c.box!, a)))
+        .map((c) => c.ch)
+        .join("");
+      if (leftover.split(label).join("").trim())
+        throw new ToolError("REDACTION_FAILED", `Queda texto dentro de un área en la página ${i + 1}`);
       const img = await doc.render(i, 1);
       for (const a of pageAreas) {
         // Esquinas interiores (lejos del texto del recuadro, que va centrado).
         // Píxeles enteros dentro del área (los del borde pueden quedar a medias con el suavizado).
         const within = (v: number, from: number, size: number, max: number) =>
           Math.min(max - 1, Math.max(Math.ceil(from), Math.min(Math.floor(from + size) - 1, Math.round(v))));
-        const points = [[0.15, 0.2], [0.85, 0.8], [0.15, 0.8], [0.85, 0.2]].map(([fx, fy]) => [
-          within(a.x + a.width * fx, a.x, a.width, img.width), within(a.y + a.height * fy, a.y, a.height, img.height),
+        const points = [
+          [0.15, 0.2],
+          [0.85, 0.8],
+          [0.15, 0.8],
+          [0.85, 0.2],
+        ].map(([fx, fy]) => [
+          within(a.x + a.width * fx, a.x, a.width, img.width),
+          within(a.y + a.height * fy, a.y, a.height, img.height),
         ]);
         for (const [x, y] of points) {
           const p = (y * img.width + x) * 4;
-          const diff = Math.abs(img.data[p] - color[0]) + Math.abs(img.data[p + 1] - color[1]) + Math.abs(img.data[p + 2] - color[2]);
-          if (a.width >= 4 && a.height >= 4 && diff > 60) throw new ToolError("REDACTION_FAILED", `Hay píxeles sin tapar en la página ${i + 1}`);
+          const diff =
+            Math.abs(img.data[p] - color[0]) +
+            Math.abs(img.data[p + 1] - color[1]) +
+            Math.abs(img.data[p + 2] - color[2]);
+          if (a.width >= 4 && a.height >= 4 && diff > 60)
+            throw new ToolError("REDACTION_FAILED", `Hay píxeles sin tapar en la página ${i + 1}`);
         }
       }
     }
@@ -378,8 +448,15 @@ async function verify(bytes: Uint8Array, renderer: PdfiumRenderer, areas: Area[]
  * después hay menos, estaban dentro de un grupo (Form XObject) que tocaba un área y se ha convertido en imagen con él.
  */
 function charsOutside(chars: TextChar[], areas: Area[]): number {
-  return chars.filter((c) => c.box && c.ch.trim() && !areas.some((a) =>
-    c.box![0] < a.x + a.width + 1 && c.box![2] > a.x - 1 && c.box![1] < a.y + a.height + 1 && c.box![3] > a.y - 1)).length;
+  return chars.filter(
+    (c) =>
+      c.box &&
+      c.ch.trim() &&
+      !areas.some(
+        (a) =>
+          c.box![0] < a.x + a.width + 1 && c.box![2] > a.x - 1 && c.box![1] < a.y + a.height + 1 && c.box![3] > a.y - 1,
+      ),
+  ).length;
 }
 
 /**
@@ -422,7 +499,16 @@ async function verifyEmpty(bytes: Uint8Array, renderer: PdfiumRenderer, areas: A
 }
 
 // Flujos de fuentes y mapas de caracteres: binarios, en ellos una coincidencia sería casualidad.
-const BINARY_STREAM_KEYS = new Set(["FontFile", "FontFile2", "FontFile3", "ToUnicode", "CIDSet", "CIDToGIDMap", "Encoding", "UseCMap"]);
+const BINARY_STREAM_KEYS = new Set([
+  "FontFile",
+  "FontFile2",
+  "FontFile3",
+  "ToUnicode",
+  "CIDSet",
+  "CIDToGIDMap",
+  "Encoding",
+  "UseCMap",
+]);
 
 function decodeBytes(b: Uint8Array): string {
   if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(b.subarray(2));
@@ -432,8 +518,17 @@ function decodeBytes(b: Uint8Array): string {
 }
 
 const isSpace = (c: number) => c === 0 || c === 9 || c === 10 || c === 12 || c === 13 || c === 32;
-const isDelim = (c: number) => c === 0x28 || c === 0x29 || c === 0x3c || c === 0x3e || c === 0x5b || c === 0x5d
-  || c === 0x7b || c === 0x7d || c === 0x2f || c === 0x25;
+const isDelim = (c: number) =>
+  c === 0x28 ||
+  c === 0x29 ||
+  c === 0x3c ||
+  c === 0x3e ||
+  c === 0x5b ||
+  c === 0x5d ||
+  c === 0x7b ||
+  c === 0x7d ||
+  c === 0x2f ||
+  c === 0x25;
 const ESCAPES: Record<number, number> = { 0x6e: 10, 0x72: 13, 0x74: 9, 0x62: 8, 0x66: 12 };
 
 /** Cadenas literales y hexadecimales de un flujo de contenido (texto mostrado y /ActualText de los BDC). */
@@ -476,7 +571,14 @@ export function contentStrings(b: Uint8Array): Uint8Array[] {
       i += 1;
       while (i < n && b[i] !== 0x3e) {
         const ch = b[i++];
-        const v = ch >= 0x30 && ch <= 0x39 ? ch - 0x30 : ch >= 0x41 && ch <= 0x46 ? ch - 55 : ch >= 0x61 && ch <= 0x66 ? ch - 87 : -1;
+        const v =
+          ch >= 0x30 && ch <= 0x39
+            ? ch - 0x30
+            : ch >= 0x41 && ch <= 0x46
+              ? ch - 55
+              : ch >= 0x61 && ch <= 0x66
+                ? ch - 87
+                : -1;
         if (v >= 0) digits.push(v);
       }
       i += 1;
@@ -492,7 +594,16 @@ export function contentStrings(b: Uint8Array): Uint8Array[] {
       if (i - start === 2 && b[start] === 0x49 && b[start + 1] === 0x44) {
         // Datos de una imagen en línea (BI … ID datos EI): se saltan enteros.
         i += 1;
-        while (i < n && !(isSpace(b[i - 1]) && b[i] === 0x45 && b[i + 1] === 0x49 && (i + 2 >= n || isSpace(b[i + 2]) || isDelim(b[i + 2])))) i += 1;
+        while (
+          i < n &&
+          !(
+            isSpace(b[i - 1]) &&
+            b[i] === 0x45 &&
+            b[i + 1] === 0x49 &&
+            (i + 2 >= n || isSpace(b[i + 2]) || isDelim(b[i + 2]))
+          )
+        )
+          i += 1;
         i += 2;
       }
     }
@@ -529,10 +640,12 @@ async function verifyFile(bytes: Uint8Array, terms: string[]) {
         return;
       }
       if (subtype === PDFName.of("Image") || (key && BINARY_STREAM_KEYS.has(key))) return;
-      const asText = type === PDFName.of("Metadata") || subtype === PDFName.of("XML")
-        || key === "JS" || key === "XFA";
-      const asContent = key === "Contents" || subtype === PDFName.of("Form") || dict.has(PDFName.of("PatternType"))
-        || parentKey === "CharProcs";
+      const asText = type === PDFName.of("Metadata") || subtype === PDFName.of("XML") || key === "JS" || key === "XFA";
+      const asContent =
+        key === "Contents" ||
+        subtype === PDFName.of("Form") ||
+        dict.has(PDFName.of("PatternType")) ||
+        parentKey === "CharProcs";
       if (!asText && !asContent) return;
       let data: Uint8Array;
       try {
@@ -553,12 +666,19 @@ async function verifyFile(bytes: Uint8Array, terms: string[]) {
 }
 
 /** Recuadros y su texto encima de la página, en las coordenadas de la página vista (con su giro y su CropBox). */
-async function drawBoxes(doc: PDFDocument, page: PDFPage, areas: Area[], o: RedactarOptions, fonts: FontLoader | undefined,
-                         state: { font?: PDFFont }) {
+async function drawBoxes(
+  doc: PDFDocument,
+  page: PDFPage,
+  areas: Area[],
+  o: RedactarOptions,
+  fonts: FontLoader | undefined,
+  state: { font?: PDFFont },
+) {
   const color = hexColor(o.color);
   const { height: H } = displayedSize(page);
   page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...viewMatrix(page)));
-  for (const a of areas) page.drawRectangle({ x: a.x, y: H - a.y - a.height, width: a.width, height: a.height, color, borderWidth: 0 });
+  for (const a of areas)
+    page.drawRectangle({ x: a.x, y: H - a.y - a.height, width: a.width, height: a.height, color, borderWidth: 0 });
   if (o.texto.trim()) {
     state.font ??= fonts ? await embedFont(doc, "sans", fonts) : await doc.embedFont(StandardFonts.HelveticaBold);
     const font = state.font;
@@ -569,21 +689,36 @@ async function drawBoxes(doc: PDFDocument, page: PDFPage, areas: Area[], o: Reda
       while (size > 4 && font.widthOfTextAtSize(label, size) > a.width - 2) size -= 0.5;
       if (size <= 4) continue;
       const w = font.widthOfTextAtSize(label, size);
-      page.drawText(label, { x: a.x + (a.width - w) / 2, y: H - a.y - a.height / 2 - size * 0.35, size, font, color: dark ? rgb(1, 1, 1) : rgb(0, 0, 0) });
+      page.drawText(label, {
+        x: a.x + (a.width - w) / 2,
+        y: H - a.y - a.height / 2 - size * 0.35,
+        size,
+        font,
+        color: dark ? rgb(1, 1, 1) : rgb(0, 0, 0),
+      });
     }
   }
   page.pushOperators(popGraphicsState());
 }
 
-const RED = (c: { red: number; green: number; blue: number }): [number, number, number] =>
-  [Math.round(c.red * 255), Math.round(c.green * 255), Math.round(c.blue * 255)];
+const RED = (c: { red: number; green: number; blue: number }): [number, number, number] => [
+  Math.round(c.red * 255),
+  Math.round(c.green * 255),
+  Math.round(c.blue * 255),
+];
 
-export async function redactarPdf(files: InFile[], o: RedactarOptions, renderer?: PdfiumRenderer, fonts?: FontLoader,
-                                  locale?: Locale): Promise<ToolResult> {
+export async function redactarPdf(
+  files: InFile[],
+  o: RedactarOptions,
+  renderer?: PdfiumRenderer,
+  fonts?: FontLoader,
+  locale?: Locale,
+): Promise<ToolResult> {
   const file = files[0];
   if (!file) throw new ToolError("TOO_MANY_FILES", "Hace falta un PDF");
   if (!renderer) throw new ToolError("INTERNAL", "Falta PDFium");
-  if (o.metodo !== "rasterizar" && o.metodo !== "eliminar") throw new ToolError("INVALID_OPTIONS", "Método no disponible");
+  if (o.metodo !== "rasterizar" && o.metodo !== "eliminar")
+    throw new ToolError("INVALID_OPTIONS", "Método no disponible");
   const areas = (o.model?.areas ?? []).filter((a) => a.width > 0 && a.height > 0);
   const terms = (o.model?.terminos ?? []).map((t) => t.trim()).filter(Boolean);
   if (!areas.length) throw new ToolError("INVALID_OPTIONS", "Marca al menos un área para redactar");
@@ -600,7 +735,8 @@ export async function redactarPdf(files: InFile[], o: RedactarOptions, renderer?
     const before = new Map<number, number>();
     try {
       for (const index of affected) {
-        if (index < 0 || index >= pdf.pageCount) throw new ToolError("INVALID_OPTIONS", `Página ${index + 1} fuera del documento`);
+        if (index < 0 || index >= pdf.pageCount)
+          throw new ToolError("INVALID_OPTIONS", `Página ${index + 1} fuera del documento`);
         const pageAreas = areas.filter((a) => a.page === index);
         before.set(index, charsOutside(pdf.text(index), pageAreas));
         rasterized += pdf.redactAreas(index, pageAreas, dpi).rasterized;
@@ -616,7 +752,15 @@ export async function redactarPdf(files: InFile[], o: RedactarOptions, renderer?
     const after = await verifyEmpty(await savePdf(doc), renderer, areas);
     const pages = doc.getPages();
     const state: { font?: PDFFont } = {};
-    for (const index of affected) await drawBoxes(doc, pages[index], areas.filter((a) => a.page === index), o, fonts, state);
+    for (const index of affected)
+      await drawBoxes(
+        doc,
+        pages[index],
+        areas.filter((a) => a.page === index),
+        o,
+        fonts,
+        state,
+      );
     // Las páginas cuyo texto fuera de las áreas estaba en un grupo que se ha convertido en imagen lo dicen aparte.
     const lost = affected.filter((index) => (after.get(index) ?? 0) < (before.get(index) ?? 0));
     const kept = affected.filter((index) => !lost.includes(index));
@@ -636,7 +780,8 @@ export async function redactarPdf(files: InFile[], o: RedactarOptions, renderer?
     let font: PDFFont | undefined;
     try {
       for (const index of affected) {
-        if (index < 0 || index >= pages.length) throw new ToolError("INVALID_OPTIONS", `Página ${index + 1} fuera del documento`);
+        if (index < 0 || index >= pages.length)
+          throw new ToolError("INVALID_OPTIONS", `Página ${index + 1} fuera del documento`);
         const { width: W, height: H } = rendered.pageSize(index);
         const img = await rendered.render(index, dpi / 72);
         for (const a of areas.filter((x) => x.page === index)) paint(img, a, img.width / W, rgb255);
@@ -650,7 +795,13 @@ export async function redactarPdf(files: InFile[], o: RedactarOptions, renderer?
             while (size > 4 && font.widthOfTextAtSize(label, size) > a.width - 2) size -= 0.5;
             if (size <= 4) continue;
             const w = font.widthOfTextAtSize(label, size);
-            pages[index].drawText(label, { x: a.x + (a.width - w) / 2, y: H - a.y - a.height / 2 - size * 0.35, size, font, color: dark ? rgb(1, 1, 1) : rgb(0, 0, 0) });
+            pages[index].drawText(label, {
+              x: a.x + (a.width - w) / 2,
+              y: H - a.y - a.height / 2 - size * 0.35,
+              size,
+              font,
+              color: dark ? rgb(1, 1, 1) : rgb(0, 0, 0),
+            });
           }
         }
       }

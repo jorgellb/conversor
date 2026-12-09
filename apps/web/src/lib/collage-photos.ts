@@ -60,7 +60,11 @@ export async function loadPhoto(file: File, usedNames: Set<string>): Promise<Edi
   const scale = Math.min(1, PREVIEW_SIDE / Math.max(width, height));
   let bitmap = full;
   if (scale < 1) {
-    bitmap = await createImageBitmap(full, { resizeWidth: Math.max(1, Math.round(width * scale)), resizeHeight: Math.max(1, Math.round(height * scale)), resizeQuality: "high" });
+    bitmap = await createImageBitmap(full, {
+      resizeWidth: Math.max(1, Math.round(width * scale)),
+      resizeHeight: Math.max(1, Math.round(height * scale)),
+      resizeQuality: "high",
+    });
     full.close();
   }
   const id = uniqueName(file.name, usedNames);

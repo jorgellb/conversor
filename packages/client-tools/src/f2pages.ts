@@ -4,8 +4,18 @@ import { PDFDocument, PDFName, PDFNumber, degrees, type PDFPage } from "@cantoo/
 
 import { bookletOrder } from "./booklet-order";
 import {
-  ToolError, derivedName, loadPdf, pdfOut, savePdf, stem, withBatchZip, zipOutputs,
-  type InFile, type OutFile, type Progress, type ToolResult,
+  ToolError,
+  derivedName,
+  loadPdf,
+  pdfOut,
+  savePdf,
+  stem,
+  withBatchZip,
+  zipOutputs,
+  type InFile,
+  type OutFile,
+  type Progress,
+  type ToolResult,
 } from "./common";
 import { aplanar, cambiarTamano, variasPorHoja } from "./layout";
 import { parsePageRanges } from "./ranges";
@@ -20,7 +30,7 @@ function visible(page: PDFPage): Box {
 }
 
 function rotationOf(page: PDFPage): 0 | 90 | 180 | 270 {
-  return ((((page.getRotation().angle % 360) + 360) % 360) as 0 | 90 | 180 | 270);
+  return (((page.getRotation().angle % 360) + 360) % 360) as 0 | 90 | 180 | 270;
 }
 
 /**
@@ -94,7 +104,11 @@ export async function cortarMitad(files: InFile[], o: CortarMitadOptions, progre
       });
       order = reading;
     }
-    const copies = await addPages(out, src, order.map((p) => p.index));
+    const copies = await addPages(
+      out,
+      src,
+      order.map((p) => p.index),
+    );
     copies.forEach((page, k) => {
       const box = order[k].box;
       if (box) setBoxes(page, box);
@@ -169,8 +183,12 @@ async function grayRaster(bytes: Uint8Array, renderer: PdfRenderer, encoder: Enc
   return savePdf(out);
 }
 
-export async function imprimir(files: InFile[], o: ImprimirOptions, env: { renderer?: PdfRenderer; encoder?: Encoder; locale?: Locale },
-                               progress?: Progress): Promise<ToolResult> {
+export async function imprimir(
+  files: InFile[],
+  o: ImprimirOptions,
+  env: { renderer?: PdfRenderer; encoder?: Encoder; locale?: Locale },
+  progress?: Progress,
+): Promise<ToolResult> {
   if (files.length !== 1) throw new ToolError("TOO_MANY_FILES", "Se imprime un PDF cada vez");
   const file = files[0];
   if (!(await printAllowed(file))) throw new ToolError("PRINT_RESTRICTED", file.name);
@@ -189,11 +207,28 @@ export async function imprimir(files: InFile[], o: ImprimirOptions, env: { rende
   await addPages(picked, flat, selectPages(flat.getPageCount(), o));
   const tmp: InFile = { name: file.name, bytes: await savePdf(picked) };
   progress?.(0.3);
-  const sheets = o.por_hoja > 1
-    ? await variasPorHoja([tmp], { por_hoja: o.por_hoja, orden: o.orden, hoja: o.papel, orientacion: "auto", margenes: 0, direccion: "ltr",
-      bordes: o.bordes, color_borde: "#000000", ancho_borde: 0.5 })
-    : await cambiarTamano([tmp], { tamano: o.papel, ancho: 0, alto: 0, unidad: "mm", orientacion: "auto", paginas: "todas",
-      contenido: o.escala === "ajustar" ? "escalar" : "centrar" });
+  const sheets =
+    o.por_hoja > 1
+      ? await variasPorHoja([tmp], {
+          por_hoja: o.por_hoja,
+          orden: o.orden,
+          hoja: o.papel,
+          orientacion: "auto",
+          margenes: 0,
+          direccion: "ltr",
+          bordes: o.bordes,
+          color_borde: "#000000",
+          ancho_borde: 0.5,
+        })
+      : await cambiarTamano([tmp], {
+          tamano: o.papel,
+          ancho: 0,
+          alto: 0,
+          unidad: "mm",
+          orientacion: "auto",
+          paginas: "todas",
+          contenido: o.escala === "ajustar" ? "escalar" : "centrar",
+        });
   let bytes = sheets.outputs[0].bytes;
   progress?.(0.6);
   if (o.gris) {
@@ -201,7 +236,8 @@ export async function imprimir(files: InFile[], o: ImprimirOptions, env: { rende
     bytes = await grayRaster(bytes, env.renderer, env.encoder);
   }
   const name = `${stem(file.name)}-impresion.pdf`;
-  if (o.doble_cara !== "manual") return { outputs: [pdfOut(name, bytes)], notes: [notesFor(env.locale).printActualSize] };
+  if (o.doble_cara !== "manual")
+    return { outputs: [pdfOut(name, bytes)], notes: [notesFor(env.locale).printActualSize] };
   const all = await PDFDocument.load(bytes);
   const fronts = await PDFDocument.create();
   const backs = await PDFDocument.create();
@@ -213,9 +249,14 @@ export async function imprimir(files: InFile[], o: ImprimirOptions, env: { rende
   // Con un número impar de hojas y el montón invertido, el primer reverso corresponde a la última hoja: va en blanco.
   if (count % 2 && o.reversos_invertidos) backs.addPage([all.getPage(0).getWidth(), all.getPage(0).getHeight()]);
   await addPages(backs, all, backIdx);
-  const parts = [pdfOut(`${stem(file.name)}-anversos.pdf`, await savePdf(fronts)), pdfOut(`${stem(file.name)}-reversos.pdf`, await savePdf(backs))];
-  return { outputs: [...parts, zipOutputs(parts, `${stem(file.name)}-doble-cara.zip`)],
-    notes: [notesFor(env.locale).printManualDuplex] };
+  const parts = [
+    pdfOut(`${stem(file.name)}-anversos.pdf`, await savePdf(fronts)),
+    pdfOut(`${stem(file.name)}-reversos.pdf`, await savePdf(backs)),
+  ];
+  return {
+    outputs: [...parts, zipOutputs(parts, `${stem(file.name)}-doble-cara.zip`)],
+    notes: [notesFor(env.locale).printManualDuplex],
+  };
 }
 
 // ---------------------------------------------------------------- montar-pdf
@@ -233,7 +274,12 @@ export interface MontarOptions {
   docs: { name: string; pages: MontarPage[] }[];
 }
 
-export async function montar(files: InFile[], o: MontarOptions, toPng?: (f: InFile) => Promise<Uint8Array>, progress?: Progress): Promise<ToolResult> {
+export async function montar(
+  files: InFile[],
+  o: MontarOptions,
+  toPng?: (f: InFile) => Promise<Uint8Array>,
+  progress?: Progress,
+): Promise<ToolResult> {
   const docs = (o.docs ?? []).filter((d) => d.pages.length);
   if (!docs.length) throw new ToolError("INVALID_OPTIONS", "No hay ningún documento con páginas");
   const sources = new Map<number, PDFDocument>();
@@ -248,10 +294,19 @@ export async function montar(files: InFile[], o: MontarOptions, toPng?: (f: InFi
       if (ext === "pdf") {
         if (!sources.has(ref.file)) sources.set(ref.file, await loadPdf(file));
         const src = sources.get(ref.file)!;
-        if (ref.page < 0 || ref.page >= src.getPageCount()) throw new ToolError("INVALID_OPTIONS", "Página fuera de rango");
+        if (ref.page < 0 || ref.page >= src.getPageCount())
+          throw new ToolError("INVALID_OPTIONS", "Página fuera de rango");
         [page] = await addPages(out, src, [ref.page]);
       } else {
-        const bytes = ext === "jpg" || ext === "jpeg" || ext === "png" ? file.bytes : await (toPng ?? (() => { throw new ToolError("UNSUPPORTED_FORMAT", file.name); }))(file);
+        const bytes =
+          ext === "jpg" || ext === "jpeg" || ext === "png"
+            ? file.bytes
+            : await (
+                toPng ??
+                (() => {
+                  throw new ToolError("UNSUPPORTED_FORMAT", file.name);
+                })
+              )(file);
         const image = ext === "jpg" || ext === "jpeg" ? await out.embedJpg(bytes) : await out.embedPng(bytes);
         // Las imágenes entran a su tamaño a 96 ppp (1 px = 0,75 pt).
         const w = image.width * 0.75;

@@ -56,7 +56,26 @@ export function setJpegDpi(jpeg: Uint8Array, dpi: number): Uint8Array {
     out.set([d >> 8, d & 0xff, d >> 8, d & 0xff], 14);
     return out;
   }
-  const app0 = new Uint8Array([0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 1, d >> 8, d & 0xff, d >> 8, d & 0xff, 0, 0]);
+  const app0 = new Uint8Array([
+    0xff,
+    0xe0,
+    0,
+    16,
+    0x4a,
+    0x46,
+    0x49,
+    0x46,
+    0,
+    1,
+    1,
+    1,
+    d >> 8,
+    d & 0xff,
+    d >> 8,
+    d & 0xff,
+    0,
+    0,
+  ]);
   const out = new Uint8Array(jpeg.length + app0.length);
   out.set(jpeg.subarray(0, 2), 0);
   out.set(app0, 2);

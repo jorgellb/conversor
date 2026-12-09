@@ -37,7 +37,12 @@ export function draw(src: Rgba, t: DrawTarget): Rgba {
   const bw = t.width - 2 * inset;
   const bh = t.height - 2 * inset;
   const fit = t.fit ?? "fill";
-  const sx = fit === "fill" ? bw / src.width : fit === "contain" ? Math.min(bw / src.width, bh / src.height) : Math.max(bw / src.width, bh / src.height);
+  const sx =
+    fit === "fill"
+      ? bw / src.width
+      : fit === "contain"
+        ? Math.min(bw / src.width, bh / src.height)
+        : Math.max(bw / src.width, bh / src.height);
   const sy = fit === "fill" ? bh / src.height : sx;
   const dw = src.width * sx;
   const dh = src.height * sy;
@@ -94,10 +99,16 @@ export function nodeCodec(log: NodeCodecLog = { encodes: [] }): ImageCodec {
       const px = draw(img.source as Rgba, target);
       // jSquash pide ImageData; en Node basta un objeto con los mismos campos.
       if (target.format === "png") return new Uint8Array(await encodePng(px as unknown as ImageData));
-      if (target.format === "webp") return encodeWebp(nodeWasm, px, { quality: Math.round(target.quality * 100), lossless: false });
+      if (target.format === "webp")
+        return encodeWebp(nodeWasm, px, { quality: Math.round(target.quality * 100), lossless: false });
       const flat = flatten(px, target.background ?? "#FFFFFF");
       // JPEG base (SOF0), como el lienzo de los navegadores: así el progresivo (SOF2) solo puede venir de MozJPEG.
-      return new Uint8Array(await encodeJpeg(flat as unknown as ImageData, { quality: Math.round(target.quality * 100), progressive: false }));
+      return new Uint8Array(
+        await encodeJpeg(flat as unknown as ImageData, {
+          quality: Math.round(target.quality * 100),
+          progressive: false,
+        }),
+      );
     },
     async rgba(img, target) {
       // Con `wasmEncoding`, la codificación pasa por aquí con el formato y la calidad en el destino.

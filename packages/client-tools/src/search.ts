@@ -3,7 +3,6 @@ import type { TextChar } from "./pdfium";
 import { ToolError } from "./tool-error";
 import { boxesToAreas, foldChar, type Area, type PageText } from "./textsearch";
 
-
 export interface SearchOptions {
   caseSensitive: boolean;
   wholeWord: boolean;
@@ -59,6 +58,7 @@ export function searchText(pages: PageText[], query: string, o: SearchOptions): 
 export function hitsToCsv(rows: { file: string; hit: SearchHit }[]): string {
   const cell = (v: string | number) => `"${String(v).replace(/"/g, '""').replace(/\s+/g, " ")}"`;
   const lines = [["archivo", "pagina", "texto", "contexto"].map(cell).join(";")];
-  for (const { file, hit } of rows) lines.push([file, hit.page + 1, hit.text, `${hit.before}${hit.text}${hit.after}`].map(cell).join(";"));
+  for (const { file, hit } of rows)
+    lines.push([file, hit.page + 1, hit.text, `${hit.before}${hit.text}${hit.after}`].map(cell).join(";"));
   return `﻿${lines.join("\r\n")}\r\n`;
 }

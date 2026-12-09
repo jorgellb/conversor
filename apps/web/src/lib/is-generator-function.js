@@ -9,5 +9,8 @@ const generator = /^\s*(?:async\s+)?function\s*\*/;
 module.exports = function isGeneratorFunction(fn) {
   if (typeof fn !== "function") return false;
   if (generator.test(toString.call(fn))) return true;
-  return Object.prototype.toString.call(fn) === "[object GeneratorFunction]" || Object.prototype.toString.call(fn) === "[object AsyncGeneratorFunction]";
+  return (
+    Object.prototype.toString.call(fn) === "[object GeneratorFunction]" ||
+    Object.prototype.toString.call(fn) === "[object AsyncGeneratorFunction]"
+  );
 };

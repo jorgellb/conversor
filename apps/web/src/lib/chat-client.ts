@@ -26,7 +26,12 @@ export async function askDocument(
     res = await fetch(`${apiUrl}/v1/ai/chat`, {
       method: "POST",
       signal,
-      headers: { Authorization: `Bearer ${req.token}`, "Content-Type": "application/json", Accept: "text/event-stream", "Accept-Language": req.locale },
+      headers: {
+        Authorization: `Bearer ${req.token}`,
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+        "Accept-Language": req.locale,
+      },
       body: JSON.stringify({ job_id: req.jobId, message: req.question, history: req.history, ai_consent: req.consent }),
     });
   } catch {
@@ -46,8 +51,15 @@ export async function askDocument(
     while ((sep = buffer.indexOf("\n\n")) >= 0) {
       const chunk = buffer.slice(0, sep);
       buffer = buffer.slice(sep + 2);
-      const data = chunk.split("\n").filter((l) => l.startsWith("data: ")).map((l) => l.slice(6)).join("\n");
-      const kind = chunk.split("\n").find((l) => l.startsWith("event: "))?.slice(7);
+      const data = chunk
+        .split("\n")
+        .filter((l) => l.startsWith("data: "))
+        .map((l) => l.slice(6))
+        .join("\n");
+      const kind = chunk
+        .split("\n")
+        .find((l) => l.startsWith("event: "))
+        ?.slice(7);
       if (!data || !kind) continue;
       const event = { ...JSON.parse(data), type: kind } as ChatEvent;
       onEvent(event);

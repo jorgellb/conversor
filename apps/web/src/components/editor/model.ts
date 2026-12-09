@@ -2,8 +2,25 @@
 import type { EditObject } from "@conversor/client-tools";
 
 export type Tool =
-  | "select" | "text" | "rect" | "ellipse" | "line" | "arrow" | "polygon" | "ink"
-  | "image" | "signature" | "initials" | "note" | "whiteout" | "check" | "cross" | "date" | "highlight" | "underline" | "strikeout";
+  | "select"
+  | "text"
+  | "rect"
+  | "ellipse"
+  | "line"
+  | "arrow"
+  | "polygon"
+  | "ink"
+  | "image"
+  | "signature"
+  | "initials"
+  | "note"
+  | "whiteout"
+  | "check"
+  | "cross"
+  | "date"
+  | "highlight"
+  | "underline"
+  | "strikeout";
 
 export type Obj = EditObject & { id: string; imageUrl?: string };
 
@@ -32,8 +49,15 @@ export interface Style {
 }
 
 export const PAPER_MM: Record<string, [number, number]> = {
-  A0: [841, 1189], A1: [594, 841], A2: [420, 594], A3: [297, 420], A4: [210, 297], A5: [148, 210], A6: [105, 148],
-  Letter: [215.9, 279.4], Legal: [215.9, 355.6],
+  A0: [841, 1189],
+  A1: [594, 841],
+  A2: [420, 594],
+  A3: [297, 420],
+  A4: [210, 297],
+  A5: [148, 210],
+  A6: [105, 148],
+  Letter: [215.9, 279.4],
+  Legal: [215.9, 355.6],
 };
 
 export function paperSize(paper: string, orientation: string): [number, number] {
@@ -57,7 +81,9 @@ export function shownSize(page: EditorPage): { width: number; height: number } {
 export function textHeight(obj: Extract<Obj, { type: "text" }>): number {
   const lineHeight = obj.lineHeight ?? obj.size * 1.2;
   const avgChar = obj.size * (obj.font === "mono" ? 0.6 : 0.5);
-  const lines = obj.text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil((line.length * avgChar) / Math.max(obj.width, 1))), 0);
+  const lines = obj.text
+    .split("\n")
+    .reduce((n, line) => n + Math.max(1, Math.ceil((line.length * avgChar) / Math.max(obj.width, 1))), 0);
   return Math.max(lineHeight, lines * lineHeight) + 4;
 }
 
@@ -75,13 +101,23 @@ export function bbox(obj: Obj): { x: number; y: number; width: number; height: n
       return { x: obj.x, y: obj.y, width: obj.width, height: obj.height };
     case "line":
     case "arrow":
-      return { x: Math.min(obj.x1, obj.x2), y: Math.min(obj.y1, obj.y2), width: Math.abs(obj.x2 - obj.x1), height: Math.abs(obj.y2 - obj.y1) };
+      return {
+        x: Math.min(obj.x1, obj.x2),
+        y: Math.min(obj.y1, obj.y2),
+        width: Math.abs(obj.x2 - obj.x1),
+        height: Math.abs(obj.y2 - obj.y1),
+      };
     case "polygon":
     case "ink": {
       const pts = obj.type === "polygon" ? obj.points : obj.paths.flat();
       const xs = pts.map((p) => p[0]);
       const ys = pts.map((p) => p[1]);
-      return { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+      return {
+        x: Math.min(...xs),
+        y: Math.min(...ys),
+        width: Math.max(...xs) - Math.min(...xs),
+        height: Math.max(...ys) - Math.min(...ys),
+      };
     }
     case "note":
       return { x: obj.x, y: obj.y, width: 20, height: 20 };
@@ -169,5 +205,9 @@ export function toEditObject(obj: Obj): EditObject {
 }
 
 export function formatToday(locale: string): string {
-  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
+  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "es-ES", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date());
 }

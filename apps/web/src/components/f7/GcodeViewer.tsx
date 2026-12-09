@@ -15,12 +15,39 @@ import type { ClientSpec } from "@/lib/registry";
 import { canvasPng, frameCamera } from "./model3d";
 import { useThreeView } from "./useThreeView";
 
-const FEATURE_LIST: Feature[] = ["perimetro_exterior", "perimetro_interior", "voladizo", "relleno", "relleno_solido", "superior", "inferior",
-  "puente", "hueco", "falda", "soporte", "interfaz_soporte", "torre", "planchado", "otro"];
+const FEATURE_LIST: Feature[] = [
+  "perimetro_exterior",
+  "perimetro_interior",
+  "voladizo",
+  "relleno",
+  "relleno_solido",
+  "superior",
+  "inferior",
+  "puente",
+  "hueco",
+  "falda",
+  "soporte",
+  "interfaz_soporte",
+  "torre",
+  "planchado",
+  "otro",
+];
 export const FEATURE_COLORS: Record<Feature, number> = {
-  perimetro_exterior: 0xf59e0b, perimetro_interior: 0xfacc15, voladizo: 0x2563eb, relleno: 0xb91c1c, relleno_solido: 0xa21caf,
-  superior: 0xef4444, inferior: 0x7c3aed, puente: 0x0891b2, hueco: 0xf9fafb, falda: 0x059669, soporte: 0x16a34a,
-  interfaz_soporte: 0x65a30d, torre: 0x9ca3af, planchado: 0xfb7185, otro: 0x6b7280,
+  perimetro_exterior: 0xf59e0b,
+  perimetro_interior: 0xfacc15,
+  voladizo: 0x2563eb,
+  relleno: 0xb91c1c,
+  relleno_solido: 0xa21caf,
+  superior: 0xef4444,
+  inferior: 0x7c3aed,
+  puente: 0x0891b2,
+  hueco: 0xf9fafb,
+  falda: 0x059669,
+  soporte: 0x16a34a,
+  interfaz_soporte: 0x65a30d,
+  torre: 0x9ca3af,
+  planchado: 0xfb7185,
+  otro: 0x6b7280,
 };
 const TOOL_COLORS = [0xf59e0b, 0x2563eb, 0x16a34a, 0xdc2626, 0x7c3aed, 0x0891b2, 0xdb2777, 0x4b5563];
 type ColorMode = "tipo" | "herramienta" | "velocidad";
@@ -37,7 +64,8 @@ function rgb(hex: number): [number, number, number] {
 
 /** Del azul (lento) al rojo (rápido), en una tabla de 256 colores. */
 const SPEED_LUT: [number, number, number][] = Array.from({ length: 256 }, (_, k) =>
-  linear(new THREE.Color().setHSL((1 - k / 255) * 0.66, 0.85, 0.5, THREE.SRGBColorSpace)));
+  linear(new THREE.Color().setHSL((1 - k / 255) * 0.66, 0.85, 0.5, THREE.SRGBColorSpace)),
+);
 
 function colorsFor(model: GcodeModel, mode: ColorMode): Uint8Array {
   const n = model.stats.segments;
@@ -45,17 +73,24 @@ function colorsFor(model: GcodeModel, mode: ColorMode): Uint8Array {
   const featureRgb = FEATURE_LIST.map((f) => rgb(FEATURE_COLORS[f]));
   const toolRgb = TOOL_COLORS.map(rgb);
   // Velocidad: del percentil 2 al 98, para que unos pocos tramos muy rápidos no lo dejen todo azul.
-  let lo = 0, hi = model.stats.maxSpeed || 1;
+  let lo = 0,
+    hi = model.stats.maxSpeed || 1;
   if (mode === "velocidad" && n) {
-    const sample = Array.from({ length: Math.min(n, 20000) }, (_, k) => model.speeds[Math.floor((k * n) / Math.min(n, 20000))]).sort((a, b) => a - b);
+    const sample = Array.from(
+      { length: Math.min(n, 20000) },
+      (_, k) => model.speeds[Math.floor((k * n) / Math.min(n, 20000))],
+    ).sort((a, b) => a - b);
     lo = sample[Math.floor(sample.length * 0.02)];
     hi = Math.max(lo + 1, sample[Math.floor(sample.length * 0.98)]);
   }
   const span = 255 / (hi - lo);
   for (let i = 0; i < n; i++) {
-    const c = mode === "tipo" ? featureRgb[model.kinds[i]] ?? featureRgb[14]
-      : mode === "herramienta" ? toolRgb[model.tools[i] % toolRgb.length]
-        : SPEED_LUT[Math.max(0, Math.min(255, Math.round((model.speeds[i] - lo) * span)))];
+    const c =
+      mode === "tipo"
+        ? (featureRgb[model.kinds[i]] ?? featureRgb[14])
+        : mode === "herramienta"
+          ? toolRgb[model.tools[i] % toolRgb.length]
+          : SPEED_LUT[Math.max(0, Math.min(255, Math.round((model.speeds[i] - lo) * span)))];
     out[i * 6] = out[i * 6 + 3] = c[0];
     out[i * 6 + 1] = out[i * 6 + 4] = c[1];
     out[i * 6 + 2] = out[i * 6 + 5] = c[2];
@@ -65,7 +100,9 @@ function colorsFor(model: GcodeModel, mode: ColorMode): Uint8Array {
 
 function formatDuration(seconds: number | null, locale: string): string {
   if (seconds === null) return "—";
-  const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = Math.round(seconds % 60);
+  const h = Math.floor(seconds / 3600),
+    m = Math.floor((seconds % 3600) / 60),
+    s = Math.round(seconds % 60);
   return h ? `${h} h ${m} min` : m ? `${m} min ${s} s` : `${s} s`.replace(".", locale === "es" ? "," : ".");
 }
 
@@ -88,7 +125,12 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const modeRef = useRef(mode);
   const shownMode = useRef<{ model: GcodeModel | null; mode: ColorMode }>({ model: null, mode });
-  const objects = useRef<{ root: THREE.Group; lines: THREE.LineSegments; travel: THREE.LineSegments; nozzle: THREE.Mesh } | null>(null);
+  const objects = useRef<{
+    root: THREE.Group;
+    lines: THREE.LineSegments;
+    travel: THREE.LineSegments;
+    nozzle: THREE.Mesh;
+  } | null>(null);
 
   const request = useRef(0);
 
@@ -111,7 +153,15 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
       if (mine !== request.current) return;
       const code = err instanceof ClientToolError ? err.code : "INTERNAL";
       const detail = err instanceof Error ? err.message : "";
-      setError(/gcode_empty/.test(detail) ? t("gcodeEmpty") : /bgcode_crc|bgcode_/.test(detail) ? t("bgcodeDamaged") : te.has(code) ? te(code) : te("INTERNAL"));
+      setError(
+        /gcode_empty/.test(detail)
+          ? t("gcodeEmpty")
+          : /bgcode_crc|bgcode_/.test(detail)
+            ? t("bgcodeDamaged")
+            : te.has(code)
+              ? te(code)
+              : te("INTERNAL"),
+      );
     } finally {
       if (mine === request.current) setLoading(null);
     }
@@ -130,15 +180,26 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
     lines.frustumCulled = false;
     const tGeometry = new THREE.BufferGeometry();
     tGeometry.setAttribute("position", new THREE.BufferAttribute(model.travels, 3));
-    const travel = new THREE.LineSegments(tGeometry, new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.45 }));
+    const travel = new THREE.LineSegments(
+      tGeometry,
+      new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.45 }),
+    );
     travel.frustumCulled = false;
     const span = Math.max(model.max[0] - model.min[0], model.max[1] - model.min[1], 10);
-    const nozzle = new THREE.Mesh(new THREE.ConeGeometry(span / 120, span / 40, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+    const nozzle = new THREE.Mesh(
+      new THREE.ConeGeometry(span / 120, span / 40, 16),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626 }),
+    );
     nozzle.rotation.x = -Math.PI / 2; // la punta hacia abajo en el sistema del G-code (Z arriba)
     nozzle.visible = false;
     root.add(lines, travel, nozzle);
     // Cama: un plano con rejilla de 10 mm bajo la pieza.
-    const bed = new THREE.GridHelper(Math.ceil((span * 1.4) / 10) * 10, Math.ceil((span * 1.4) / 10), 0x9ca3af, 0xd1d5db);
+    const bed = new THREE.GridHelper(
+      Math.ceil((span * 1.4) / 10) * 10,
+      Math.ceil((span * 1.4) / 10),
+      0x9ca3af,
+      0xd1d5db,
+    );
     bed.rotation.x = Math.PI / 2;
     bed.position.set((model.min[0] + model.max[0]) / 2, (model.min[1] + model.max[1]) / 2, 0);
     root.add(bed);
@@ -189,7 +250,11 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
     o.nozzle.visible = progress < 1 && last >= top.start;
     if (o.nozzle.visible) {
       const s = model.segments;
-      o.nozzle.position.set(s[last * 6 + 3], s[last * 6 + 4], s[last * 6 + 5] + (o.nozzle.geometry as THREE.ConeGeometry).parameters.height / 2);
+      o.nozzle.position.set(
+        s[last * 6 + 3],
+        s[last * 6 + 4],
+        s[last * 6 + 5] + (o.nozzle.geometry as THREE.ConeGeometry).parameters.height / 2,
+      );
     }
     view?.invalidate();
   }, [model, range, onlyTop, travels, progress, view]);
@@ -242,8 +307,14 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
 
   const legend = useMemo(() => {
     if (!model) return [];
-    if (mode === "tipo") return model.stats.featuresUsed.map((f) => ({ key: f, label: t(`feature.${f}`), color: FEATURE_COLORS[f] }));
-    if (mode === "herramienta") return Array.from({ length: model.stats.toolCount }, (_, k) => ({ key: String(k), label: `T${k}`, color: TOOL_COLORS[k % TOOL_COLORS.length] }));
+    if (mode === "tipo")
+      return model.stats.featuresUsed.map((f) => ({ key: f, label: t(`feature.${f}`), color: FEATURE_COLORS[f] }));
+    if (mode === "herramienta")
+      return Array.from({ length: model.stats.toolCount }, (_, k) => ({
+        key: String(k),
+        label: `T${k}`,
+        color: TOOL_COLORS[k % TOOL_COLORS.length],
+      }));
     return [];
   }, [model, mode, t]);
 
@@ -251,32 +322,76 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn" onClick={() => fileRef.current?.click()} data-gcode-open>{t("openGcode")}</button>
-        <input ref={fileRef} type="file" className="sr-only" accept=".gcode,.gco,.g,.bgcode" aria-label={t("openGcode")} data-gcode-input
-          onChange={(e) => { void open(e.target.files?.[0]); e.target.value = ""; }} />
+        <button type="button" className="btn" onClick={() => fileRef.current?.click()} data-gcode-open>
+          {t("openGcode")}
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          className="sr-only"
+          accept=".gcode,.gco,.g,.bgcode"
+          aria-label={t("openGcode")}
+          data-gcode-input
+          onChange={(e) => {
+            void open(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
         <p className="muted text-sm">{t("gcodeFormats")}</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
-        <div className="card relative h-[min(70vh,40rem)] min-h-80 overflow-hidden p-0"
-          onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void open(e.dataTransfer.files[0]); }}>
-          <div ref={mountRef} className="h-full w-full" role="img" aria-label={model ? t("gcodeCanvas", { name, layer: range[1] + 1 }) : t("canvasEmpty")} data-gcode-canvas />
-          {!model && loading === null && !failed && <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center"><p className="muted">{t("dropGcode")}</p></div>}
+        <div
+          className="card relative h-[min(70vh,40rem)] min-h-80 overflow-hidden p-0"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            void open(e.dataTransfer.files[0]);
+          }}
+        >
+          <div
+            ref={mountRef}
+            className="h-full w-full"
+            role="img"
+            aria-label={model ? t("gcodeCanvas", { name, layer: range[1] + 1 }) : t("canvasEmpty")}
+            data-gcode-canvas
+          />
+          {!model && loading === null && !failed && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
+              <p className="muted">{t("dropGcode")}</p>
+            </div>
+          )}
           {loading !== null && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/60 dark:bg-black/40">
               <p>{t("reading")}</p>
               <progress max={1} value={loading} className="w-48" aria-label={t("reading")} />
             </div>
           )}
-          {failed && <p role="alert" className="absolute inset-0 flex items-center justify-center p-6 text-center">{t("noWebgl")}</p>}
+          {failed && (
+            <p role="alert" className="absolute inset-0 flex items-center justify-center p-6 text-center">
+              {t("noWebgl")}
+            </p>
+          )}
         </div>
         <aside className="flex flex-col gap-4" aria-label={t("tools")}>
           {model && top && (
             <section className="card flex flex-col gap-1 p-4 text-sm" data-gcode-info>
               <h2 className="mb-1 font-semibold">{name}</h2>
-              <p data-gcode-layers>{t("layerOf", { n: range[1] + 1, total: model.layers.length })} · Z {top.z.toLocaleString(locale, { maximumFractionDigits: 3 })} mm</p>
-              <p>{t("printTime")}: {formatDuration(model.stats.timeSeconds, locale)}</p>
-              <p>{t("filament")}: {(model.stats.filamentMm / 1000).toLocaleString(locale, { maximumFractionDigits: 2 })} m</p>
-              {model.stats.slicer && <p>{t("slicer")}: {model.stats.slicer}</p>}
+              <p data-gcode-layers>
+                {t("layerOf", { n: range[1] + 1, total: model.layers.length })} · Z{" "}
+                {top.z.toLocaleString(locale, { maximumFractionDigits: 3 })} mm
+              </p>
+              <p>
+                {t("printTime")}: {formatDuration(model.stats.timeSeconds, locale)}
+              </p>
+              <p>
+                {t("filament")}: {(model.stats.filamentMm / 1000).toLocaleString(locale, { maximumFractionDigits: 2 })}{" "}
+                m
+              </p>
+              {model.stats.slicer && (
+                <p>
+                  {t("slicer")}: {model.stats.slicer}
+                </p>
+              )}
               <p className="muted text-xs">{t("segments", { n: model.stats.segments.toLocaleString(locale) })}</p>
               {model.stats.truncated && <p className="text-warn">{t("truncated")}</p>}
             </section>
@@ -284,19 +399,55 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
           <section className="card flex flex-col gap-3 p-4 text-sm">
             <label className="flex flex-col gap-1">
               <span>{t("topLayer", { n: range[1] + 1 })}</span>
-              <input type="range" min={0} max={Math.max(0, (model?.layers.length ?? 1) - 1)} value={range[1]} disabled={!model} data-gcode-top
-                onChange={(e) => { const v = Number(e.target.value); setRange(([lo]) => [Math.min(lo, v), v]); setProgress(1); }} />
+              <input
+                type="range"
+                min={0}
+                max={Math.max(0, (model?.layers.length ?? 1) - 1)}
+                value={range[1]}
+                disabled={!model}
+                data-gcode-top
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setRange(([lo]) => [Math.min(lo, v), v]);
+                  setProgress(1);
+                }}
+              />
             </label>
             <label className="flex flex-col gap-1">
               <span>{t("bottomLayer", { n: range[0] + 1 })}</span>
-              <input type="range" min={0} max={Math.max(0, (model?.layers.length ?? 1) - 1)} value={range[0]} disabled={!model || onlyTop}
-                onChange={(e) => { const v = Number(e.target.value); setRange(([, hi]) => [v, Math.max(hi, v)]); }} />
+              <input
+                type="range"
+                min={0}
+                max={Math.max(0, (model?.layers.length ?? 1) - 1)}
+                value={range[0]}
+                disabled={!model || onlyTop}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setRange(([, hi]) => [v, Math.max(hi, v)]);
+                }}
+              />
             </label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={onlyTop} onChange={(e) => setOnlyTop(e.target.checked)} />{t("onlyTop")}</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={travels} onChange={(e) => setTravels(e.target.checked)} data-gcode-travels />{t("travels")}</label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={onlyTop} onChange={(e) => setOnlyTop(e.target.checked)} />
+              {t("onlyTop")}
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={travels}
+                onChange={(e) => setTravels(e.target.checked)}
+                data-gcode-travels
+              />
+              {t("travels")}
+            </label>
             <label className="flex flex-col gap-1">
               <span>{t("colorBy")}</span>
-              <select className="input" value={mode} onChange={(e) => setMode(e.target.value as ColorMode)} data-gcode-mode>
+              <select
+                className="input"
+                value={mode}
+                onChange={(e) => setMode(e.target.value as ColorMode)}
+                data-gcode-mode
+              >
                 <option value="tipo">{t("colorType")}</option>
                 <option value="herramienta">{t("colorTool")}</option>
                 <option value="velocidad">{t("colorSpeed")}</option>
@@ -306,23 +457,46 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
               <ul className="flex flex-col gap-1" aria-label={t("legend")} data-gcode-legend>
                 {legend.map((l) => (
                   <li key={l.key} className="flex items-center gap-2">
-                    <span aria-hidden className="inline-block h-3 w-3 rounded-sm border" style={{ background: `#${l.color.toString(16).padStart(6, "0")}` }} />{l.label}
+                    <span
+                      aria-hidden
+                      className="inline-block h-3 w-3 rounded-sm border"
+                      style={{ background: `#${l.color.toString(16).padStart(6, "0")}` }}
+                    />
+                    {l.label}
                   </li>
                 ))}
               </ul>
             )}
             {mode === "velocidad" && <p className="muted text-xs">{t("speedLegend")}</p>}
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-secondary btn" disabled={!model} data-gcode-play
-                onClick={() => { if (!playing && progress >= 1) setProgress(0); setPlaying(!playing); }}>{playing ? t("pause") : t("play")}</button>
-              <button type="button" className="btn-secondary btn" disabled={!model} onClick={() => void capture()}>{t("capture")}</button>
+              <button
+                type="button"
+                className="btn-secondary btn"
+                disabled={!model}
+                data-gcode-play
+                onClick={() => {
+                  if (!playing && progress >= 1) setProgress(0);
+                  setPlaying(!playing);
+                }}
+              >
+                {playing ? t("pause") : t("play")}
+              </button>
+              <button type="button" className="btn-secondary btn" disabled={!model} onClick={() => void capture()}>
+                {t("capture")}
+              </button>
             </div>
           </section>
           <p className="muted text-xs">{t("privacyGcode")}</p>
         </aside>
       </div>
-      <div aria-live="polite" className="sr-only">{status}</div>
-      {error && <p role="alert" className="card border-danger p-3 text-sm text-danger" data-gcode-error>{error}</p>}
+      <div aria-live="polite" className="sr-only">
+        {status}
+      </div>
+      {error && (
+        <p role="alert" className="card border-danger p-3 text-sm text-danger" data-gcode-error>
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -16,8 +16,39 @@ const ASF = [0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11];
 const EBML = [0x1a, 0x45, 0xdf, 0xa3];
 
 export const OLE2_FAMILY = new Set(["doc", "xls", "ppt", "pps", "msg", "pub", "vsd"]);
-export const TEXT_FAMILY = new Set(["txt", "mmd", "csv", "md", "markdown", "html", "htm", "svg", "xml", "json", "yaml", "srt", "vtt", "ass", "eml", "fb2", "dxf",
-  "xsig", "csig", "p7m", "p7s", "gpx", "kml", "geojson", "tcx", "vcf", "ics", "mbox", "drawio", "tex", "musicxml"]);
+export const TEXT_FAMILY = new Set([
+  "txt",
+  "mmd",
+  "csv",
+  "md",
+  "markdown",
+  "html",
+  "htm",
+  "svg",
+  "xml",
+  "json",
+  "yaml",
+  "srt",
+  "vtt",
+  "ass",
+  "eml",
+  "fb2",
+  "dxf",
+  "xsig",
+  "csig",
+  "p7m",
+  "p7s",
+  "gpx",
+  "kml",
+  "geojson",
+  "tcx",
+  "vcf",
+  "ics",
+  "mbox",
+  "drawio",
+  "tex",
+  "musicxml",
+]);
 // Firmas CMS (F6-G): DER binario (una SEQUENCE ASN.1) o PEM y Base64 de texto; solo con su extensión declarada.
 const CMS = new Set(["csig", "p7m", "p7s"]);
 const RAW_TIFF = new Set(["cr2", "nef", "arw", "dng"]);
@@ -26,10 +57,33 @@ const RAW_TIFF = new Set(["cr2", "nef", "arw", "dng"]);
 // D-218): el «Texto Unicode» de Excel es un .txt en UTF-16 separado por tabuladores.
 const WIDE_TEXT = new Set(["srt", "vtt", "ass", "csv", "txt"]);
 const WIDE_BOMS: [number[], number, boolean][] = [
-  [[0xff, 0xfe, 0x00, 0x00], 4, true], [[0x00, 0x00, 0xfe, 0xff], 4, false], [[0xff, 0xfe], 2, true], [[0xfe, 0xff], 2, false],
+  [[0xff, 0xfe, 0x00, 0x00], 4, true],
+  [[0x00, 0x00, 0xfe, 0xff], 4, false],
+  [[0xff, 0xfe], 2, true],
+  [[0xfe, 0xff], 2, false],
 ];
-const EXT_ALIASES: Record<string, string> = { jpeg: "jpg", tif: "tiff", htm: "html", markdown: "md", oga: "ogg", aif: "aiff", ssa: "ass", yml: "yaml",
-  tgz: "gz", tbz2: "bz2", tbz: "bz2", txz: "xz", vcard: "vcf", ical: "ics", ifb: "ics", dio: "drawio", latex: "tex", midi: "mid", kar: "mid", mermaid: "mmd" };
+const EXT_ALIASES: Record<string, string> = {
+  jpeg: "jpg",
+  tif: "tiff",
+  htm: "html",
+  markdown: "md",
+  oga: "ogg",
+  aif: "aiff",
+  ssa: "ass",
+  yml: "yaml",
+  tgz: "gz",
+  tbz2: "bz2",
+  tbz: "bz2",
+  txz: "xz",
+  vcard: "vcf",
+  ical: "ics",
+  ifb: "ics",
+  dio: "drawio",
+  latex: "tex",
+  midi: "mid",
+  kar: "mid",
+  mermaid: "mmd",
+};
 const ODF: Record<string, string> = {
   "application/vnd.oasis.opendocument.text": "odt",
   "application/vnd.oasis.opendocument.spreadsheet": "ods",
@@ -52,7 +106,8 @@ const startsWith = (b: Uint8Array, sig: number[] | string, at = 0) => {
   const bytes = typeof sig === "string" ? Array.from(sig, (c) => c.charCodeAt(0)) : sig;
   return b.length >= at + bytes.length && bytes.every((v, i) => b[at + i] === v);
 };
-const ascii = (b: Uint8Array, start: number, end: number) => String.fromCharCode(...b.subarray(start, Math.min(end, b.length)));
+const ascii = (b: Uint8Array, start: number, end: number) =>
+  String.fromCharCode(...b.subarray(start, Math.min(end, b.length)));
 const indexOf = (b: Uint8Array, needle: string, from = 0, to = b.length): number => {
   const n = Array.from(needle, (c) => c.charCodeAt(0));
   for (let i = from; i <= Math.min(to, b.length) - n.length; i += 1) if (n.every((v, k) => b[i + k] === v)) return i;
@@ -63,7 +118,11 @@ function ftypKind(head: Uint8Array): string | null {
   if (ascii(head, 4, 8) !== "ftyp") return null;
   const major = ascii(head, 8, 12);
   const brands = ascii(head, 8, 64);
-  if (["heic", "heix", "hevc", "heim", "heis", "hevm", "hevs"].includes(major) || (major === "mif1" && brands.includes("heic"))) return "heic";
+  if (
+    ["heic", "heix", "hevc", "heim", "heis", "hevm", "hevs"].includes(major) ||
+    (major === "mif1" && brands.includes("heic"))
+  )
+    return "heic";
   if (major === "avif" || major === "avis" || brands.includes("avif")) return "avif";
   if (["M4A ", "M4B ", "M4P "].includes(major)) return "m4a";
   if (major === "qt  ") return "mov";
@@ -134,7 +193,12 @@ function wideText(head: Uint8Array): boolean {
     let asciiCount = 0;
     for (let i = bom.length; i + unit <= head.length; i += unit) {
       const u = unit === 4 ? v.getUint32(i, little) : v.getUint16(i, little);
-      if ((u < 0x20 && u !== 9 && u !== 10 && u !== 13) || (u >= 0x7f && u < 0xa0) || (unit === 4 && (u > 0x10ffff || (u >= 0xd800 && u < 0xe000)))) return false;
+      if (
+        (u < 0x20 && u !== 9 && u !== 10 && u !== 13) ||
+        (u >= 0x7f && u < 0xa0) ||
+        (unit === 4 && (u > 0x10ffff || (u >= 0xd800 && u < 0xe000)))
+      )
+        return false;
       if (u < 0x7f) asciiCount += 1;
       total += 1;
     }
@@ -144,7 +208,10 @@ function wideText(head: Uint8Array): boolean {
 }
 
 /** Nombres de las entradas de un ZIP leyendo el directorio central (y el contenido de «mimetype», si está). */
-export async function zipEntries(read: Reader, size: number): Promise<{ names: string[]; mimetype: string | null } | null> {
+export async function zipEntries(
+  read: Reader,
+  size: number,
+): Promise<{ names: string[]; mimetype: string | null } | null> {
   const tailStart = Math.max(0, size - 65_557);
   const tail = await read(tailStart, size);
   let eocd = -1;
@@ -220,7 +287,8 @@ export function detectHead(head: Uint8Array, declaredExt = ""): Detected | null 
   if (!head.length) return null;
   if (wideText(head)) return WIDE_TEXT.has(declared) ? { ext: declared, family: "wide-text" } : null;
   // Una firma CMS con un PDF dentro lleva «%PDF-» hacia el byte 66: la regla de CMS va antes que la de PDF (D-222).
-  if (CMS.has(declared) && head[0] === 0x30 && head.length > 2 && head[1] >= 0x80 && head[1] <= 0x84) return { ext: declared, family: "cms" };
+  if (CMS.has(declared) && head[0] === 0x30 && head.length > 2 && head[1] >= 0x80 && head[1] <= 0x84)
+    return { ext: declared, family: "cms" };
   if (indexOf(head, "%PDF-", 0, 1024) >= 0) return { ext: "pdf", family: "pdf" };
   if (startsWith(head, [0xff, 0xd8, 0xff])) return { ext: "jpg", family: "image" };
   if (startsWith(head, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { ext: "png", family: "image" };
@@ -229,37 +297,57 @@ export function detectHead(head: Uint8Array, declaredExt = ""): Detected | null 
   if (startsWith(head, "RIFF") && ascii(head, 8, 12) === "WAVE") return { ext: "wav", family: "audio" };
   if (startsWith(head, "RIFF") && ascii(head, 8, 12) === "AVI ") return { ext: "avi", family: "video" };
   if (startsWith(head, "BM") && head.length > 26) return { ext: "bmp", family: "image" };
-  if (startsWith(head, [0x49, 0x49, 0x2a, 0x00]) || startsWith(head, [0x4d, 0x4d, 0x00, 0x2a])) return { ext: rawKind(head, declared) ?? "tiff", family: "image" };
-  if (startsWith(head, "8BPS") && head[4] === 0 && (head[5] === 1 || head[5] === 2)) return { ext: head[5] === 1 ? "psd" : "psb", family: "image" };
+  if (startsWith(head, [0x49, 0x49, 0x2a, 0x00]) || startsWith(head, [0x4d, 0x4d, 0x00, 0x2a]))
+    return { ext: rawKind(head, declared) ?? "tiff", family: "image" };
+  if (startsWith(head, "8BPS") && head[4] === 0 && (head[5] === 1 || head[5] === 2))
+    return { ext: head[5] === 1 ? "psd" : "psb", family: "image" };
   const ftyp = ftypKind(head);
   if (ftyp) return { ext: ftyp, family: ftyp === "heic" || ftyp === "avif" ? "image" : "media" };
   if (startsWith(head, "OggS")) return { ext: indexOf(head, "OpusHead") >= 0 ? "opus" : "ogg", family: "audio" };
   // Fuentes (F6-F): la extensión declarada manda entre ttf y otf (un .otf puede llevar contornos TrueType).
   const tables = head.length >= 12 ? (head[4] << 8) | head[5] : 0;
-  if ((startsWith(head, [0x00, 0x01, 0x00, 0x00]) || startsWith(head, "true") || startsWith(head, "OTTO")) && tables > 0 && tables < 100) {
-    return { ext: declared === "ttf" || declared === "otf" ? declared : startsWith(head, "OTTO") ? "otf" : "ttf", family: "font" };
+  if (
+    (startsWith(head, [0x00, 0x01, 0x00, 0x00]) || startsWith(head, "true") || startsWith(head, "OTTO")) &&
+    tables > 0 &&
+    tables < 100
+  ) {
+    return {
+      ext: declared === "ttf" || declared === "otf" ? declared : startsWith(head, "OTTO") ? "otf" : "ttf",
+      family: "font",
+    };
   }
-  if (startsWith(head, "wOFF") || startsWith(head, "wOF2")) return { ext: startsWith(head, "wOFF") ? "woff" : "woff2", family: "font" };
+  if (startsWith(head, "wOFF") || startsWith(head, "wOF2"))
+    return { ext: startsWith(head, "wOFF") ? "woff" : "woff2", family: "font" };
   if (startsWith(head, "fLaC")) return { ext: "flac", family: "audio" };
   if (startsWith(head, "#!AMR")) return { ext: "amr", family: "audio" };
-  if (startsWith(head, "FORM") && ["AIFF", "AIFC"].includes(ascii(head, 8, 12))) return { ext: "aiff", family: "audio" };
+  if (startsWith(head, "FORM") && ["AIFF", "AIFC"].includes(ascii(head, 8, 12)))
+    return { ext: "aiff", family: "audio" };
   if (startsWith(head, ASF)) return { ext: "wma", family: "audio" };
   if (startsWith(head, EBML)) return { ext: indexOf(head, "webm", 0, 64) >= 0 ? "webm" : "mkv", family: "video" };
   // AAC en ADTS: sincronía 0xFFF y capa 00 (en MP3 la capa nunca es 00); va antes que la regla de MP3.
   if (head.length > 1 && head[0] === 0xff && (head[1] & 0xf6) === 0xf0) return { ext: "aac", family: "audio" };
-  if (startsWith(head, "ID3") || (head.length > 1 && head[0] === 0xff && (head[1] & 0xe0) === 0xe0 && head[1] !== 0xff)) return { ext: "mp3", family: "audio" };
+  if (startsWith(head, "ID3") || (head.length > 1 && head[0] === 0xff && (head[1] & 0xe0) === 0xe0 && head[1] !== 0xff))
+    return { ext: "mp3", family: "audio" };
   if (startsWith(head, [0x50, 0x4b, 0x03, 0x04])) return { ext: "zip", family: "zip" };
   if (startsWith(head, [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07])) return { ext: "rar", family: "archive" };
   // Comprimidos de F6-E (D-217): 7z, gzip, bzip2, xz y tar (la marca «ustar» en el byte 257).
   // PST y OST de Outlook (F6-J): «!BDN» al principio; manda la extensión declarada entre las dos.
-  if (startsWith(head, "!BDN")) return { ext: declared === "pst" || declared === "ost" ? declared : "pst", family: "mail" };
+  if (startsWith(head, "!BDN"))
+    return { ext: declared === "pst" || declared === "ost" ? declared : "pst", family: "mail" };
   // MIDI (F6-L).
   if (startsWith(head, [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6])) return { ext: "mid", family: "audio" };
   // FIT (F6-H2): cabecera de 12 o 14 bytes con «.FIT» en el byte 8.
-  if (head.length >= 12 && (head[0] === 12 || head[0] === 14) && ascii(head, 8, 12) === ".FIT") return { ext: "fit", family: "sport" };
+  if (head.length >= 12 && (head[0] === 12 || head[0] === 14) && ascii(head, 8, 12) === ".FIT")
+    return { ext: "fit", family: "sport" };
   if (startsWith(head, [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c])) return { ext: "7z", family: "archive" };
   if (startsWith(head, [0x1f, 0x8b, 0x08])) return { ext: "gz", family: "archive" };
-  if (startsWith(head, "BZh") && head[3] >= 0x30 && head[3] <= 0x39 && (ascii(head, 4, 10) === "1AY&SY" || startsWith(head.subarray(4), [0x17, 0x72, 0x45, 0x38, 0x50, 0x90]))) return { ext: "bz2", family: "archive" };
+  if (
+    startsWith(head, "BZh") &&
+    head[3] >= 0x30 &&
+    head[3] <= 0x39 &&
+    (ascii(head, 4, 10) === "1AY&SY" || startsWith(head.subarray(4), [0x17, 0x72, 0x45, 0x38, 0x50, 0x90]))
+  )
+    return { ext: "bz2", family: "archive" };
   if (startsWith(head, [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00])) return { ext: "xz", family: "archive" };
   if (head.length > 262 && ascii(head, 257, 262) === "ustar") return { ext: "tar", family: "archive" };
   if (startsWith(head, "AT&TFORM")) return { ext: "djvu", family: "djvu" };
@@ -273,7 +361,8 @@ export function detectHead(head: Uint8Array, declaredExt = ""): Detected | null 
     while (start < head.length && [0x20, 0x09, 0x0d, 0x0a].includes(head[start])) start += 1;
     const lower = ascii(head, start, start + 2048).toLowerCase();
     if (lower.startsWith("<!doctype html") || lower.startsWith("<html")) return { ext: "html", family: "text" };
-    if (lower.includes("<svg") && (lower.startsWith("<?xml") || lower.startsWith("<svg"))) return { ext: "svg", family: "text" };
+    if (lower.includes("<svg") && (lower.startsWith("<?xml") || lower.startsWith("<svg")))
+      return { ext: "svg", family: "text" };
     return { ext: TEXT_FAMILY.has(declared) ? declared : "txt", family: "text" };
   }
   return null;

@@ -13,7 +13,8 @@ export function AnimationsReady() {
   useEarlyInputWatch();
   useEffect(() => {
     const start = () => document.documentElement.classList.add("animado");
-    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number })
+      .requestIdleCallback;
     if (idle) idle(start, { timeout: 1500 });
     else setTimeout(start, 300);
   }, []);

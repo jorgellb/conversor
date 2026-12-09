@@ -11,7 +11,11 @@ import { PageHero } from "./art/MiniScene";
 import { FileSources } from "./extras/FileSources";
 
 /** conversor-pdf (7.22): detecta el tipo por los bytes (como convertir-archivo) y ofrece solo las conversiones posibles. */
-export function ConverterPage({ tools }: { tools: { name: string; href: string; inputs: string[]; outputs: string[] }[] }) {
+export function ConverterPage({
+  tools,
+}: {
+  tools: { name: string; href: string; inputs: string[]; outputs: string[] }[];
+}) {
   const t = useTranslations("converter");
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
@@ -25,7 +29,9 @@ export function ConverterPage({ tools }: { tools: { name: string; href: string; 
     // Sin tipo reconocible (o un contenedor ambiguo), la extensión, como hasta ahora.
     setExt(detected ? routeKind(detected.ext, declared) : declared);
   }
-  const options = file ? tools.filter((tool) => tool.inputs.includes(ext) && (ext === "pdf" || tool.outputs.includes("pdf"))) : [];
+  const options = file
+    ? tools.filter((tool) => tool.inputs.includes(ext) && (ext === "pdf" || tool.outputs.includes("pdf")))
+    : [];
   return (
     <div className="flex flex-col gap-4">
       <PageHero kind="convert" title={t("title")} intro={t("intro")}>
@@ -46,7 +52,16 @@ export function ConverterPage({ tools }: { tools: { name: string; href: string; 
               <ul className="mt-2 flex flex-wrap gap-2">
                 {options.map((tool) => (
                   <li key={tool.href}>
-                    <button type="button" className="btn-secondary btn" onClick={() => { handOff([file]); router.push(tool.href); }}>{tool.name}</button>
+                    <button
+                      type="button"
+                      className="btn-secondary btn"
+                      onClick={() => {
+                        handOff([file]);
+                        router.push(tool.href);
+                      }}
+                    >
+                      {tool.name}
+                    </button>
                   </li>
                 ))}
               </ul>

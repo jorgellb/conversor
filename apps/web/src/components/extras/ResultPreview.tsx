@@ -48,7 +48,9 @@ function PdfPreview({ file, compact }: { file: PreviewFile; compact: boolean }) 
         return res.blob();
       })
       .then((blob) => setPdf(new File([blob], file.name, { type: "application/pdf" })))
-      .catch(() => { if (!abort.signal.aborted) setFailed(true); });
+      .catch(() => {
+        if (!abort.signal.aborted) setFailed(true);
+      });
     return () => abort.abort();
   }, [file.url, file.name]);
   // Sin contraseña: un PDF protegido (proteger-pdf) no se abre y se queda sin vista previa.
@@ -58,9 +60,22 @@ function PdfPreview({ file, compact }: { file: PreviewFile; compact: boolean }) 
   const first = doc?.pages[0];
   return (
     <figure className="result-preview" data-preview="pdf">
-      <div role="img" aria-label={t("previewFirstPage", { name: file.name })} className="result-preview-page"
-        style={first ? undefined : { width, height: Math.round(width * 1.414) }}>
-        {doc && first && <PageCanvas docId={doc.id} index={0} pageWidth={first.width} pageHeight={first.height} cssWidth={width} className="block" />}
+      <div
+        role="img"
+        aria-label={t("previewFirstPage", { name: file.name })}
+        className="result-preview-page"
+        style={first ? undefined : { width, height: Math.round(width * 1.414) }}
+      >
+        {doc && first && (
+          <PageCanvas
+            docId={doc.id}
+            index={0}
+            pageWidth={first.width}
+            pageHeight={first.height}
+            cssWidth={width}
+            className="block"
+          />
+        )}
       </div>
       {doc && <figcaption className="muted text-sm">{t("previewPages", { count: doc.pages.length })}</figcaption>}
     </figure>
@@ -73,8 +88,14 @@ function ImagePreview({ file, compact }: { file: PreviewFile; compact: boolean }
   if (failed) return null;
   return (
     <figure className="result-preview" data-preview="image">
-      <img src={file.url} alt={t("previewOf", { name: file.name })} className="result-preview-image" decoding="async"
-        style={{ maxHeight: compact ? 128 : 240 }} onError={() => setFailed(true)} />
+      <img
+        src={file.url}
+        alt={t("previewOf", { name: file.name })}
+        className="result-preview-image"
+        decoding="async"
+        style={{ maxHeight: compact ? 128 : 240 }}
+        onError={() => setFailed(true)}
+      />
     </figure>
   );
 }
@@ -85,19 +106,31 @@ function MediaPreview({ kind, file, compact }: { kind: "audio" | "video"; file: 
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const type = MEDIA_TYPES[file.name.split(".").pop()?.toLowerCase() ?? ""] ?? "";
-    setReady({ playable: document.createElement(kind).canPlayType(type) !== "", preload: !file.local && saveData() ? "none" : "metadata" });
+    setReady({
+      playable: document.createElement(kind).canPlayType(type) !== "",
+      preload: !file.local && saveData() ? "none" : "metadata",
+    });
   }, [kind, file.name, file.local]);
   if (!ready?.playable || failed) return null;
   const label = t(kind === "audio" ? "previewListen" : "previewWatch", { name: file.name });
   return (
     <figure className="result-preview" data-preview={kind}>
       {/* Es el propio resultado de la tarea: no tiene subtítulos que enlazar. */}
-      {kind === "audio"
+      {kind === "audio" ? (
         // oxlint-disable-next-line jsx-a11y/media-has-caption
-        ? <audio controls preload={ready.preload} src={file.url} aria-label={label} onError={() => setFailed(true)} />
+        <audio controls preload={ready.preload} src={file.url} aria-label={label} onError={() => setFailed(true)} />
+      ) : (
         // oxlint-disable-next-line jsx-a11y/media-has-caption
-        : <video controls playsInline preload={ready.preload} src={file.url} aria-label={label} onError={() => setFailed(true)}
-            style={{ maxHeight: compact ? 160 : 280 }} />}
+        <video
+          controls
+          playsInline
+          preload={ready.preload}
+          src={file.url}
+          aria-label={label}
+          onError={() => setFailed(true)}
+          style={{ maxHeight: compact ? 160 : 280 }}
+        />
+      )}
     </figure>
   );
 }
@@ -143,7 +176,9 @@ function TextPreview({ file }: { file: PreviewFile }) {
   if (!text) return null;
   return (
     <figure className="result-preview" data-preview="text">
-      <pre className="result-preview-text" tabIndex={0} aria-label={t("previewStart", { name: file.name })}>{text}</pre>
+      <pre className="result-preview-text" tabIndex={0} aria-label={t("previewStart", { name: file.name })}>
+        {text}
+      </pre>
     </figure>
   );
 }

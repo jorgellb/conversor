@@ -10,7 +10,14 @@ import { AdminAi } from "./AdminAi";
 import { AdminBilling } from "./billing/AdminBilling";
 
 interface Overview {
-  disk: { total_gb: number; used_gb: number; free_gb: number; reserved_gb: number; usage_percent: number; guard_active: boolean };
+  disk: {
+    total_gb: number;
+    used_gb: number;
+    free_gb: number;
+    reserved_gb: number;
+    usage_percent: number;
+    guard_active: boolean;
+  };
   queues: Record<string, { wait_seconds: number; pending?: number }>;
   jobs_by_status: Record<string, number>;
   errors_by_tool: Record<string, { failed: number; total: number; rate: number } | number>;
@@ -57,16 +64,27 @@ export function AdminPage({ tools }: { tools: { slug: string; name: string }[] }
       <AdminBilling />
       <section className="card p-4">
         <h2 className="font-semibold">{t("disk")}</h2>
-        <p>{t("used")}: {data.disk.usage_percent} % · {t("free")}: {data.disk.free_gb} GB · {t("reserved")}: {data.disk.reserved_gb} GB</p>
+        <p>
+          {t("used")}: {data.disk.usage_percent} % · {t("free")}: {data.disk.free_gb} GB · {t("reserved")}:{" "}
+          {data.disk.reserved_gb} GB
+        </p>
         {data.disk.guard_active && <p className="font-semibold text-danger">{t("guard")}</p>}
-        <button type="button" className="btn-secondary btn mt-3" onClick={() => void purge()}>{t("purge")}</button>
-        {message && <p role="status" className="mt-2">{message}</p>}
+        <button type="button" className="btn-secondary btn mt-3" onClick={() => void purge()}>
+          {t("purge")}
+        </button>
+        {message && (
+          <p role="status" className="mt-2">
+            {message}
+          </p>
+        )}
       </section>
       <section className="card p-4">
         <h2 className="font-semibold">{t("queues")}</h2>
         <ul className="mt-2">
           {Object.entries(data.queues).map(([q, v]) => (
-            <li key={q}>{q}: {v.pending ?? 0} {t("pending")} · {t("wait", { seconds: v.wait_seconds })}</li>
+            <li key={q}>
+              {q}: {v.pending ?? 0} {t("pending")} · {t("wait", { seconds: v.wait_seconds })}
+            </li>
           ))}
         </ul>
       </section>
@@ -74,7 +92,9 @@ export function AdminPage({ tools }: { tools: { slug: string; name: string }[] }
         <h2 className="font-semibold">{t("errors")}</h2>
         <ul className="mt-2">
           {Object.entries(data.errors_by_tool).map(([tool, v]) => (
-            <li key={tool}>{tool}: {typeof v === "number" ? v : `${v.failed} / ${v.total} (${Math.round(v.rate * 100)} %)`}</li>
+            <li key={tool}>
+              {tool}: {typeof v === "number" ? v : `${v.failed} / ${v.total} (${Math.round(v.rate * 100)} %)`}
+            </li>
           ))}
         </ul>
       </section>
@@ -89,7 +109,12 @@ export function AdminPage({ tools }: { tools: { slug: string; name: string }[] }
             return (
               <li key={tool.slug}>
                 <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={on} disabled={locked} onChange={(e) => void setFlag(tool.slug, e.target.checked)} />
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={locked}
+                    onChange={(e) => void setFlag(tool.slug, e.target.checked)}
+                  />
                   {tool.name}
                   {lockedOff && <span className="text-sm opacity-70">({t("lockedOff")})</span>}
                   {lockedOn && <span className="text-sm opacity-70">({t("lockedOn")})</span>}

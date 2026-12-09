@@ -11,7 +11,9 @@ async function noisyJpeg(page: Page): Promise<Buffer> {
     const ctx = c.getContext("2d")!;
     const img = ctx.createImageData(640, 480);
     for (let i = 0; i < img.data.length; i += 4) {
-      const p = i / 4, x = p % 640, y = Math.floor(p / 640);
+      const p = i / 4,
+        x = p % 640,
+        y = Math.floor(p / 640);
       img.data[i] = (x * 0.35 + Math.random() * 60) | 0;
       img.data[i + 1] = (y * 0.45 + Math.random() * 60) | 0;
       img.data[i + 2] = ((x + y) * 0.2 + Math.random() * 60) | 0;
@@ -26,14 +28,18 @@ async function noisyJpeg(page: Page): Promise<Buffer> {
 
 function watchUploads(page: Page): string[] {
   const sent: string[] = [];
-  page.on("request", (r) => { if (r.method() !== "GET" && r.method() !== "HEAD") sent.push(`${r.method()} ${r.url()}`); });
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && r.method() !== "HEAD") sent.push(`${r.method()} ${r.url()}`);
+  });
   return sent;
 }
 
 const ready = (preview: Locator) => expect(preview).toHaveAttribute("data-live-preview", "ready", { timeout: 30_000 });
 const afterBytes = async (preview: Locator) => Number(await preview.getAttribute("data-after-bytes"));
 
-test("comprimir imagen: peso y medidas, más ligera al bajar la calidad, barra para comparar y tamaño real", async ({ page }) => {
+test("comprimir imagen: peso y medidas, más ligera al bajar la calidad, barra para comparar y tamaño real", async ({
+  page,
+}) => {
   const sent = watchUploads(page);
   await page.goto("/es/comprimir-imagen");
   const photo = await noisyJpeg(page);
@@ -56,7 +62,11 @@ test("comprimir imagen: peso y medidas, más ligera al bajar la calidad, barra p
   await slider.focus();
   for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowLeft");
   await expect(slider).toHaveValue("40");
-  expect(await preview.getByRole("img", { name: "Resultado con estas opciones" }).evaluate((el) => (el as HTMLElement).style.clipPath)).toContain("40%");
+  expect(
+    await preview
+      .getByRole("img", { name: "Resultado con estas opciones" })
+      .evaluate((el) => (el as HTMLElement).style.clipPath),
+  ).toContain("40%");
 
   const actual = preview.getByRole("button", { name: "Tamaño real" });
   await actual.click();
@@ -67,7 +77,9 @@ test("comprimir imagen: peso y medidas, más ligera al bajar la calidad, barra p
 
 test("redimensionar imagen: las medidas del resultado siguen al porcentaje", async ({ page }) => {
   await page.goto("/es/redimensionar-imagen");
-  await page.locator('input[type="file"]').setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: await noisyJpeg(page) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: await noisyJpeg(page) });
   const preview = page.locator(".live-image");
   await ready(preview);
   await expect(preview.locator(".live-image-stats")).toContainText("Después:");
@@ -79,24 +91,32 @@ test("redimensionar imagen: las medidas del resultado siguen al porcentaje", asy
 test("un formato que el navegador no pinta (TIFF) dice lo que pesará igualmente", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "Safari sí pinta TIFF");
   await page.goto("/es/convertir-imagen");
-  await page.locator('input[type="file"]').setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: await noisyJpeg(page) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: await noisyJpeg(page) });
   await page.getByLabel("Convertir a").selectOption("tiff");
   const preview = page.locator(".live-image");
-  await expect(preview).toContainText("Este formato no se puede enseñar en el navegador, pero esto es lo que pesará.", { timeout: 30_000 });
+  await expect(preview).toContainText("Este formato no se puede enseñar en el navegador, pero esto es lo que pesará.", {
+    timeout: 30_000,
+  });
   await expect(preview.locator(".live-image-stats")).toContainText("Después:");
   await expect(preview.getByRole("button", { name: "Tamaño real" })).toHaveCount(0);
 });
 
 test("con una imagen de más de 15 MB no se rehace con cada cambio: lo dice", async ({ page }) => {
   await page.goto("/es/comprimir-imagen");
-  await page.locator('input[type="file"]').setInputFiles({ name: "enorme.jpg", mimeType: "image/jpeg", buffer: Buffer.alloc(16 * 1024 * 1024, 1) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "enorme.jpg", mimeType: "image/jpeg", buffer: Buffer.alloc(16 * 1024 * 1024, 1) });
   await expect(page.getByText("Sin vista previa: la imagen pesa más de 15 MB.")).toBeVisible();
   await expect(page.locator(".live-image")).toHaveCount(0);
 });
 
 test("en inglés", async ({ page }) => {
   await page.goto("/en/compress-image");
-  await page.locator('input[type="file"]').setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: await noisyJpeg(page) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: await noisyJpeg(page) });
   const preview = page.locator(".live-image");
   await ready(preview);
   await expect(preview).toContainText("Slide across the image to compare the original (left) with the result (right).");

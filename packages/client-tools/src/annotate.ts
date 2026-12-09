@@ -37,7 +37,17 @@ import {
 } from "@cantoo/pdf-lib";
 
 import { ToolError, derivedName, hexColor, loadPdf, pdfOut, savePdf, type InFile, type ToolResult } from "./common";
-import { applyEdits, displayedSize, drawObjectsOnPage, toUser, viewMatrix, wrapText, type EditModel, type EditObject, type PageEdit } from "./edit";
+import {
+  applyEdits,
+  displayedSize,
+  drawObjectsOnPage,
+  toUser,
+  viewMatrix,
+  wrapText,
+  type EditModel,
+  type EditObject,
+  type PageEdit,
+} from "./edit";
 import { embedFont, type FontLoader } from "./pdfutil";
 import { notesFor, type Locale } from "./notes";
 
@@ -84,11 +94,21 @@ function shownBox(obj: EditObject): [number, number, number, number] {
   switch (obj.type) {
     case "line":
     case "arrow":
-      return [Math.min(obj.x1, obj.x2) - pad - 8, Math.min(obj.y1, obj.y2) - pad - 8, Math.max(obj.x1, obj.x2) + pad + 8, Math.max(obj.y1, obj.y2) + pad + 8];
+      return [
+        Math.min(obj.x1, obj.x2) - pad - 8,
+        Math.min(obj.y1, obj.y2) - pad - 8,
+        Math.max(obj.x1, obj.x2) + pad + 8,
+        Math.max(obj.y1, obj.y2) + pad + 8,
+      ];
     case "polygon":
     case "ink": {
       const pts = obj.type === "polygon" ? obj.points : obj.paths.flat();
-      return [Math.min(...pts.map((q) => q[0])) - pad, Math.min(...pts.map((q) => q[1])) - pad, Math.max(...pts.map((q) => q[0])) + pad, Math.max(...pts.map((q) => q[1])) + pad];
+      return [
+        Math.min(...pts.map((q) => q[0])) - pad,
+        Math.min(...pts.map((q) => q[1])) - pad,
+        Math.max(...pts.map((q) => q[0])) + pad,
+        Math.max(...pts.map((q) => q[1])) + pad,
+      ];
     }
     case "note":
       return [obj.x, obj.y, obj.x + 20, obj.y + 20];
@@ -103,7 +123,11 @@ function shownBox(obj: EditObject): [number, number, number, number] {
 }
 
 /** Rectángulo en el espacio de usuario a partir de una caja de la página vista. */
-function userRect(m: M6, H: number, [x0, y0, x1, y1]: [number, number, number, number]): [number, number, number, number] {
+function userRect(
+  m: M6,
+  H: number,
+  [x0, y0, x1, y1]: [number, number, number, number],
+): [number, number, number, number] {
   const corners = [toUser(m, x0, H - y0), toUser(m, x1, H - y0), toUser(m, x0, H - y1), toUser(m, x1, H - y1)];
   const xs = corners.map((c) => c[0]);
   const ys = corners.map((c) => c[1]);
@@ -128,28 +152,49 @@ function build(obj: EditObject, H: number, m: M6): Built {
   const color = "color" in obj && obj.color ? obj.color : "stroke" in obj && obj.stroke ? obj.stroke : "#000000";
   const [r, g, b] = hex(color);
   const width = "strokeWidth" in obj && obj.strokeWidth ? obj.strokeWidth : 2;
-  const base = [setStrokingRgbColor(r, g, b), setLineWidth(width), setLineCap(LineCapStyle.Round), setLineJoin(LineJoinStyle.Round)];
+  const base = [
+    setStrokingRgbColor(r, g, b),
+    setLineWidth(width),
+    setLineCap(LineCapStyle.Round),
+    setLineJoin(LineJoinStyle.Round),
+  ];
   switch (obj.type) {
     case "highlight":
-      return { subtype: "Highlight", blend: "Multiply", ops: [setFillingRgbColor(r, g, b), rectangle(obj.x, H - obj.y - obj.height, obj.width, obj.height), fill()],
-        extra: { QuadPoints: quadPoints(m, H, obj.x, obj.y, obj.width, obj.height) } };
+      return {
+        subtype: "Highlight",
+        blend: "Multiply",
+        ops: [setFillingRgbColor(r, g, b), rectangle(obj.x, H - obj.y - obj.height, obj.width, obj.height), fill()],
+        extra: { QuadPoints: quadPoints(m, H, obj.x, obj.y, obj.width, obj.height) },
+      };
     case "underline":
     case "strikeout": {
-      const yy = obj.type === "underline" ? obj.y + obj.height - Math.max(1, obj.height * 0.08) : obj.y + obj.height * 0.55;
-      return { subtype: obj.type === "underline" ? "Underline" : "StrikeOut",
-        ops: [setStrokingRgbColor(r, g, b), setLineWidth(Math.max(1, obj.height * 0.07)), moveTo(obj.x, H - yy), lineTo(obj.x + obj.width, H - yy), stroke()],
-        extra: { QuadPoints: quadPoints(m, H, obj.x, obj.y, obj.width, obj.height) } };
+      const yy =
+        obj.type === "underline" ? obj.y + obj.height - Math.max(1, obj.height * 0.08) : obj.y + obj.height * 0.55;
+      return {
+        subtype: obj.type === "underline" ? "Underline" : "StrikeOut",
+        ops: [
+          setStrokingRgbColor(r, g, b),
+          setLineWidth(Math.max(1, obj.height * 0.07)),
+          moveTo(obj.x, H - yy),
+          lineTo(obj.x + obj.width, H - yy),
+          stroke(),
+        ],
+        extra: { QuadPoints: quadPoints(m, H, obj.x, obj.y, obj.width, obj.height) },
+      };
     }
     case "rect":
     case "whiteout": {
-      const fillColor = obj.type === "whiteout" ? obj.color ?? "#FFFFFF" : obj.fill;
+      const fillColor = obj.type === "whiteout" ? (obj.color ?? "#FFFFFF") : obj.fill;
       const ops: PDFOperator[] = [...base, rectangle(obj.x, H - obj.y - obj.height, obj.width, obj.height)];
       if (fillColor) ops.unshift(setFillingRgbColor(...hex(fillColor)));
       ops.push(fillColor && obj.type === "rect" && obj.stroke ? fillAndStroke() : fillColor ? fill() : stroke());
       return { subtype: "Square", ops, extra: fillColor ? { IC: [...hex(fillColor)] } : {} };
     }
     case "ellipse": {
-      const ops: PDFOperator[] = [...base, ...ellipsePath(obj.x + obj.width / 2, H - obj.y - obj.height / 2, obj.width / 2, obj.height / 2)];
+      const ops: PDFOperator[] = [
+        ...base,
+        ...ellipsePath(obj.x + obj.width / 2, H - obj.y - obj.height / 2, obj.width / 2, obj.height / 2),
+      ];
       if (obj.fill) ops.unshift(setFillingRgbColor(...hex(obj.fill)));
       ops.push(obj.fill ? fillAndStroke() : stroke());
       return { subtype: "Circle", ops, extra: obj.fill ? { IC: [...hex(obj.fill)] } : {} };
@@ -166,7 +211,11 @@ function build(obj: EditObject, H: number, m: M6): Built {
       }
       const [ux1, uy1] = toUser(m, obj.x1, H - obj.y1);
       const [ux2, uy2] = toUser(m, obj.x2, H - obj.y2);
-      return { subtype: "Line", ops, extra: { L: [ux1, uy1, ux2, uy2], LE: ["None", obj.type === "arrow" ? "OpenArrow" : "None"] } };
+      return {
+        subtype: "Line",
+        ops,
+        extra: { L: [ux1, uy1, ux2, uy2], LE: ["None", obj.type === "arrow" ? "OpenArrow" : "None"] },
+      };
     }
     case "polygon": {
       const ops: PDFOperator[] = [...base, ...polyline(obj.points, H), closePath()];
@@ -175,25 +224,53 @@ function build(obj: EditObject, H: number, m: M6): Built {
       return { subtype: "Polygon", ops, extra: { Vertices: obj.points.flatMap(([x, y]) => toUser(m, x, H - y)) } };
     }
     case "ink":
-      return { subtype: "Ink", ops: [...base, ...obj.paths.flatMap((p) => [...polyline(p, H), stroke()])],
-        extra: { InkList: obj.paths.map((p) => p.flatMap(([x, y]) => toUser(m, x, H - y))) } };
+      return {
+        subtype: "Ink",
+        ops: [...base, ...obj.paths.flatMap((p) => [...polyline(p, H), stroke()])],
+        extra: { InkList: obj.paths.map((p) => p.flatMap(([x, y]) => toUser(m, x, H - y))) },
+      };
     case "check":
     case "cross":
       return { subtype: "Ink", ops: [], extra: {} };
     case "note":
-      return { subtype: "Text", ops: [setFillingRgbColor(1, 0.84, 0.31), setStrokingRgbColor(0.54, 0.43, 0), setLineWidth(1),
-        rectangle(obj.x, H - obj.y - 20, 20, 20), fillAndStroke(), moveTo(obj.x + 4, H - obj.y - 7), lineTo(obj.x + 16, H - obj.y - 7),
-        moveTo(obj.x + 4, H - obj.y - 11), lineTo(obj.x + 16, H - obj.y - 11), moveTo(obj.x + 4, H - obj.y - 15), lineTo(obj.x + 12, H - obj.y - 15), stroke()],
-        extra: { Name: "Comment", Open: false } };
+      return {
+        subtype: "Text",
+        ops: [
+          setFillingRgbColor(1, 0.84, 0.31),
+          setStrokingRgbColor(0.54, 0.43, 0),
+          setLineWidth(1),
+          rectangle(obj.x, H - obj.y - 20, 20, 20),
+          fillAndStroke(),
+          moveTo(obj.x + 4, H - obj.y - 7),
+          lineTo(obj.x + 16, H - obj.y - 7),
+          moveTo(obj.x + 4, H - obj.y - 11),
+          lineTo(obj.x + 16, H - obj.y - 11),
+          moveTo(obj.x + 4, H - obj.y - 15),
+          lineTo(obj.x + 12, H - obj.y - 15),
+          stroke(),
+        ],
+        extra: { Name: "Comment", Open: false },
+      };
     case "text":
-      return { subtype: "FreeText", ops: [], extra: { DA: PDFString.of(`/Helv ${obj.size} Tf ${hex(obj.color).join(" ")} rg`) }, font: true };
+      return {
+        subtype: "FreeText",
+        ops: [],
+        extra: { DA: PDFString.of(`/Helv ${obj.size} Tf ${hex(obj.color).join(" ")} rg`) },
+        font: true,
+      };
     default:
       throw new ToolError("INVALID_OPTIONS", `Este objeto no se puede guardar como anotación: ${obj.type}`);
   }
 }
 
 /** Escribe los objetos como anotaciones estándar con apariencia normal (/AP /N). */
-export async function writeAnnotations(doc: PDFDocument, page: PDFPage, objects: EditObject[], author: string, fonts?: FontLoader): Promise<number> {
+export async function writeAnnotations(
+  doc: PDFDocument,
+  page: PDFPage,
+  objects: EditObject[],
+  author: string,
+  fonts?: FontLoader,
+): Promise<number> {
   const m = viewMatrix(page);
   const { height: H } = displayedSize(page);
   let count = 0;
@@ -206,12 +283,22 @@ export async function writeAnnotations(doc: PDFDocument, page: PDFPage, objects:
     const built = build(obj, H, m);
     const rect = userRect(m, H, shownBox(obj));
     const opacity = "opacity" in obj && obj.opacity !== undefined ? obj.opacity : obj.type === "highlight" ? 0.4 : 1;
-    const resources: Record<string, unknown> = { ExtGState: { GS0: { Type: "ExtGState", ca: opacity, CA: opacity, ...(built.blend ? { BM: built.blend } : {}) } } };
+    const resources: Record<string, unknown> = {
+      ExtGState: { GS0: { Type: "ExtGState", ca: opacity, CA: opacity, ...(built.blend ? { BM: built.blend } : {}) } },
+    };
     let ops = built.ops;
     if (obj.type === "text") {
-      const font = await embedFont(doc, obj.font, fonts, obj.bold && obj.italic ? "bolditalic" : obj.bold ? "bold" : obj.italic ? "italic" : "regular");
+      const font = await embedFont(
+        doc,
+        obj.font,
+        fonts,
+        obj.bold && obj.italic ? "bolditalic" : obj.bold ? "bold" : obj.italic ? "italic" : "regular",
+      );
       const fontName = "F0";
-      resources.Font = { [fontName]: font.ref, Helv: doc.context.obj({ Type: "Font", Subtype: "Type1", BaseFont: "Helvetica", Encoding: "WinAnsiEncoding" }) };
+      resources.Font = {
+        [fontName]: font.ref,
+        Helv: doc.context.obj({ Type: "Font", Subtype: "Type1", BaseFont: "Helvetica", Encoding: "WinAnsiEncoding" }),
+      };
       const lines = wrapText(obj.text, font, obj.size, Math.max(obj.width, obj.size));
       const ascent = font.heightAtSize(obj.size, { descender: false });
       const [r, g, b] = hex(obj.color);
@@ -223,13 +310,29 @@ export async function writeAnnotations(doc: PDFDocument, page: PDFPage, objects:
         ops.push(...textOps(font.encodeText(line), fontName, obj.size, obj.x + dx, y));
       });
     }
-    const apOps = [pushGraphicsState(), concatTransformationMatrix(...m), setGraphicsState("GS0"), ...ops, popGraphicsState()];
+    const apOps = [
+      pushGraphicsState(),
+      concatTransformationMatrix(...m),
+      setGraphicsState("GS0"),
+      ...ops,
+      popGraphicsState(),
+    ];
     const ap = doc.context.formXObject(apOps, { BBox: rect, Resources: resources as never });
-    const [cr, cg, cb] = hex("color" in obj && obj.color ? obj.color : "stroke" in obj && obj.stroke ? obj.stroke : "#000000");
+    const [cr, cg, cb] = hex(
+      "color" in obj && obj.color ? obj.color : "stroke" in obj && obj.stroke ? obj.stroke : "#000000",
+    );
     const dict = doc.context.obj({
-      Type: "Annot", Subtype: built.subtype, Rect: rect, F: 4, C: [cr, cg, cb], CA: opacity, P: page.ref,
-      NM: PDFString.of(`anot-${Date.now().toString(36)}-${count}`), M: PDFString.of(nowPdfDate()),
-      AP: { N: doc.context.register(ap) }, ...built.extra,
+      Type: "Annot",
+      Subtype: built.subtype,
+      Rect: rect,
+      F: 4,
+      C: [cr, cg, cb],
+      CA: opacity,
+      P: page.ref,
+      NM: PDFString.of(`anot-${Date.now().toString(36)}-${count}`),
+      M: PDFString.of(nowPdfDate()),
+      AP: { N: doc.context.register(ap) },
+      ...built.extra,
     }) as PDFDict;
     dict.set(PDFName.of("T"), PDFHexString.fromText(author));
     if ("strokeWidth" in obj) dict.set(PDFName.of("BS"), doc.context.obj({ W: obj.strokeWidth ?? 2, S: "S" }));
@@ -245,15 +348,22 @@ function textOps(encoded: PDFHexString, font: string, size: number, x: number, y
   return [beginText(), setFontAndSize(font, size), moveText(x, y), showText(encoded), endText()];
 }
 
-export async function anotarPdf(files: InFile[], o: AnotarOptions, fonts?: FontLoader, passwords: Record<string, string> = {},
-                                locale?: Locale): Promise<ToolResult> {
+export async function anotarPdf(
+  files: InFile[],
+  o: AnotarOptions,
+  fonts?: FontLoader,
+  passwords: Record<string, string> = {},
+  locale?: Locale,
+): Promise<ToolResult> {
   const file = files[0];
   if (!file) throw new ToolError("TOO_MANY_FILES", "Hace falta un PDF");
   const pages = o.model?.pages ?? [];
   if (o.guardar === "aplanadas") {
     const model: EditModel = {};
     const doc = await loadPdf(file, passwords[file.name]);
-    model.pages = doc.getPages().map((_, i) => ({ source: i, objects: pages.find((p) => p.source === i)?.objects ?? [] }));
+    model.pages = doc
+      .getPages()
+      .map((_, i) => ({ source: i, objects: pages.find((p) => p.source === i)?.objects ?? [] }));
     const res = await applyEdits(file, model, fonts, passwords[file.name], locale);
     return { outputs: [pdfOut(derivedName(file.name, "-anotado", "pdf"), res.bytes)], notes: res.notes };
   }
@@ -264,14 +374,25 @@ export async function anotarPdf(files: InFile[], o: AnotarOptions, fonts?: FontL
     if (spec.source === null || !all[spec.source]) continue;
     count += await writeAnnotations(doc, all[spec.source], spec.objects ?? [], o.autor?.trim() || "Anotación", fonts);
   }
-  return { outputs: [pdfOut(derivedName(file.name, "-anotado", "pdf"), await savePdf(doc))], notes: [notesFor(locale).annotations(count)] };
+  return {
+    outputs: [pdfOut(derivedName(file.name, "-anotado", "pdf"), await savePdf(doc))],
+    notes: [notesFor(locale).annotations(count)],
+  };
 }
 
 // ------------------------------------------------------------------------------------------------ XFDF
 
 const XFDF_TYPES: Record<string, string> = {
-  Highlight: "highlight", Underline: "underline", StrikeOut: "strikeout", Square: "square", Circle: "circle", Line: "line",
-  Polygon: "polygon", Ink: "ink", Text: "text", FreeText: "freetext",
+  Highlight: "highlight",
+  Underline: "underline",
+  StrikeOut: "strikeout",
+  Square: "square",
+  Circle: "circle",
+  Line: "line",
+  Polygon: "polygon",
+  Ink: "ink",
+  Text: "text",
+  FreeText: "freetext",
 };
 
 function esc(s: string): string {
@@ -284,7 +405,14 @@ function nums(arr: PDFArray | undefined): number[] {
 
 function colorHex(arr: PDFArray | undefined): string {
   const [r = 0, g = 0, b = 0] = nums(arr);
-  return `#${[r, g, b].map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+  return `#${[r, g, b]
+    .map((v) =>
+      Math.round(v * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")
+    .toUpperCase()}`;
 }
 
 /** Exporta las anotaciones de marcado del PDF a XFDF (coordenadas de usuario, como define el estándar). */
@@ -298,8 +426,13 @@ export async function exportXfdf(file: InFile, password?: string): Promise<strin
       const subtype = a?.get(PDFName.of("Subtype"))?.toString().slice(1) ?? "";
       const tag = XFDF_TYPES[subtype];
       if (!a || !tag) continue;
-      const attrs: string[] = [`page="${index}"`, `rect="${nums(a.lookupMaybe(PDFName.of("Rect"), PDFArray)).map((v) => v.toFixed(2)).join(",")}"`,
-        `color="${colorHex(a.lookupMaybe(PDFName.of("C"), PDFArray))}"`];
+      const attrs: string[] = [
+        `page="${index}"`,
+        `rect="${nums(a.lookupMaybe(PDFName.of("Rect"), PDFArray))
+          .map((v) => v.toFixed(2))
+          .join(",")}"`,
+        `color="${colorHex(a.lookupMaybe(PDFName.of("C"), PDFArray))}"`,
+      ];
       const ca = a.lookupMaybe(PDFName.of("CA"), PDFNumber)?.asNumber();
       if (ca !== undefined) attrs.push(`opacity="${ca}"`);
       const title = a.lookup(PDFName.of("T"));
@@ -310,8 +443,14 @@ export async function exportXfdf(file: InFile, password?: string): Promise<strin
       if (quads.length) attrs.push(`coords="${quads.map((v) => v.toFixed(2)).join(",")}"`);
       const line = nums(a.lookupMaybe(PDFName.of("L"), PDFArray));
       if (line.length === 4) {
-        attrs.push(`start="${line[0].toFixed(2)},${line[1].toFixed(2)}"`, `end="${line[2].toFixed(2)},${line[3].toFixed(2)}"`);
-        const le = a.lookupMaybe(PDFName.of("LE"), PDFArray)?.asArray().map((v) => v.toString().slice(1));
+        attrs.push(
+          `start="${line[0].toFixed(2)},${line[1].toFixed(2)}"`,
+          `end="${line[2].toFixed(2)},${line[3].toFixed(2)}"`,
+        );
+        const le = a
+          .lookupMaybe(PDFName.of("LE"), PDFArray)
+          ?.asArray()
+          .map((v) => v.toString().slice(1));
         if (le) attrs.push(`head="${le[0] ?? "None"}"`, `tail="${le[1] ?? "None"}"`);
       }
       const ic = a.lookupMaybe(PDFName.of("IC"), PDFArray);
@@ -320,9 +459,21 @@ export async function exportXfdf(file: InFile, password?: string): Promise<strin
       const body: string[] = [];
       if (vertices.length) body.push(`<vertices>${vertices.map((v) => v.toFixed(2)).join(",")}</vertices>`);
       const ink = a.lookupMaybe(PDFName.of("InkList"), PDFArray);
-      if (ink) body.push(`<inklist>${ink.asArray().map((_, k) => `<gesture>${chunk2(nums(ink.lookup(k, PDFArray))).map((p) => p.map((v) => v.toFixed(2)).join(",")).join(";")}</gesture>`).join("")}</inklist>`);
+      if (ink)
+        body.push(
+          `<inklist>${ink
+            .asArray()
+            .map(
+              (_, k) =>
+                `<gesture>${chunk2(nums(ink.lookup(k, PDFArray)))
+                  .map((p) => p.map((v) => v.toFixed(2)).join(","))
+                  .join(";")}</gesture>`,
+            )
+            .join("")}</inklist>`,
+        );
       const contents = a.lookup(PDFName.of("Contents"));
-      if (contents instanceof PDFHexString || contents instanceof PDFString) body.push(`<contents>${esc(contents.decodeText())}</contents>`);
+      if (contents instanceof PDFHexString || contents instanceof PDFString)
+        body.push(`<contents>${esc(contents.decodeText())}</contents>`);
       const da = a.lookup(PDFName.of("DA"));
       if (da instanceof PDFString) body.push(`<defaultappearance>${esc(da.decodeText())}</defaultappearance>`);
       out.push(`    <${tag} ${attrs.join(" ")}>${body.join("")}</${tag}>`);
@@ -338,7 +489,12 @@ function chunk2(values: number[]): number[][] {
 }
 
 function unesc(s: string): string {
-  return s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+  return s
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, "&");
 }
 
 function attr(tag: string, name: string): string | undefined {
@@ -354,7 +510,8 @@ export async function importXfdf(file: InFile, xml: string, password?: string): 
   const doc = await loadPdf(file, password);
   const pages = doc.getPages();
   const result = new Map<number, EditObject[]>();
-  const re = /<(highlight|underline|strikeout|square|circle|line|polygon|ink|text|freetext)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/g;
+  const re =
+    /<(highlight|underline|strikeout|square|circle|line|polygon|ink|text|freetext)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/g;
   for (const m of xml.matchAll(re)) {
     const [, tag, attrs, body = ""] = m;
     const pageIndex = Number(attr(attrs, "page") ?? "-1");
@@ -375,20 +532,48 @@ export async function importXfdf(file: InFile, xml: string, password?: string): 
     const width = Number(attr(attrs, "width") ?? "2");
     const rect = (attr(attrs, "rect") ?? "0,0,0,0").split(",").map(Number);
     const [p1, p2] = [toShown(rect[0], rect[1]), toShown(rect[2], rect[3])];
-    const box = { x: Math.min(p1[0], p2[0]), y: Math.min(p1[1], p2[1]), width: Math.abs(p2[0] - p1[0]), height: Math.abs(p2[1] - p1[1]) };
+    const box = {
+      x: Math.min(p1[0], p2[0]),
+      y: Math.min(p1[1], p2[1]),
+      width: Math.abs(p2[0] - p1[0]),
+      height: Math.abs(p2[1] - p1[1]),
+    };
     const contents = unesc(/<contents>([\s\S]*?)<\/contents>/.exec(body)?.[1] ?? "");
     let obj: EditObject | null = null;
     if (tag === "highlight" || tag === "underline" || tag === "strikeout") {
       const coords = (attr(attrs, "coords") ?? "").split(",").map(Number);
       const quad = coords.length >= 8 ? coords.slice(0, 8) : [];
-      const pts = quad.length ? chunk2(quad).map(([x, y]) => toShown(x, y)) : [[box.x, box.y], [box.x + box.width, box.y + box.height]];
+      const pts = quad.length
+        ? chunk2(quad).map(([x, y]) => toShown(x, y))
+        : [
+            [box.x, box.y],
+            [box.x + box.width, box.y + box.height],
+          ];
       const xs = pts.map((q) => q[0]);
       const ys = pts.map((q) => q[1]);
-      obj = { type: tag, x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys), color, opacity };
+      obj = {
+        type: tag,
+        x: Math.min(...xs),
+        y: Math.min(...ys),
+        width: Math.max(...xs) - Math.min(...xs),
+        height: Math.max(...ys) - Math.min(...ys),
+        color,
+        opacity,
+      };
     } else if (tag === "square" || tag === "circle") {
       const pad = width;
       const interior = attr(attrs, "interior-color") ?? null;
-      obj = { type: tag === "square" ? "rect" : "ellipse", x: box.x + pad, y: box.y + pad, width: box.width - 2 * pad, height: box.height - 2 * pad, stroke: color, fill: interior, strokeWidth: width, opacity };
+      obj = {
+        type: tag === "square" ? "rect" : "ellipse",
+        x: box.x + pad,
+        y: box.y + pad,
+        width: box.width - 2 * pad,
+        height: box.height - 2 * pad,
+        stroke: color,
+        fill: interior,
+        strokeWidth: width,
+        opacity,
+      };
     } else if (tag === "line") {
       const [sx, sy] = (attr(attrs, "start") ?? "0,0").split(",").map(Number);
       const [ex, ey] = (attr(attrs, "end") ?? "0,0").split(",").map(Number);
@@ -397,24 +582,47 @@ export async function importXfdf(file: InFile, xml: string, password?: string): 
       const arrow = (attr(attrs, "tail") ?? "None") !== "None";
       obj = { type: arrow ? "arrow" : "line", x1, y1, x2, y2, stroke: color, strokeWidth: width, opacity };
     } else if (tag === "polygon") {
-      const v = (/<vertices>([\s\S]*?)<\/vertices>/.exec(body)?.[1] ?? "").split(/[,;\s]+/).filter(Boolean).map(Number);
-      obj = { type: "polygon", points: chunk2(v).map(([x, y]) => toShown(x, y)), stroke: color, fill: attr(attrs, "interior-color") ?? null, strokeWidth: width, opacity };
+      const v = (/<vertices>([\s\S]*?)<\/vertices>/.exec(body)?.[1] ?? "")
+        .split(/[,;\s]+/)
+        .filter(Boolean)
+        .map(Number);
+      obj = {
+        type: "polygon",
+        points: chunk2(v).map(([x, y]) => toShown(x, y)),
+        stroke: color,
+        fill: attr(attrs, "interior-color") ?? null,
+        strokeWidth: width,
+        opacity,
+      };
     } else if (tag === "ink") {
       const gestures = [...body.matchAll(/<gesture>([\s\S]*?)<\/gesture>/g)].map((g) =>
-        g[1].split(";").filter(Boolean).map((pair) => {
-          const [x, y] = pair.split(",").map(Number);
-          return toShown(x, y);
-        }));
+        g[1]
+          .split(";")
+          .filter(Boolean)
+          .map((pair) => {
+            const [x, y] = pair.split(",").map(Number);
+            return toShown(x, y);
+          }),
+      );
       obj = { type: "ink", paths: gestures, stroke: color, strokeWidth: width, opacity };
     } else if (tag === "text") {
       obj = { type: "note", x: box.x, y: box.y, text: contents, color };
     } else if (tag === "freetext") {
       const da = /<defaultappearance>([\s\S]*?)<\/defaultappearance>/.exec(body)?.[1] ?? "";
       const size = Number(/([\d.]+)\s+Tf/.exec(unesc(da))?.[1] ?? "12");
-      obj = { type: "text", x: box.x, y: box.y, width: Math.max(box.width, size * 4), text: contents, font: "sans", size, color: attr(attrs, "color") ?? "#000000", opacity };
+      obj = {
+        type: "text",
+        x: box.x,
+        y: box.y,
+        width: Math.max(box.width, size * 4),
+        text: contents,
+        font: "sans",
+        size,
+        color: attr(attrs, "color") ?? "#000000",
+        opacity,
+      };
     }
     if (obj) result.set(pageIndex, [...(result.get(pageIndex) ?? []), obj]);
   }
   return [...result.entries()].sort((x, y) => x[0] - y[0]).map(([source, objects]) => ({ source, objects }));
 }
-

@@ -8,7 +8,14 @@ import { cardFor, ogAlt } from "@/lib/og-card";
 const localeOf = (raw: string): Locale => (hasLocale(routing.locales, raw) ? raw : routing.defaultLocale);
 
 export async function generateImageMetadata({ params }: { params: { locale: string } }) {
-  return [{ id: "tarjeta", alt: ogAlt(await cardFor(localeOf(params.locale), null)), size: OG_SIZE, contentType: "image/png" }];
+  return [
+    {
+      id: "tarjeta",
+      alt: ogAlt(await cardFor(localeOf(params.locale), null)),
+      size: OG_SIZE,
+      contentType: "image/png",
+    },
+  ];
 }
 
 export default async function OpenGraphImage({ params }: { params: Promise<{ locale: string }> }) {

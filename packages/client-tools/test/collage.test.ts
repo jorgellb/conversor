@@ -8,9 +8,43 @@ import { describe, expect, it } from "vitest";
 
 import { insertExif } from "../src/exif";
 import { runClientTool, type ClientEnv, type FontKind, type FontStyle } from "../src/index";
-import { addPhotos, cellAt, changePaper, defaultMeta, moveItem, newShape, newSticker, newText, relayout, removePhoto, slotsOf, swapCells, toLocal, uniqueName } from "../src/collage/editor";
-import { MAX_PHOTOS, SHAPES, gridDims, layoutCells, usableArea, type LayoutPhoto, type Template } from "../src/collage/layouts";
-import { LIMITS, coverPlacement, emptyDoc, orientationMatrix, panBy, paperSize, type Cell, type CollageDoc, type Item, type TextItem } from "../src/collage/model";
+import {
+  addPhotos,
+  cellAt,
+  changePaper,
+  defaultMeta,
+  moveItem,
+  newShape,
+  newSticker,
+  newText,
+  relayout,
+  removePhoto,
+  slotsOf,
+  swapCells,
+  toLocal,
+  uniqueName,
+} from "../src/collage/editor";
+import {
+  MAX_PHOTOS,
+  SHAPES,
+  gridDims,
+  layoutCells,
+  usableArea,
+  type LayoutPhoto,
+  type Template,
+} from "../src/collage/layouts";
+import {
+  LIMITS,
+  coverPlacement,
+  emptyDoc,
+  orientationMatrix,
+  panBy,
+  paperSize,
+  type Cell,
+  type CollageDoc,
+  type Item,
+  type TextItem,
+} from "../src/collage/model";
 import { STICKERS } from "../src/collage/stickers";
 import { collageSvg, photoRect, type PhotoAsset } from "../src/collage/svg";
 import { validateDoc } from "../src/collage/check";
@@ -24,15 +58,31 @@ import { nodeWasm } from "./wasm-node";
 
 const FONTS = path.join(import.meta.dirname, "../../../apps/web/public/fonts");
 const FONT_FILES: Record<FontKind, Record<FontStyle, string>> = {
-  sans: { regular: "NotoSans-Regular", bold: "NotoSans-Bold", italic: "NotoSans-Italic", bolditalic: "NotoSans-BoldItalic" },
-  serif: { regular: "NotoSerif-Regular", bold: "NotoSerif-Bold", italic: "NotoSerif-Italic", bolditalic: "NotoSerif-BoldItalic" },
-  mono: { regular: "NotoSansMono-Regular", bold: "NotoSansMono-Bold", italic: "NotoSansMono-Regular", bolditalic: "NotoSansMono-Bold" },
+  sans: {
+    regular: "NotoSans-Regular",
+    bold: "NotoSans-Bold",
+    italic: "NotoSans-Italic",
+    bolditalic: "NotoSans-BoldItalic",
+  },
+  serif: {
+    regular: "NotoSerif-Regular",
+    bold: "NotoSerif-Bold",
+    italic: "NotoSerif-Italic",
+    bolditalic: "NotoSerif-BoldItalic",
+  },
+  mono: {
+    regular: "NotoSansMono-Regular",
+    bold: "NotoSansMono-Bold",
+    italic: "NotoSansMono-Regular",
+    bolditalic: "NotoSansMono-Bold",
+  },
 };
 
 const env = (log?: NodeCodecLog): ClientEnv => ({
   codec: nodeCodec(log),
   wasm: nodeWasm,
-  fonts: async (kind, style = "regular") => new Uint8Array(readFileSync(path.join(FONTS, `${FONT_FILES[kind][style]}.ttf`))),
+  fonts: async (kind, style = "regular") =>
+    new Uint8Array(readFileSync(path.join(FONTS, `${FONT_FILES[kind][style]}.ttf`))),
 });
 
 const RED: [number, number, number] = [220, 30, 30];
@@ -76,7 +126,12 @@ function cell(x: number, y: number, w: number, h: number, photo: string | null, 
   return { id: `c${x}-${y}`, x, y, w, h, rotation: 0, shape: "rect", photo, zoom: 1, panX: 0, panY: 0, ...extra };
 }
 
-function doc(paper: { width: number; height: number }, cells: Cell[], items: Item[] = [], extra: Partial<CollageDoc> = {}): CollageDoc {
+function doc(
+  paper: { width: number; height: number },
+  cells: Cell[],
+  items: Item[] = [],
+  extra: Partial<CollageDoc> = {},
+): CollageDoc {
   return { ...emptyDoc(paper), margin: 0, pages: [{ cells, items }], ...extra };
 }
 
@@ -99,11 +154,14 @@ async function renderPdfPage(bytes: Uint8Array, page: number, scale: number): Pr
   }
 }
 
-const overlap = (a: Cell, b: Cell) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+const overlap = (a: Cell, b: Cell) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
 describe("plantillas de crear-collage (A.1)", () => {
   const area = usableArea(paperSize("A4", "vertical"), 10);
-  const photos = (n: number, aspects = [1.5, 0.75, 1, 1.33]): LayoutPhoto[] => Array.from({ length: n }, (_, i) => ({ id: `f${i}.jpg`, aspect: aspects[i % aspects.length] }));
+  const photos = (n: number, aspects = [1.5, 0.75, 1, 1.33]): LayoutPhoto[] =>
+    Array.from({ length: n }, (_, i) => ({ id: `f${i}.jpg`, aspect: aspects[i % aspects.length] }));
 
   it("cuadrícula, mosaico y filas: una celda por foto, dentro del área y sin solaparse (1 a 30 fotos)", () => {
     for (const template of ["cuadricula", "mosaico", "filas"] as Template[]) {
@@ -116,7 +174,8 @@ describe("plantillas de crear-collage (A.1)", () => {
           expect(c.x + c.w).toBeLessThanOrEqual(area.x + area.w + 1e-6);
           expect(c.y + c.h).toBeLessThanOrEqual(area.y + area.h + 1e-6);
         }
-        for (let i = 0; i < cells.length; i += 1) for (let j = i + 1; j < cells.length; j += 1) expect(overlap(cells[i], cells[j])).toBeLessThan(1e-6);
+        for (let i = 0; i < cells.length; i += 1)
+          for (let j = i + 1; j < cells.length; j += 1) expect(overlap(cells[i], cells[j])).toBeLessThan(1e-6);
       }
     }
   });
@@ -226,12 +285,67 @@ describe("SVG del collage", () => {
   const photo: PhotoAsset = { href: "data:image/png;base64,iVBORw0KGgo=", width: 100, height: 50, orientation: 1 };
   const assets = new Map([["f.png", photo]]);
   const items: Item[] = [
-    { id: "t", kind: "text", x: 5, y: 5, w: 80, h: 10, rotation: 5, shadow: true, text: "Hola <b> & \"adiós\"\n\nSegunda", font: "serif", bold: true, italic: false, size: 6, color: "#123456", align: "middle" },
-    { id: "s", kind: "sticker", x: 40, y: 40, w: 20, h: 20, rotation: 0, shadow: true, sticker: "corazon", color: "#FF0000" },
-    { id: "z", kind: "sticker", x: 40, y: 40, w: 20, h: 20, rotation: 0, shadow: false, sticker: "no-existe", color: "#FF0000" },
-    { id: "r", kind: "shape", x: 10, y: 60, w: 30, h: 10, rotation: 0, shadow: false, shape: "line", fill: null, stroke: "#00FF00", strokeWidth: 1 },
+    {
+      id: "t",
+      kind: "text",
+      x: 5,
+      y: 5,
+      w: 80,
+      h: 10,
+      rotation: 5,
+      shadow: true,
+      text: 'Hola <b> & "adiós"\n\nSegunda',
+      font: "serif",
+      bold: true,
+      italic: false,
+      size: 6,
+      color: "#123456",
+      align: "middle",
+    },
+    {
+      id: "s",
+      kind: "sticker",
+      x: 40,
+      y: 40,
+      w: 20,
+      h: 20,
+      rotation: 0,
+      shadow: true,
+      sticker: "corazon",
+      color: "#FF0000",
+    },
+    {
+      id: "z",
+      kind: "sticker",
+      x: 40,
+      y: 40,
+      w: 20,
+      h: 20,
+      rotation: 0,
+      shadow: false,
+      sticker: "no-existe",
+      color: "#FF0000",
+    },
+    {
+      id: "r",
+      kind: "shape",
+      x: 10,
+      y: 60,
+      w: 30,
+      h: 10,
+      rotation: 0,
+      shadow: false,
+      shape: "line",
+      fill: null,
+      stroke: "#00FF00",
+      strokeWidth: 1,
+    },
   ];
-  const d = doc({ width: 100, height: 100 }, [cell(10, 10, 40, 30, "f.png"), cell(55, 10, 40, 30, null)], items, { shadow: true, frame: "doble", radius: 3 });
+  const d = doc({ width: 100, height: 100 }, [cell(10, 10, 40, 30, "f.png"), cell(55, 10, 40, 30, null)], items, {
+    shadow: true,
+    frame: "doble",
+    radius: 3,
+  });
 
   it("para el PDF no usa filtros y para la imagen sí; el texto va escapado y las celdas vacías no se dibujan", () => {
     const pdf = collageSvg(d, 0, assets, { target: "pdf" });
@@ -250,9 +364,21 @@ describe("SVG del collage", () => {
   });
 
   it("fondo en degradado y con foto a página completa", () => {
-    const gradient = collageSvg({ ...d, background: { kind: "degradado", color: "#FF0000", color2: "#0000FF", angle: 90, image: null } }, 0, assets, { target: "pdf" });
-    expect(gradient).toContain('<linearGradient id="fondo" gradientUnits="userSpaceOnUse" x1="50" y1="0" x2="50" y2="100">');
-    const image = collageSvg({ ...d, background: { kind: "imagen", color: "#FFFFFF", color2: "#FFFFFF", angle: 0, image: "f.png" } }, 0, assets, { target: "pdf" });
+    const gradient = collageSvg(
+      { ...d, background: { kind: "degradado", color: "#FF0000", color2: "#0000FF", angle: 90, image: null } },
+      0,
+      assets,
+      { target: "pdf" },
+    );
+    expect(gradient).toContain(
+      '<linearGradient id="fondo" gradientUnits="userSpaceOnUse" x1="50" y1="0" x2="50" y2="100">',
+    );
+    const image = collageSvg(
+      { ...d, background: { kind: "imagen", color: "#FFFFFF", color2: "#FFFFFF", angle: 0, image: "f.png" } },
+      0,
+      assets,
+      { target: "pdf" },
+    );
     expect(image).toContain('clip-path="url(#pagina)"');
     expect((image.match(/<image /g) ?? []).length).toBe(2);
   });
@@ -285,10 +411,36 @@ describe("crear-collage: comprobaciones del documento (12.3)", () => {
       ["NaN", doc({ width: 100, height: 100 }, [cell(0, 0, Number.NaN, 50, "f.jpg")])],
       ["enorme", doc({ width: 100, height: 100 }, [cell(0, 0, 1000, 50, "f.jpg")])],
       ["zoom", doc({ width: 100, height: 100 }, [cell(0, 0, 50, 50, "f.jpg", { zoom: Infinity })])],
-      ["texto largo", doc({ width: 100, height: 100 }, [], [{ id: "t", kind: "text", x: 0, y: 0, w: 10, h: 10, rotation: 0, shadow: false, text: "x".repeat(LIMITS.textLength + 1), font: "sans", bold: false, italic: false, size: 5, color: "#000000", align: "start" }])],
+      [
+        "texto largo",
+        doc(
+          { width: 100, height: 100 },
+          [],
+          [
+            {
+              id: "t",
+              kind: "text",
+              x: 0,
+              y: 0,
+              w: 10,
+              h: 10,
+              rotation: 0,
+              shadow: false,
+              text: "x".repeat(LIMITS.textLength + 1),
+              font: "sans",
+              bold: false,
+              italic: false,
+              size: 5,
+              color: "#000000",
+              align: "start",
+            },
+          ],
+        ),
+      ],
       ["fondo", { ...base, background: { ...base.background, kind: "imagen", image: "otra.jpg" } }],
     ];
-    for (const [why, d] of bad) expect(() => validateDoc(d, files), why).toThrow(expect.objectContaining({ code: "INVALID_OPTIONS" }));
+    for (const [why, d] of bad)
+      expect(() => validateDoc(d, files), why).toThrow(expect.objectContaining({ code: "INVALID_OPTIONS" }));
   });
 
   it("lee el tamaño de un JPEG y de un PNG sin decodificarlos", async () => {
@@ -301,12 +453,36 @@ describe("crear-collage: comprobaciones del documento (12.3)", () => {
 describe("crear-collage: exportación", () => {
   it("PDF: el JPEG va tal cual, A4 en puntos, texto con letra incrustada y varias páginas", async () => {
     const jpeg = await encode(quadrants(60, 40), "jpg");
-    const title: TextItem = { id: "t", kind: "text", x: 10, y: 80, w: 150, h: 12, rotation: 0, shadow: false, text: "Vacaciones · ñandú", font: "sans", bold: false, italic: false, size: 8, color: "#111111", align: "start" };
-    const d: CollageDoc = { ...emptyDoc(), pages: [
-      { cells: [cell(10, 10, 90, 60, "foto.jpg")], items: [title] },
-      { cells: [cell(20, 20, 60, 40, "foto.jpg")], items: [{ ...title, text: "Otra página" }] },
-    ] };
-    const res = await runClientTool("crear-collage", [{ name: "foto.jpg", bytes: jpeg }], { doc: d, formato: "pdf", resolucion: 300 }, env());
+    const title: TextItem = {
+      id: "t",
+      kind: "text",
+      x: 10,
+      y: 80,
+      w: 150,
+      h: 12,
+      rotation: 0,
+      shadow: false,
+      text: "Vacaciones · ñandú",
+      font: "sans",
+      bold: false,
+      italic: false,
+      size: 8,
+      color: "#111111",
+      align: "start",
+    };
+    const d: CollageDoc = {
+      ...emptyDoc(),
+      pages: [
+        { cells: [cell(10, 10, 90, 60, "foto.jpg")], items: [title] },
+        { cells: [cell(20, 20, 60, 40, "foto.jpg")], items: [{ ...title, text: "Otra página" }] },
+      ],
+    };
+    const res = await runClientTool(
+      "crear-collage",
+      [{ name: "foto.jpg", bytes: jpeg }],
+      { doc: d, formato: "pdf", resolucion: 300 },
+      env(),
+    );
     expect(res.outputs.map((o) => o.name)).toEqual(["collage.pdf"]);
     expect(res.notes).toEqual([]);
     const pdf = await open(res.outputs[0].bytes);
@@ -320,11 +496,18 @@ describe("crear-collage: exportación", () => {
     expect(images[0].filter).toBe("/DCTDecode");
     expect(images[0].bytes).toEqual(jpeg);
     // También una sola copia de la letra.
-    const fonts = [...pdf.context.enumerateIndirectObjects()].filter(([, o]) => o instanceof PDFDict && String(o.get(PDFName.of("Subtype"))) === "/Type0");
+    const fonts = [...pdf.context.enumerateIndirectObjects()].filter(
+      ([, o]) => o instanceof PDFDict && String(o.get(PDFName.of("Subtype"))) === "/Type0",
+    );
     expect(fonts).toHaveLength(1);
     const reader = await nodeRenderer.open(res.outputs[0].bytes);
     try {
-      expect(reader.text(0).map((c) => c.ch).join("")).toContain("Vacaciones · ñandú");
+      expect(
+        reader
+          .text(0)
+          .map((c) => c.ch)
+          .join(""),
+      ).toContain("Vacaciones · ñandú");
     } finally {
       reader.close();
     }
@@ -342,13 +525,28 @@ describe("crear-collage: exportación", () => {
     const jpeg = insertExif(await encode(stored, "jpg"), orientationTiff(6));
     // Celda con la proporción de la foto ya girada (20 × 40): se ve entera, sin recorte.
     const d = doc({ width: 40, height: 60 }, [cell(10, 10, 20, 40, "girada.jpg")]);
-    const probes = [[5, 10], [15, 10], [5, 30], [15, 30]].map(([x, y]) => ({ mm: [10 + x, 10 + y], color: pixel(shown, x, y) }));
-    const pdf = await runClientTool("crear-collage", [{ name: "girada.jpg", bytes: jpeg }], { doc: d, formato: "pdf", resolucion: 300 }, env());
+    const probes = [
+      [5, 10],
+      [15, 10],
+      [5, 30],
+      [15, 30],
+    ].map(([x, y]) => ({ mm: [10 + x, 10 + y], color: pixel(shown, x, y) }));
+    const pdf = await runClientTool(
+      "crear-collage",
+      [{ name: "girada.jpg", bytes: jpeg }],
+      { doc: d, formato: "pdf", resolucion: 300 },
+      env(),
+    );
     expect(rawImages(await open(pdf.outputs[0].bytes))[0].bytes).toEqual(jpeg);
     const page = await renderPdfPage(pdf.outputs[0].bytes, 0, 2);
     const k = (72 / 25.4) * 2;
     for (const p of probes) expect(near(pixel(page, p.mm[0] * k, p.mm[1] * k), p.color), `PDF ${p.mm}`).toBe(true);
-    const png = await runClientTool("crear-collage", [{ name: "girada.jpg", bytes: jpeg }], { doc: d, formato: "png", resolucion: 150 }, env());
+    const png = await runClientTool(
+      "crear-collage",
+      [{ name: "girada.jpg", bytes: jpeg }],
+      { doc: d, formato: "png", resolucion: 150 },
+      env(),
+    );
     const img = await readImage(png.outputs[0].bytes);
     const s = img.width / 40;
     for (const p of probes) expect(near(pixel(img, p.mm[0] * s, p.mm[1] * s), p.color), `PNG ${p.mm}`).toBe(true);
@@ -356,12 +554,37 @@ describe("crear-collage: exportación", () => {
 
   it("PNG y JPG a la resolución pedida, con sombras, marcos, fondo y stickers", async () => {
     const jpeg = await encode(quadrants(60, 40), "jpg");
-    const items: Item[] = [{ id: "s", kind: "sticker", x: 70, y: 40, w: 20, h: 20, rotation: 0, shadow: true, sticker: "estrella", color: "#2563EB" }];
+    const items: Item[] = [
+      {
+        id: "s",
+        kind: "sticker",
+        x: 70,
+        y: 40,
+        w: 20,
+        h: 20,
+        rotation: 0,
+        shadow: true,
+        sticker: "estrella",
+        color: "#2563EB",
+      },
+    ];
     const d = doc({ width: 100, height: 70 }, [cell(5, 5, 60, 40, "f.jpg")], items, {
-      shadow: true, frame: "grueso", frameColor: "#000000", background: { kind: "color", color: "#00FF00", color2: "#FFFFFF", angle: 0, image: null },
+      shadow: true,
+      frame: "grueso",
+      frameColor: "#000000",
+      background: { kind: "color", color: "#00FF00", color2: "#FFFFFF", angle: 0, image: null },
     });
-    for (const [dpi, width] of [[150, 591], [300, 1181], [600, 2362]]) {
-      const res = await runClientTool("crear-collage", [{ name: "f.jpg", bytes: jpeg }], { doc: d, formato: "png", resolucion: dpi }, env());
+    for (const [dpi, width] of [
+      [150, 591],
+      [300, 1181],
+      [600, 2362],
+    ]) {
+      const res = await runClientTool(
+        "crear-collage",
+        [{ name: "f.jpg", bytes: jpeg }],
+        { doc: d, formato: "png", resolucion: dpi },
+        env(),
+      );
       expect(res.outputs[0]).toMatchObject({ name: "collage.png", mime: "image/png" });
       if (dpi !== 150) {
         expect(rawSize(res.outputs[0].bytes)).toEqual({ width, height: Math.round((width * 70) / 100) });
@@ -378,7 +601,12 @@ describe("crear-collage: exportación", () => {
       // Estrella azul en el centro del sticker.
       expect(near(pixel(img, 80 * s, 52 * s), [37, 99, 235], 30)).toBe(true);
     }
-    const jpg = await runClientTool("crear-collage", [{ name: "f.jpg", bytes: jpeg }], { doc: d, formato: "jpg", resolucion: 150 }, env());
+    const jpg = await runClientTool(
+      "crear-collage",
+      [{ name: "f.jpg", bytes: jpeg }],
+      { doc: d, formato: "jpg", resolucion: 150 },
+      env(),
+    );
     expect(jpg.outputs[0]).toMatchObject({ name: "collage.jpg", mime: "image/jpeg" });
     expect(rawSize(jpg.outputs[0].bytes)).toEqual({ width: 591, height: 414 });
   });
@@ -386,8 +614,19 @@ describe("crear-collage: exportación", () => {
   it("imágenes de varias páginas en un zip; la foto se reduce a lo que pide la resolución", async () => {
     const big = await encode(quadrants(1200, 600), "jpg");
     const log: NodeCodecLog = { encodes: [] };
-    const d: CollageDoc = { ...doc({ width: 60, height: 60 }, [cell(10, 10, 20, 20, "grande.jpg")]), pages: [{ cells: [cell(10, 10, 20, 20, "grande.jpg")], items: [] }, { cells: [], items: [] }] };
-    const res = await runClientTool("crear-collage", [{ name: "grande.jpg", bytes: big }], { doc: d, formato: "jpg", resolucion: 150 }, env(log));
+    const d: CollageDoc = {
+      ...doc({ width: 60, height: 60 }, [cell(10, 10, 20, 20, "grande.jpg")]),
+      pages: [
+        { cells: [cell(10, 10, 20, 20, "grande.jpg")], items: [] },
+        { cells: [], items: [] },
+      ],
+    };
+    const res = await runClientTool(
+      "crear-collage",
+      [{ name: "grande.jpg", bytes: big }],
+      { doc: d, formato: "jpg", resolucion: 150 },
+      env(log),
+    );
     expect(res.outputs.map((o) => o.name)).toEqual(["collage-p1.jpg", "collage-p2.jpg", "collage.zip"]);
     expect(Object.keys(unzipSync(res.outputs[2].bytes)).sort()).toEqual(["collage-p1.jpg", "collage-p2.jpg"]);
     // Celda de 20 mm: la foto (2:1) se ve a 40 × 20 mm, unos 237 px a 150 ppp.
@@ -402,7 +641,15 @@ describe("crear-collage: exportación", () => {
     const d = doc({ width: 80, height: 80 }, [cell(10, 10, 30, 30, "a.webp"), cell(45, 10, 30, 30, "b.png")], [], {
       background: { kind: "imagen", color: "#FFFFFF", color2: "#FFFFFF", angle: 0, image: "a.webp" },
     });
-    const res = await runClientTool("crear-collage", [{ name: "a.webp", bytes: webp }, { name: "b.png", bytes: png }], { doc: d, formato: "pdf", resolucion: 300 }, { ...env(), locale: "en" });
+    const res = await runClientTool(
+      "crear-collage",
+      [
+        { name: "a.webp", bytes: webp },
+        { name: "b.png", bytes: png },
+      ],
+      { doc: d, formato: "pdf", resolucion: 300 },
+      { ...env(), locale: "en" },
+    );
     expect(res.notes).toEqual(["One photo was not JPEG or PNG and was turned into PNG for the PDF."]);
     const pdf = await open(res.outputs[0].bytes);
     expect(rawImages(pdf).every((i) => i.filter === "/FlateDecode")).toBe(true);
@@ -415,15 +662,26 @@ describe("crear-collage: exportación", () => {
 
   it("rechaza fotos que no son imágenes", async () => {
     const d = doc({ width: 50, height: 50 }, [cell(0, 0, 50, 50, "x.jpg")]);
-    await expect(runClientTool("crear-collage", [{ name: "x.jpg", bytes: new TextEncoder().encode("hola") }], { doc: d, formato: "png", resolucion: 150 }, env()))
-      .rejects.toMatchObject({ code: "UNSUPPORTED_FORMAT" });
+    await expect(
+      runClientTool(
+        "crear-collage",
+        [{ name: "x.jpg", bytes: new TextEncoder().encode("hola") }],
+        { doc: d, formato: "png", resolucion: 150 },
+        env(),
+      ),
+    ).rejects.toMatchObject({ code: "UNSUPPORTED_FORMAT" });
   });
 });
 
 describe("operaciones del editor del collage", () => {
-  const photos = new Map(Array.from({ length: 40 }, (_, i) => [`f${i}.jpg`, { width: i % 2 ? 300 : 400, height: 300 }]));
+  const photos = new Map(
+    Array.from({ length: 40 }, (_, i) => [`f${i}.jpg`, { width: i % 2 ? 300 : 400, height: 300 }]),
+  );
   const ids = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `f${i + from}.jpg`);
-  const start = () => ({ doc: { ...emptyDoc(), pages: [{ cells: [], items: [] }] } as CollageDoc, metas: [defaultMeta(1)] });
+  const start = () => ({
+    doc: { ...emptyDoc(), pages: [{ cells: [], items: [] }] } as CollageDoc,
+    metas: [defaultMeta(1)],
+  });
 
   it("añade fotos: rellena huecos, crea huecos hasta 30 y pasa el resto a páginas nuevas", () => {
     let { doc: d, metas } = start();
@@ -456,7 +714,15 @@ describe("operaciones del editor del collage", () => {
     let { doc: d, metas } = start();
     metas = [{ template: "libre", count: 2, seed: 4 }];
     d = relayout(d, 0, metas[0], photos);
-    d = { ...d, pages: [{ ...d.pages[0], cells: d.pages[0].cells.map((c, i) => ({ ...c, photo: `f${i}.jpg`, x: 5 + i, rotation: 33 })) }] };
+    d = {
+      ...d,
+      pages: [
+        {
+          ...d.pages[0],
+          cells: d.pages[0].cells.map((c, i) => ({ ...c, photo: `f${i}.jpg`, x: 5 + i, rotation: 33 })),
+        },
+      ],
+    };
     const before = d.pages[0].cells;
     ({ doc: d, metas } = addPhotos(d, metas, 0, ["f9.jpg"], photos));
     expect(d.pages[0].cells.slice(0, 2)).toEqual(before);
@@ -466,7 +732,10 @@ describe("operaciones del editor del collage", () => {
   it("recolocar conserva el encuadre de cada hueco; intercambiar mueve foto y encuadre", () => {
     let { doc: d, metas } = start();
     ({ doc: d, metas } = addPhotos(relayout(d, 0, metas[0], photos), metas, 0, ids(4), photos));
-    d = { ...d, pages: [{ ...d.pages[0], cells: d.pages[0].cells.map((c, i) => (i === 1 ? { ...c, zoom: 2, panX: 0.5 } : c)) }] };
+    d = {
+      ...d,
+      pages: [{ ...d.pages[0], cells: d.pages[0].cells.map((c, i) => (i === 1 ? { ...c, zoom: 2, panX: 0.5 } : c)) }],
+    };
     const wider = relayout({ ...d, gap: 12 }, 0, metas[0], photos);
     expect(wider.pages[0].cells[1]).toMatchObject({ photo: "f1.jpg", zoom: 2, panX: 0.5 });
     expect(wider.pages[0].cells[1].x).not.toBe(d.pages[0].cells[1].x);
@@ -483,7 +752,10 @@ describe("operaciones del editor del collage", () => {
   });
 
   it("encuentra la celda bajo el puntero aunque esté girada o sea una elipse", () => {
-    const page = { cells: [cell(0, 0, 40, 10, "a", { rotation: 90 }), cell(50, 0, 20, 20, "b", { shape: "ellipse" })], items: [] };
+    const page = {
+      cells: [cell(0, 0, 40, 10, "a", { rotation: 90 }), cell(50, 0, 20, 20, "b", { shape: "ellipse" })],
+      items: [],
+    };
     expect(cellAt(page, 20, 18)).toBe(0); // girada 90°: ahora ocupa de y = −15 a 25 en x = 15…25
     expect(cellAt(page, 2, 5)).toBe(-1);
     expect(cellAt(page, 60, 10)).toBe(1);
@@ -514,11 +786,19 @@ describe("operaciones del editor del collage", () => {
     expect(uniqueName("IMG_1.jpg", taken)).toBe("IMG_1-3.jpg");
     expect(uniqueName("a/b.png", new Set())).toBe("a_b.png");
     expect(uniqueName("sin-extension", new Set(["sin-extension"]))).toBe("sin-extension-2");
-    const d = doc({ width: 100, height: 100 }, [cell(0, 0, 50, 50, "a.jpg", { zoom: 3 }), cell(50, 0, 50, 50, "b.jpg")], [], {
-      background: { kind: "imagen", color: "#FFFFFF", color2: "#FFFFFF", angle: 0, image: "a.jpg" },
-    });
+    const d = doc(
+      { width: 100, height: 100 },
+      [cell(0, 0, 50, 50, "a.jpg", { zoom: 3 }), cell(50, 0, 50, 50, "b.jpg")],
+      [],
+      {
+        background: { kind: "imagen", color: "#FFFFFF", color2: "#FFFFFF", angle: 0, image: "a.jpg" },
+      },
+    );
     const cleared = removePhoto(d, "a.jpg");
-    expect(cleared.pages[0].cells.map((c) => [c.photo, c.zoom])).toEqual([[null, 1], ["b.jpg", 1]]);
+    expect(cleared.pages[0].cells.map((c) => [c.photo, c.zoom])).toEqual([
+      [null, 1],
+      ["b.jpg", 1],
+    ]);
     expect(cleared.background).toMatchObject({ kind: "color", image: null });
     const items = [newShape(d.paper, "rect"), newSticker(d.paper, "estrella"), newShape(d.paper, "line")];
     const page = moveItem({ cells: [], items }, items[0].id, 1);

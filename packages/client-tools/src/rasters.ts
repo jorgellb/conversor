@@ -16,9 +16,12 @@ export function checkPixels(width: number, height: number, max = MAX_PIXELS): vo
 }
 
 export function rgba(width: number, height: number, data?: ArrayLike<number> | ArrayBufferLike): Rgba {
-  const out = data === undefined ? new Uint8ClampedArray(width * height * 4)
-    : data instanceof Uint8ClampedArray ? data
-      : new Uint8ClampedArray(data as ArrayLike<number>);
+  const out =
+    data === undefined
+      ? new Uint8ClampedArray(width * height * 4)
+      : data instanceof Uint8ClampedArray
+        ? data
+        : new Uint8ClampedArray(data as ArrayLike<number>);
   if (out.length !== width * height * 4) throw new ToolError("CORRUPT_FILE", "Tamaño de píxeles incoherente");
   return { width, height, data: out };
 }
@@ -78,13 +81,34 @@ export function orient(img: Rgba, orientation: number): Rgba {
       let nx: number;
       let ny: number;
       switch (orientation) {
-        case 2: nx = w - 1 - x; ny = y; break;
-        case 3: nx = w - 1 - x; ny = h - 1 - y; break;
-        case 4: nx = x; ny = h - 1 - y; break;
-        case 5: nx = y; ny = x; break;
-        case 6: nx = h - 1 - y; ny = x; break;
-        case 7: nx = h - 1 - y; ny = w - 1 - x; break;
-        default: nx = y; ny = w - 1 - x; break; // 8
+        case 2:
+          nx = w - 1 - x;
+          ny = y;
+          break;
+        case 3:
+          nx = w - 1 - x;
+          ny = h - 1 - y;
+          break;
+        case 4:
+          nx = x;
+          ny = h - 1 - y;
+          break;
+        case 5:
+          nx = y;
+          ny = x;
+          break;
+        case 6:
+          nx = h - 1 - y;
+          ny = x;
+          break;
+        case 7:
+          nx = h - 1 - y;
+          ny = w - 1 - x;
+          break;
+        default:
+          nx = y;
+          ny = w - 1 - x;
+          break; // 8
       }
       const si = (y * w + x) * 4;
       const di = (ny * ow + nx) * 4;

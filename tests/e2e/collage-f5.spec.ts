@@ -19,7 +19,10 @@ function writeY4m(file: string): void {
   const u = Buffer.alloc((W / 2) * (H / 2), 54);
   const v = Buffer.alloc((W / 2) * (H / 2), 34);
   const frame = Buffer.concat([Buffer.from("FRAME\n"), luma, u, v]);
-  writeFileSync(file, Buffer.concat([Buffer.from(`YUV4MPEG2 W${W} H${H} F10:1 Ip A1:1 C420jpeg\n`), frame, frame, frame]));
+  writeFileSync(
+    file,
+    Buffer.concat([Buffer.from(`YUV4MPEG2 W${W} H${H} F10:1 Ip A1:1 C420jpeg\n`), frame, frame, frame]),
+  );
 }
 
 const dir = path.join(os.tmpdir(), "conversor-e2e");
@@ -30,13 +33,19 @@ writeY4m(video);
 test.use({
   launchOptions: {
     ...(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}),
-    args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${video}`],
+    args: [
+      "--use-fake-ui-for-media-stream",
+      "--use-fake-device-for-media-stream",
+      `--use-file-for-fake-video-capture=${video}`,
+    ],
   },
 });
 
 function watchUploads(page: Page): string[] {
   const sent: string[] = [];
-  page.on("request", (r) => { if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url()); });
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url());
+  });
   return sent;
 }
 
@@ -60,16 +69,19 @@ async function solidJpeg(page: Page, color: string): Promise<Buffer> {
 
 /** Color del píxel (x, y) de una imagen PNG o JPEG, decodificada en el navegador. */
 async function pixelAt(page: Page, bytes: Buffer, x: number, y: number): Promise<number[]> {
-  return page.evaluate(async ({ data, x, y }) => {
-    const raw = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([raw]));
-    const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const ctx = canvas.getContext("2d")!;
-    ctx.drawImage(bitmap, 0, 0);
-    return Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
-  }, { data: bytes.toString("base64"), x, y });
+  return page.evaluate(
+    async ({ data, x, y }) => {
+      const raw = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([raw]));
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(bitmap, 0, 0);
+      return Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+    },
+    { data: bytes.toString("base64"), x, y },
+  );
 }
 
 async function open(page: Page) {
@@ -101,7 +113,9 @@ test("crear-collage: dos fotos, intercambio arrastrando y PNG a 150 ppp sin subi
   await page.mouse.down();
   await page.mouse.move(top.x, top.y, { steps: 12 });
   await page.mouse.up();
-  await expect(page.locator("[data-collage-selection], select").filter({ hasText: "Celda 1" }).first()).toHaveValue("c0");
+  await expect(page.locator("[data-collage-selection], select").filter({ hasText: "Celda 1" }).first()).toHaveValue(
+    "c0",
+  );
 
   await page.getByLabel("Formato").selectOption("png");
   await page.getByLabel("Resolución de exportación").selectOption("150");
@@ -142,7 +156,8 @@ test("crear-collage: PDF con la foto sin recomprimir, texto y sticker", async ({
   expect(Math.round(height)).toBe(595);
   const images: Uint8Array[] = [];
   for (const [, obj] of pdf.context.enumerateIndirectObjects()) {
-    if (obj instanceof PDFRawStream && obj.dict.get(PDFName.of("Subtype"))?.toString() === "/Image") images.push(obj.contents);
+    if (obj instanceof PDFRawStream && obj.dict.get(PDFName.of("Subtype"))?.toString() === "/Image")
+      images.push(obj.contents);
   }
   expect(images).toHaveLength(1);
   expect(Buffer.from(images[0]).equals(jpeg)).toBe(true);
@@ -177,9 +192,15 @@ function exifWithDate(date: string): Uint8Array {
   b.set([0x4d, 0x4d, 0, 0x2a]);
   v.setUint32(4, 8);
   v.setUint16(8, 1);
-  v.setUint16(10, 0x8769); v.setUint16(12, 4); v.setUint32(14, 1); v.setUint32(18, 26);
+  v.setUint16(10, 0x8769);
+  v.setUint16(12, 4);
+  v.setUint32(14, 1);
+  v.setUint32(18, 26);
   v.setUint16(26, 1);
-  v.setUint16(28, 0x9003); v.setUint16(30, 2); v.setUint32(32, 20); v.setUint32(36, 44);
+  v.setUint16(28, 0x9003);
+  v.setUint16(30, 2);
+  v.setUint32(32, 20);
+  v.setUint32(36, 44);
   b.set(new TextEncoder().encode(date), 44);
   return b;
 }
@@ -187,7 +208,8 @@ function exifWithDate(date: string): Uint8Array {
 function imageStreams(pdf: PDFDocument): Uint8Array[] {
   const found: Uint8Array[] = [];
   for (const [, obj] of pdf.context.enumerateIndirectObjects()) {
-    if (obj instanceof PDFRawStream && obj.dict.get(PDFName.of("Subtype"))?.toString() === "/Image") found.push(obj.contents);
+    if (obj instanceof PDFRawStream && obj.dict.get(PDFName.of("Subtype"))?.toString() === "/Image")
+      found.push(obj.contents);
   }
   return found;
 }
@@ -196,10 +218,12 @@ function imageStreams(pdf: PDFDocument): Uint8Array[] {
 function pageOperators(pdf: PDFDocument, index: number): string {
   const contents = pdf.getPage(index).node.get(PDFName.of("Contents"));
   const refs = contents instanceof PDFArray ? contents.asArray() : [contents];
-  return refs.map((ref) => {
-    const stream = pdf.context.lookup(ref as PDFRef) as PDFRawStream;
-    return inflateSync(Buffer.from(stream.contents)).toString("latin1");
-  }).join("\n");
+  return refs
+    .map((ref) => {
+      const stream = pdf.context.lookup(ref as PDFRef) as PDFRawStream;
+      return inflateSync(Buffer.from(stream.contents)).toString("latin1");
+    })
+    .join("\n");
 }
 
 test("crear-collage: hoja de fotos de carné a tamaño real con una sola foto y marcas de corte", async ({ page }) => {
@@ -231,7 +255,9 @@ test("crear-collage: hoja de fotos de carné a tamaño real con una sola foto y 
   expect(sent).toEqual([]);
 });
 
-test("crear-collage: documentación fotográfica con la fecha EXIF, pie propio y dos fotos por página", async ({ page }) => {
+test("crear-collage: documentación fotográfica con la fecha EXIF, pie propio y dos fotos por página", async ({
+  page,
+}) => {
   const sent = watchUploads(page);
   await open(page);
   await page.getByLabel("Tipo de plantilla").selectOption("documentacion");
@@ -247,9 +273,14 @@ test("crear-collage: documentación fotográfica con la fecha EXIF, pie propio y
   ]);
   await expect(page.locator("[data-collage-photo='obra-3.jpg']")).toBeVisible();
   // El navegador lee la fecha de captura del EXIF.
-  await expect(page.locator("[data-collage-photo='obra-1.jpg']")).toHaveAttribute("title", "obra-1.jpg · 12/03/2026 10:45");
+  await expect(page.locator("[data-collage-photo='obra-1.jpg']")).toHaveAttribute(
+    "title",
+    "obra-1.jpg · 12/03/2026 10:45",
+  );
   await expect(page.locator("[data-collage-photo='obra-2.jpg']")).toHaveAttribute("title", "obra-2.jpg");
-  await expect(page.getByRole("toolbar", { name: "Páginas" }).getByRole("button", { name: /^Página \d+$/ })).toHaveCount(2);
+  await expect(
+    page.getByRole("toolbar", { name: "Páginas" }).getByRole("button", { name: /^Página \d+$/ }),
+  ).toHaveCount(2);
   await page.getByRole("button", { name: "Página 1", exact: true }).click();
   await page.getByLabel("Elemento", { exact: true }).selectOption("c0");
   await page.getByLabel("Pie de foto").fill("Fachada norte");

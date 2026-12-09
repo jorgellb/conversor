@@ -9,10 +9,15 @@ import { contentText, hexOf, open } from "./helpers";
 async function linked(pages = 4): Promise<{ name: string; bytes: Uint8Array }> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  for (let i = 1; i <= pages; i += 1) doc.addPage([300, 300]).drawText(`SECRETO ${i}`, { x: 20, y: 150, size: 12, font });
+  for (let i = 1; i <= pages; i += 1)
+    doc.addPage([300, 300]).drawText(`SECRETO ${i}`, { x: 20, y: 150, size: 12, font });
   const all = doc.getPages();
   for (const target of all.slice(1)) {
-    all[0].node.addAnnot(doc.context.register(doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [0, 0, 10, 10], Dest: [target.ref, "Fit"] })));
+    all[0].node.addAnnot(
+      doc.context.register(
+        doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [0, 0, 10, 10], Dest: [target.ref, "Fit"] }),
+      ),
+    );
   }
   return { name: "indice.pdf", bytes: await doc.save() };
 }
@@ -44,7 +49,11 @@ describe("copia de páginas (D-277)", () => {
     const { outputs } = await runClientTool("eliminar-paginas-pdf", [await linked()], { paginas: "3" });
     const doc = await open(outputs[0].bytes);
     const refs = doc.getPages().map((p) => p.ref);
-    const dests = doc.getPage(0).node.Annots()!.asArray().map((a) => doc.context.lookup(a, PDFDict).lookup(PDFName.of("Dest")) as unknown as { get(i: number): unknown });
+    const dests = doc
+      .getPage(0)
+      .node.Annots()!
+      .asArray()
+      .map((a) => doc.context.lookup(a, PDFDict).lookup(PDFName.of("Dest")) as unknown as { get(i: number): unknown });
     expect(dests.map((d) => d.get(0))).toEqual([refs[1], expect.not.objectContaining({ tag: "PDFRef" }), refs[2]]);
     expect(dests[1].get(0)).not.toBeInstanceOf(PDFRef);
   });
@@ -60,9 +69,19 @@ describe("copia de páginas (D-277)", () => {
     const bytes = await doc.save();
     const file = { name: "formulario.pdf", bytes };
     const one = await runClientTool("eliminar-paginas-pdf", [file], { paginas: "2" });
-    expect((await open(one.outputs[0].bytes)).getForm().getFields().map((f) => f.getName())).toEqual(["campo1", "campo3"]);
+    expect(
+      (await open(one.outputs[0].bytes))
+        .getForm()
+        .getFields()
+        .map((f) => f.getName()),
+    ).toEqual(["campo1", "campo3"]);
     const two = await runClientTool("unir-pdf", [file, { name: "otro.pdf", bytes }], { rangos: ["1", "1"] });
-    expect((await open(two.outputs[0].bytes)).getForm().getFields().map((f) => f.getName())).toEqual(["campo1", "campo1 (2)"]);
+    expect(
+      (await open(two.outputs[0].bytes))
+        .getForm()
+        .getFields()
+        .map((f) => f.getName()),
+    ).toEqual(["campo1", "campo1 (2)"]);
   });
 
   it("la misma página dos veces", async () => {
@@ -73,13 +92,23 @@ describe("copia de páginas (D-277)", () => {
   it("el nombre impreso sale derecho en una página girada", async () => {
     const doc = await PDFDocument.create();
     doc.addPage([200, 400]).setRotation(degrees(90));
-    const { outputs } = await runClientTool("unir-pdf", [{ name: "girada.pdf", bytes: await doc.save() }],
-      { rangos: [], nombre_en_paginas: true, posicion_nombre: "abajo-centro", tamano_nombre: 10 });
-    expect(await contentText(outputs[0].bytes, 0)).toMatch(/0 1 -1 0 [\d.]+ [\d.]+ Tm|[-\d.e]+ 1 -1 [-\d.e]+ [\d.]+ [\d.]+ Tm/);
+    const { outputs } = await runClientTool("unir-pdf", [{ name: "girada.pdf", bytes: await doc.save() }], {
+      rangos: [],
+      nombre_en_paginas: true,
+      posicion_nombre: "abajo-centro",
+      tamano_nombre: 10,
+    });
+    expect(await contentText(outputs[0].bytes, 0)).toMatch(
+      /0 1 -1 0 [\d.]+ [\d.]+ Tm|[-\d.e]+ 1 -1 [-\d.e]+ [\d.]+ [\d.]+ Tm/,
+    );
   });
 
   it("una página pequeña no se avisa como demasiado grande al dividir por tamaño", async () => {
-    const { notes } = await runClientTool("dividir-pdf", [await linked(1)], { modo: "tamano", tamano_mb: 5, patron_nombre: "" });
+    const { notes } = await runClientTool("dividir-pdf", [await linked(1)], {
+      modo: "tamano",
+      tamano_mb: 5,
+      patron_nombre: "",
+    });
     expect(notes).toEqual([]);
   });
 
@@ -87,7 +116,11 @@ describe("copia de páginas (D-277)", () => {
     const doc = await PDFDocument.load((await linked(2)).bytes);
     doc.encrypt({ userPassword: "", ownerPassword: "propietario", permissions: {} });
     const bytes = await doc.save();
-    const { outputs } = await runClientTool("girar-pdf", [{ name: "permisos.pdf", bytes }], { angulo: 90, paginas: "todas", por_pagina: {} });
+    const { outputs } = await runClientTool("girar-pdf", [{ name: "permisos.pdf", bytes }], {
+      angulo: 90,
+      paginas: "todas",
+      por_pagina: {},
+    });
     expect((await open(outputs[0].bytes)).getPage(0).getRotation().angle).toBe(90);
   });
 });

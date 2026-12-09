@@ -55,7 +55,8 @@ const TEXTS = {
     noGain: "Ya estaba tan comprimido como se puede con estas opciones: se devuelve el original sin cambios.",
     textures: (n: number) => `${n} ${n === 1 ? "textura pasada" : "texturas pasadas"} a WebP o reducidas.`,
     draco: "Comprimido con Draco: lo leen three.js, Babylon.js, Blender, model-viewer y la mayoría de visores web.",
-    meshopt: "Comprimido con meshopt: lo leen three.js, Babylon.js y model-viewer; Blender lo abre desde la versión 3.4 con un complemento.",
+    meshopt:
+      "Comprimido con meshopt: lo leen three.js, Babylon.js y model-viewer; Blender lo abre desde la versión 3.4 con un complemento.",
     plain: "Sin compresión de mallas: lo abre cualquier programa que lea glTF.",
   },
   en: {
@@ -63,7 +64,8 @@ const TEXTS = {
     noGain: "It was already as compressed as these options allow: the original is returned unchanged.",
     textures: (n: number) => `${n} ${n === 1 ? "texture" : "textures"} converted to WebP or reduced.`,
     draco: "Compressed with Draco: read by three.js, Babylon.js, Blender, model-viewer and most web viewers.",
-    meshopt: "Compressed with meshopt: read by three.js, Babylon.js and model-viewer; Blender opens it from 3.4 with an add-on.",
+    meshopt:
+      "Compressed with meshopt: read by three.js, Babylon.js and model-viewer; Blender opens it from 3.4 with an add-on.",
     plain: "No mesh compression: any program that reads glTF opens it.",
   },
 };
@@ -90,7 +92,9 @@ function dracoModule(load: WasmLoader, kind: "draco_encoder" | "draco_decoder"):
   if (!p) {
     p = (async () => {
       const [glue, wasm] = await Promise.all([
-        kind === "draco_encoder" ? import("draco3d/draco_encoder_nodejs.js") : import("draco3d/draco_decoder_nodejs.js"),
+        kind === "draco_encoder"
+          ? import("draco3d/draco_encoder_nodejs.js")
+          : import("draco3d/draco_decoder_nodejs.js"),
         load(kind),
       ]);
       const factory = ((glue as { default?: unknown }).default ?? glue) as DracoFactory;
@@ -115,7 +119,10 @@ async function meshoptCodecs() {
 }
 
 /** Lector y escritor de glTF con todas las extensiones de Khronos y los códecs que hagan falta. */
-export async function gltfIO(load: WasmLoader | undefined, needs: { encoder?: boolean; decoder?: boolean }): Promise<WebIO> {
+export async function gltfIO(
+  load: WasmLoader | undefined,
+  needs: { encoder?: boolean; decoder?: boolean },
+): Promise<WebIO> {
   const io = new WebIO().registerExtensions(ALL_EXTENSIONS);
   const deps: Record<string, unknown> = {};
   const meshopts = await meshoptCodecs();
@@ -132,7 +139,11 @@ function isGlb(bytes: Uint8Array): boolean {
 }
 
 /** Extensiones de un GLB o glTF sin decodificarlo (para saber si hace falta el decodificador de Draco). */
-export function gltfJson(bytes: Uint8Array): { extensionsUsed?: string[]; buffers?: { uri?: string }[]; images?: { uri?: string }[] } {
+export function gltfJson(bytes: Uint8Array): {
+  extensionsUsed?: string[];
+  buffers?: { uri?: string }[];
+  images?: { uri?: string }[];
+} {
   try {
     if (isGlb(bytes)) {
       const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -162,7 +173,13 @@ export async function readGltf(io: WebIO, file: InFile): Promise<Document> {
 }
 
 /** Textura a WebP (y como mucho `maxSide` px por lado); solo si queda más pequeña. */
-async function textureToWebp(texture: Texture, env: GlbEnv, maxSide: number, quality: number, toWebp: boolean): Promise<boolean> {
+async function textureToWebp(
+  texture: Texture,
+  env: GlbEnv,
+  maxSide: number,
+  quality: number,
+  toWebp: boolean,
+): Promise<boolean> {
   const image = texture.getImage();
   const mime = texture.getMimeType();
   if (!image || !env.codec?.rgba) return false;
@@ -186,7 +203,10 @@ async function textureToWebp(texture: Texture, env: GlbEnv, maxSide: number, qua
     let bytes: Uint8Array;
     let outMime = mime;
     if (toWebp || mime === "image/webp") {
-      bytes = await encodeWebp(env.wasm!, await env.codec.rgba(decoded, { width, height }), { quality, lossless: false });
+      bytes = await encodeWebp(env.wasm!, await env.codec.rgba(decoded, { width, height }), {
+        quality,
+        lossless: false,
+      });
       outMime = "image/webp";
     } else {
       const format = mime === "image/jpeg" ? "jpg" : "png";
@@ -194,7 +214,8 @@ async function textureToWebp(texture: Texture, env: GlbEnv, maxSide: number, qua
     }
     if (bytes.length >= image.length && scale === 1) return false;
     texture.setImage(bytes).setMimeType(outMime);
-    if (outMime === "image/webp" && texture.getURI()) texture.setURI(texture.getURI().replace(/\.(png|jpe?g)$/i, ".webp"));
+    if (outMime === "image/webp" && texture.getURI())
+      texture.setURI(texture.getURI().replace(/\.(png|jpe?g)$/i, ".webp"));
     return true;
   } finally {
     env.codec.close?.(decoded);
@@ -227,11 +248,15 @@ async function compressOne(file: InFile, o: ComprimirGlbOptions, env: GlbEnv): P
   const root = doc.getRoot();
   // Se quitan las compresiones de entrada: la salida solo lleva la elegida.
   for (const ext of root.listExtensionsUsed()) {
-    if (ext.extensionName === "KHR_draco_mesh_compression" || ext.extensionName === "EXT_meshopt_compression") ext.dispose();
+    if (ext.extensionName === "KHR_draco_mesh_compression" || ext.extensionName === "EXT_meshopt_compression")
+      ext.dispose();
   }
   // keepLeaves y keepExtras: los nodos vacíos con datos propios (anclajes, puntos de montaje) se conservan (D-260);
   // keepSolidTextures: no hace falta decodificar cada textura para ver si es de un solo color.
-  const transforms = [dedup(), prune({ keepAttributes: false, keepLeaves: true, keepExtras: true, keepSolidTextures: true })];
+  const transforms = [
+    dedup(),
+    prune({ keepAttributes: false, keepLeaves: true, keepExtras: true, keepSolidTextures: true }),
+  ];
   if (o.soldar ?? true) transforms.push(weld());
   await doc.transform(...transforms);
   let changedTextures = 0;
@@ -240,10 +265,14 @@ async function compressOne(file: InFile, o: ComprimirGlbOptions, env: GlbEnv): P
   if ((toWebp || maxSide) && env.codec && env.wasm) {
     const textures = root.listTextures();
     for (const [i, texture] of textures.entries()) {
-      if (await textureToWebp(texture, env, maxSide, Math.min(100, Math.max(1, Number(o.calidad_textura ?? 85))), toWebp)) changedTextures += 1;
+      if (
+        await textureToWebp(texture, env, maxSide, Math.min(100, Math.max(1, Number(o.calidad_textura ?? 85))), toWebp)
+      )
+        changedTextures += 1;
       env.progress?.(0.2 + (0.4 * (i + 1)) / Math.max(1, textures.length));
     }
-    if (root.listTextures().some((tx) => tx.getMimeType() === "image/webp")) doc.createExtension(EXTTextureWebP).setRequired(true);
+    if (root.listTextures().some((tx) => tx.getMimeType() === "image/webp"))
+      doc.createExtension(EXTTextureWebP).setRequired(true);
   }
   env.progress?.(0.65);
   if (method === "draco") await doc.transform(draco({ method: "edgebreaker", ...DRACO_BITS[quality] }));
@@ -258,11 +287,13 @@ async function compressOne(file: InFile, o: ComprimirGlbOptions, env: GlbEnv): P
   if (changedTextures) notes.push(t.textures(changedTextures));
   // Quitar la compresión (ninguno) puede agrandar el archivo a propósito; en los otros casos, nunca se devuelve uno mayor.
   if (method !== "ninguno" && bytes.length >= file.bytes.length) {
-    return isGlb(file.bytes) ? { name, bytes: file.bytes, mime: GLB_MIME, note: t.noGain }
+    return isGlb(file.bytes)
+      ? { name, bytes: file.bytes, mime: GLB_MIME, note: t.noGain }
       : { name: file.name, bytes: file.bytes, mime: "model/gltf+json", note: t.noGain };
   }
   const pct = Math.round((1 - bytes.length / file.bytes.length) * 100);
-  if (pct > 0) notes.unshift(t.result(humanSize(file.bytes.length, env.locale), humanSize(bytes.length, env.locale), pct));
+  if (pct > 0)
+    notes.unshift(t.result(humanSize(file.bytes.length, env.locale), humanSize(bytes.length, env.locale), pct));
   return { name, bytes, mime: GLB_MIME, note: notes.join(" ") };
 }
 

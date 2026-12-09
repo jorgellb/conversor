@@ -1,6 +1,16 @@
 // F2 en el navegador: marcadores-pdf (A.4), comparar-pdf y buscar-en-pdf (A.7).
 import {
-  PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNull, PDFNumber, PDFRef, PDFString, StandardFonts, rgb,
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFNull,
+  PDFNumber,
+  PDFRef,
+  PDFString,
+  StandardFonts,
+  rgb,
   type PDFObject,
 } from "@cantoo/pdf-lib";
 
@@ -79,22 +89,31 @@ export async function readBookmarks(file: InFile, password?: string): Promise<Bo
       let dest = resolveDest(doc, node.get(PDFName.of("Dest")));
       if (!dest) {
         const action = node.lookupMaybe(PDFName.of("A"), PDFDict);
-        if (action && action.get(PDFName.of("S"))?.toString() === "/GoTo") dest = resolveDest(doc, action.get(PDFName.of("D")));
+        if (action && action.get(PDFName.of("S"))?.toString() === "/GoTo")
+          dest = resolveDest(doc, action.get(PDFName.of("D")));
       }
       const target = dest?.get(0);
-      const page = target instanceof PDFRef ? pageIndex.get(target.toString()) ?? 0 : 0;
+      const page = target instanceof PDFRef ? (pageIndex.get(target.toString()) ?? 0) : 0;
       const kind = dest?.get(1)?.toString();
       const flags = num(node.get(PDFName.of("F"))) ?? 0;
       const c = node.lookupMaybe(PDFName.of("C"), PDFArray);
-      const color = c && c.size() === 3
-        ? `#${[0, 1, 2].map((i) => Math.round((num(c.get(i)) ?? 0) * 255).toString(16).padStart(2, "0")).join("").toUpperCase()}`
-        : null;
+      const color =
+        c && c.size() === 3
+          ? `#${[0, 1, 2]
+              .map((i) =>
+                Math.round((num(c.get(i)) ?? 0) * 255)
+                  .toString(16)
+                  .padStart(2, "0"),
+              )
+              .join("")
+              .toUpperCase()}`
+          : null;
       const children = walk(node.lookupMaybe(PDFName.of("First"), PDFDict), depth + 1);
       items.push({
         title: text(node.lookup(PDFName.of("Title"))),
         page,
         top: kind === "/XYZ" ? num(dest?.get(3)) : kind === "/FitH" || kind === "/FitBH" ? num(dest?.get(2)) : null,
-        zoom: kind === "/XYZ" ? (num(dest?.get(4)) || null) : null,
+        zoom: kind === "/XYZ" ? num(dest?.get(4)) || null : null,
         bold: (flags & 2) !== 0,
         italic: (flags & 1) !== 0,
         color: color === "#000000" ? null : color,
@@ -125,9 +144,16 @@ export function writeBookmarks(doc: PDFDocument, items: Bookmark[]): void {
       dict.set(PDFName.of("Parent"), parent);
       if (i > 0) dict.set(PDFName.of("Prev"), refs[i - 1]);
       if (i < list.length - 1) dict.set(PDFName.of("Next"), refs[i + 1]);
-      dict.set(PDFName.of("Dest"), ctx.obj([page.ref, PDFName.of("XYZ"), PDFNull,
-        item.top === null || item.top === undefined ? PDFNull : PDFNumber.of(item.top),
-        item.zoom ? PDFNumber.of(item.zoom) : PDFNull]));
+      dict.set(
+        PDFName.of("Dest"),
+        ctx.obj([
+          page.ref,
+          PDFName.of("XYZ"),
+          PDFNull,
+          item.top === null || item.top === undefined ? PDFNull : PDFNumber.of(item.top),
+          item.zoom ? PDFNumber.of(item.zoom) : PDFNull,
+        ]),
+      );
       const flags = (item.italic ? 1 : 0) | (item.bold ? 2 : 0);
       if (flags) dict.set(PDFName.of("F"), PDFNumber.of(flags));
       if (item.color && /^#[0-9a-f]{6}$/i.test(item.color)) {
@@ -160,7 +186,13 @@ export async function marcadores(files: InFile[], o: { items: Bookmark[] }): Pro
 }
 
 /** Informe PDF descargable con la lista de cambios (A.7, Extra). */
-export async function compareReport(changes: Change[], nameA: string, nameB: string, fonts?: FontLoader, locale?: Locale): Promise<Uint8Array> {
+export async function compareReport(
+  changes: Change[],
+  nameA: string,
+  nameB: string,
+  fonts?: FontLoader,
+  locale?: Locale,
+): Promise<Uint8Array> {
   const en = locale === "en";
   const doc = await PDFDocument.create();
   const font = fonts ? await embedFont(doc, "sans", fonts) : await doc.embedFont(StandardFonts.Helvetica);
@@ -194,28 +226,47 @@ export async function compareReport(changes: Change[], nameA: string, nameB: str
   line(`A: ${nameA}`);
   line(`B: ${nameB}`);
   const counts = { added: 0, removed: 0, changed: 0 };
-  changes.forEach((c) => { counts[c.kind] += 1; });
-  line(en ? `${changes.length} changes: ${counts.changed} changed, ${counts.added} added and ${counts.removed} removed.`
-    : `${changes.length} cambios: ${counts.changed} cambiados, ${counts.added} añadidos y ${counts.removed} borrados.`);
+  changes.forEach((c) => {
+    counts[c.kind] += 1;
+  });
+  line(
+    en
+      ? `${changes.length} changes: ${counts.changed} changed, ${counts.added} added and ${counts.removed} removed.`
+      : `${changes.length} cambios: ${counts.changed} cambiados, ${counts.added} añadidos y ${counts.removed} borrados.`,
+  );
   y -= 8;
   changes.forEach((c, i) => {
-    const where = [c.a ? `A p. ${c.a.page + 1}` : null, c.b ? `B p. ${c.b.page + 1}` : null].filter(Boolean).join(" · ");
-    const label = { changed: en ? "Changed" : "Cambiado", added: en ? "Added" : "Añadido", removed: en ? "Removed" : "Borrado" }[c.kind];
+    const where = [c.a ? `A p. ${c.a.page + 1}` : null, c.b ? `B p. ${c.b.page + 1}` : null]
+      .filter(Boolean)
+      .join(" · ");
+    const label = {
+      changed: en ? "Changed" : "Cambiado",
+      added: en ? "Added" : "Añadido",
+      removed: en ? "Removed" : "Borrado",
+    }[c.kind];
     line(`${i + 1}. ${label} (${where})`, bold, 10);
     if (c.a) line(`− ${c.a.text}`, font, 10, rgb(0.75, 0.1, 0.1));
     if (c.b) line(`+ ${c.b.text}`, font, 10, rgb(0.05, 0.5, 0.15));
     y -= 4;
   });
-  if (!changes.length) line(en ? "The texts of the two documents are the same." : "Los textos de los dos documentos son iguales.");
+  if (!changes.length)
+    line(en ? "The texts of the two documents are the same." : "Los textos de los dos documentos son iguales.");
   return savePdf(doc);
 }
 
-export async function comparar(files: InFile[], o: CompareOptions & { textos?: [PageText[], PageText[]] },
-  textOf: (file: InFile) => Promise<PageText[]>, fonts?: FontLoader, locale?: Locale): Promise<ToolResult> {
+export async function comparar(
+  files: InFile[],
+  o: CompareOptions & { textos?: [PageText[], PageText[]] },
+  textOf: (file: InFile) => Promise<PageText[]>,
+  fonts?: FontLoader,
+  locale?: Locale,
+): Promise<ToolResult> {
   if (files.length !== 2) throw new ToolError("INVALID_OPTIONS", "Hacen falta dos archivos: A y B");
   const [pa, pb] = await Promise.all(files.map(textOf));
   const changes = compareTexts(pa, pb, o);
   const report = await compareReport(changes, files[0].name, files[1].name, fonts, locale);
-  return { outputs: [pdfOut(`comparacion-${stem(files[0].name)}-${stem(files[1].name)}.pdf`, report)],
-    notes: [notesFor(locale).changes(changes.length)] };
+  return {
+    outputs: [pdfOut(`comparacion-${stem(files[0].name)}-${stem(files[1].name)}.pdf`, report)],
+    notes: [notesFor(locale).changes(changes.length)],
+  };
 }

@@ -13,8 +13,23 @@ import { SignatureDialog, type PreparedImage } from "../editor/SignatureDialog";
 import { solveTurnstile } from "../turnstile";
 
 interface SignView {
-  request: { document_name: string; owner_email: string; message: string; status: string; sequential: boolean; expires_at: string | null; locale: string };
-  signer: { name: string; email: string; status: string; signed_at: string | null; can_sign: boolean; code_sent: boolean };
+  request: {
+    document_name: string;
+    owner_email: string;
+    message: string;
+    status: string;
+    sequential: boolean;
+    expires_at: string | null;
+    locale: string;
+  };
+  signer: {
+    name: string;
+    email: string;
+    status: string;
+    signed_at: string | null;
+    can_sign: boolean;
+    code_sent: boolean;
+  };
   signers: { name: string; status: string; me: boolean }[];
   consent: string;
   document_url: string | null;
@@ -23,7 +38,9 @@ interface SignView {
 
 /** La firma en PNG y de un tamaño razonable (la API admite hasta 2000 × 1000 y 400 KB). */
 async function toPng(img: PreparedImage): Promise<string> {
-  const bitmap = await createImageBitmap(new Blob([new Uint8Array(img.data)], { type: img.format === "png" ? "image/png" : "image/jpeg" }));
+  const bitmap = await createImageBitmap(
+    new Blob([new Uint8Array(img.data)], { type: img.format === "png" ? "image/png" : "image/jpeg" }),
+  );
   const scale = Math.min(1, 1200 / bitmap.width, 500 / bitmap.height);
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(20, Math.round(bitmap.width * scale));
@@ -91,24 +108,37 @@ export function SignerPage() {
     }
   }
 
-  const sendCode = () => run(async () => {
-    const config = await getConfig();
-    if (!box.current) throw new ApiError("TURNSTILE_FAILED", "", 403);
-    const turnstile = await solveTurnstile(box.current, config.turnstileSiteKey, locale);
-    await api(`/v1/sign/${token}/code`, { method: "POST", body: { turnstile_token: turnstile } });
-    await load(token!);
-  });
+  const sendCode = () =>
+    run(async () => {
+      const config = await getConfig();
+      if (!box.current) throw new ApiError("TURNSTILE_FAILED", "", 403);
+      const turnstile = await solveTurnstile(box.current, config.turnstileSiteKey, locale);
+      await api(`/v1/sign/${token}/code`, { method: "POST", body: { turnstile_token: turnstile } });
+      await load(token!);
+    });
 
-  const sign = () => run(async () => {
-    if (!image) throw new ApiError("INVALID_OPTIONS", t("needSignature"), 0);
-    setView(await api<SignView>(`/v1/sign/${token}`, { method: "POST", body: { code: code.trim(), image: image.data, consent: true } }));
-    setCode("");
-  });
+  const sign = () =>
+    run(async () => {
+      if (!image) throw new ApiError("INVALID_OPTIONS", t("needSignature"), 0);
+      setView(
+        await api<SignView>(`/v1/sign/${token}`, {
+          method: "POST",
+          body: { code: code.trim(), image: image.data, consent: true },
+        }),
+      );
+      setCode("");
+    });
 
-  const decline = () => run(async () => {
-    setView(await api<SignView>(`/v1/sign/${token}/decline`, { method: "POST", body: { code: code.trim(), reason: reason.trim() } }));
-    setDeclining(false);
-  });
+  const decline = () =>
+    run(async () => {
+      setView(
+        await api<SignView>(`/v1/sign/${token}/decline`, {
+          method: "POST",
+          body: { code: code.trim(), reason: reason.trim() },
+        }),
+      );
+      setDeclining(false);
+    });
 
   async function openDocument() {
     if (!view?.document_url) return;
@@ -121,12 +151,27 @@ export function SignerPage() {
   }
 
   if (token === undefined) return <p className="muted">{t("loading")}</p>;
-  if (token === null) return <p className="card p-4" role="alert">{t("noToken")}</p>;
-  if (!view) return error ? <p className="card p-4" role="alert">{error}</p> : <p className="muted">{t("loading")}</p>;
+  if (token === null)
+    return (
+      <p className="card p-4" role="alert">
+        {t("noToken")}
+      </p>
+    );
+  if (!view)
+    return error ? (
+      <p className="card p-4" role="alert">
+        {error}
+      </p>
+    ) : (
+      <p className="muted">{t("loading")}</p>
+    );
 
   const r = view.request;
   const s = view.signer;
-  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "es-ES", { dateStyle: "medium", timeStyle: "short" }) : "");
+  const when = (iso: string | null) =>
+    iso
+      ? new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "es-ES", { dateStyle: "medium", timeStyle: "short" })
+      : "";
   const closed = ["declined", "cancelled", "expired", "failed"].includes(r.status);
 
   return (
@@ -136,30 +181,55 @@ export function SignerPage() {
         <p className="text-lg font-semibold">{r.document_name}</p>
         <p>{t("from", { owner: r.owner_email, name: s.name })}</p>
         {r.message && <blockquote className="border-l-4 pl-3 italic">{r.message}</blockquote>}
-        {!closed && r.status !== "completed" && <p className="muted text-sm">{t("until", { date: when(r.expires_at) })}</p>}
+        {!closed && r.status !== "completed" && (
+          <p className="muted text-sm">{t("until", { date: when(r.expires_at) })}</p>
+        )}
         <ol className="mt-1 flex flex-col gap-0.5 text-sm">
           {view.signers.map((x, i) => (
-            <li key={i}>{x.name}{x.me ? ` (${t("you")})` : ""} — {t(`signer.${x.status}`)}</li>
+            <li key={i}>
+              {x.name}
+              {x.me ? ` (${t("you")})` : ""} — {t(`signer.${x.status}`)}
+            </li>
           ))}
         </ol>
         {view.document_url && (
-          <div><button type="button" className="btn-secondary btn" onClick={() => void openDocument()} disabled={busy}>{t("open")}</button></div>
+          <div>
+            <button type="button" className="btn-secondary btn" onClick={() => void openDocument()} disabled={busy}>
+              {t("open")}
+            </button>
+          </div>
         )}
       </section>
 
-      {closed && <p className="card p-4" role="status">{t(`closed.${r.status}`)}</p>}
+      {closed && (
+        <p className="card p-4" role="status">
+          {t(`closed.${r.status}`)}
+        </p>
+      )}
 
       {r.status === "completed" && (
         <section className="card flex flex-col gap-2 p-4" role="status">
           <p>{t("completed")}</p>
           <div className="flex flex-wrap gap-2">
-            {view.files.map((f) => <a key={f.name} className="btn" href={f.url} download>{f.name}</a>)}
+            {view.files.map((f) => (
+              <a key={f.name} className="btn" href={f.url} download>
+                {f.name}
+              </a>
+            ))}
           </div>
         </section>
       )}
 
-      {!closed && r.status !== "completed" && s.status === "signed" && <p className="card p-4" role="status">{t("signedWaiting")}</p>}
-      {["queued", "signing"].includes(s.status) && <p className="card p-4" role="status">{t("sealing")}</p>}
+      {!closed && r.status !== "completed" && s.status === "signed" && (
+        <p className="card p-4" role="status">
+          {t("signedWaiting")}
+        </p>
+      )}
+      {["queued", "signing"].includes(s.status) && (
+        <p className="card p-4" role="status">
+          {t("sealing")}
+        </p>
+      )}
       {!closed && s.status === "waiting" && <p className="card p-4">{t("notYourTurn")}</p>}
 
       {s.can_sign && (
@@ -167,20 +237,38 @@ export function SignerPage() {
           <h2 className="text-xl font-semibold">{t("signTitle")}</h2>
           <div className="flex flex-col gap-2">
             <p>{t("step1", { email: s.email })}</p>
-            <div><button type="button" className="btn-secondary btn" disabled={busy} onClick={() => void sendCode()}>
-              {s.code_sent ? t("resend") : t("sendCode")}
-            </button></div>
+            <div>
+              <button type="button" className="btn-secondary btn" disabled={busy} onClick={() => void sendCode()}>
+                {s.code_sent ? t("resend") : t("sendCode")}
+              </button>
+            </div>
             {s.code_sent && <p className="muted text-sm">{t("codeSent")}</p>}
           </div>
-          <label className="flex flex-col gap-1">{t("code")}
+          <label className="flex flex-col gap-1">
+            {t("code")}
             {/* Sin maxLength: al pegar «123 456» se quitan primero los espacios y luego se corta a 6 cifras. */}
-            <input className="field w-40 font-mono tracking-widest" inputMode="numeric" autoComplete="one-time-code"
-                   value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+            <input
+              className="field w-40 font-mono tracking-widest"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            />
           </label>
           <div className="flex flex-col gap-2">
             <p>{t("step2")}</p>
-            {image && <img src={image.url} alt={t("preview")} className="max-h-28 w-auto self-start rounded border bg-white p-2" />}
-            <div><button type="button" className="btn-secondary btn" onClick={() => setDrawing(true)}>{image ? t("redo") : t("draw")}</button></div>
+            {image && (
+              <img
+                src={image.url}
+                alt={t("preview")}
+                className="max-h-28 w-auto self-start rounded border bg-white p-2"
+              />
+            )}
+            <div>
+              <button type="button" className="btn-secondary btn" onClick={() => setDrawing(true)}>
+                {image ? t("redo") : t("draw")}
+              </button>
+            </div>
           </div>
           <label className="flex items-start gap-2">
             <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
@@ -189,28 +277,60 @@ export function SignerPage() {
           <p className="muted text-sm">{t("legal")}</p>
           <div ref={box} aria-live="polite" />
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className="btn" disabled={busy || code.length !== 6 || !image || !consent} onClick={() => void sign()}>{t("sign")}</button>
-            <button type="button" className="btn-secondary btn" disabled={busy} onClick={() => setDeclining((v) => !v)}>{t("decline")}</button>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || code.length !== 6 || !image || !consent}
+              onClick={() => void sign()}
+            >
+              {t("sign")}
+            </button>
+            <button type="button" className="btn-secondary btn" disabled={busy} onClick={() => setDeclining((v) => !v)}>
+              {t("decline")}
+            </button>
           </div>
           {declining && (
             <div className="flex flex-col gap-2">
-              <label className="flex flex-col gap-1 text-sm">{t("reason")}
-                <textarea className="field" rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <label className="flex flex-col gap-1 text-sm">
+                {t("reason")}
+                <textarea
+                  className="field"
+                  rows={2}
+                  maxLength={500}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
               </label>
               <p className="muted text-sm">{t("declineCode")}</p>
-              <div><button type="button" className="btn-secondary btn" disabled={busy || code.length !== 6} onClick={() => void decline()}>{t("confirmDecline")}</button></div>
+              <div>
+                <button
+                  type="button"
+                  className="btn-secondary btn"
+                  disabled={busy || code.length !== 6}
+                  onClick={() => void decline()}
+                >
+                  {t("confirmDecline")}
+                </button>
+              </div>
             </div>
           )}
         </section>
       )}
 
-      {error && <p role="alert" className="text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="text-danger">
+          {error}
+        </p>
+      )}
 
       {drawing && (
-        <SignatureDialog onCancel={() => setDrawing(false)} onDone={(img) => {
-          setDrawing(false);
-          void toPng(img).then((data) => setImage({ url: img.url, data }));
-        }} />
+        <SignatureDialog
+          onCancel={() => setDrawing(false)}
+          onDone={(img) => {
+            setDrawing(false);
+            void toPng(img).then((data) => setImage({ url: img.url, data }));
+          }}
+        />
       )}
     </div>
   );

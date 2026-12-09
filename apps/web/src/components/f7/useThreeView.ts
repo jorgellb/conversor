@@ -16,7 +16,11 @@ export interface ThreeView {
   invalidate: () => void;
 }
 
-export function useThreeView(): { mountRef: React.RefObject<HTMLDivElement | null>; view: ThreeView | null; failed: boolean } {
+export function useThreeView(): {
+  mountRef: React.RefObject<HTMLDivElement | null>;
+  view: ThreeView | null;
+  failed: boolean;
+} {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [view, setView] = useState<ThreeView | null>(null);
   const [failed, setFailed] = useState(false);

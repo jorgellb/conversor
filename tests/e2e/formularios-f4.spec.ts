@@ -8,7 +8,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 function watchUploads(page: Page): string[] {
   const sent: string[] = [];
-  page.on("request", (r) => { if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url()); });
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && r.method() !== "HEAD" && !r.url().includes("/api/auth/")) sent.push(r.url());
+  });
   return sent;
 }
 
@@ -49,7 +51,12 @@ test("crear-formulario-pdf: en blanco, texto, casilla y desplegable, sin subir n
   await page.getByRole("button", { name: "Guardar el formulario" }).click();
   const doc = await download(page);
   const form = doc.getForm();
-  expect(form.getFields().map((f) => f.getName()).sort()).toEqual(["acepto", "nombre_completo", "provincia"]);
+  expect(
+    form
+      .getFields()
+      .map((f) => f.getName())
+      .sort(),
+  ).toEqual(["acepto", "nombre_completo", "provincia"]);
   expect(form.getTextField("nombre_completo").getText()).toBe("Ana");
   expect(form.getTextField("nombre_completo").isRequired()).toBe(true);
   // Un clic sin arrastrar da el tamaño de siempre (160 × 20 pt), no un campo diminuto.
@@ -68,7 +75,9 @@ test("hacer-pdf-rellenable: campos existentes, duplicar, borrar y detectar líne
   p.drawLine({ start: { x: 100, y: 398 }, end: { x: 340, y: 398 }, thickness: 1 });
   src.getForm().createTextField("viejo").addToPage(p, { x: 40, y: 300, width: 120, height: 20 });
   await page.goto("/es/hacer-pdf-rellenable");
-  await page.locator('input[type="file"]').setInputFiles({ name: "ficha.pdf", mimeType: "application/pdf", buffer: Buffer.from(await src.save()) });
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "ficha.pdf", mimeType: "application/pdf", buffer: Buffer.from(await src.save()) });
   await expect(page.getByLabel("Página 1")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("1 campo", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Detectar campos" }).click();
@@ -82,5 +91,11 @@ test("hacer-pdf-rellenable: campos existentes, duplicar, borrar y detectar líne
   await expect(page.getByText("3 campos", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Guardar el formulario" }).click();
   const doc = await download(page);
-  expect(doc.getForm().getFields().map((f) => f.getName()).sort()).toEqual(["Texto 1", "Texto 2", "viejo"]);
+  expect(
+    doc
+      .getForm()
+      .getFields()
+      .map((f) => f.getName())
+      .sort(),
+  ).toEqual(["Texto 1", "Texto 2", "viejo"]);
 });

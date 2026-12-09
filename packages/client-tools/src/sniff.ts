@@ -25,7 +25,11 @@ export function sniffImage(b: Uint8Array): SniffedImage | null {
   if (ascii(b, 0, 4) === "GIF8") return "gif";
   if (ascii(b, 0, 4) === "RIFF" && ascii(b, 8, 12) === "WEBP") return "webp";
   if (ascii(b, 0, 2) === "BM" && b.length > 26) return "bmp";
-  if ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 0x2a && b[3] === 0) || (b[0] === 0x4d && b[1] === 0x4d && b[2] === 0 && b[3] === 0x2a)) return "tiff";
+  if (
+    (b[0] === 0x49 && b[1] === 0x49 && b[2] === 0x2a && b[3] === 0) ||
+    (b[0] === 0x4d && b[1] === 0x4d && b[2] === 0 && b[3] === 0x2a)
+  )
+    return "tiff";
   if (b[0] === 0 && b[1] === 0 && b[2] === 1 && b[3] === 0 && b.length > 6 && (b[4] | (b[5] << 8)) > 0) return "ico";
   if (ascii(b, 4, 8) === "ftyp") {
     const brands = ascii(b, 8, Math.min(b.length, 8 + ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) - 8));
@@ -34,7 +38,11 @@ export function sniffImage(b: Uint8Array): SniffedImage | null {
   }
   // SVG: texto (con BOM o sin él) que contiene un elemento <svg en las primeras líneas.
   const head = new TextDecoder("utf-8", { fatal: false }).decode(b.subarray(0, 4096)).replace(/^﻿/, "").trimStart();
-  if ((head.startsWith("<") && /<svg[\s>]/i.test(head)) || /^<\?xml[^>]*>\s*(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(head)) return "svg";
+  if (
+    (head.startsWith("<") && /<svg[\s>]/i.test(head)) ||
+    /^<\?xml[^>]*>\s*(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(head)
+  )
+    return "svg";
   return null;
 }
 

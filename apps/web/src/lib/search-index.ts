@@ -10,21 +10,35 @@ import { toolPath } from "./site";
 export type SearchTool = Searchable & { id: string; href: string; client: boolean };
 
 /** Las más usadas: la portada las enseña y el buscador las propone antes de escribir. */
-export const POPULAR = ["comprimir-pdf", "unir-pdf", "word-a-pdf", "pdf-a-word", "jpg-a-pdf", "pdf-a-jpg", "ocr-pdf", "dividir-pdf"];
+export const POPULAR = [
+  "comprimir-pdf",
+  "unir-pdf",
+  "word-a-pdf",
+  "pdf-a-word",
+  "jpg-a-pdf",
+  "pdf-a-jpg",
+  "ocr-pdf",
+  "dividir-pdf",
+];
 
 export function searchIndex(locale: Locale): { tools: SearchTool[]; popular: string[] } {
   const active = TOOLS.filter((tool) => !disabledByEnv(tool.slug_es));
   const aliases = new Map<string, string[]>();
-  for (const alias of active.filter((t) => t.canonical_of)) aliases.set(alias.canonical_of!, [...(aliases.get(alias.canonical_of!) ?? []), nameOf(alias, locale)]);
-  const tools = active.filter((tool) => !tool.canonical_of).map((tool) => ({
-    id: tool.slug_es,
-    slug: slugOf(tool, locale),
-    href: toolPath(locale, tool),
-    name: nameOf(tool, locale),
-    summary: summaryOf(tool, locale),
-    extra: [...new Set([...tool.inputs, ...tool.outputs])].join(" ") + (aliases.has(tool.slug_es) ? ` ${aliases.get(tool.slug_es)!.join(" ")}` : ""),
-    client: tool.where === "client",
-  }));
+  for (const alias of active.filter((t) => t.canonical_of))
+    aliases.set(alias.canonical_of!, [...(aliases.get(alias.canonical_of!) ?? []), nameOf(alias, locale)]);
+  const tools = active
+    .filter((tool) => !tool.canonical_of)
+    .map((tool) => ({
+      id: tool.slug_es,
+      slug: slugOf(tool, locale),
+      href: toolPath(locale, tool),
+      name: nameOf(tool, locale),
+      summary: summaryOf(tool, locale),
+      extra:
+        [...new Set([...tool.inputs, ...tool.outputs])].join(" ") +
+        (aliases.has(tool.slug_es) ? ` ${aliases.get(tool.slug_es)!.join(" ")}` : ""),
+      client: tool.where === "client",
+    }));
   const ids = new Set(tools.map((t) => t.id));
   return { tools, popular: POPULAR.filter((id) => ids.has(id)) };
 }

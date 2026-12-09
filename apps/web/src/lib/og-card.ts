@@ -23,13 +23,26 @@ export async function cardFor(locale: Locale, text: PageText | null): Promise<Og
   }
   if (text.kind === "tool") {
     const t = await getTranslations({ locale, namespace: "tool" });
-    const note = text.tool.where === "client"
-      ? { text: t("clientNotice"), ok: true }
-      : { text: t("serverNotice", { hours: Number(PLANS.anon.retention_hours) }) };
-    return { site: SITE_NAME, title: text.title, description: text.description, eyebrow: eyebrow(locale, text.tool.category), note };
+    const note =
+      text.tool.where === "client"
+        ? { text: t("clientNotice"), ok: true }
+        : { text: t("serverNotice", { hours: Number(PLANS.anon.retention_hours) }) };
+    return {
+      site: SITE_NAME,
+      title: text.title,
+      description: text.description,
+      eyebrow: eyebrow(locale, text.tool.category),
+      note,
+    };
   }
   if (text.kind === "category") {
-    return { site: SITE_NAME, title: text.title, description: text.description, eyebrow: eyebrow(locale, text.category), note: free };
+    return {
+      site: SITE_NAME,
+      title: text.title,
+      description: text.description,
+      eyebrow: eyebrow(locale, text.category),
+      note: free,
+    };
   }
   return { site: SITE_NAME, title: text.title, description: text.description, note: free };
 }

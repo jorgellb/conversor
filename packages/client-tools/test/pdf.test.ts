@@ -16,8 +16,15 @@ function matrixBefore(content: string, hex: string): number[] {
 }
 
 const UNIR = {
-  ordenar_por_nombre: false, rangos: [], marcadores: false, paginas_en_blanco: "ninguna", portada: false, indice: false,
-  nombre_en_paginas: false, posicion_nombre: "arriba-centro", tamano_nombre: 10,
+  ordenar_por_nombre: false,
+  rangos: [],
+  marcadores: false,
+  paginas_en_blanco: "ninguna",
+  portada: false,
+  indice: false,
+  nombre_en_paginas: false,
+  posicion_nombre: "arriba-centro",
+  tamano_nombre: 10,
 };
 
 describe("rangos (A.0), igual que el servidor", () => {
@@ -51,7 +58,11 @@ describe("unir-pdf", () => {
 
   it("con páginas en blanco tras impares cada documento empieza en página impar", async () => {
     const files = [await makePdf("uno.pdf", 3), await makePdf("dos.pdf", 1), await makePdf("tres.pdf", 2)];
-    const res = await runClientTool("unir-pdf", files, { ...UNIR, paginas_en_blanco: "tras_impares", marcadores: true });
+    const res = await runClientTool("unir-pdf", files, {
+      ...UNIR,
+      paginas_en_blanco: "tras_impares",
+      marcadores: true,
+    });
     const doc = await open(res.outputs[0].bytes);
     // 3 páginas + 1 en blanco, 1 + 1 en blanco, 2: los documentos empiezan en las páginas 1, 5 y 7.
     expect(doc.getPageCount()).toBe(8);
@@ -60,13 +71,20 @@ describe("unir-pdf", () => {
   });
 
   it("ordena por nombre con orden natural", async () => {
-    const res = await runClientTool("unir-pdf", [await makePdf("doc10.pdf", 2), await makePdf("doc2.pdf", 1)], { ...UNIR, ordenar_por_nombre: true });
+    const res = await runClientTool("unir-pdf", [await makePdf("doc10.pdf", 2), await makePdf("doc2.pdf", 1)], {
+      ...UNIR,
+      ordenar_por_nombre: true,
+    });
     expect(await widths(res.outputs[0].bytes)).toEqual([0, 0, 1]);
   });
 
   it("portada, índice con enlaces y nombre impreso", async () => {
-    const res = await runClientTool("unir-pdf", [await makePdf("informe.pdf", 1), await makePdf("anexo.pdf", 1)],
-      { ...UNIR, portada: true, indice: true, nombre_en_paginas: true });
+    const res = await runClientTool("unir-pdf", [await makePdf("informe.pdf", 1), await makePdf("anexo.pdf", 1)], {
+      ...UNIR,
+      portada: true,
+      indice: true,
+      nombre_en_paginas: true,
+    });
     const doc = await open(res.outputs[0].bytes);
     expect(doc.getPageCount()).toBe(5);
     const annots = doc.getPage(0).node.Annots();
@@ -77,9 +95,19 @@ describe("unir-pdf", () => {
 
 describe("dividir-pdf", () => {
   it("cada N páginas, con ZIP", async () => {
-    const res = await runClientTool("dividir-pdf", [await makePdf("libro.pdf", 5)],
-      { modo: "cada_n", n: 2, dividir_despues: "", tamano_mb: 10, patron_nombre: "{nombre}-{n}" });
-    expect(res.outputs.map((o) => o.name)).toEqual(["libro-1.pdf", "libro-2.pdf", "libro-3.pdf", "libro.zip".replace("libro", "pdf-divididos")]);
+    const res = await runClientTool("dividir-pdf", [await makePdf("libro.pdf", 5)], {
+      modo: "cada_n",
+      n: 2,
+      dividir_despues: "",
+      tamano_mb: 10,
+      patron_nombre: "{nombre}-{n}",
+    });
+    expect(res.outputs.map((o) => o.name)).toEqual([
+      "libro-1.pdf",
+      "libro-2.pdf",
+      "libro-3.pdf",
+      "libro.zip".replace("libro", "pdf-divididos"),
+    ]);
     expect(await widths(res.outputs[2].bytes)).toEqual([4]);
     expect(Object.keys(unzipSync(res.outputs[3].bytes))).toHaveLength(3);
   });
@@ -97,33 +125,64 @@ describe("dividir-pdf", () => {
   });
 
   it("por marcadores de primer nivel", async () => {
-    const merged = await runClientTool("unir-pdf", [await makePdf("cap1.pdf", 2), await makePdf("cap2.pdf", 3)], { ...UNIR, marcadores: true });
-    const res = await runClientTool("dividir-pdf", [{ name: "libro.pdf", bytes: merged.outputs[0].bytes }],
-      { modo: "marcadores", n: 1, dividir_despues: "", tamano_mb: 10, patron_nombre: "{nombre}-{n}" });
-    expect(await Promise.all(res.outputs.slice(0, 2).map((o) => widths(o.bytes)))).toEqual([[0, 1], [0, 1, 2]]);
+    const merged = await runClientTool("unir-pdf", [await makePdf("cap1.pdf", 2), await makePdf("cap2.pdf", 3)], {
+      ...UNIR,
+      marcadores: true,
+    });
+    const res = await runClientTool("dividir-pdf", [{ name: "libro.pdf", bytes: merged.outputs[0].bytes }], {
+      modo: "marcadores",
+      n: 1,
+      dividir_despues: "",
+      tamano_mb: 10,
+      patron_nombre: "{nombre}-{n}",
+    });
+    expect(await Promise.all(res.outputs.slice(0, 2).map((o) => widths(o.bytes)))).toEqual([
+      [0, 1],
+      [0, 1, 2],
+    ]);
   });
 
   it("por páginas en blanco, que desaparecen", async () => {
-    const res = await runClientTool("dividir-pdf", [await makePdf("scan.pdf", 6, { blankAt: [2, 4] })],
-      { modo: "en_blanco", n: 1, dividir_despues: "", tamano_mb: 10, patron_nombre: "{nombre}-{n}" });
+    const res = await runClientTool("dividir-pdf", [await makePdf("scan.pdf", 6, { blankAt: [2, 4] })], {
+      modo: "en_blanco",
+      n: 1,
+      dividir_despues: "",
+      tamano_mb: 10,
+      patron_nombre: "{nombre}-{n}",
+    });
     expect(await Promise.all(res.outputs.slice(0, 3).map((o) => widths(o.bytes)))).toEqual([[0, 1], [3], [5]]);
   });
 
   it("por tamaño máximo", async () => {
-    const res = await runClientTool("dividir-pdf", [await makePdf("t.pdf", 6)],
-      { modo: "tamano", n: 1, dividir_despues: "", tamano_mb: 0.0025, patron_nombre: "{nombre}-{n}" });
+    const res = await runClientTool("dividir-pdf", [await makePdf("t.pdf", 6)], {
+      modo: "tamano",
+      n: 1,
+      dividir_despues: "",
+      tamano_mb: 0.0025,
+      patron_nombre: "{nombre}-{n}",
+    });
     const parts = res.outputs.filter((o) => o.name.endsWith(".pdf"));
     expect(parts.length).toBeGreaterThan(1);
-    parts.filter((p) => p.bytes.length > 0.0025 * 1024 * 1024).forEach(async (p) => expect((await open(p.bytes)).getPageCount()).toBe(1));
+    parts
+      .filter((p) => p.bytes.length > 0.0025 * 1024 * 1024)
+      .forEach(async (p) => expect((await open(p.bytes)).getPageCount()).toBe(1));
   });
 });
 
 describe("girar, eliminar, extraer y organizar", () => {
   it("gira solo las páginas pedidas y por página", async () => {
-    const res = await runClientTool("girar-pdf", [await makePdf("g.pdf", 3)], { angulo: 90, paginas: "1, 3", por_pagina: { "2": 180 } });
+    const res = await runClientTool("girar-pdf", [await makePdf("g.pdf", 3)], {
+      angulo: 90,
+      paginas: "1, 3",
+      por_pagina: { "2": 180 },
+    });
     const doc = await open(res.outputs[0].bytes);
     expect(doc.getPages().map((p) => p.getRotation().angle)).toEqual([90, 180, 90]);
-    const again = await runClientTool("girar-pdf", [{ name: "g.pdf", bytes: res.outputs[0].bytes }], { angulo: -90, paginas: "1", por_pagina: {} });
+    const again = await runClientTool("girar-pdf", [{ name: "g.pdf", bytes: res.outputs[0].bytes }], {
+      angulo: -90,
+      paginas: "1",
+      por_pagina: {},
+    });
     expect((await open(again.outputs[0].bytes)).getPage(0).getRotation().angle).toBe(0);
   });
 
@@ -131,7 +190,9 @@ describe("girar, eliminar, extraer y organizar", () => {
     const file = await makePdf("e.pdf", 4);
     const res = await runClientTool("eliminar-paginas-pdf", [file], { paginas: "pares" });
     expect(await widths(res.outputs[0].bytes)).toEqual([0, 2]);
-    await expect(runClientTool("eliminar-paginas-pdf", [file], { paginas: "1-" })).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
+    await expect(runClientTool("eliminar-paginas-pdf", [file], { paginas: "1-" })).rejects.toMatchObject({
+      code: "INVALID_OPTIONS",
+    });
   });
 
   it("extrae a un PDF o a uno por página", async () => {
@@ -144,7 +205,11 @@ describe("girar, eliminar, extraer y organizar", () => {
 
   it("reordena, invierte e intercala escaneos a doble cara", async () => {
     const file = await makePdf("o.pdf", 6);
-    const order = await runClientTool("organizar-pdf", [file], { orden: [3, 1, 2, 4, 5, 6], invertir: false, intercalar: false });
+    const order = await runClientTool("organizar-pdf", [file], {
+      orden: [3, 1, 2, 4, 5, 6],
+      invertir: false,
+      intercalar: false,
+    });
     expect(await widths(order.outputs[0].bytes)).toEqual([2, 0, 1, 3, 4, 5]);
     const rev = await runClientTool("organizar-pdf", [file], { orden: [], invertir: true, intercalar: false });
     expect(await widths(rev.outputs[0].bytes)).toEqual([5, 4, 3, 2, 1, 0]);
@@ -155,13 +220,29 @@ describe("girar, eliminar, extraer y organizar", () => {
 });
 
 const NUMERAR = {
-  patron: "{NUM} / {CNT}", posicion: "abajo-centro", fuente: "sans", tamano: 10, color: "#000000", opacidad: 1, angulo: 0,
-  margen_x: 5, margen_y: 5, primera_pagina: 1, primer_numero: 1, ultima_pagina: null, total_fijo: null, espejo: false, estilo: "arabigo",
+  patron: "{NUM} / {CNT}",
+  posicion: "abajo-centro",
+  fuente: "sans",
+  tamano: 10,
+  color: "#000000",
+  opacidad: 1,
+  angulo: 0,
+  margen_x: 5,
+  margen_y: 5,
+  primera_pagina: 1,
+  primer_numero: 1,
+  ultima_pagina: null,
+  total_fijo: null,
+  espejo: false,
+  estilo: "arabigo",
 };
 
 describe("numerar-paginas-pdf", () => {
   it("patrón {NUM} / {CNT} desde la página 3 con primer número 1, abajo y centrado", async () => {
-    const res = await runClientTool("numerar-paginas-pdf", [await makePdf("n.pdf", 5)], { ...NUMERAR, primera_pagina: 3 });
+    const res = await runClientTool("numerar-paginas-pdf", [await makePdf("n.pdf", 5)], {
+      ...NUMERAR,
+      primera_pagina: 3,
+    });
     const out = res.outputs[0].bytes;
     expect(await contentText(out, 0)).not.toContain(hexOf(" / "));
     expect(await contentText(out, 1)).not.toContain(hexOf(" / "));
@@ -175,8 +256,14 @@ describe("numerar-paginas-pdf", () => {
   });
 
   it("estilos romano y letras, total fijo y espejo", async () => {
-    const res = await runClientTool("numerar-paginas-pdf", [await makePdf("r.pdf", 3)],
-      { ...NUMERAR, estilo: "romano", patron: "{NUM}-{CNT}", total_fijo: 10, posicion: "abajo-derecha", espejo: true });
+    const res = await runClientTool("numerar-paginas-pdf", [await makePdf("r.pdf", 3)], {
+      ...NUMERAR,
+      estilo: "romano",
+      patron: "{NUM}-{CNT}",
+      total_fijo: 10,
+      posicion: "abajo-derecha",
+      espejo: true,
+    });
     expect(await contentText(res.outputs[0].bytes, 1)).toContain(hexOf("ii-x"));
     const odd = matrixBefore(await contentText(res.outputs[0].bytes, 0), hexOf("i-x"));
     const even = matrixBefore(await contentText(res.outputs[0].bytes, 1), hexOf("ii-x"));
@@ -185,8 +272,16 @@ describe("numerar-paginas-pdf", () => {
   });
 
   it("en una página girada el número se ve derecho", async () => {
-    const rotated = await runClientTool("girar-pdf", [await makePdf("rot.pdf", 1)], { angulo: 90, paginas: "todas", por_pagina: {} });
-    const res = await runClientTool("numerar-paginas-pdf", [{ name: "rot.pdf", bytes: rotated.outputs[0].bytes }], NUMERAR);
+    const rotated = await runClientTool("girar-pdf", [await makePdf("rot.pdf", 1)], {
+      angulo: 90,
+      paginas: "todas",
+      por_pagina: {},
+    });
+    const res = await runClientTool(
+      "numerar-paginas-pdf",
+      [{ name: "rot.pdf", bytes: rotated.outputs[0].bytes }],
+      NUMERAR,
+    );
     const [a, b, c, d, x, y] = matrixBefore(await contentText(res.outputs[0].bytes, 0), hexOf("1 / 1"));
     // Giro de 90° en el texto (matriz «0 1 -1 0») y posición abajo y centrada en la página vista (300 × 200).
     expect([a, b, c, d].map((v) => Math.round(v))).toEqual([0, 1, -1, 0]);
@@ -196,13 +291,28 @@ describe("numerar-paginas-pdf", () => {
 });
 
 const MARCA = {
-  tipo: "texto", texto: "CONFIDENCIAL", escala_imagen: 50, fuente: "sans", tamano: 20, color: "#E67610", opacidad: 0.4, angulo: -45,
-  posicion: "centro", espacio_x: 5, espacio_y: 5, paginas: "todas", capa: "encima", aplanar: false,
+  tipo: "texto",
+  texto: "CONFIDENCIAL",
+  escala_imagen: 50,
+  fuente: "sans",
+  tamano: 20,
+  color: "#E67610",
+  opacidad: 0.4,
+  angulo: -45,
+  posicion: "centro",
+  espacio_x: 5,
+  espacio_y: 5,
+  paginas: "todas",
+  capa: "encima",
+  aplanar: false,
 };
 
 describe("marca-de-agua-pdf", () => {
   it("el mosaico cubre la página", async () => {
-    const res = await runClientTool("marca-de-agua-pdf", [await makePdf("m.pdf", 1)], { ...MARCA, posicion: "mosaico" });
+    const res = await runClientTool("marca-de-agua-pdf", [await makePdf("m.pdf", 1)], {
+      ...MARCA,
+      posicion: "mosaico",
+    });
     const text = await contentText(res.outputs[0].bytes, 0);
     const draws = text.split(hexOf("CONFIDENCIAL")).length - 1;
     const tmp = await PDFDocument.create();
@@ -226,7 +336,11 @@ describe("marca-de-agua-pdf", () => {
   });
 
   it("solo en las páginas pedidas y avisa si no puede aplanar", async () => {
-    const res = await runClientTool("marca-de-agua-pdf", [await makePdf("p.pdf", 3)], { ...MARCA, paginas: "2", aplanar: true });
+    const res = await runClientTool("marca-de-agua-pdf", [await makePdf("p.pdf", 3)], {
+      ...MARCA,
+      paginas: "2",
+      aplanar: true,
+    });
     expect(await contentText(res.outputs[0].bytes, 0)).not.toContain(hexOf("CONFIDENCIAL"));
     expect(await contentText(res.outputs[0].bytes, 1)).toContain(hexOf("CONFIDENCIAL"));
     expect(res.notes.length).toBe(1);
@@ -238,13 +352,25 @@ describe("fuentes Noto incrustadas como subconjunto (A.0)", () => {
     const { readFileSync } = await import("node:fs");
     const files = { sans: "NotoSans", serif: "NotoSerif", mono: "NotoSansMono" } as const;
     for (const kind of ["sans", "serif", "mono"] as const) {
-      const fonts = async (k: keyof typeof files) => new Uint8Array(readFileSync(new URL(`../../../apps/web/public/fonts/${files[k]}-Regular.ttf`, import.meta.url)));
-      const res = await runClientTool("numerar-paginas-pdf", [await makePdf("n.pdf", 2)], { ...NUMERAR, fuente: kind, patron: "Página {NUM} de {CNT} · 5 € · España" }, { fonts });
+      const fonts = async (k: keyof typeof files) =>
+        new Uint8Array(
+          readFileSync(new URL(`../../../apps/web/public/fonts/${files[k]}-Regular.ttf`, import.meta.url)),
+        );
+      const res = await runClientTool(
+        "numerar-paginas-pdf",
+        [await makePdf("n.pdf", 2)],
+        { ...NUMERAR, fuente: kind, patron: "Página {NUM} de {CNT} · 5 € · España" },
+        { fonts },
+      );
       const doc = await open(res.outputs[0].bytes);
       const descriptors = [...doc.context.enumerateIndirectObjects()]
         .map(([, o]) => o)
-        .filter((o): o is PDFDict => o instanceof PDFDict && o.get(PDFName.of("Type"))?.toString() === "/FontDescriptor");
-      const fontFiles = descriptors.map((d) => d.lookup(PDFName.of("FontFile2"))).filter(Boolean) as unknown as { contents: Uint8Array }[];
+        .filter(
+          (o): o is PDFDict => o instanceof PDFDict && o.get(PDFName.of("Type"))?.toString() === "/FontDescriptor",
+        );
+      const fontFiles = descriptors.map((d) => d.lookup(PDFName.of("FontFile2"))).filter(Boolean) as unknown as {
+        contents: Uint8Array;
+      }[];
       expect(fontFiles.length).toBe(1);
       expect(fontFiles[0].contents.length).toBeLessThan(60_000);
     }

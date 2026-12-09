@@ -37,7 +37,10 @@ export interface LoadedModel {
 }
 
 export class ModelError extends Error {
-  constructor(readonly code: "UNSUPPORTED_FORMAT" | "CORRUPT_FILE" | "LIMIT_EXCEEDED" | "EMPTY" | "MISSING" | "KTX2" | "NO_WEBGL", detail = "") {
+  constructor(
+    readonly code: "UNSUPPORTED_FORMAT" | "CORRUPT_FILE" | "LIMIT_EXCEEDED" | "EMPTY" | "MISSING" | "KTX2" | "NO_WEBGL",
+    detail = "",
+  ) {
     super(detail || code);
   }
 }
@@ -53,8 +56,13 @@ export function isModel(name: string): boolean {
 
 /** Gris claro con algo de brillo para las mallas sin material (STL, PLY sin color). */
 export function defaultMaterial(vertexColors = false): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ color: vertexColors ? 0xffffff : 0xb8bcc2, roughness: 0.55, metalness: 0.05, vertexColors,
-    side: THREE.DoubleSide });
+  return new THREE.MeshStandardMaterial({
+    color: vertexColors ? 0xffffff : 0xb8bcc2,
+    roughness: 0.55,
+    metalness: 0.05,
+    vertexColors,
+    side: THREE.DoubleSide,
+  });
 }
 
 function meshOf(geometry: THREE.BufferGeometry): THREE.Mesh {
@@ -81,8 +89,14 @@ export function dataUriBytes(uri: string): { bytes: Uint8Array; type: string } |
  * Los `data:` incrustados pasan también a blob: (D-260: three.js los pedía con fetch y la CSP los bloqueaba). Lo que
  * falta se apunta en `missing` y se sirve vacío; si era imprescindible (el .bin), la carga falla con ese aviso.
  */
-function linkedFiles(files: File[], warnings: string[], missingText: (name: string) => string): {
-  manager: THREE.LoadingManager; revoke: () => void; missing: Set<string>;
+function linkedFiles(
+  files: File[],
+  warnings: string[],
+  missingText: (name: string) => string,
+): {
+  manager: THREE.LoadingManager;
+  revoke: () => void;
+  missing: Set<string>;
 } {
   const byName = new Map(files.map((f) => [f.name.toLowerCase(), f]));
   const urls: string[] = [];
@@ -141,7 +155,10 @@ function gltfExtensions(bytes: Uint8Array): string[] {
 }
 
 function countGeometry(root: THREE.Object3D): { triangles: number; vertices: number; meshes: number; points: number } {
-  let triangles = 0, vertices = 0, meshes = 0, points = 0;
+  let triangles = 0,
+    vertices = 0,
+    meshes = 0,
+    points = 0;
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if ((o as THREE.Points).isPoints) {
@@ -183,7 +200,12 @@ export interface LoadTexts {
  * Abre el modelo principal (`main`) con los demás archivos elegidos como posibles recursos enlazados. `up` fuerza el eje
  * vertical («auto», según el formato).
  */
-export async function loadModel(main: File, others: File[], texts: LoadTexts, up: "auto" | "y" | "z" = "auto"): Promise<LoadedModel> {
+export async function loadModel(
+  main: File,
+  others: File[],
+  texts: LoadTexts,
+  up: "auto" | "y" | "z" = "auto",
+): Promise<LoadedModel> {
   const ext = extOf(main.name) as ModelExt;
   if (!(MODEL_EXTS as readonly string[]).includes(ext)) throw new ModelError("UNSUPPORTED_FORMAT");
   if (main.size > MAX_MODEL_BYTES) throw new ModelError("LIMIT_EXCEEDED");
@@ -209,7 +231,12 @@ export async function loadModel(main: File, others: File[], texts: LoadTexts, up
           const colors = Boolean(geometry.getAttribute("color"));
           geometry.computeBoundingSphere();
           const size = Math.max((geometry.boundingSphere?.radius ?? 1) / 400, 0.01);
-          content.add(new THREE.Points(geometry, new THREE.PointsMaterial({ size, vertexColors: colors, color: colors ? 0xffffff : 0x6b7280 })));
+          content.add(
+            new THREE.Points(
+              geometry,
+              new THREE.PointsMaterial({ size, vertexColors: colors, color: colors ? 0xffffff : 0x6b7280 }),
+            ),
+          );
           break;
         }
         content.add(meshOf(geometry));
@@ -217,18 +244,25 @@ export async function loadModel(main: File, others: File[], texts: LoadTexts, up
       }
       case "obj": {
         const [{ OBJLoader }, { MTLLoader }] = await Promise.all([
-          import("three/examples/jsm/loaders/OBJLoader.js"), import("three/examples/jsm/loaders/MTLLoader.js")]);
+          import("three/examples/jsm/loaders/OBJLoader.js"),
+          import("three/examples/jsm/loaders/MTLLoader.js"),
+        ]);
         const loader = new OBJLoader(manager);
         const text = new TextDecoder().decode(buffer);
         const mtlName = /^mtllib\s+(.+)$/m.exec(text)?.[1]?.trim();
-        const mtl = mtlName ? others.find((f) => f.name.toLowerCase() === mtlName.split(/[\\/]/).pop()!.toLowerCase()) : undefined;
+        const mtl = mtlName
+          ? others.find((f) => f.name.toLowerCase() === mtlName.split(/[\\/]/).pop()!.toLowerCase())
+          : undefined;
         if (mtl) {
           const materials = new MTLLoader(manager).parse(await mtl.text(), "");
           materials.preload();
           loader.setMaterials(materials);
         } else if (mtlName) warnings.push(texts.missing(mtlName));
         const group = loader.parse(text);
-        if (!mtl) group.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = defaultMaterial(); });
+        if (!mtl)
+          group.traverse((o) => {
+            if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = defaultMaterial();
+          });
         content.add(group);
         fileUp = "y";
         break;
@@ -254,13 +288,17 @@ export async function loadModel(main: File, others: File[], texts: LoadTexts, up
           bytes = new Uint8Array(plain.bytes);
         }
         const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
-        const data = ext === "glb" || bytes[0] !== 0x7b ? bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) : new TextDecoder().decode(bytes);
-        const gltf = await new Promise<{ scene: THREE.Group }>((resolve, reject) => loader.parse(data as ArrayBuffer, "", resolve as never, reject))
-          .catch((err) => {
-            // KTX2 obligatorio sin su decodificador (Basis no se incluye en la web): se dice, no «dañado» (D-260).
-            if (/ktx2|basisu/i.test(String((err as Error)?.message ?? err))) throw new ModelError("KTX2");
-            throw err;
-          });
+        const data =
+          ext === "glb" || bytes[0] !== 0x7b
+            ? bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
+            : new TextDecoder().decode(bytes);
+        const gltf = await new Promise<{ scene: THREE.Group }>((resolve, reject) =>
+          loader.parse(data as ArrayBuffer, "", resolve as never, reject),
+        ).catch((err) => {
+          // KTX2 obligatorio sin su decodificador (Basis no se incluye en la web): se dice, no «dañado» (D-260).
+          if (/ktx2|basisu/i.test(String((err as Error)?.message ?? err))) throw new ModelError("KTX2");
+          throw err;
+        });
         content.add(gltf.scene);
         mmPerUnit = 1000;
         fileUp = "y";
@@ -289,7 +327,13 @@ export async function loadModel(main: File, others: File[], texts: LoadTexts, up
   root.add(content);
   root.updateMatrixWorld(true);
   return {
-    root, ext, name: main.name, ...counts, mmPerUnit, up: finalUp, warnings,
+    root,
+    ext,
+    name: main.name,
+    ...counts,
+    mmPerUnit,
+    up: finalUp,
+    warnings,
     dispose: () => disposeObject(root),
   };
 }
@@ -313,7 +357,12 @@ export function placeOnFloor(root: THREE.Object3D): THREE.Box3 {
 export type ViewAngle = "isometrico" | "frontal" | "superior" | "lateral";
 
 /** Coloca la cámara para que el modelo llene el encuadre desde el ángulo pedido (`margin` 1 = justo). */
-export function frameCamera(camera: THREE.PerspectiveCamera, box: THREE.Box3, angle: ViewAngle, margin = 1.15): THREE.Vector3 {
+export function frameCamera(
+  camera: THREE.PerspectiveCamera,
+  box: THREE.Box3,
+  angle: ViewAngle,
+  margin = 1.15,
+): THREE.Vector3 {
   const center = box.getCenter(new THREE.Vector3());
   const sphere = box.getBoundingSphere(new THREE.Sphere());
   const dir = {
@@ -371,7 +420,8 @@ export function overrideColor(root: THREE.Object3D, color: string | null): void 
     mesh.userData.original ??= mesh.material;
     const material = defaultMaterial();
     material.color.set(color);
-    if (mesh.material !== mesh.userData.original) (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => m.dispose());
+    if (mesh.material !== mesh.userData.original)
+      (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => m.dispose());
     mesh.material = material;
   });
 }
@@ -387,7 +437,9 @@ export function eachMaterial(root: THREE.Object3D, fn: (m: THREE.Material) => vo
 
 /** PNG del lienzo de un renderizador (con preserveDrawingBuffer o justo después de pintar). */
 export function canvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("png"))), "image/png"));
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("png"))), "image/png"),
+  );
 }
 
 export function formatMm(value: number, locale: string): string {

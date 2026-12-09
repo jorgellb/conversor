@@ -21,7 +21,11 @@ function load(saved: Saved, language = "es-ES") {
   const context = vm.createContext({
     self: { addEventListener: () => undefined, navigator: { language }, location: { origin: "https://web.test" } },
     caches: { open: async () => cache },
-    URL, Response, Map, String, Number,
+    URL,
+    Response,
+    Map,
+    String,
+    Number,
   });
   vm.runInContext(SOURCE, context);
   return async (path: string) => {
@@ -30,7 +34,9 @@ function load(saved: Saved, language = "es-ES") {
   };
 }
 
-const page = (title: string) => ({ html: `<!doctype html><html><head><title>${title}</title></head><body></body></html>` });
+const page = (title: string) => ({
+  html: `<!doctype html><html><head><title>${title}</title></head><body></body></html>`,
+});
 
 describe("página sin conexión", () => {
   it("en inglés, con las guardadas en inglés, la portada primero y sin el nombre de la web", async () => {
@@ -48,7 +54,11 @@ describe("página sin conexión", () => {
     expect(html).toContain("<h1>You're offline</h1>");
     expect(html).toContain('<a class="retry" href="/en/compress-pdf">Try again</a>');
     const links = [...html.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><\/li>/g)].map((m) => [m[1], m[2]]);
-    expect(links).toEqual([["/en", "Home"], ["/en/merge-pdf", "Merge PDF"], ["/en/pdf-to-jpg", "PDF to JPG"]]);
+    expect(links).toEqual([
+      ["/en", "Home"],
+      ["/en/merge-pdf", "Merge PDF"],
+      ["/en/pdf-to-jpg", "PDF to JPG"],
+    ]);
   });
 
   it("sin guardadas en ese idioma no ofrece la lista", async () => {
@@ -64,8 +74,10 @@ describe("página sin conexión", () => {
   });
 
   it("los títulos y la dirección no pueden meter HTML", async () => {
-    const { html } = await load({ "/es/x": page("Word &amp; PDF &lt;script&gt;alert(1)&lt;/script&gt; &#9733; &#99999999; | X") })('/es/y?a="><script>');
-    expect(html).toContain("<li><a href=\"/es/x\">Word &amp; PDF &lt;script&gt;alert(1)&lt;/script&gt; ★</a></li>");
+    const { html } = await load({
+      "/es/x": page("Word &amp; PDF &lt;script&gt;alert(1)&lt;/script&gt; &#9733; &#99999999; | X"),
+    })('/es/y?a="><script>');
+    expect(html).toContain('<li><a href="/es/x">Word &amp; PDF &lt;script&gt;alert(1)&lt;/script&gt; ★</a></li>');
     expect(html).toContain('href="/es/y?a=%22%3E%3Cscript%3E"');
     expect(html.match(/<script>/g)).toHaveLength(1);
   });

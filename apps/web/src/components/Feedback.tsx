@@ -25,8 +25,16 @@ export function Feedback({ tool }: { tool: string }) {
       ) : (
         <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label={t("rate")}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" className="btn-secondary btn px-3 py-1" aria-label={`${n} / 5`}
-              onClick={() => { setRated(true); send({ rating: n }).catch(() => setRated(false)); }}>
+            <button
+              key={n}
+              type="button"
+              className="btn-secondary btn px-3 py-1"
+              aria-label={`${n} / 5`}
+              onClick={() => {
+                setRated(true);
+                send({ rating: n }).catch(() => setRated(false));
+              }}
+            >
               {"★".repeat(n)}
             </button>
           ))}
@@ -37,11 +45,36 @@ export function Feedback({ tool }: { tool: string }) {
         {sent ? (
           <p className="muted mt-2">{t("sent")}</p>
         ) : (
-          <form className="mt-2 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (message.trim()) { setFailed(false); send({ message }).then(() => setSent(true), () => setFailed(true)); } }}>
-            <textarea className="field" rows={3} maxLength={2000} value={message} placeholder={t("reportPlaceholder")}
-              aria-label={t("report")} onChange={(e) => setMessage(e.target.value)} />
-            <button className="btn self-start" type="submit">{t("send")}</button>
-            {failed && <p role="alert" className="checkout-error text-sm">{t("sendFailed")}</p>}
+          <form
+            className="mt-2 flex flex-col gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (message.trim()) {
+                setFailed(false);
+                send({ message }).then(
+                  () => setSent(true),
+                  () => setFailed(true),
+                );
+              }
+            }}
+          >
+            <textarea
+              className="field"
+              rows={3}
+              maxLength={2000}
+              value={message}
+              placeholder={t("reportPlaceholder")}
+              aria-label={t("report")}
+              onChange={(e) => setMessage(e.target.value)}
+            />
+            <button className="btn self-start" type="submit">
+              {t("send")}
+            </button>
+            {failed && (
+              <p role="alert" className="checkout-error text-sm">
+                {t("sendFailed")}
+              </p>
+            )}
           </form>
         )}
       </details>

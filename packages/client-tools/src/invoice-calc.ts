@@ -34,11 +34,26 @@ export type Exemption = "art20" | "art21" | "art25" | "isp" | "nosujeta";
 
 /** Texto que se imprime para cada causa (es y en). */
 export const EXEMPTION_TEXT: Record<Exemption, { es: string; en: string }> = {
-  art20: { es: "Operación exenta de IVA (art. 20 de la Ley 37/1992).", en: "VAT-exempt supply (art. 20 of Spanish Law 37/1992)." },
-  art21: { es: "Exportación exenta de IVA (art. 21 de la Ley 37/1992).", en: "VAT-exempt export (art. 21 of Spanish Law 37/1992)." },
-  art25: { es: "Entrega intracomunitaria exenta de IVA (art. 25 de la Ley 37/1992).", en: "VAT-exempt intra-Community supply (art. 25 of Spanish Law 37/1992)." },
-  isp: { es: "Inversión del sujeto pasivo (art. 84.Uno.2.º de la Ley 37/1992).", en: "Reverse charge (art. 84.Uno.2 of Spanish Law 37/1992)." },
-  nosujeta: { es: "Operación no sujeta a IVA (art. 7 de la Ley 37/1992).", en: "Supply not subject to VAT (art. 7 of Spanish Law 37/1992)." },
+  art20: {
+    es: "Operación exenta de IVA (art. 20 de la Ley 37/1992).",
+    en: "VAT-exempt supply (art. 20 of Spanish Law 37/1992).",
+  },
+  art21: {
+    es: "Exportación exenta de IVA (art. 21 de la Ley 37/1992).",
+    en: "VAT-exempt export (art. 21 of Spanish Law 37/1992).",
+  },
+  art25: {
+    es: "Entrega intracomunitaria exenta de IVA (art. 25 de la Ley 37/1992).",
+    en: "VAT-exempt intra-Community supply (art. 25 of Spanish Law 37/1992).",
+  },
+  isp: {
+    es: "Inversión del sujeto pasivo (art. 84.Uno.2.º de la Ley 37/1992).",
+    en: "Reverse charge (art. 84.Uno.2 of Spanish Law 37/1992).",
+  },
+  nosujeta: {
+    es: "Operación no sujeta a IVA (art. 7 de la Ley 37/1992).",
+    en: "Supply not subject to VAT (art. 7 of Spanish Law 37/1992).",
+  },
 };
 
 export type InvoiceTemplate = "clasica" | "moderna" | "minima";
@@ -79,7 +94,7 @@ export const SURCHARGE: Record<number, number> = { 21: 5.2, 10: 1.4, 5: 0.62, 4:
 /** Redondeo a céntimos (EN 16931: cada importe se redondea a 2 decimales) sin el error de 1.005 * 100. */
 export function round2(value: number): number {
   const sign = value < 0 ? -1 : 1;
-  return (sign * Math.round(Number((Math.abs(value) * 100).toFixed(8)))) / 100 + 0;  // + 0: sin «-0»
+  return (sign * Math.round(Number((Math.abs(value) * 100).toFixed(8)))) / 100 + 0; // + 0: sin «-0»
 }
 
 export interface LineTotal {
@@ -130,10 +145,18 @@ export function computeTotals(inv: Pick<Invoice, "lines" | "surcharge" | "irpf">
   const lines = inv.lines.map(lineTotal);
   const byRate = new Map<number, number>();
   inv.lines.forEach((line, i) => byRate.set(line.vat, round2((byRate.get(line.vat) ?? 0) + lines[i].net)));
-  const groups: TaxGroup[] = [...byRate.entries()].sort((a, b) => b[0] - a[0]).map(([rate, base]) => {
-    const surchargeRate = inv.surcharge ? (SURCHARGE[rate] ?? 0) : 0;
-    return { rate, base, tax: round2((base * rate) / 100), surchargeRate, surcharge: round2((base * surchargeRate) / 100) };
-  });
+  const groups: TaxGroup[] = [...byRate.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([rate, base]) => {
+      const surchargeRate = inv.surcharge ? (SURCHARGE[rate] ?? 0) : 0;
+      return {
+        rate,
+        base,
+        tax: round2((base * rate) / 100),
+        surchargeRate,
+        surcharge: round2((base * surchargeRate) / 100),
+      };
+    });
   const net = round2(lines.reduce((s, l) => s + l.net, 0));
   const tax = round2(groups.reduce((s, g) => s + g.tax, 0));
   const surcharge = round2(groups.reduce((s, g) => s + g.surcharge, 0));
@@ -182,15 +205,49 @@ export function validateTaxId(raw: string, country = "ES"): { ok: boolean; kind?
     const control = (10 - (sum % 10)) % 10;
     const letter = "JABCDEFGHI"[control];
     const given = id[8];
-    const ok = "PQRSNW".includes(id[0]) ? given === letter : "ABEH".includes(id[0]) ? given === String(control) : given === letter || given === String(control);
+    const ok = "PQRSNW".includes(id[0])
+      ? given === letter
+      : "ABEH".includes(id[0])
+        ? given === String(control)
+        : given === letter || given === String(control);
     return { ok, kind: "cif", normalized: id };
   }
   return { ok: false, normalized: id };
 }
 
 const IBAN_LENGTH: Record<string, number> = {
-  ES: 24, PT: 25, FR: 27, DE: 22, IT: 27, NL: 18, BE: 16, AT: 20, IE: 22, LU: 20, GB: 22, CH: 21, AD: 24, MC: 27, PL: 28, SE: 24,
-  DK: 18, FI: 18, NO: 15, CZ: 24, GR: 27, RO: 24, HU: 28, SK: 24, SI: 19, HR: 21, BG: 22, LT: 20, LV: 21, EE: 20, CY: 28, MT: 31,
+  ES: 24,
+  PT: 25,
+  FR: 27,
+  DE: 22,
+  IT: 27,
+  NL: 18,
+  BE: 16,
+  AT: 20,
+  IE: 22,
+  LU: 20,
+  GB: 22,
+  CH: 21,
+  AD: 24,
+  MC: 27,
+  PL: 28,
+  SE: 24,
+  DK: 18,
+  FI: 18,
+  NO: 15,
+  CZ: 24,
+  GR: 27,
+  RO: 24,
+  HU: 28,
+  SK: 24,
+  SI: 19,
+  HR: 21,
+  BG: 22,
+  LT: 20,
+  LV: 21,
+  EE: 20,
+  CY: 28,
+  MT: 31,
 };
 
 /** IBAN con la comprobación ISO 13616 (mod 97) y la longitud de su país cuando se conoce. */
@@ -245,13 +302,17 @@ export function invoiceProblems(inv: Invoice): string[] {
   const customerId = (inv.customer.taxId ?? "").trim();
   if (customerId && !validateTaxId(customerId, inv.customer.country ?? "ES").ok) out.push("customerTaxId");
   // Con retención, recargo, entrega intracomunitaria o inversión del sujeto pasivo, el cliente es empresa o profesional.
-  if (!customerId && (inv.irpf > 0 || inv.surcharge || (zero && (inv.exemption === "art25" || inv.exemption === "isp")))) out.push("customerTaxIdRequired");
+  if (
+    !customerId &&
+    (inv.irpf > 0 || inv.surcharge || (zero && (inv.exemption === "art25" || inv.exemption === "isp")))
+  )
+    out.push("customerTaxIdRequired");
   if (zero && !inv.exemption) out.push("exemption");
   if (!inv.lines.length) out.push("lines");
   inv.lines.forEach((l, i) => {
     if (!l.description.trim()) out.push(`line${i}.description`);
     if (!Number.isFinite(l.quantity) || l.quantity === 0) out.push(`line${i}.quantity`);
-    if (!Number.isFinite(l.price) || l.price < 0) out.push(`line${i}.price`);  // EN 16931 (BR-27): precio no negativo
+    if (!Number.isFinite(l.price) || l.price < 0) out.push(`line${i}.price`); // EN 16931 (BR-27): precio no negativo
     if (!(l.discount >= 0 && l.discount <= 100)) out.push(`line${i}.discount`);
     if (!(l.vat >= 0 && l.vat <= 100)) out.push(`line${i}.vat`);
   });
@@ -272,12 +333,15 @@ export function invoiceProblems(inv: Invoice): string[] {
 
 export function formatMoney(value: number, currency: string, locale: "es" | "en"): string {
   try {
-    return new Intl.NumberFormat(locale === "en" ? "en-GB" : "es-ES", { style: "currency", currency, minimumFractionDigits: 2 }).format(value);
+    return new Intl.NumberFormat(locale === "en" ? "en-GB" : "es-ES", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 2,
+    }).format(value);
   } catch {
     return `${value.toFixed(2)} ${currency}`;
   }
 }
-
 
 /** Número escrito como en el idioma de la página: en «es», «1.500» y «1.234,56» (punto de millares, coma decimal); en
  *  «en», «1,500.5». Un «0.125» o un «12.5» sueltos son siempre decimales. */

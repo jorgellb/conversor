@@ -31,13 +31,23 @@ export interface CollageEnv {
 }
 
 const TEXTS = {
-  es: { converted: (n: number) => `${n === 1 ? "Una foto no era JPEG ni PNG y se ha pasado" : `${n} fotos no eran JPEG ni PNG y se han pasado`} a PNG para el PDF.` },
-  en: { converted: (n: number) => `${n === 1 ? "One photo was not JPEG or PNG and was" : `${n} photos were not JPEG or PNG and were`} turned into PNG for the PDF.` },
+  es: {
+    converted: (n: number) =>
+      `${n === 1 ? "Una foto no era JPEG ni PNG y se ha pasado" : `${n} fotos no eran JPEG ni PNG y se han pasado`} a PNG para el PDF.`,
+  },
+  en: {
+    converted: (n: number) =>
+      `${n === 1 ? "One photo was not JPEG or PNG and was" : `${n} photos were not JPEG or PNG and were`} turned into PNG for the PDF.`,
+  },
 };
 
 /** Ancho y alto de un JPEG (marcador SOF) o un PNG (IHDR) sin decodificarlo. */
 export function rawSize(b: Uint8Array): { width: number; height: number } | null {
-  if (b[0] === 0x89 && b[1] === 0x50) return { width: (b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19]) >>> 0, height: (b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23]) >>> 0 };
+  if (b[0] === 0x89 && b[1] === 0x50)
+    return {
+      width: ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19]) >>> 0,
+      height: ((b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]) >>> 0,
+    };
   if (b[0] !== 0xff || b[1] !== 0xd8) return null;
   let o = 2;
   while (o + 9 < b.length) {
@@ -84,7 +94,12 @@ export function usedPhotos(doc: CollageDoc): Set<string> {
 }
 
 /** Lado mayor en píxeles que necesita cada foto a la resolución pedida (la más grande de sus celdas, con el zoom). */
-export function neededPixels(doc: CollageDoc, id: string, photo: { width: number; height: number }, dpi: number): number {
+export function neededPixels(
+  doc: CollageDoc,
+  id: string,
+  photo: { width: number; height: number },
+  dpi: number,
+): number {
   let px = 0;
   const scale = dpi / 25.4;
   for (const page of doc.pages) {
@@ -103,9 +118,16 @@ export function neededPixels(doc: CollageDoc, id: string, photo: { width: number
 }
 
 export const FONT_SET: [FontKind, FontStyle][] = [
-  ["sans", "regular"], ["sans", "bold"], ["sans", "italic"], ["sans", "bolditalic"],
-  ["serif", "regular"], ["serif", "bold"], ["serif", "italic"], ["serif", "bolditalic"],
-  ["mono", "regular"], ["mono", "bold"],
+  ["sans", "regular"],
+  ["sans", "bold"],
+  ["sans", "italic"],
+  ["sans", "bolditalic"],
+  ["serif", "regular"],
+  ["serif", "bold"],
+  ["serif", "italic"],
+  ["serif", "bolditalic"],
+  ["mono", "regular"],
+  ["mono", "bold"],
 ];
 
 export async function crearCollage(files: InFile[], o: CrearCollageOptions, env: CollageEnv): Promise<ToolResult> {
@@ -138,7 +160,11 @@ export async function crearCollage(files: InFile[], o: CrearCollageOptions, env:
       const size = { width: img.width, height: img.height };
       if (format === "pdf") {
         converted += 1;
-        assets.set(id, { href: store.add(await codec.encode(img, { ...size, format: "png", quality: 1 }), "png"), ...size, orientation: 1 });
+        assets.set(id, {
+          href: store.add(await codec.encode(img, { ...size, format: "png", quality: 1 }), "png"),
+          ...size,
+          orientation: 1,
+        });
         return;
       }
       const needed = neededPixels(doc, id, size, dpi);
@@ -148,15 +174,19 @@ export async function crearCollage(files: InFile[], o: CrearCollageOptions, env:
       }
       // Imágenes: la foto ya girada y reducida a lo que pide la resolución (no hace falta más detalle).
       const scale = Math.min(1, needed / Math.max(size.width, size.height));
-      const target = { width: Math.max(1, Math.round(size.width * scale)), height: Math.max(1, Math.round(size.height * scale)) };
+      const target = {
+        width: Math.max(1, Math.round(size.width * scale)),
+        height: Math.max(1, Math.round(size.height * scale)),
+      };
       const alpha = kind !== "jpg" && kind !== "bmp";
       const bytes = await codec.encode(img, { ...target, format: alpha ? "png" : "jpg", quality: 0.92 });
       assets.set(id, { href: store.add(bytes, alpha ? "png" : "jpg"), ...size, orientation: 1 });
     });
   }
   if (converted) notes.push(t.converted(converted));
-  const hasText = Boolean(doc.header?.trim() || doc.pageNumbers?.trim())
-    || doc.pages.some((p) => p.items.some((it) => it.kind === "text") || p.cells.some((c) => c.captionHeight && c.photo));
+  const hasText =
+    Boolean(doc.header?.trim() || doc.pageNumbers?.trim()) ||
+    doc.pages.some((p) => p.items.some((it) => it.kind === "text") || p.cells.some((c) => c.captionHeight && c.photo));
   const fonts = env.fonts;
   const outputs: OutFile[] = [];
   if (format === "pdf") {
@@ -165,7 +195,9 @@ export async function crearCollage(files: InFile[], o: CrearCollageOptions, env:
     const images = store.forPdf();
     for (let i = 0; i < doc.pages.length; i += 1) {
       await addSvgPage(pdf, collageSvg(doc, i, assets, { target: "pdf" }), {
-        fonts, images, pageSize: { width: doc.paper.width * MM_PT, height: doc.paper.height * MM_PT },
+        fonts,
+        images,
+        pageSize: { width: doc.paper.width * MM_PT, height: doc.paper.height * MM_PT },
       });
       env.progress?.((i + 1) / doc.pages.length);
     }
@@ -174,16 +206,34 @@ export async function crearCollage(files: InFile[], o: CrearCollageOptions, env:
   }
   const wasm = env.wasm;
   if (!wasm) throw new ToolError("INTERNAL", "Falta el WebAssembly");
-  const fontBuffers = hasText && fonts ? [...new Set((await Promise.all(FONT_SET.map(([k, s]) => fonts(k, s)))).filter((f): f is Uint8Array => Boolean(f)))] : [];
+  const fontBuffers =
+    hasText && fonts
+      ? [
+          ...new Set(
+            (await Promise.all(FONT_SET.map(([k, s]) => fonts(k, s)))).filter((f): f is Uint8Array => Boolean(f)),
+          ),
+        ]
+      : [];
   const width = Math.round((doc.paper.width / 25.4) * dpi);
   for (let i = 0; i < doc.pages.length; i += 1) {
     const svg = new TextEncoder().encode(collageSvg(doc, i, assets, { target: "raster" }));
-    const rendered = await renderSvg(wasm, svg, { mode: "width", value: width }, { fonts: fontBuffers, background: "#FFFFFF", images: store.bytes });
+    const rendered = await renderSvg(
+      wasm,
+      svg,
+      { mode: "width", value: width },
+      { fonts: fontBuffers, background: "#FFFFFF", images: store.bytes },
+    );
     let bytes = rendered.png;
     if (format === "jpg") {
       const img = await codec.fromRgba!(rendered.pixels);
       try {
-        bytes = await codec.encode(img, { width: img.width, height: img.height, format: "jpg", quality: 0.92, background: "#FFFFFF" });
+        bytes = await codec.encode(img, {
+          width: img.width,
+          height: img.height,
+          format: "jpg",
+          quality: 0.92,
+          background: "#FFFFFF",
+        });
       } finally {
         codec.close?.(img);
       }

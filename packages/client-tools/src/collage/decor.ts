@@ -12,7 +12,10 @@ export const hasHeader = (doc: Pick<CollageDoc, "header">) => Boolean(doc.header
 export const hasPageNumbers = (doc: Pick<CollageDoc, "pageNumbers">) => Boolean(doc.pageNumbers?.trim());
 
 /** Lo que reservan arriba el encabezado y abajo los números de página en una página de documentación. */
-export function reserved(doc: Pick<CollageDoc, "header" | "pageNumbers">, documentation = true): { top: number; bottom: number } {
+export function reserved(
+  doc: Pick<CollageDoc, "header" | "pageNumbers">,
+  documentation = true,
+): { top: number; bottom: number } {
   if (!documentation) return { top: 0, bottom: 0 };
   return { top: hasHeader(doc) ? HEADER.height : 0, bottom: hasPageNumbers(doc) ? FOOTER.height : 0 };
 }
@@ -20,7 +23,10 @@ export function reserved(doc: Pick<CollageDoc, "header" | "pageNumbers">, docume
 /** Texto del número de página («Página 2 de 5», con la página del PDF), o null si la página no lo lleva. */
 export function pageNumberText(doc: CollageDoc, pageIndex: number): string | null {
   if (!hasPageNumbers(doc) || !doc.pages[pageIndex]?.documentation) return null;
-  return doc.pageNumbers!.trim().replace(/\{n\}/g, String(pageIndex + 1)).replace(/\{total\}/g, String(doc.pages.length));
+  return doc
+    .pageNumbers!.trim()
+    .replace(/\{n\}/g, String(pageIndex + 1))
+    .replace(/\{total\}/g, String(doc.pages.length));
 }
 
 /**
@@ -69,7 +75,10 @@ function subtract(a: number, b: number, cuts: [number, number][]): [number, numb
   for (const [c0, c1] of cuts) {
     parts = parts.flatMap(([p0, p1]): [number, number][] => {
       if (c1 <= p0 || c0 >= p1) return [[p0, p1]];
-      return [[p0, Math.min(p1, c0)], [Math.max(p0, c1), p1]].filter(([q0, q1]) => q1 - q0 > 0.05) as [number, number][];
+      return [
+        [p0, Math.min(p1, c0)],
+        [Math.max(p0, c1), p1],
+      ].filter(([q0, q1]) => q1 - q0 > 0.05) as [number, number][];
     });
   }
   return parts;
@@ -81,16 +90,23 @@ function subtract(a: number, b: number, cuts: [number, number][]): [number, numb
  */
 export function cutMarks(page: CollagePage): Segment[] {
   if (!page.realSize?.cutMarks) return [];
-  const boxes = page.cells.filter((c) => c.photo).map(footprint).filter((b): b is Box => b !== null);
+  const boxes = page.cells
+    .filter((c) => c.photo)
+    .map(footprint)
+    .filter((b): b is Box => b !== null);
   const { offset: o, length: l } = MARK;
   const eps = 1e-6;
   const out: Segment[] = [];
   const horizontal = (y: number, a: number, b: number) => {
-    const cuts = boxes.filter((bx) => y > bx.y0 + eps && y < bx.y1 - eps).map((bx) => [bx.x0, bx.x1] as [number, number]);
+    const cuts = boxes
+      .filter((bx) => y > bx.y0 + eps && y < bx.y1 - eps)
+      .map((bx) => [bx.x0, bx.x1] as [number, number]);
     for (const [p0, p1] of subtract(a, b, cuts)) out.push([p0, y, p1, y]);
   };
   const vertical = (x: number, a: number, b: number) => {
-    const cuts = boxes.filter((bx) => x > bx.x0 + eps && x < bx.x1 - eps).map((bx) => [bx.y0, bx.y1] as [number, number]);
+    const cuts = boxes
+      .filter((bx) => x > bx.x0 + eps && x < bx.x1 - eps)
+      .map((bx) => [bx.y0, bx.y1] as [number, number]);
     for (const [p0, p1] of subtract(a, b, cuts)) out.push([x, p0, x, p1]);
   };
   for (const b of boxes) {
