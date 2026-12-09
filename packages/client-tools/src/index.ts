@@ -195,12 +195,28 @@ function need<T>(value: T | undefined, what: string): T {
 // Las opciones llegan ya validadas por el formulario generado desde options_schema.
 type AnyOptions = any;
 
-/** Quita la contraseña de los PDF para los que el usuario la ha escrito (D-17); si es mala, WRONG_PASSWORD. */
-export async function unlockInputs(files: InFile[], passwords: Record<string, string> = {}): Promise<InFile[]> {
+/**
+ * Quita la contraseña de los PDF para los que el usuario la ha escrito (D-17); si es mala, WRONG_PASSWORD. `common` es la
+ * del campo «Contraseña del PDF» de las herramientas que también van al servidor: vale para los PDF que la piden y que no
+ * tienen una propia, así no se vuelve a pedir lo que ya se escribió en las opciones.
+ */
+export async function unlockInputs(
+  files: InFile[],
+  passwords: Record<string, string> = {},
+  common?: string,
+): Promise<InFile[]> {
   return Promise.all(
     files.map(async (file) => {
-      const password = passwords[file.name];
-      if (!password || extOf(file.name) !== "pdf") return file;
+      if (extOf(file.name) !== "pdf") return file;
+      let password = passwords[file.name];
+      if (!password && common) {
+        const locked = await loadPdf(file).then(
+          () => false,
+          (err: unknown) => err instanceof ToolError && err.code === "PASSWORD_REQUIRED",
+        );
+        if (locked) password = common;
+      }
+      if (!password) return file;
       const doc = await loadPdf(file, password);
       return { name: file.name, bytes: await doc.save({ useObjectStreams: true }) };
     }),
@@ -214,7 +230,8 @@ export async function runClientTool(
   env: ClientEnv = {},
 ): Promise<ToolResult> {
   const p = env.progress;
-  const files = await unlockInputs(inputs, env.passwords);
+  const common = typeof options?.contrasena === "string" ? options.contrasena : undefined;
+  const files = await unlockInputs(inputs, env.passwords, common);
   // JPEG, PNG y WebP de las herramientas de imagen con MozJPEG, oxipng y libwebp (D-150).
   const codec = env.codec && env.wasm ? wasmEncoding(env.codec, env.wasm) : env.codec;
   const images: ImageEnv = { codec, wasm: env.wasm, fonts: env.fonts, progress: p, locale: env.locale };

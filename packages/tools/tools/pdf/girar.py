@@ -22,13 +22,13 @@ def _pages_text(pages: list[int]) -> str:
     return shown + ("…" if len(pages) > 20 else "")
 
 
-def detect_turns(ctx: ToolContext, path, pages: list[int]) -> dict[int, int]:
+def detect_turns(ctx: ToolContext, path, pages: list[int], password: str | None = None) -> dict[int, int]:
     """Grados en sentido horario que hay que girar cada página (solo las que no están derechas)."""
     from tools.pdf import raster
     from tools.ocr.imagen import osd_rotation
 
     turns: dict[int, int] = {}
-    doc = raster.open_doc(path)
+    doc = raster.open_doc(path, password)
     try:
         for k, idx in enumerate(pages):
             page = doc[idx]
@@ -52,14 +52,15 @@ def run(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     t = TEXTS.get(ctx.locale, TEXTS["es"])
     outputs = []
+    password = ctx.secrets.get("contrasena")
     for inp in ctx.inputs:
-        with open_pdf(inp.path, ctx.secrets.get("contrasena"), ctx.plan.pdf_pages) as pdf:
+        with open_pdf(inp.path, password, ctx.plan.pdf_pages) as pdf:
             total = len(pdf.pages)
             try:
                 selected = parse_page_ranges(o.paginas, total)
             except ValueError as exc:
                 raise ToolError(ErrorCode.INVALID_OPTIONS, str(exc)) from exc
-            turns = detect_turns(ctx, inp.path, selected) if o.autoorientar else {}
+            turns = detect_turns(ctx, inp.path, selected, password) if o.autoorientar else {}
             for i, page in enumerate(pdf.pages):
                 extra = o.por_pagina.get(str(i + 1))
                 if extra is not None:

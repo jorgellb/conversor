@@ -206,6 +206,7 @@ class PdfATxtOptions(BaseModel):
         "salto", "Separación entre páginas", "Page separator", advanced=True,
         labels={"salto": ("Salto de página", "Page break"), "linea": ("Línea con el número de página", "Line with the page number"),
                 "ninguno": ("Una línea en blanco", "A blank line")})
+    contrasena: str | None = opt(None, "Contraseña del PDF", "PDF password", advanced=True)
 
     @field_validator("idiomas")
     @classmethod
@@ -297,5 +298,5 @@ SPECS: list[ToolSpec] = [
     pdf_tool("pdf-a-txt", "pdf-to-txt", "PDF a TXT", "PDF to TXT", PdfATxtOptions, "tools.pdf.texto:run",
              "Saca el texto del PDF a un archivo TXT, con OCR para las páginas escaneadas.",
              "Extract the text of a PDF to a TXT file, with OCR for scanned pages.",
-             outputs=("txt", "zip"), related=("ocr-pdf", "pdf-a-word"), route=_txt_route),
+             outputs=("txt", "zip"), related=("ocr-pdf", "pdf-a-word"), route=_txt_route, secret_fields=("contrasena",)),
 ]

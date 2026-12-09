@@ -70,6 +70,32 @@ def parse_page_ranges(spec: str | None, total: int) -> list[int]:
     return pages
 
 
+_ORDER_PART_RE = re.compile(r"^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$", re.ASCII)
+MAX_ORDER_PAGES = 100_000  # más páginas que estas en un orden no caben en ningún plan
+
+
+def parse_page_order(spec: str) -> list[int]:
+    """Orden de páginas de organizar-pdf: «3, 1-2, 9-7» → [3, 1, 2, 9, 8, 7] (desde 1), como `parsePageOrder` del navegador.
+
+    A diferencia de `parse_page_ranges`, el orden se respeta tal cual: una página puede repetirse y «9-7» va hacia atrás.
+    Lanza ValueError con lo que no es un número ni un rango cerrado, en vez de perder esas páginas sin avisar.
+    """
+    pages: list[int] = []
+    for part in spec.split(","):
+        if not part.strip():
+            continue
+        m = _ORDER_PART_RE.match(part)
+        if not m:
+            raise ValueError(f"Orden no válido: {part.strip()}")
+        start = int(m.group(1))
+        end = int(m.group(2)) if m.group(2) is not None else start
+        if start < 1 or end < 1 or len(pages) + abs(end - start) + 1 > MAX_ORDER_PAGES:
+            raise ValueError(f"Orden no válido: {part.strip()}")
+        step = 1 if end >= start else -1
+        pages.extend(range(start, end + step, step))
+    return pages
+
+
 def page_size_pt(paper: str, orientation: str = "portrait", custom_mm: tuple[float, float] | None = None) -> tuple[float, float]:
     w_mm, h_mm = custom_mm if custom_mm else PAPER_MM[paper]
     w, h = w_mm * MM_TO_PT, h_mm * MM_TO_PT

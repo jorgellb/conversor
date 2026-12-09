@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, type Dispatch, type SetStateAction } from "react";
+import { useId, useState, type Dispatch, type SetStateAction } from "react";
 
+import { formatListOption, isInvalidListValue, parseListOption } from "@/lib/list-option";
 import type { JsonSchemaProp } from "@/lib/registry";
 
 type Values = Record<string, unknown>;
@@ -45,6 +46,8 @@ function Field({
   secret: boolean;
 }) {
   const id = useId();
+  // Lo escrito en un campo de lista, con el valor que dio: sin esto, la coma o el guion a medio escribir se borraban.
+  const [draft, setDraft] = useState<{ text: string; value: unknown } | null>(null);
   const p = variants(prop);
   const label = prop["x-title"]?.[locale] ?? prop.title ?? name;
   const labels = prop["x-labels"];
@@ -122,20 +125,20 @@ function Field({
       />
     );
   } else if (p.type === "array") {
-    const items = Array.isArray(value) ? value : [];
+    // Una lista de números admite rangos («1-3, 5»); lo que no se entiende se marca y la herramienta lo rechaza.
+    const integers = p.items?.type === "integer";
     control = (
       <input
         id={id}
         className="field"
         type="text"
-        value={items.join(", ")}
-        placeholder="spa, eng"
+        value={draft && draft.value === value ? draft.text : formatListOption(value)}
+        placeholder={integers ? "3, 1-2, 4" : "spa, eng"}
+        aria-invalid={isInvalidListValue(value) || undefined}
         onChange={(e) => {
-          const parts = e.target.value
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean);
-          onChange(p.items?.type === "integer" ? parts.map(Number).filter(Number.isFinite) : parts);
+          const next = parseListOption(e.target.value, integers);
+          setDraft({ text: e.target.value, value: next });
+          onChange(next);
         }}
       />
     );

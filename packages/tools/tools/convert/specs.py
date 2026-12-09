@@ -10,8 +10,10 @@ from pydantic import BaseModel, create_model, field_validator
 from core.options import opt
 from core.registry import ToolSpec
 
+# «editable_imagenes» solo cambia la resolución con que Docling recorta las imágenes y figuras (2 frente a 1): la etiqueta
+# dice eso. El valor se queda como estaba porque lo usan los enlaces, la API y las pruebas.
 MODES = {"editable": ("Editable", "Editable"),
-         "editable_imagenes": ("Editable con gráficos vectoriales como imágenes", "Editable with vector graphics as images"),
+         "editable_imagenes": ("Editable, con imágenes a doble resolución", "Editable, with images at double resolution"),
          "fiel": ("Fiel al diseño (se edita peor)", "Faithful layout (harder to edit)")}
 LAYOUTS = {"auto": ("Automático", "Automatic"), "fijo": ("Fijo: cada página tal cual, con texto seleccionable", "Fixed: each page as it looks, with selectable text"),
            "fluido": ("Fluido: el texto se adapta a la pantalla", "Flowing: text adapts to the screen")}

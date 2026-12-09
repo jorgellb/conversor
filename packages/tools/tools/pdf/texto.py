@@ -18,9 +18,9 @@ from tools.pdf.common import open_pdf, with_batch_zip
 MIN_CHARS = 3  # menos caracteres visibles que esto: la página se trata como escaneada
 NOTES = {
     "es": {"ocr": "Páginas leídas con OCR: {pages}.", "quota": "Sin OCR en las páginas {pages}: has llegado al límite diario de tareas de OCR.",
-           "empty": "Páginas sin texto: {pages}. Activa el OCR automático o pasa antes ocr-pdf.", "page": "Página {n}"},
+           "empty": "Páginas sin texto: {pages}. Activa el OCR automático o pásalo antes por «OCR de PDF».", "page": "Página {n}"},
     "en": {"ocr": "Pages read with OCR: {pages}.", "quota": "No OCR on pages {pages}: you reached the daily limit of OCR tasks.",
-           "empty": "Pages without text: {pages}. Turn on automatic OCR or run ocr-pdf first.", "page": "Page {n}"},
+           "empty": "Pages without text: {pages}. Turn on automatic OCR or run it through “OCR PDF” first.", "page": "Page {n}"},
 }
 
 
@@ -28,13 +28,14 @@ def _pages_list(indexes: list[int]) -> str:
     return ", ".join(str(i + 1) for i in indexes)
 
 
-def ocr_pages(ctx: ToolContext, src: Path, indexes: list[int], languages: list[str]) -> dict[int, str]:
+def ocr_pages(ctx: ToolContext, src: Path, indexes: list[int], languages: list[str], password: str | None = None) -> dict[int, str]:
     """Texto de esas páginas con OCRmyPDF (rasterizador pypdfium2, sin Ghostscript) y su archivo de texto lateral."""
     import ocrmypdf
     from ocrmypdf import exceptions as ocr_exc
 
     subset = ctx.work / f"ocr-{src.stem}.pdf"
-    with open_pdf(src, None, ctx.plan.pdf_pages) as pdf:
+    # El subconjunto se guarda sin cifrar: OCRmyPDF no abre PDF con contraseña.
+    with open_pdf(src, password, ctx.plan.pdf_pages) as pdf:
         new = pikepdf.Pdf.new()
         for i in indexes:
             new.pages.append(pdf.pages[i])
@@ -56,11 +57,12 @@ def run(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     labels = NOTES.get(ctx.locale, NOTES["es"])
     charged = False
+    password = ctx.secrets.get("contrasena")
     outputs = []
     for n, inp in enumerate(ctx.inputs):
-        with open_pdf(inp.path, None, ctx.plan.pdf_pages):
+        with open_pdf(inp.path, password, ctx.plan.pdf_pages):
             pass
-        doc = pdfium_doc(inp.path)
+        doc = pdfium_doc(inp.path, password)
         try:
             try:
                 pages = parse_page_ranges(o.paginas, len(doc))
@@ -95,7 +97,7 @@ def run(ctx: ToolContext) -> list[dict]:
                 if not charged:
                     ctx.charge("heavy")
                     charged = True
-                texts.update(ocr_pages(ctx, inp.path, empty, o.idiomas))
+                texts.update(ocr_pages(ctx, inp.path, empty, o.idiomas, password))
                 notes.append(labels["ocr"].format(pages=_pages_list(empty)))
             except ToolError as exc:
                 if exc.code != ErrorCode.QUOTA_EXCEEDED:

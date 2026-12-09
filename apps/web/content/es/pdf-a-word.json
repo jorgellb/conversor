@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "PDF a Word recupera un documento editable a partir de un PDF para que puedas corregir párrafos, actualizar cifras o reutilizar el contenido sin volver a teclearlo. El resultado es un archivo DOCX que se abre en Word, LibreOffice y Google Docs.",
-    "Hay tres modos. Editable reconstruye títulos, párrafos, listas y tablas como texto normal, que es lo más cómodo para modificar, e inserta las figuras como imágenes. Editable con gráficos vectoriales como imágenes hace lo mismo, pero guarda las figuras y los gráficos con el doble de resolución para que se vean más nítidos. Fiel al diseño prioriza que cada página se parezca al PDF, colocando los elementos en su posición; se ve más parecido, pero cuesta más editarlo. En los modos editables, los encabezados y pies de página que se repiten no se copian, y el aviso del resultado te lo indica.",
+    "Hay tres modos. Editable reconstruye títulos, párrafos, listas y tablas como texto normal, que es lo más cómodo para modificar, e inserta las figuras como imágenes. Editable, con imágenes a doble resolución, hace lo mismo, pero guarda las figuras y los gráficos con el doble de resolución para que se vean más nítidos. Fiel al diseño prioriza que cada página se parezca al PDF, colocando los elementos en su posición; se ve más parecido, pero cuesta más editarlo. En los modos editables, los encabezados y pies de página que se repiten no se copian, y el aviso del resultado te lo indica.",
     "Si el PDF procede de un escáner y no contiene texto, el OCR automático (activado por defecto, en español salvo que elijas otros idiomas) reconoce el texto antes de convertir, de modo que el Word resultante tenga texto real y no solo imágenes; funciona en los modos editables. También puedes limitar la conversión a un rango de páginas cuando solo necesitas una parte del documento.",
     "La conversión se hace en nuestro servidor, que procesa el archivo sin salir a internet y lo borra al vencer el plazo de tu plan. Es una herramienta avanzada: va incluida en el pase de 24 horas, un pago único de 1 € con PayPal."
   ],
@@ -22,7 +22,7 @@
     },
     {
       "q": "¿Y las imágenes y los gráficos?",
-      "a": "Los dos modos editables insertan las figuras del original como imágenes; el de gráficos vectoriales como imágenes lo hace con más resolución, mejor para gráficas y esquemas. Si necesitas que cada figura quede en su sitio exacto de la página, elige Fiel al diseño."
+      "a": "Los dos modos editables insertan las figuras del original como imágenes; «Editable, con imágenes a doble resolución» lo hace con el doble de detalle, mejor para gráficas y esquemas. Si necesitas que cada figura quede en su sitio exacto de la página, elige Fiel al diseño."
     }
   ]
 }

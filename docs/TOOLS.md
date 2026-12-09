@@ -9,11 +9,11 @@ Catálogo publicado en esta entrega: 333 herramientas (F1 43, F2 60, F3 10, F4 1
 | `unir-pdf` / `merge-pdf` | navegador | — | light | F1 | activa | pdf → pdf | redactado, sin revisar |
 | `dividir-pdf` / `split-pdf` | navegador | — | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
 | `girar-pdf` / `rotate-pdf` | híbrida | ocr | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
-| `eliminar-paginas-pdf` / `delete-pdf-pages` | navegador | — | light | F1 | activa | pdf → pdf | redactado, sin revisar |
+| `eliminar-paginas-pdf` / `delete-pdf-pages` | navegador | — | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
 | `extraer-paginas-pdf` / `extract-pdf-pages` | navegador | — | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
-| `organizar-pdf` / `organize-pdf` | navegador | — | light | F1 | activa | pdf → pdf | redactado, sin revisar |
-| `numerar-paginas-pdf` / `add-page-numbers-pdf` | navegador | — | light | F1 | activa | pdf → pdf | redactado, sin revisar |
-| `marca-de-agua-pdf` / `watermark-pdf` | navegador | — | light | F1 | activa | pdf, png, jpg → pdf | redactado, sin revisar |
+| `organizar-pdf` / `organize-pdf` | navegador | — | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
+| `numerar-paginas-pdf` / `add-page-numbers-pdf` | navegador | — | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
+| `marca-de-agua-pdf` / `watermark-pdf` | navegador | — | light | F1 | activa | pdf, png, jpg → pdf, zip | redactado, sin revisar |
 | `editar-pdf` / `edit-pdf` | navegador | — | light | F1 | activa | pdf → pdf | redactado, sin revisar |
 | `rellenar-pdf` / `fill-pdf` | navegador | — | light | F1 | activa | pdf → pdf | redactado, sin revisar |
 | `recortar-pdf` / `crop-pdf` | navegador | — | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
@@ -33,23 +33,23 @@ Catálogo publicado en esta entrega: 333 herramientas (F1 43, F2 60, F3 10, F4 1
 | `comparar-pdf` / `compare-pdf` | navegador | — | light | F2 | activa | pdf → pdf | redactado, sin revisar |
 | `buscar-en-pdf` / `search-pdf` | navegador | — | light | F2 | activa | pdf → csv | redactado, sin revisar |
 | `redactar-pdf` / `redact-pdf` | navegador | — | light | F1 | activa | pdf → pdf | redactado, sin revisar |
-| `webp-a-pdf` / `webp-to-pdf` | navegador | — | light | F1 | activa | webp → pdf | redactado, sin revisar |
-| `gif-a-pdf` / `gif-to-pdf` | navegador | — | light | F1 | activa | gif → pdf | redactado, sin revisar |
-| `bmp-a-pdf` / `bmp-to-pdf` | navegador | — | light | F1 | activa | bmp → pdf | redactado, sin revisar |
-| `tiff-a-pdf` / `tiff-to-pdf` | servidor | pdf | light | F2 | activa | tiff → pdf | redactado, sin revisar |
-| `imagenes-a-pdf` / `images-to-pdf` | híbrida | pdf | light | F1 | activa | jpg, png, webp, gif, bmp, tiff → pdf | redactado, sin revisar |
-| `jpg-a-pdf` / `jpg-to-pdf` | híbrida | pdf | light | F1 | activa | jpg → pdf | redactado, sin revisar |
-| `png-a-pdf` / `png-to-pdf` | híbrida | pdf | light | F1 | activa | png → pdf | redactado, sin revisar |
+| `webp-a-pdf` / `webp-to-pdf` | navegador | — | light | F1 | activa | webp → pdf, zip | redactado, sin revisar |
+| `gif-a-pdf` / `gif-to-pdf` | navegador | — | light | F1 | activa | gif → pdf, zip | redactado, sin revisar |
+| `bmp-a-pdf` / `bmp-to-pdf` | navegador | — | light | F1 | activa | bmp → pdf, zip | redactado, sin revisar |
+| `tiff-a-pdf` / `tiff-to-pdf` | servidor | pdf | light | F2 | activa | tiff → pdf, zip | redactado, sin revisar |
+| `imagenes-a-pdf` / `images-to-pdf` | híbrida | pdf | light | F1 | activa | jpg, png, webp, gif, bmp, tiff → pdf, zip | redactado, sin revisar |
+| `jpg-a-pdf` / `jpg-to-pdf` | híbrida | pdf | light | F1 | activa | jpg → pdf, zip | redactado, sin revisar |
+| `png-a-pdf` / `png-to-pdf` | híbrida | pdf | light | F1 | activa | png → pdf, zip | redactado, sin revisar |
 | `pdf-a-jpg` / `pdf-to-jpg` | híbrida | pdf | light | F1 | activa | pdf → jpg, zip | redactado, sin revisar |
 | `pdf-a-png` / `pdf-to-png` | híbrida | pdf | light | F1 | activa | pdf → png, zip | redactado, sin revisar |
 | `pdf-a-webp` / `pdf-to-webp` | híbrida | pdf | light | F2 | activa | pdf → webp, zip | redactado, sin revisar |
 | `pdf-a-imagenes` / `pdf-to-images` | híbrida | pdf | light | F1 | activa | pdf → zip | redactado, sin revisar |
 | `escaner-pdf` / `pdf-scanner` | navegador | — | light | F2 | activa | jpg, png, webp → pdf | redactado, sin revisar |
 | `generar-contrasena` / `password-generator` | navegador | — | light | F1 | activa | — → pantalla | redactado, sin revisar |
-| `png-a-jpg` / `png-to-jpg` | navegador | — | light | F5 | activa | png → jpg | redactado, sin revisar |
-| `webp-a-jpg` / `webp-to-jpg` | navegador | — | light | F5 | activa | webp → jpg | redactado, sin revisar |
-| `comprimir-imagen` / `compress-image` | navegador | — | light | F5 | activa | jpg, png, webp → jpg, png, webp | redactado, sin revisar |
-| `redimensionar-imagen` / `resize-image` | navegador | — | light | F5 | activa | jpg, png, webp → jpg, png, webp | redactado, sin revisar |
+| `png-a-jpg` / `png-to-jpg` | navegador | — | light | F5 | activa | png → jpg, zip | redactado, sin revisar |
+| `webp-a-jpg` / `webp-to-jpg` | navegador | — | light | F5 | activa | webp → jpg, zip | redactado, sin revisar |
+| `comprimir-imagen` / `compress-image` | navegador | — | light | F5 | activa | jpg, png, webp → jpg, png, webp, zip | redactado, sin revisar |
+| `redimensionar-imagen` / `resize-image` | navegador | — | light | F5 | activa | jpg, png, webp → jpg, png, webp, zip | redactado, sin revisar |
 | `jpg-a-png` / `jpg-to-png` | navegador | — | light | F5 | activa | jpg → png, zip | redactado, sin revisar |
 | `webp-a-png` / `webp-to-png` | navegador | — | light | F5 | activa | webp → png, zip | redactado, sin revisar |
 | `gif-a-png` / `gif-to-png` | navegador | — | light | F5 | activa | gif → png, zip | redactado, sin revisar |

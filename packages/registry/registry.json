@@ -486,7 +486,9 @@
       "indexable": true,
       "max_files": null,
       "needs_video": false,
-      "secret_fields": [],
+      "secret_fields": [
+        "contrasena"
+      ],
       "related": [
         "organizar-pdf"
       ],
@@ -559,6 +561,25 @@
               "en": "Auto-orient (straighten sideways or upside-down pages; done on the server)",
               "es": "Autoorientar (enderezar las páginas de lado o del revés; se hace en el servidor)"
             }
+          },
+          "contrasena": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Contraseña del PDF",
+            "x-advanced": true,
+            "x-title": {
+              "en": "PDF password",
+              "es": "Contraseña del PDF"
+            },
+            "writeOnly": true,
+            "format": "password"
           }
         },
         "title": "GirarOptions",
@@ -582,7 +603,8 @@
         "pdf"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -705,7 +727,8 @@
         "pdf"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -776,7 +799,8 @@
         "pdf"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -1080,7 +1104,8 @@
         "jpg"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -4003,7 +4028,8 @@
         "webp"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -4323,7 +4349,8 @@
         "gif"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -4643,7 +4670,8 @@
         "bmp"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -4963,7 +4991,8 @@
         "tiff"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F2",
       "launch": true,
@@ -5288,7 +5317,8 @@
         "tiff"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -5609,7 +5639,8 @@
         "jpg"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -5930,7 +5961,8 @@
         "png"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -6260,7 +6292,9 @@
       "indexable": true,
       "max_files": null,
       "needs_video": false,
-      "secret_fields": [],
+      "secret_fields": [
+        "contrasena"
+      ],
       "related": [
         "jpg-a-pdf",
         "pdf-a-png"
@@ -6376,6 +6410,25 @@
               "en": "Organization",
               "es": "Organización"
             }
+          },
+          "contrasena": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Contraseña del PDF",
+            "x-advanced": true,
+            "x-title": {
+              "en": "PDF password",
+              "es": "Contraseña del PDF"
+            },
+            "writeOnly": true,
+            "format": "password"
           }
         },
         "title": "PdfAJpgOptions",
@@ -6408,7 +6461,9 @@
       "indexable": true,
       "max_files": null,
       "needs_video": false,
-      "secret_fields": [],
+      "secret_fields": [
+        "contrasena"
+      ],
       "related": [
         "png-a-pdf",
         "pdf-a-jpg"
@@ -6513,6 +6568,25 @@
               "en": "Organization",
               "es": "Organización"
             }
+          },
+          "contrasena": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Contraseña del PDF",
+            "x-advanced": true,
+            "x-title": {
+              "en": "PDF password",
+              "es": "Contraseña del PDF"
+            },
+            "writeOnly": true,
+            "format": "password"
           }
         },
         "title": "PdfAPngOptions",
@@ -6545,7 +6619,9 @@
       "indexable": true,
       "max_files": null,
       "needs_video": false,
-      "secret_fields": [],
+      "secret_fields": [
+        "contrasena"
+      ],
       "related": [
         "webp-a-pdf",
         "pdf-a-jpg"
@@ -6656,6 +6732,25 @@
               "en": "Organization",
               "es": "Organización"
             }
+          },
+          "contrasena": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Contraseña del PDF",
+            "x-advanced": true,
+            "x-title": {
+              "en": "PDF password",
+              "es": "Contraseña del PDF"
+            },
+            "writeOnly": true,
+            "format": "password"
           }
         },
         "title": "PdfAWebpOptions",
@@ -6687,7 +6782,9 @@
       "indexable": true,
       "max_files": null,
       "needs_video": false,
-      "secret_fields": [],
+      "secret_fields": [
+        "contrasena"
+      ],
       "related": [
         "imagenes-a-pdf"
       ],
@@ -6841,6 +6938,25 @@
               "en": "Organization",
               "es": "Organización"
             }
+          },
+          "contrasena": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Contraseña del PDF",
+            "x-advanced": true,
+            "x-title": {
+              "en": "PDF password",
+              "es": "Contraseña del PDF"
+            },
+            "writeOnly": true,
+            "format": "password"
           }
         },
         "title": "PdfAImagenesOptions",
@@ -7083,7 +7199,8 @@
         "png"
       ],
       "outputs": [
-        "jpg"
+        "jpg",
+        "zip"
       ],
       "phase": "F5",
       "launch": true,
@@ -7154,7 +7271,8 @@
         "webp"
       ],
       "outputs": [
-        "jpg"
+        "jpg",
+        "zip"
       ],
       "phase": "F5",
       "launch": true,
@@ -7229,7 +7347,8 @@
       "outputs": [
         "jpg",
         "png",
-        "webp"
+        "webp",
+        "zip"
       ],
       "phase": "F5",
       "launch": true,
@@ -7340,7 +7459,8 @@
       "outputs": [
         "jpg",
         "png",
-        "webp"
+        "webp",
+        "zip"
       ],
       "phase": "F5",
       "launch": true,
@@ -13735,7 +13855,9 @@
       "indexable": true,
       "max_files": null,
       "needs_video": false,
-      "secret_fields": [],
+      "secret_fields": [
+        "contrasena"
+      ],
       "related": [
         "ocr-pdf",
         "pdf-a-word"
@@ -13836,6 +13958,25 @@
               "en": "Page separator",
               "es": "Separación entre páginas"
             }
+          },
+          "contrasena": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Contraseña del PDF",
+            "x-advanced": true,
+            "x-title": {
+              "en": "PDF password",
+              "es": "Contraseña del PDF"
+            },
+            "writeOnly": true,
+            "format": "password"
           }
         },
         "title": "PdfATxtOptions",
@@ -19578,8 +19719,8 @@
                 "es": "Editable"
               },
               "editable_imagenes": {
-                "en": "Editable with vector graphics as images",
-                "es": "Editable con gráficos vectoriales como imágenes"
+                "en": "Editable, with images at double resolution",
+                "es": "Editable, con imágenes a doble resolución"
               },
               "fiel": {
                 "en": "Faithful layout (harder to edit)",
@@ -19689,8 +19830,8 @@
                 "es": "Editable"
               },
               "editable_imagenes": {
-                "en": "Editable with vector graphics as images",
-                "es": "Editable con gráficos vectoriales como imágenes"
+                "en": "Editable, with images at double resolution",
+                "es": "Editable, con imágenes a doble resolución"
               },
               "fiel": {
                 "en": "Faithful layout (harder to edit)",
@@ -19800,8 +19941,8 @@
                 "es": "Editable"
               },
               "editable_imagenes": {
-                "en": "Editable with vector graphics as images",
-                "es": "Editable con gráficos vectoriales como imágenes"
+                "en": "Editable, with images at double resolution",
+                "es": "Editable, con imágenes a doble resolución"
               },
               "fiel": {
                 "en": "Faithful layout (harder to edit)",
@@ -21214,8 +21355,8 @@
                 "es": "Editable"
               },
               "editable_imagenes": {
-                "en": "Editable with vector graphics as images",
-                "es": "Editable con gráficos vectoriales como imágenes"
+                "en": "Editable, with images at double resolution",
+                "es": "Editable, con imágenes a doble resolución"
               },
               "fiel": {
                 "en": "Faithful layout (harder to edit)",
@@ -21412,6 +21553,31 @@
             "x-title": {
               "en": "Page separator",
               "es": "Separación entre páginas"
+            }
+          },
+          "contrasena": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Contraseña del PDF",
+            "x-advanced": true,
+            "x-show-if": {
+              "formato": [
+                "txt",
+                "jpg",
+                "png",
+                "webp"
+              ]
+            },
+            "x-title": {
+              "en": "PDF password",
+              "es": "Contraseña del PDF"
             }
           },
           "diseno": {
