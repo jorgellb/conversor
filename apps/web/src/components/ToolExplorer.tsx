@@ -32,7 +32,9 @@ export function FavoriteStar({ slug, name }: { slug: string; name: string }) {
       type="button"
       aria-pressed={on}
       aria-label={`${on ? t("unfavorite") : t("favorite")}: ${name}`}
-      className="text-xl leading-none"
+      // 36 px para el dedo (eran 18 × 20, encima del enlace de la tarjeta), con el margen negativo para que la tarjeta
+      // no cambie de tamaño.
+      className="-m-2 grid h-9 w-9 place-items-center rounded-full text-xl leading-none hover:bg-[var(--card-2)]"
       style={{ color: on ? "var(--color-brand-500)" : "var(--muted)" }}
       onClick={() => setOn(toggleFavorite(slug).includes(slug))}
     >

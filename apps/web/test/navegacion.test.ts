@@ -20,6 +20,12 @@ describe("selector de idioma", () => {
   });
 });
 
+describe("estrella de favoritas de las tarjetas", () => {
+  it("mide 36 px (era de 18 × 20, encima del enlace de la tarjeta) sin agrandar la tarjeta", () => {
+    expect(read("components/ToolExplorer.tsx")).toMatch(/className="-m-2 grid h-9 w-9 place-items-center/);
+  });
+});
+
 describe("página que no existe", () => {
   it("las rutas que llaman a notFound() dan sus metadatos, para que el título no pase al de la portada al hidratar", () => {
     // El HTML salía con «Página no encontrada», pero la carga de React llevaba los de la ruta (ninguno: el del layout).
