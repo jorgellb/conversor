@@ -32,7 +32,9 @@ export function FavoriteStar({ slug, name }: { slug: string; name: string }) {
       type="button"
       aria-pressed={on}
       aria-label={`${on ? t("unfavorite") : t("favorite")}: ${name}`}
-      className="text-xl leading-none"
+      // 36 px para el dedo (eran 18 × 20, encima del enlace de la tarjeta), con el margen negativo para que la tarjeta
+      // no cambie de tamaño.
+      className="-m-2 grid h-9 w-9 place-items-center rounded-full text-xl leading-none hover:bg-[var(--card-2)]"
       style={{ color: on ? "var(--color-brand-500)" : "var(--muted)" }}
       onClick={() => setOn(toggleFavorite(slug).includes(slug))}
     >
@@ -107,9 +109,13 @@ export function ToolExplorer({ tools }: { tools: ToolLink[] }) {
           autoComplete="off"
         />
       </div>
-      {query.trim() && (
+      {/* El aviso de «ninguna», en una región que está siempre en la página: si aparece ya con el texto dentro, no
+          siempre se anuncia. */}
+      <p className={query.trim() && results.length === 0 ? "muted mt-3" : "sr-only"} role="status">
+        {query.trim() && results.length === 0 ? t("noResults") : ""}
+      </p>
+      {query.trim() && results.length > 0 && (
         <ul className="mt-3 flex flex-col gap-1" aria-live="polite">
-          {results.length === 0 && <li className="muted">{t("noResults")}</li>}
           {corrected && (
             <li className="muted text-sm" data-search-corrected>
               {t("searchCorrected", { query: corrected })}

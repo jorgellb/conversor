@@ -41,6 +41,8 @@ import { loadPhoto, photoFile, releasePhoto, type EditorPhoto } from "@/lib/coll
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import { printPdf } from "@/lib/print";
 import type { ClientSpec } from "@/lib/registry";
+import { onTablistKeyDown } from "@/lib/tabs";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { OptionsForm, defaultsOf } from "../../OptionsForm";
 import { CameraDialog } from "../../f5/collage/CameraDialog";
@@ -49,7 +51,7 @@ import { Check, ColorInput, Range, Section, Select, TextArea } from "../../f5/co
 
 const CollageStage = dynamic(() => import("../../f5/collage/CollageStage").then((m) => m.CollageStage), {
   ssr: false,
-  loading: () => <div className="aspect-[148/105] w-full animate-pulse rounded bg-gray-100 dark:bg-gray-800" />,
+  loading: () => <div className="aspect-[148/105] w-full animate-pulse rounded bg-[color:var(--card-2)]" />,
 });
 
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif";
@@ -194,6 +196,7 @@ export function CardView({ spec }: { spec: ClientSpec }) {
   const [status, setStatus] = useState("");
   const [fontsVersion, setFontsVersion] = useState(0);
   const [result, setResult] = useState<Result>({ kind: "idle" });
+  const resultLink = useFocusWhenLost<HTMLAnchorElement>(result.kind === "done" ? result : null);
   const fileInput = useRef<HTMLInputElement>(null);
   const listInput = useRef<HTMLInputElement>(null);
   const cameraButton = useRef<HTMLButtonElement>(null);
@@ -606,13 +609,20 @@ export function CardView({ spec }: { spec: ClientSpec }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap gap-2">
-            <div role="tablist" aria-label={t("faces.label")} className="flex flex-wrap gap-2">
+            <div
+              role="tablist"
+              aria-label={t("faces.label")}
+              className="flex flex-wrap gap-2"
+              tabIndex={-1}
+              onKeyDown={onTablistKeyDown}
+            >
               {faces.map((_, i) => (
                 <button
                   key={i}
                   type="button"
                   role="tab"
                   aria-selected={i === current}
+                  tabIndex={i === current ? 0 : -1}
                   data-card-face={i}
                   className={i === current ? "btn" : "btn-secondary btn"}
                   onClick={() => {
@@ -731,7 +741,9 @@ export function CardView({ spec }: { spec: ClientSpec }) {
                     </button>
                     <button
                       type="button"
-                      className="absolute right-0 top-0 rounded bg-white/90 px-1 text-xs dark:bg-gray-900/90"
+                      // Fondo del tema (D-274), no blanco y gris fijos, y del tamaño mínimo para el dedo (24 px).
+                      className="absolute right-0 top-0 min-h-6 min-w-6 rounded px-1 text-xs"
+                      style={{ background: "color-mix(in srgb, var(--card) 90%, transparent)" }}
                       aria-label={t("removePhoto", { name: p.id })}
                       onClick={() => dropPhoto(p)}
                     >
@@ -1019,8 +1031,18 @@ export function CardView({ spec }: { spec: ClientSpec }) {
                   aria-label={s[locale]}
                   onClick={() => addItem(newSticker(doc.size, s.id))}
                 >
+                  {/* Con contorno del color del texto: el bocadillo blanco no se veía sobre el botón blanco, ni la nota
+                      negra sobre el botón oscuro. */}
                   <svg viewBox="0 0 100 100" className="h-5 w-5" aria-hidden>
-                    <path d={s.path} fill={s.color} fillRule={s.evenodd ? "evenodd" : "nonzero"} />
+                    <path
+                      d={s.path}
+                      fill={s.color}
+                      fillRule={s.evenodd ? "evenodd" : "nonzero"}
+                      stroke="currentColor"
+                      strokeOpacity={0.45}
+                      strokeWidth={4}
+                      strokeLinejoin="round"
+                    />
                   </svg>
                 </button>
               ))}
@@ -1205,8 +1227,15 @@ export function CardView({ spec }: { spec: ClientSpec }) {
                   {result.notes.join(" ")}
                 </p>
               )}
-              {result.outputs.map((o) => (
-                <a key={o.url} className="btn" href={o.url} download={o.name} data-card-download>
+              {result.outputs.map((o, i) => (
+                <a
+                  key={o.url}
+                  ref={i === 0 ? resultLink : undefined}
+                  className="btn"
+                  href={o.url}
+                  download={o.name}
+                  data-card-download
+                >
                   {t("download", { name: o.name })}
                 </a>
               ))}

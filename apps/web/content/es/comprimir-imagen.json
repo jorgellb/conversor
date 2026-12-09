@@ -14,7 +14,7 @@
     },
     {
       "q": "Mi PNG apenas ha bajado, ¿por qué?",
-      "a": "PNG es un formato sin pérdida y la calidad no le afecta: el navegador solo puede volver a guardarlo igual. Para reducirlo de verdad elige WEBP como formato de salida o pon un ancho máximo."
+      "a": "PNG es un formato sin pérdida y la calidad no le afecta: oxipng lo vuelve a guardar de forma más compacta sin cambiar ni un píxel, pero si ya venía optimizado apenas queda margen. Para reducirlo de verdad elige WEBP como formato de salida o pon un ancho máximo."
     },
     {
       "q": "¿En qué se diferencia de redimensionar?",

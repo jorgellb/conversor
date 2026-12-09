@@ -2,7 +2,7 @@
 # Imagen base común de Python (3.3) y una imagen por grupo encima. Se construye en GitHub Actions:
 #   docker build -f workers/Dockerfile --target <api|worker-pdf|worker-ocr|worker-office|worker-media|worker-convert|worker-av|worker-ai|worker-sign> .
 ARG PYTHON_IMAGE=python:3.12.16-slim-bookworm
-ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.6
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.13
 
 FROM ${UV_IMAGE} AS uv
 

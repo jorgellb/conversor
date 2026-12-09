@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { askViewer, askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import type { ClientSpec } from "@/lib/registry";
+import { onTablistKeyDown } from "@/lib/tabs";
 
 import { FileSources } from "../extras/FileSources";
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
@@ -210,13 +211,14 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
       </p>
       {fa && fb && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <div className="flex gap-1" role="tablist" aria-label={t("view")}>
+          <div className="flex gap-1" role="tablist" aria-label={t("view")} tabIndex={-1} onKeyDown={onTablistKeyDown}>
             {(["text", "overlay", "slider"] as const).map((v) => (
               <button
                 key={v}
                 type="button"
                 role="tab"
                 aria-selected={view === v}
+                tabIndex={view === v ? 0 : -1}
                 className={view === v ? "btn px-3 py-1" : "btn-secondary btn px-3 py-1"}
                 onClick={() => setView(v)}
               >
@@ -276,7 +278,13 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
               ))}
             </ol>
           </aside>
-          <div className="flex gap-3 overflow-x-auto">
+          {/* Se desplaza en horizontal cuando las dos columnas no caben: con el teclado también (axe). */}
+          <div
+            className="flex gap-3 overflow-x-auto"
+            role="region"
+            aria-label={`${t("fileA")} / ${t("fileB")}`}
+            tabIndex={0}
+          >
             {pageColumn("a", docA.doc)}
             {pageColumn("b", docB.doc)}
           </div>
@@ -287,7 +295,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
           <div className="flex items-center gap-2 text-sm">
             <button
               type="button"
-              className="btn-secondary btn px-2"
+              className="btn-secondary btn min-w-9 px-2"
               disabled={page === 0}
               onClick={() => setPage(page - 1)}
               aria-label={t("prev")}
@@ -297,7 +305,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
             <span>{t("page", { n: page + 1, total: pages })}</span>
             <button
               type="button"
-              className="btn-secondary btn px-2"
+              className="btn-secondary btn min-w-9 px-2"
               disabled={page >= pages - 1}
               onClick={() => setPage(page + 1)}
               aria-label={t("next")}

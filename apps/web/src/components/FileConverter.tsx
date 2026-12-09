@@ -114,49 +114,54 @@ export function FileConverter({ routes, basePath }: { routes: Record<string, Opt
           {sharedNote}
         </p>
       )}
-      {busy && <p className="muted text-sm">{t("detecting")}</p>}
-      {found.length > 0 && !busy && (
-        <section aria-live="polite" className="flex flex-col gap-3" data-converter-result>
-          {kinds.length > 1 ? (
-            <p role="alert">{t("mixed", { kinds: kinds.map((k) => (k ? formatName(k) : "?")).join(", ") })}</p>
-          ) : !kind ? (
-            <p role="alert">{t("unknown")}</p>
+      {/* Lo que se ha visto se anuncia desde una zona que ya estaba en la página: la de antes aparecía con su texto (y no
+          siempre se leía) y llevaba dentro todos los botones de conversión, que se leían uno tras otro. */}
+      <div role="status">
+        {busy ? (
+          <p className="muted text-sm">{t("detecting")}</p>
+        ) : found.length === 0 ? null : kinds.length > 1 ? (
+          <p className="checkout-error">
+            {t("mixed", { kinds: kinds.map((k) => (k ? formatName(k) : "?")).join(", ") })}
+          </p>
+        ) : !kind ? (
+          <p className="checkout-error">{t("unknown")}</p>
+        ) : (
+          <p className="font-medium" data-converter-kind={kind}>
+            {t("detected", { count: found.length, kind: formatName(kind) })}
+          </p>
+        )}
+      </div>
+      {found.length > 0 && !busy && kind && (
+        <section className="flex flex-col gap-3" data-converter-result>
+          {mismatched.map((f) => (
+            <p key={f.name} className="text-sm text-warn">
+              {t("mismatch", { name: f.name, declared: formatName(f.declared), real: formatName(f.kind!) })}
+            </p>
+          ))}
+          {options.length ? (
+            groups.map(([group, list]) => (
+              <div key={group}>
+                <h2 className="mb-1 text-sm font-semibold">{t(`groups.${group}`)}</h2>
+                <ul className="flex flex-wrap gap-2">
+                  {list.map((o) => (
+                    <li key={o.to}>
+                      <button
+                        type="button"
+                        className="btn-secondary btn"
+                        data-converter-to={o.to}
+                        onClick={() => go(o.to)}
+                        title={t(WHERE[o.where])}
+                      >
+                        {formatName(o.to)}
+                        <span className="muted ml-1 text-xs">{t(`${WHERE[o.where]}Short`)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
           ) : (
-            <>
-              <p className="font-medium" data-converter-kind={kind}>
-                {t("detected", { count: found.length, kind: formatName(kind) })}
-              </p>
-              {mismatched.map((f) => (
-                <p key={f.name} className="text-sm text-warn">
-                  {t("mismatch", { name: f.name, declared: formatName(f.declared), real: formatName(f.kind!) })}
-                </p>
-              ))}
-              {options.length ? (
-                groups.map(([group, list]) => (
-                  <div key={group}>
-                    <h2 className="mb-1 text-sm font-semibold">{t(`groups.${group}`)}</h2>
-                    <ul className="flex flex-wrap gap-2">
-                      {list.map((o) => (
-                        <li key={o.to}>
-                          <button
-                            type="button"
-                            className="btn-secondary btn"
-                            data-converter-to={o.to}
-                            onClick={() => go(o.to)}
-                            title={t(WHERE[o.where])}
-                          >
-                            {formatName(o.to)}
-                            <span className="muted ml-1 text-xs">{t(`${WHERE[o.where]}Short`)}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))
-              ) : (
-                <p>{t("none")}</p>
-              )}
-            </>
+            <p>{t("none")}</p>
           )}
         </section>
       )}

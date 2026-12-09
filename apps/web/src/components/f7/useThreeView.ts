@@ -16,7 +16,11 @@ export interface ThreeView {
   invalidate: () => void;
 }
 
-export function useThreeView(): {
+/**
+ * `label` nombra el lienzo: es él quien recibe el foco (flechas para desplazar la vista, D-260), y un lector de
+ * pantalla anunciaba un lienzo sin nombre dentro de la imagen con nombre que lo envolvía.
+ */
+export function useThreeView(label: string): {
   mountRef: React.RefObject<HTMLDivElement | null>;
   view: ThreeView | null;
   failed: boolean;
@@ -85,6 +89,13 @@ export function useThreeView(): {
       setView(null);
     };
   }, []);
+
+  useEffect(() => {
+    const canvas = view?.renderer.domElement;
+    if (!canvas) return;
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", label);
+  }, [view, label]);
 
   return { mountRef, view, failed };
 }

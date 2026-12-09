@@ -75,6 +75,9 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
             {to.map((value, i) => (
               <input
                 key={i}
+                // El destinatario recién añadido recibe el foco (y, con el tercero, «Añadir» desaparece).
+                // oxlint-disable-next-line jsx-a11y/no-autofocus
+                autoFocus={i > 0}
                 className="field"
                 type="email"
                 required={i === 0}
@@ -102,11 +105,10 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
         <button type="submit" className="btn self-start" disabled={state.kind === "sending" || state.kind === "sent"}>
           {state.kind === "sending" ? t("sending") : t("send")}
         </button>
-        {state.kind === "sent" && (
-          <p role="status" className="text-sm">
-            {t("sent")}
-          </p>
-        )}
+        {/* Siempre en la página: una zona que aparece ya con su texto no siempre se anuncia. */}
+        <p role="status" className="text-sm">
+          {state.kind === "sent" ? t("sent") : ""}
+        </p>
         {state.kind === "error" && (
           <p role="alert" className="text-sm text-danger">
             {te.has(state.code) ? te(state.code) : te("INTERNAL")}

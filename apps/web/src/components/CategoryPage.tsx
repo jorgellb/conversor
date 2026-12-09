@@ -75,7 +75,7 @@ export async function CategoryPage({ id, locale }: { id: string; locale: Locale 
       <header className="cat-hero relative pb-8 pt-2 sm:pb-10" style={categoryColor(id)}>
         <div className="relative">
           <div>
-            <nav aria-label="Breadcrumb" className="muted mb-4 text-xs">
+            <nav aria-label={tt("breadcrumbLabel")} className="muted mb-4 text-xs">
               <Link href={`/${locale}`}>{t("breadcrumbHome")}</Link> › <span aria-current="page">{title}</span>
             </nav>
             <p className="eyebrow">

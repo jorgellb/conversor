@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import type { ClientSpec } from "@/lib/registry";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { FileSources } from "../extras/FileSources";
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
@@ -50,13 +51,15 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
   const [clickTop, setClickTop] = useState<number | null>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const [result, setResult] = useState<{ name: string; url: string } | null>(null);
+  const resultLink = useFocusWhenLost<HTMLAnchorElement>(result);
   const [error, setError] = useState<string | null>(null);
-  const { doc } = useWorkerDoc(file);
+  const { doc, error: docError } = useWorkerDoc(file);
 
   const [outlineLoaded, setLoaded] = useState(false);
   // El árbol se lee antes de que el visor abra el documento: sin esperar a los dos, la página de destino se recortaba a
   // la 1 porque aún no se sabía cuántas páginas hay (fallo intermitente de la CI, D-194).
   const loaded = outlineLoaded && Boolean(doc);
+  const failure = error ?? docError;
 
   useEffect(() => {
     if (!file) return;
@@ -321,9 +324,12 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
             </button>
           </div>
           {!loaded ? (
-            <p className="muted text-sm" role="status">
-              {t("loading")}
-            </p>
+            // Con el archivo dañado, «Leyendo los marcadores…» se quedaba para siempre junto al error.
+            !failure && (
+              <p className="muted text-sm" role="status">
+                {t("loading")}
+              </p>
+            )
           ) : tree.length ? (
             renderTree(tree, 0)
           ) : (
@@ -334,7 +340,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
           <div className="flex items-center gap-2 text-sm">
             <button
               type="button"
-              className="btn-secondary btn px-2"
+              className="btn-secondary btn min-w-9 px-2"
               disabled={page <= 0}
               onClick={() => {
                 setPage(page - 1);
@@ -347,7 +353,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
             <span>{t("page", { n: page + 1, total: doc?.pages.length ?? 0 })}</span>
             <button
               type="button"
-              className="btn-secondary btn px-2"
+              className="btn-secondary btn min-w-9 px-2"
               disabled={!doc || page >= doc.pages.length - 1}
               onClick={() => {
                 setPage(page + 1);
@@ -483,14 +489,14 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
           />
         </label>
         {result && (
-          <a className="btn-secondary btn" href={result.url} download={result.name}>
+          <a ref={resultLink} className="btn-secondary btn" href={result.url} download={result.name}>
             {tt("download")} · {result.name}
           </a>
         )}
       </div>
-      {error && (
+      {failure && (
         <p role="alert" className="card p-4 text-danger">
-          {te.has(error) ? te(error) : te("INTERNAL")}
+          {te.has(failure) ? te(failure) : te("INTERNAL")}
         </p>
       )}
     </div>

@@ -350,8 +350,9 @@ def _mask_contours(mask: np.ndarray, pixel_mm: float) -> list[np.ndarray]:
 
     png = io.BytesIO()
     Image.fromarray(np.where(mask, 0, 255).astype(np.uint8)).convert("RGB").save(png, "PNG")
-    svg = vtracer.convert_raw_image_to_svg(png.getvalue(), img_format="png", colormode="binary", mode="polygon", filter_speckle=4,
-                                           corner_threshold=60, length_threshold=4.0, path_precision=3)
+    config = vtracer.Config(clustering="binary", mode="polygon", filter_speckle=4, corner_threshold=60, length_threshold=4.0,
+                            path_precision=3)
+    svg = config.convert_bytes(png.getvalue(), format="png")
     contours, _rule = svg_contours(svg.encode("utf-8"))
     # vtracer dibuja en píxeles de la imagen: de «px de SVG» a píxeles y de ahí a milímetros.
     return [c / PX_MM * pixel_mm for c in contours]

@@ -13,6 +13,7 @@ import type { OwnCertificate } from "@/lib/p12";
 import { identityToken } from "@/lib/identity";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob } from "@/lib/server-job";
+import { STICKY_PANEL_LG } from "@/lib/sticky-bar";
 
 import { solveTurnstile } from "../turnstile";
 import { SignatureDialog, toPngDataUrl } from "./SignatureDialog";
@@ -171,7 +172,8 @@ export function SignPanel({
 
   return (
     <aside
-      className="flex flex-col gap-3 text-sm lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-80 lg:self-start lg:overflow-y-auto"
+      // Va antes de las páginas también en el código: en el móvil se ve antes y el tabulador sigue ese orden.
+      className={`flex flex-col gap-3 text-sm lg:order-last lg:w-80 ${STICKY_PANEL_LG}`}
       aria-label={t("panel")}
     >
       {form?.signed && (

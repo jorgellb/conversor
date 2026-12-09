@@ -9,6 +9,8 @@ import { askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
+import { STICKY_BAR_END, STICKY_BAR_ROW, STICKY_BAR_TOP, STICKY_PANEL_LG, stickyBarRef } from "@/lib/sticky-bar";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import {
   findMatches,
   findPattern,
@@ -113,6 +115,13 @@ const ICON: Record<Tool, string> = {
   underline: "U̲",
   strikeout: "S̶",
 };
+/** Dirección de cada flecha del teclado, en puntos de la página (y hacia abajo). */
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
 const KEEP_TOOL: Tool[] = [
   "rect",
   "ellipse",
@@ -190,6 +199,9 @@ export function PdfEditor({
   const [saveMode, setSaveMode] = useState<"editable" | "aplanado">("editable");
   const drag = useRef<Drag | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
+  const [imageError, setImageError] = useState(false);
+  // El botón «Guardar PDF» se desactiva mientras guarda y el foco se perdía: al terminar va a la descarga.
+  const downloadLink = useFocusWhenLost<HTMLAnchorElement>(status.kind === "done" ? status : null);
   const tools =
     mode === "editar"
       ? EDIT_TOOLS
@@ -300,6 +312,23 @@ export function PdfEditor({
     setSelected(null);
   }, [pages, selected]);
 
+  const nudgeSelected = useCallback(
+    ([dx, dy]: [number, number], step: number, record: boolean) => {
+      if (!selected) return;
+      const page = pages[selected.page];
+      if (!page) return;
+      const next = pages.map((p, i) =>
+        i === selected.page
+          ? { ...p, objects: p.objects.map((o) => (o.id === selected.id ? moveObj(o, dx * step, dy * step) : o)) }
+          : p,
+      );
+      // Una tecla mantenida es un solo paso para «Deshacer».
+      if (record) setHistory((h) => [...h.slice(-49), pages]);
+      setPages(next);
+    },
+    [pages, selected],
+  );
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (editing) {
@@ -311,6 +340,10 @@ export function PdfEditor({
       if ((e.key === "Delete" || e.key === "Backspace") && selected) {
         e.preventDefault();
         deleteSelected();
+      } else if (ARROWS[e.key] && selected && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Con el teclado se coloca lo elegido (una firma o una imagen aparecen en el centro): 1 punto, o 10 con Mayús.
+        e.preventDefault();
+        nudgeSelected(ARROWS[e.key], e.shiftKey ? 10 : 1, !e.repeat);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         undo();
@@ -318,7 +351,7 @@ export function PdfEditor({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing, selected, deleteSelected, undo]);
+  }, [editing, selected, deleteSelected, undo, nudgeSelected]);
 
   /** Aplica el estilo al objeto seleccionado además de guardarlo para los siguientes. */
   const changeStyle = (patch: Partial<Style>) => {
@@ -955,7 +988,10 @@ export function PdfEditor({
           >
             <label className="flex flex-1 flex-col gap-1">
               {askPassword === "WRONG_PASSWORD" ? te("WRONG_PASSWORD") : tt("passwordFor", { name: file.name })}
+              {/* El cuadro aparece al elegir un PDF cifrado: el foco va a él (se quedaba en la página). */}
               <input
+                // oxlint-disable-next-line jsx-a11y/no-autofocus
+                autoFocus
                 className="field"
                 type="password"
                 autoComplete="off"
@@ -1027,7 +1063,9 @@ export function PdfEditor({
     (selectedObj && ["rect", "ellipse", "polygon", "whiteout"].includes(selectedObj.type));
 
   return (
-    <div className="flex flex-col gap-4">
+    // Sin anclaje de desplazamiento: al cerrar el cuadro de texto la barra pierde la fila de estilos, el navegador
+    // movía la página para compensar y, en el móvil, el toque en otra herramienta (Firma) caía fuera del botón.
+    <div className="flex flex-col gap-4" style={{ overflowAnchor: "none" }}>
       <input
         ref={imageInput}
         type="file"
@@ -1038,8 +1076,14 @@ export function PdfEditor({
         onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
+          setImageError(false);
           if (!f) return;
-          const bitmap = await createImageBitmap(f);
+          // Una imagen dañada fallaba sin decir nada.
+          const bitmap = await createImageBitmap(f).catch(() => null);
+          if (!bitmap) {
+            setImageError(true);
+            return;
+          }
           placeImage({
             data: new Uint8Array(await f.arrayBuffer()),
             format: f.type === "image/png" ? "png" : "jpg",
@@ -1059,32 +1103,39 @@ export function PdfEditor({
         />
       )}
 
+      {/* Debajo de la cabecera fija y, en el móvil, en una sola fila que se desliza (lib/sticky-bar). */}
       <div
-        className="card sticky top-0 z-20 flex flex-wrap items-center gap-2 p-2"
+        ref={stickyBarRef}
+        className={`card sticky z-20 p-2 ${STICKY_BAR_TOP} ${STICKY_BAR_ROW}`}
         role="toolbar"
         aria-label={t("tools")}
         style={{ background: "var(--bg)" }}
       >
-        {tools.map((tl) => (
-          <button
-            key={tl}
-            type="button"
-            title={t(mode === "redactar" && tl === "whiteout" ? "tool_redact" : `tool_${tl}`)}
-            aria-label={t(mode === "redactar" && tl === "whiteout" ? "tool_redact" : `tool_${tl}`)}
-            aria-pressed={tool === tl}
-            className={`${tool === tl ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
-            onClick={() => {
-              setTool(tl);
-              setEditing(null);
-              if (tl === "image") imageInput.current?.click();
-              if (tl === "signature" || tl === "initials") setDialog(tl);
-            }}
-          >
-            <span aria-hidden>{ICON[tl]}</span>
-          </button>
-        ))}
+        {tools.map((tl) => {
+          const name = t(mode === "redactar" && tl === "whiteout" ? "tool_redact" : `tool_${tl}`);
+          return (
+            <button
+              key={tl}
+              type="button"
+              title={name}
+              aria-pressed={tool === tl}
+              className={`${tool === tl ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
+              onClick={() => {
+                setTool(tl);
+                setEditing(null);
+                if (tl === "image") imageInput.current?.click();
+                if (tl === "signature" || tl === "initials") setDialog(tl);
+              }}
+            >
+              {/* El nombre va como texto oculto y no en aria-label: el icono («U̲», «S̶», «Aa») es texto visible que no
+                  coincide con «Subrayar» o «Tachar», y el control por voz no sabría a qué botón se refiere. */}
+              <span aria-hidden>{ICON[tl]}</span>
+              <span className="sr-only">{name}</span>
+            </button>
+          );
+        })}
         <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} />
-        <label className="flex items-center gap-1 text-sm">
+        <label className="flex items-center gap-1 text-sm whitespace-nowrap">
           {t("color")}
           <input
             type="color"
@@ -1093,24 +1144,28 @@ export function PdfEditor({
           />
         </label>
         {showFill && (
-          <label className="flex items-center gap-1 text-sm">
-            <input
-              type="checkbox"
-              checked={style.fill !== null}
-              onChange={(e) => changeStyle({ fill: e.target.checked ? "#FFFFFF" : null })}
-            />
-            {t("fill")}
+          <span className="flex items-center gap-1 text-sm whitespace-nowrap">
+            <label className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={style.fill !== null}
+                onChange={(e) => changeStyle({ fill: e.target.checked ? "#FFFFFF" : null })}
+              />
+              {t("fill")}
+            </label>
+            {/* Una etiqueta con dos campos solo nombra el primero: el color del relleno se quedaba sin nombre. */}
             {style.fill !== null && (
               <input
                 type="color"
+                aria-label={t("fillColor")}
                 value={style.fill}
                 onChange={(e) => changeStyle({ fill: e.target.value.toUpperCase() })}
               />
             )}
-          </label>
+          </span>
         )}
         {showStroke && (
-          <label className="flex items-center gap-1 text-sm">
+          <label className="flex items-center gap-1 text-sm whitespace-nowrap">
             {t("strokeWidth")}
             <input
               className="field w-16"
@@ -1147,20 +1202,23 @@ export function PdfEditor({
             <button
               type="button"
               aria-pressed={style.bold}
-              aria-label={t("bold")}
-              className={style.bold ? "btn px-2 py-1" : "btn-secondary btn px-2 py-1"}
+              title={t("bold")}
+              className={`${style.bold ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
               onClick={() => changeStyle({ bold: !style.bold })}
             >
-              <b>B</b>
+              {/* Como en las herramientas: «B» no está en «Negrita». */}
+              <b aria-hidden>B</b>
+              <span className="sr-only">{t("bold")}</span>
             </button>
             <button
               type="button"
               aria-pressed={style.italic}
-              aria-label={t("italic")}
-              className={style.italic ? "btn px-2 py-1" : "btn-secondary btn px-2 py-1"}
+              title={t("italic")}
+              className={`${style.italic ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
               onClick={() => changeStyle({ italic: !style.italic })}
             >
-              <i>I</i>
+              <i aria-hidden>I</i>
+              <span className="sr-only">{t("italic")}</span>
             </button>
             <select
               className="field w-auto"
@@ -1174,7 +1232,7 @@ export function PdfEditor({
             </select>
           </>
         )}
-        <label className="flex items-center gap-1 text-sm">
+        <label className="flex items-center gap-1 text-sm whitespace-nowrap">
           {t("opacity")}
           <input
             type="range"
@@ -1185,7 +1243,7 @@ export function PdfEditor({
             onChange={(e) => changeStyle({ opacity: Number(e.target.value) })}
           />
         </label>
-        <span className="ml-auto flex gap-2">
+        <span className={STICKY_BAR_END} style={{ background: "var(--bg)", borderColor: "var(--line)" }}>
           <button
             type="button"
             className="btn-secondary btn px-2 py-1"
@@ -1210,6 +1268,11 @@ export function PdfEditor({
       {mode === "redactar" && <p className="muted text-sm">{t("redactHint")}</p>}
       {tool === "polygon" && <p className="muted text-sm">{t("polygonHint")}</p>}
       {mode === "editar" && <p className="muted text-sm">{t("noRewrite")}</p>}
+      {imageError && (
+        <p role="alert" className="text-sm text-danger">
+          {t("sig_uploadError")}
+        </p>
+      )}
 
       <div className="flex flex-col gap-4 lg:flex-row">
         {mode === "editar" && (
@@ -1221,7 +1284,8 @@ export function PdfEditor({
               >
                 <button
                   type="button"
-                  className="text-xs"
+                  className="min-h-6 px-1 text-xs"
+                  aria-current={i === current ? "true" : undefined}
                   onClick={() => {
                     setCurrent(i);
                     document.getElementById(`pagina-${page.key}`)?.scrollIntoView({ behavior: "smooth" });
@@ -1232,7 +1296,7 @@ export function PdfEditor({
                 <div className="flex flex-wrap justify-center gap-1">
                   <button
                     type="button"
-                    className="btn-secondary btn px-1 py-0 text-xs"
+                    className="btn-secondary btn min-h-6 min-w-6 px-1 py-0 text-xs"
                     aria-label={t("pageUp", { n: i + 1 })}
                     onClick={() => pageOp(i, "up")}
                     disabled={i === 0}
@@ -1241,7 +1305,7 @@ export function PdfEditor({
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary btn px-1 py-0 text-xs"
+                    className="btn-secondary btn min-h-6 min-w-6 px-1 py-0 text-xs"
                     aria-label={t("pageDown", { n: i + 1 })}
                     onClick={() => pageOp(i, "down")}
                     disabled={i === pages.length - 1}
@@ -1250,7 +1314,7 @@ export function PdfEditor({
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary btn px-1 py-0 text-xs"
+                    className="btn-secondary btn min-h-6 min-w-6 px-1 py-0 text-xs"
                     aria-label={t("pageRotate", { n: i + 1 })}
                     onClick={() => pageOp(i, "rotate")}
                   >
@@ -1258,7 +1322,7 @@ export function PdfEditor({
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary btn px-1 py-0 text-xs"
+                    className="btn-secondary btn min-h-6 min-w-6 px-1 py-0 text-xs"
                     aria-label={t("pageDelete", { n: i + 1 })}
                     onClick={() => pageOp(i, "delete")}
                     disabled={pages.length === 1}
@@ -1267,7 +1331,7 @@ export function PdfEditor({
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary btn px-1 py-0 text-xs"
+                    className="btn-secondary btn min-h-6 min-w-6 px-1 py-0 text-xs"
                     aria-label={t("pageBlank", { n: i + 1 })}
                     onClick={() => pageOp(i, "blank")}
                   >
@@ -1277,6 +1341,241 @@ export function PdfEditor({
               </div>
             ))}
           </aside>
+        )}
+
+        {mode === "redactar" && (
+          <aside
+            className={`flex flex-col gap-3 lg:order-last lg:w-72 ${STICKY_PANEL_LG}`}
+            aria-label={t("redactPanel")}
+          >
+            <h2 className="font-semibold">{t("redactPanel")}</h2>
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void search();
+              }}
+            >
+              <input
+                className="field"
+                aria-label={t("searchText")}
+                placeholder={t("searchText")}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <button className="btn-secondary btn" type="submit">
+                {t("search")}
+              </button>
+            </form>
+            {found && (
+              <div className="card flex flex-col gap-2 p-2 text-sm" role="status">
+                <span>{t("matches", { count: found.length })}</span>
+                {found.length > 0 && (
+                  <button type="button" className="btn" onClick={() => addMatches(found, [query])}>
+                    {t("redactAll")}
+                  </button>
+                )}
+              </div>
+            )}
+            <fieldset className="flex flex-col gap-1 text-sm">
+              <legend className="font-medium">{t("patterns")}</legend>
+              {PATTERN_NAMES.map((name) => (
+                <label key={name} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={patterns.includes(name)}
+                    onChange={(e) =>
+                      setPatterns((list) => (e.target.checked ? [...list, name] : list.filter((x) => x !== name)))
+                    }
+                  />
+                  {t(`pattern_${name}`)}
+                </label>
+              ))}
+              <button
+                type="button"
+                className="btn-secondary btn mt-1 self-start"
+                onClick={() => void searchPatterns()}
+                disabled={!patterns.length}
+              >
+                {t("redactPatterns")}
+              </button>
+            </fieldset>
+            <label className="flex items-center gap-2 text-sm">
+              {t("boxColor")}
+              <input type="color" value={redactColor} onChange={(e) => setRedactColor(e.target.value.toUpperCase())} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              {t("boxText")}
+              <input
+                className="field"
+                value={redactLabel}
+                maxLength={40}
+                placeholder={t("boxTextNone")}
+                onChange={(e) => setRedactLabel(e.target.value)}
+              />
+            </label>
+            <fieldset className="flex flex-col gap-1 text-sm">
+              <legend className="font-medium">{t("method")}</legend>
+              {(["rasterizar", "eliminar"] as const).map((m) => (
+                <label key={m} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="metodo-redaccion"
+                    value={m}
+                    checked={redactMethod === m}
+                    onChange={() => setRedactMethod(m)}
+                  />
+                  {t(m === "rasterizar" ? "methodRaster" : "methodRemove")}
+                </label>
+              ))}
+            </fieldset>
+            <h3 className="font-medium">{t("areas")}</h3>
+            <ul className="flex flex-col gap-1 text-sm">
+              {pages.flatMap((p, pi) =>
+                p.objects
+                  .filter((o) => o.type === "whiteout")
+                  .map((o) => (
+                    <li key={o.id} className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={() => {
+                          setSelected({ page: pi, id: o.id });
+                          document.getElementById(`pagina-${p.key}`)?.scrollIntoView({ behavior: "smooth" });
+                        }}
+                      >
+                        {t("page", { n: pi + 1 })}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary btn px-2 py-0"
+                        aria-label={t("removeArea")}
+                        onClick={() => setObjects(pi, (objs) => objs.filter((x) => x.id !== o.id))}
+                      >
+                        ✕
+                      </button>
+                    </li>
+                  )),
+              )}
+            </ul>
+            {terms.length > 0 && <p className="muted text-xs">{t("termsChecked", { count: terms.length })}</p>}
+          </aside>
+        )}
+
+        {form && (mode === "editar" || mode === "rellenar") && (form.fields.length > 0 || form.xfa) && (
+          <aside
+            className={`flex flex-col gap-3 lg:order-last lg:w-72 ${STICKY_PANEL_LG}`}
+            aria-label={t("formFields")}
+          >
+            <h2 className="font-semibold">{t("formFields")}</h2>
+            {form.xfa && (
+              <p role="alert" className="card p-2 text-sm">
+                {t("xfaWarning")}
+              </p>
+            )}
+            {form.fields.map((f) => {
+              const id = `campo-${f.name}`;
+              const label = (
+                <span className="text-sm">
+                  {f.name}
+                  {f.page !== null ? ` · ${t("page", { n: f.page + 1 })}` : ""}
+                </span>
+              );
+              if (f.readOnly || !["text", "checkbox", "radio", "dropdown", "optionlist"].includes(f.type)) return null;
+              if (f.type === "checkbox") {
+                return (
+                  <label key={f.name} className="flex items-center gap-2">
+                    <input
+                      id={id}
+                      type="checkbox"
+                      checked={Boolean(values[f.name])}
+                      onChange={(e) => setValues({ ...values, [f.name]: e.target.checked })}
+                    />
+                    {label}
+                  </label>
+                );
+              }
+              if (f.type === "radio") {
+                return (
+                  <fieldset key={f.name} className="flex flex-col gap-1">
+                    <legend>{label}</legend>
+                    {f.options?.map((opt) => (
+                      <label key={opt} className="flex items-center gap-2 text-sm">
+                        <input
+                          type="radio"
+                          name={id}
+                          checked={values[f.name] === opt}
+                          onChange={() => setValues({ ...values, [f.name]: opt })}
+                        />
+                        {opt}
+                      </label>
+                    ))}
+                  </fieldset>
+                );
+              }
+              if (f.type === "dropdown" || f.type === "optionlist") {
+                const multiple = f.type === "optionlist";
+                return (
+                  <label key={f.name} className="flex flex-col gap-1">
+                    {label}
+                    <select
+                      id={id}
+                      className="field"
+                      multiple={multiple}
+                      value={multiple ? ((values[f.name] as string[]) ?? []) : String(values[f.name] ?? "")}
+                      onChange={(e) =>
+                        setValues({
+                          ...values,
+                          [f.name]: multiple
+                            ? Array.from(e.target.selectedOptions).map((o) => o.value)
+                            : e.target.value,
+                        })
+                      }
+                    >
+                      {!multiple && <option value="">—</option>}
+                      {f.options?.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              }
+              return (
+                <label key={f.name} className="flex flex-col gap-1">
+                  {label}
+                  {f.multiline ? (
+                    <textarea
+                      id={id}
+                      className="field"
+                      rows={3}
+                      maxLength={f.maxLength}
+                      value={String(values[f.name] ?? "")}
+                      onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                    />
+                  ) : (
+                    <input
+                      id={id}
+                      className="field"
+                      maxLength={f.maxLength}
+                      value={String(values[f.name] ?? "")}
+                      onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                    />
+                  )}
+                </label>
+              );
+            })}
+          </aside>
+        )}
+        {mode === "firmar" && (
+          <SignPanel
+            form={form}
+            pageCount={pages.length}
+            selected={selectedObj ? { page: selected!.page } : null}
+            onRepeat={repeatSelected}
+            onDigital={setDigital}
+          />
         )}
 
         <div className="flex flex-1 flex-col items-center gap-6">
@@ -1420,21 +1719,8 @@ export function PdfEditor({
           )}
         </div>
 
-        {mode === "firmar" && (
-          <SignPanel
-            form={form}
-            pageCount={pages.length}
-            selected={selectedObj ? { page: selected!.page } : null}
-            onRepeat={repeatSelected}
-            onDigital={setDigital}
-          />
-        )}
-
         {mode === "anotar" && (
-          <aside
-            className="flex flex-col gap-3 lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-72 lg:self-start lg:overflow-y-auto"
-            aria-label={t("comments")}
-          >
+          <aside className={`flex flex-col gap-3 lg:w-72 ${STICKY_PANEL_LG}`} aria-label={t("comments")}>
             <h2 className="font-semibold">{t("comments")}</h2>
             <label className="flex flex-col gap-1 text-sm">
               {t("author")}
@@ -1501,232 +1787,6 @@ export function PdfEditor({
             )}
           </aside>
         )}
-
-        {mode === "redactar" && (
-          <aside
-            className="flex flex-col gap-3 lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-72 lg:self-start lg:overflow-y-auto"
-            aria-label={t("redactPanel")}
-          >
-            <h2 className="font-semibold">{t("redactPanel")}</h2>
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void search();
-              }}
-            >
-              <input
-                className="field"
-                aria-label={t("searchText")}
-                placeholder={t("searchText")}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <button className="btn-secondary btn" type="submit">
-                {t("search")}
-              </button>
-            </form>
-            {found && (
-              <div className="card flex flex-col gap-2 p-2 text-sm" role="status">
-                <span>{t("matches", { count: found.length })}</span>
-                {found.length > 0 && (
-                  <button type="button" className="btn" onClick={() => addMatches(found, [query])}>
-                    {t("redactAll")}
-                  </button>
-                )}
-              </div>
-            )}
-            <fieldset className="flex flex-col gap-1 text-sm">
-              <legend className="font-medium">{t("patterns")}</legend>
-              {PATTERN_NAMES.map((name) => (
-                <label key={name} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={patterns.includes(name)}
-                    onChange={(e) =>
-                      setPatterns((list) => (e.target.checked ? [...list, name] : list.filter((x) => x !== name)))
-                    }
-                  />
-                  {t(`pattern_${name}`)}
-                </label>
-              ))}
-              <button
-                type="button"
-                className="btn-secondary btn mt-1 self-start"
-                onClick={() => void searchPatterns()}
-                disabled={!patterns.length}
-              >
-                {t("redactPatterns")}
-              </button>
-            </fieldset>
-            <label className="flex items-center gap-2 text-sm">
-              {t("boxColor")}
-              <input type="color" value={redactColor} onChange={(e) => setRedactColor(e.target.value.toUpperCase())} />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              {t("boxText")}
-              <input
-                className="field"
-                value={redactLabel}
-                maxLength={40}
-                placeholder={t("boxTextNone")}
-                onChange={(e) => setRedactLabel(e.target.value)}
-              />
-            </label>
-            <fieldset className="flex flex-col gap-1 text-sm">
-              <legend className="font-medium">{t("method")}</legend>
-              {(["rasterizar", "eliminar"] as const).map((m) => (
-                <label key={m} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="metodo-redaccion"
-                    value={m}
-                    checked={redactMethod === m}
-                    onChange={() => setRedactMethod(m)}
-                  />
-                  {t(m === "rasterizar" ? "methodRaster" : "methodRemove")}
-                </label>
-              ))}
-            </fieldset>
-            <h3 className="font-medium">{t("areas")}</h3>
-            <ul className="flex flex-col gap-1 text-sm">
-              {pages.flatMap((p, pi) =>
-                p.objects
-                  .filter((o) => o.type === "whiteout")
-                  .map((o) => (
-                    <li key={o.id} className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        className="underline"
-                        onClick={() => {
-                          setSelected({ page: pi, id: o.id });
-                          document.getElementById(`pagina-${p.key}`)?.scrollIntoView({ behavior: "smooth" });
-                        }}
-                      >
-                        {t("page", { n: pi + 1 })}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secondary btn px-2 py-0"
-                        aria-label={t("removeArea")}
-                        onClick={() => setObjects(pi, (objs) => objs.filter((x) => x.id !== o.id))}
-                      >
-                        ✕
-                      </button>
-                    </li>
-                  )),
-              )}
-            </ul>
-            {terms.length > 0 && <p className="muted text-xs">{t("termsChecked", { count: terms.length })}</p>}
-          </aside>
-        )}
-
-        {form && (mode === "editar" || mode === "rellenar") && (form.fields.length > 0 || form.xfa) && (
-          <aside
-            className="flex flex-col gap-3 lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-72 lg:self-start lg:overflow-y-auto"
-            aria-label={t("formFields")}
-          >
-            <h2 className="font-semibold">{t("formFields")}</h2>
-            {form.xfa && (
-              <p role="alert" className="card p-2 text-sm">
-                {t("xfaWarning")}
-              </p>
-            )}
-            {form.fields.map((f) => {
-              const id = `campo-${f.name}`;
-              const label = (
-                <span className="text-sm">
-                  {f.name}
-                  {f.page !== null ? ` · ${t("page", { n: f.page + 1 })}` : ""}
-                </span>
-              );
-              if (f.readOnly || !["text", "checkbox", "radio", "dropdown", "optionlist"].includes(f.type)) return null;
-              if (f.type === "checkbox") {
-                return (
-                  <label key={f.name} className="flex items-center gap-2">
-                    <input
-                      id={id}
-                      type="checkbox"
-                      checked={Boolean(values[f.name])}
-                      onChange={(e) => setValues({ ...values, [f.name]: e.target.checked })}
-                    />
-                    {label}
-                  </label>
-                );
-              }
-              if (f.type === "radio") {
-                return (
-                  <fieldset key={f.name} className="flex flex-col gap-1">
-                    <legend>{label}</legend>
-                    {f.options?.map((opt) => (
-                      <label key={opt} className="flex items-center gap-2 text-sm">
-                        <input
-                          type="radio"
-                          name={id}
-                          checked={values[f.name] === opt}
-                          onChange={() => setValues({ ...values, [f.name]: opt })}
-                        />
-                        {opt}
-                      </label>
-                    ))}
-                  </fieldset>
-                );
-              }
-              if (f.type === "dropdown" || f.type === "optionlist") {
-                const multiple = f.type === "optionlist";
-                return (
-                  <label key={f.name} className="flex flex-col gap-1">
-                    {label}
-                    <select
-                      id={id}
-                      className="field"
-                      multiple={multiple}
-                      value={multiple ? ((values[f.name] as string[]) ?? []) : String(values[f.name] ?? "")}
-                      onChange={(e) =>
-                        setValues({
-                          ...values,
-                          [f.name]: multiple
-                            ? Array.from(e.target.selectedOptions).map((o) => o.value)
-                            : e.target.value,
-                        })
-                      }
-                    >
-                      {!multiple && <option value="">—</option>}
-                      {f.options?.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                );
-              }
-              return (
-                <label key={f.name} className="flex flex-col gap-1">
-                  {label}
-                  {f.multiline ? (
-                    <textarea
-                      id={id}
-                      className="field"
-                      rows={3}
-                      maxLength={f.maxLength}
-                      value={String(values[f.name] ?? "")}
-                      onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-                    />
-                  ) : (
-                    <input
-                      id={id}
-                      className="field"
-                      maxLength={f.maxLength}
-                      value={String(values[f.name] ?? "")}
-                      onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-                    />
-                  )}
-                </label>
-              );
-            })}
-          </aside>
-        )}
       </div>
       {mode === "rellenar" && form && !form.fields.length && !form.xfa && (
         <p className="muted text-sm">{t("noFields")}</p>
@@ -1774,7 +1834,7 @@ export function PdfEditor({
       )}
       {status.kind === "done" && (
         <section className="card flex flex-col gap-3 p-4" aria-label={tt("result")}>
-          <a className="btn self-start" href={status.url} download={status.name}>
+          <a ref={downloadLink} className="btn self-start" href={status.url} download={status.name}>
             {tt("download")} · {status.name}
           </a>
           {status.notes.map((n) => (

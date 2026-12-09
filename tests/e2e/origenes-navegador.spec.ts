@@ -96,8 +96,9 @@ test("un archivo desde un enlace entra en la herramienta con su nombre", async (
   await field.press("Enter");
   await expect(main.getByText("Informe año 2026.pdf", { exact: true })).toBeVisible();
   expect(asked).toEqual([{ url: "https://www.dropbox.com/s/abc/informe.pdf?dl=0", authorization: "Bearer anon-e2e" }]);
-  // El campo se recoge y queda listo para otro.
+  // El campo se recoge y queda listo para otro; el foco, en «Enlace» (antes se perdía al desactivarse el campo).
   await expect(field).toBeHidden();
+  await expect(main.getByRole("button", { name: "Enlace", exact: true })).toBeFocused();
   await main.getByRole("button", { name: "Enlace", exact: true }).click();
   await expect(field).toHaveValue("");
 });
@@ -128,6 +129,8 @@ test("un enlace que no se puede descargar lo dice con el mensaje de la API y dej
     "No se ha podido abrir esa dirección: comprueba que existe y que es pública.",
   );
   await expect(field).toHaveValue("https://ejemplo.org/privado.pdf");
+  // El foco vuelve al campo para corregirlo.
+  await expect(field).toBeFocused();
   // Sin mensaje de la API, el de la web para ese código.
   await field.fill("https://ejemplo.org/enorme.pdf");
   await field.press("Enter");

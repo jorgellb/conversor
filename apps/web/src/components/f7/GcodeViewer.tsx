@@ -110,12 +110,14 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
   const t = useTranslations("visor3d");
   const te = useTranslations("errors");
   const locale = useLocale();
-  const { mountRef, view, failed } = useThreeView();
   const [model, setModel] = useState<GcodeModel | null>(null);
   const [name, setName] = useState("");
   const [loading, setLoading] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [range, setRange] = useState<[number, number]>([0, 0]);
+  const { mountRef, view, failed } = useThreeView(
+    model ? t("gcodeCanvas", { name, layer: range[1] + 1 }) : t("canvasEmpty"),
+  );
   const [onlyTop, setOnlyTop] = useState(false);
   const [travels, setTravels] = useState(false);
   const [mode, setMode] = useState<ColorMode>("tipo");
@@ -348,20 +350,18 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
             void open(e.dataTransfer.files[0]);
           }}
         >
-          <div
-            ref={mountRef}
-            className="h-full w-full"
-            role="img"
-            aria-label={model ? t("gcodeCanvas", { name, layer: range[1] + 1 }) : t("canvasEmpty")}
-            data-gcode-canvas
-          />
+          <div ref={mountRef} className="h-full w-full" data-gcode-canvas />
           {!model && loading === null && !failed && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
               <p className="muted">{t("dropGcode")}</p>
             </div>
           )}
           {loading !== null && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/60 dark:bg-black/40">
+            // Velo del tema (D-274): el blanco fijo no seguía al tema ni a su contraste.
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2"
+              style={{ background: "color-mix(in srgb, var(--bg) 70%, transparent)" }}
+            >
               <p>{t("reading")}</p>
               <progress max={1} value={loading} className="w-48" aria-label={t("reading")} />
             </div>

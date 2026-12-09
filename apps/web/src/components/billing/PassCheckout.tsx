@@ -6,7 +6,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api, ApiError } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
-import { billingConfig, formatEuros, passState, safeReturn, type BillingConfig, type PassState } from "@/lib/billing";
+import {
+  billingConfig,
+  captureOutcome,
+  formatEuros,
+  passState,
+  safeReturn,
+  type BillingConfig,
+  type PassState,
+} from "@/lib/billing";
 import { userToken } from "@/lib/identity";
 
 type PayPalButtons = { render: (el: HTMLElement) => Promise<void>; close?: () => void; isEligible?: () => boolean };
@@ -68,7 +76,11 @@ export function PassCheckout() {
   const [sdkFailed, setSdkFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [back, setBack] = useState<string | null>(null);
+  // Con los datos de facturación completos, la factura es completa: el aviso de «factura simplificada» no vale (D-273).
+  const [invoiceTo, setInvoiceTo] = useState<string | null>(null);
   const buttonsRef = useRef<HTMLDivElement>(null);
+  // Al pagar desaparece el botón que tenía el foco: pasa a la confirmación, para el teclado y el lector de pantalla.
+  const paidRef = useRef<HTMLParagraphElement>(null);
   const waiverRef = useRef(false);
   waiverRef.current = waiver;
 
@@ -102,7 +114,16 @@ export function PassCheckout() {
         setStep((s) => (s === "paying" || s === "paid" ? s : "ready"));
       })
       .catch(() => setLoadFailed(true));
+    // Solo cambia el aviso de la factura: si no llega, se queda el general.
+    void userToken()
+      .then((token) => api<{ name: string; complete: boolean }>("/v1/billing/profile", { token }))
+      .then((p) => setInvoiceTo(p.complete ? p.name : null))
+      .catch(() => undefined);
   }, [session.isPending, userId, verified, attempt]);
+
+  useEffect(() => {
+    if (step === "paid") paidRef.current?.focus();
+  }, [step]);
 
   const retry = () => {
     setLoadFailed(false);
@@ -123,11 +144,12 @@ export function PassCheckout() {
         method: "POST",
         token,
       });
-      if (res.status === "paid") {
+      const outcome = captureOutcome(res.status);
+      if (outcome === "paid") {
         setPaidUntil(res.pass_until);
         setStep("paid");
       } else {
-        setError(t("pending"));
+        setError(t(outcome));
         setStep("ready");
       }
     },
@@ -227,7 +249,8 @@ export function PassCheckout() {
   const terms = `/${locale}/${locale === "en" ? "terms" : "terminos"}#pase`;
   const fmt = (iso: string) =>
     new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "es-ES", { dateStyle: "long", timeStyle: "short" });
-  const price = cfg ? formatEuros(cfg.price_cents, locale) : "1 €";
+  // Hasta que llega el precio (o si no llega), el de siempre con el formato del idioma: «1 €» o «€1».
+  const price = formatEuros(cfg?.price_cents ?? 100, locale);
 
   return (
     <div className="checkout">
@@ -371,7 +394,8 @@ export function PassCheckout() {
               })}
             </p>
             <p className="muted text-xs">
-              {t.rich("invoiceNote", {
+              {t.rich(invoiceTo ? "invoiceNoteFull" : "invoiceNote", {
+                name: invoiceTo ?? "",
                 link: (chunks) => (
                   <Link href={`${account}#datos-facturacion`} className="underline">
                     {chunks}
@@ -384,7 +408,9 @@ export function PassCheckout() {
 
         {step === "paid" && (
           <div className="flex flex-col gap-3" role="status" data-pass-paid>
-            <p className="checkout-success">{paidUntil ? t("paidUntil", { date: fmt(paidUntil) }) : t("paidTitle")}</p>
+            <p ref={paidRef} tabIndex={-1} className="checkout-success outline-none">
+              {paidUntil ? t("paidUntil", { date: fmt(paidUntil) }) : t("paidTitle")}
+            </p>
             <p className="muted text-sm">{t("paidText")}</p>
             <div className="flex flex-wrap gap-2">
               {back && (

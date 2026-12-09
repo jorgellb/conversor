@@ -31,14 +31,19 @@ export function AdminPage({ tools }: { tools: { slug: string; name: string }[] }
   const t = useTranslations("admin");
   const [data, setData] = useState<Overview | null>(null);
   const [denied, setDenied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [message, setMessage] = useState("");
+  const [flagError, setFlagError] = useState("");
 
   const load = async () => {
     try {
       const token = await userToken();
       setData(await api<Overview>("/v1/admin/overview", { token }));
+      setFailed(false);
     } catch (err) {
+      // Sin permiso, se dice; cualquier otro fallo dejaba «…» para siempre.
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) setDenied(true);
+      else setFailed(true);
     }
   };
   useEffect(() => {
@@ -46,18 +51,49 @@ export function AdminPage({ tools }: { tools: { slug: string; name: string }[] }
   }, []);
 
   const setFlag = async (slug: string, enabled: boolean) => {
-    const token = await userToken();
-    await api(`/v1/admin/flags/${slug}`, { method: "PUT", token, body: { enabled } });
+    setFlagError("");
+    try {
+      const token = await userToken();
+      await api(`/v1/admin/flags/${slug}`, { method: "PUT", token, body: { enabled } });
+    } catch {
+      setFlagError(t("flagFailed"));
+    }
     await load();
   };
   const purge = async () => {
-    const token = await userToken();
-    await api("/v1/admin/purge", { method: "POST", token });
-    setMessage(t("purged"));
+    setMessage("");
+    try {
+      const token = await userToken();
+      await api("/v1/admin/purge", { method: "POST", token });
+      setMessage(t("purged"));
+    } catch {
+      setMessage(t("purgeFailed"));
+    }
   };
 
-  if (denied) return <p className="card p-4">{t("noAccess")}</p>;
-  if (!data) return <p className="muted">…</p>;
+  if (denied)
+    return (
+      <div className="flex flex-col gap-6">
+        <h1 className="text-3xl font-bold">{t("title")}</h1>
+        <p className="card p-4">{t("noAccess")}</p>
+      </div>
+    );
+  if (!data)
+    return failed ? (
+      <div className="flex flex-col gap-6">
+        <h1 className="text-3xl font-bold">{t("title")}</h1>
+        <p role="alert" className="auth-error">
+          {t("loadFailed")}{" "}
+          <button type="button" className="underline" onClick={() => void load()}>
+            {t("retry")}
+          </button>
+        </p>
+      </div>
+    ) : (
+      <p className="acc-loading" role="status">
+        <span className="sr-only">{t("loading")}</span>
+      </p>
+    );
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl font-bold">{t("title")}</h1>
@@ -90,6 +126,7 @@ export function AdminPage({ tools }: { tools: { slug: string; name: string }[] }
       </section>
       <section className="card p-4">
         <h2 className="font-semibold">{t("errors")}</h2>
+        {Object.keys(data.errors_by_tool).length === 0 && <p className="muted mt-2">{t("noErrors")}</p>}
         <ul className="mt-2">
           {Object.entries(data.errors_by_tool).map(([tool, v]) => (
             <li key={tool}>
@@ -100,6 +137,11 @@ export function AdminPage({ tools }: { tools: { slug: string; name: string }[] }
       </section>
       <section className="card p-4">
         <h2 className="font-semibold">{t("flags")}</h2>
+        {flagError && (
+          <p role="alert" className="checkout-error mt-2">
+            {flagError}
+          </p>
+        )}
         <ul className="mt-2 grid gap-1 sm:grid-cols-2">
           {tools.map((tool) => {
             const lockedOff = data.locked_off?.includes(tool.slug) ?? false;

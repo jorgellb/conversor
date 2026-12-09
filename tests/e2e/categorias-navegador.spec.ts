@@ -20,12 +20,14 @@ test("el menú lleva a cada apartado y el apartado lista y filtra sus herramient
   await expect(cards.filter({ visible: true })).not.toHaveCount(total);
   await expect(page.getByRole("link", { name: /Comprimir PDF/ })).toBeVisible();
   await page.getByRole("searchbox").fill("zzzz-nada");
+  // La región de estado está siempre en la página (vacía), para que el aviso se anuncie al aparecer.
+  await expect(page.getByRole("status")).toHaveText(/^Ninguna herramienta de esta categoría coincide/);
   await expect(page.getByRole("status")).toBeVisible();
 });
 
 test("las migas de una herramienta llevan a su apartado, y el idioma al apartado equivalente", async ({ page }) => {
   await page.goto("/es/comprimir-pdf");
-  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "PDF" }).click();
+  await page.getByRole("navigation", { name: "Ruta de navegación" }).getByRole("link", { name: "PDF" }).click();
   await expect(page).toHaveURL(/\/es\/herramientas-pdf$/);
   await page.goto("/es/herramientas-3d");
   await page.getByRole("link", { name: "English" }).click();
@@ -38,6 +40,8 @@ test("en móvil la barra de categorías no saca la página por los lados", async
   const page = await ctx.newPage();
   await page.goto("/es/herramientas-datos");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // El selector de idioma enseña «EN» y su nombre accesible empieza por ese texto (WCAG 2.5.3; axe lo marcaba).
+  await expect(page.getByRole("link", { name: /^EN\b.*Cambiar a inglés/ })).toBeVisible();
   await ctx.close();
 });
 
@@ -65,6 +69,24 @@ test("en escritorio el submenú se abre al pasar el ratón y con el teclado", as
   await expect(menu.getByText("Impresión 3D (G-code)")).toBeHidden();
 });
 
+// Sin la lista de los paneles (sin conexión, fallo del servidor) el panel se quedaba cargando para siempre.
+// Sin service worker: en WebKit, page.route no ve las peticiones que pasan por él (sw.js reclama la página).
+test.describe(() => {
+  test.use({ serviceWorkers: "block" });
+  test("si la lista del submenú no llega, lo dice y deja volver a intentarlo", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 900 });
+    await page.route("**/api/menu/**", (route) => route.fulfill({ status: 503, body: "" }));
+    await page.goto("/es/ayuda");
+    const menu = page.getByRole("navigation", { name: "Categorías" });
+    await menu.getByRole("button", { name: "Herramientas de: PDF" }).click();
+    await expect(menu.getByRole("alert")).toContainText("No se ha podido cargar la lista de herramientas.");
+    await expect(menu.getByRole("link", { name: "Ver todas" })).toHaveAttribute("href", "/es/herramientas-pdf");
+    await page.unroute("**/api/menu/**");
+    await menu.getByRole("button", { name: "Volver a intentar" }).click();
+    await expect(menu.getByRole("link", { name: "PDF a Word" })).toBeVisible();
+  });
+});
+
 test("en móvil el botón Menú abre una hoja con cada categoría como acordeón", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
@@ -80,8 +102,15 @@ test("en móvil el botón Menú abre una hoja con cada categoría como acordeón
   await expect(page).toHaveURL(/\/es\/gpx-a-kml$/);
   await expect(menu).toBeHidden();
   await page.getByRole("button", { name: "Menú" }).tap();
+  await expect(page.getByRole("button", { name: "Cerrar el menú" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
+  // El foco vuelve a «Menú» (se quedaba en el cuerpo: el botón aún estaba inerte al enfocarlo).
+  await expect(page.getByRole("button", { name: "Menú" })).toBeFocused();
+  await page.getByRole("button", { name: "Menú" }).tap();
+  await page.getByRole("button", { name: "Cerrar el menú" }).tap();
+  await expect(menu).toBeHidden();
+  await expect(page.getByRole("button", { name: "Menú" })).toBeFocused();
   await ctx.close();
 });
 
@@ -104,6 +133,9 @@ test("una dirección que no existe propone herramientas parecidas", async ({ pag
   const response = await page.goto("/es/comprmir-pdf");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Página no encontrada");
+  // El título no cambia al de la portada al hidratar (la ruta da los mismos metadatos que not-found.tsx).
+  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveTitle(/^Página no encontrada \|/);
   const similar = page.getByRole("region", { name: "¿Buscabas alguna de estas?" });
   await expect(similar.getByRole("link")).toHaveCount(1);
   await expect(similar.getByRole("link", { name: /Comprimir PDF/ })).toHaveAttribute("href", "/es/comprimir-pdf");
@@ -114,6 +146,8 @@ test("una dirección que no existe propone herramientas parecidas", async ({ pag
     page.getByRole("region", { name: "¿Buscabas alguna de estas?" }).getByRole("link").first(),
   ).toHaveAttribute("href", "/es/pdf-a-excel");
   await expect(page.getByRole("navigation", { name: "Categorías" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveTitle(/^Página no encontrada \|/);
 
   // Nada parecido: las más usadas y los apartados.
   await page.goto("/en/zzzz");

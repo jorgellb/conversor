@@ -271,9 +271,24 @@ test("un PDF dañado ofrece repararlo y reparar-pdf recibe el mismo archivo (D-3
     .setInputFiles({ name: "roto.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
   await page.getByRole("button", { name: "Empezar" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "dañado" })).toBeVisible();
+  // El botón «Empezar» se desactivó al pulsarlo: el foco va a lo que lo arregla en vez de perderse.
+  await expect(page.getByRole("button", { name: "Reparar el PDF" })).toBeFocused();
   await page.getByRole("button", { name: "Reparar el PDF" }).click();
   await page.waitForURL(/\/es\/reparar-pdf$/);
   await expect(page.getByRole("region", { name: "Archivos elegidos" }).getByText("roto.pdf")).toBeVisible();
+});
+
+test("en el navegador, un PDF sin árbol de páginas también dice «dañado» y ofrece repararlo", async ({ page }) => {
+  // pdf-lib lo abre y falla después con un error suyo, que salía como «Algo ha fallado».
+  await page.goto("/es/girar-pdf");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "roto.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> basura\n"),
+  });
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "dañado" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Reparar el PDF" })).toBeFocused();
 });
 
 test("un PDF con contraseña lleva al campo de la contraseña de la herramienta (D-300)", async ({ page }) => {
@@ -523,6 +538,8 @@ test("pase de 24 h con el pago de prueba: pedido → captura → pase activo y f
   await page.locator("[data-pass-waiver]").check();
   await pay.click();
   await expect(page.locator("[data-pass-paid]")).toContainText("Tu pase está activo hasta");
+  // El botón de pagar ya no está: el foco pasa a la confirmación.
+  await expect(page.locator("[data-pass-paid] .checkout-success")).toBeFocused();
   expect(order).toEqual({ locale: "es", waiver: true });
   // Al volver de la ventana de PayPal, Better Auth pide otra vez la sesión; eso no puede devolver el formulario de pago
   // encima de «Pase activo» (D-303).
@@ -597,6 +614,71 @@ test("pase: si no se puede preparar el pago lo dice y deja reintentar (D-303)", 
   await failed.getByRole("button", { name: "Reintentar" }).click();
   await expect(page.getByRole("button", { name: /Pagar 1 €/ })).toBeVisible();
   await expect(failed).toHaveCount(0);
+});
+
+// Un pago que PayPal rechaza no está «en revisión»; y con los datos fiscales completos la factura no es simplificada.
+test("pase: un pago rechazado lo dice así y la nota de la factura sigue los datos de facturación", async ({ page }) => {
+  await page.route("**/api/auth/get-session**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
+        session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() },
+      }),
+    }),
+  );
+  await page.route("**/api/auth/token**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }),
+  );
+  await page.route(`${API}/**`, (route: Route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const json = (data: unknown) =>
+      route.fulfill({
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+    if (url.pathname === "/v1/billing/config")
+      return json({
+        provider: "fake",
+        client_id: "",
+        env: "sandbox",
+        currency: "EUR",
+        price_cents: 100,
+        base_cents: 83,
+        vat_cents: 17,
+        vat_rate_bp: 2100,
+        hours: 24,
+        required: true,
+      });
+    if (url.pathname === "/v1/billing/pass") return json({ active: false, expires_at: null, unlimited: false });
+    if (url.pathname === "/v1/billing/profile")
+      return json({
+        name: "Ana Pérez",
+        tax_id: "12345678Z",
+        address: "Calle Mayor 1",
+        postal_code: "28001",
+        city: "Madrid",
+        country: "ES",
+        complete: true,
+      });
+    if (req.method() === "POST" && url.pathname === "/v1/billing/orders")
+      return json({ order_id: "0b5c0a3e-0000-4000-8000-000000000002", provider_order_id: "FAKE-2" });
+    if (req.method() === "POST" && url.pathname.endsWith("/capture"))
+      return json({ status: "failed", pass_until: null });
+    return route.fulfill({ status: 404, headers: cors });
+  });
+  await page.goto("/es/pase");
+  await expect(page.getByText("Recibirás factura completa a nombre de Ana Pérez.")).toBeVisible();
+  await page.locator("[data-pass-waiver]").check();
+  await page.getByRole("button", { name: /Pagar 1 €/ }).click();
+  await expect(page.locator(".checkout-error")).toHaveText(
+    "No se ha podido completar el pago. No se te ha cobrado nada: vuelve a intentarlo.",
+  );
+  await expect(page.getByText("PayPal aún está revisando el pago")).toHaveCount(0);
 });
 
 test("herramienta avanzada sin pase: ofrece el pase antes de subir nada (D-273)", async ({ page }) => {

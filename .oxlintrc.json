@@ -28,7 +28,8 @@
     "**/.next/**",
     "apps/web/public/**",
     "test-results/**",
-    ".lighthouseci/**"
+    ".lighthouseci/**",
+    "**/.claude/**"
   ],
   "rules": {
     "react/set-state-in-effect": "off",

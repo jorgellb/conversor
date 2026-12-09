@@ -125,6 +125,25 @@ test("las imágenes dicen sus medidas, «Ordenar por nombre» entiende los núme
   await expect(status(page, "Ordenados por nombre.")).toBeAttached();
   await page.getByRole("button", { name: "Quitar todos" }).click();
   await expect(rows).toHaveCount(0);
+  // Sin la lista, el foco vuelve a «Elegir archivos» (antes se quedaba en el <body>).
+  await expect(page.locator("input[type=file][data-drop-anywhere]")).toBeFocused();
+});
+
+test("al quitar un archivo el foco pasa al ✕ del siguiente (o del anterior) y, con el último, a «Elegir archivos»", async ({
+  page,
+}) => {
+  await page.goto("/es/unir-pdf");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles([await asPdf("a.pdf", 1), await asPdf("b.pdf", 1), await asPdf("c.pdf", 1)]);
+  await page.getByRole("button", { name: "Quitar b.pdf" }).click();
+  await expect(page.getByRole("button", { name: "Quitar c.pdf" })).toBeFocused();
+  await expect(status(page, "b.pdf se ha quitado de la lista.")).toBeAttached();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Quitar a.pdf" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".file-row")).toHaveCount(0);
+  await expect(page.locator("input[type=file][data-drop-anywhere]")).toBeFocused();
 });
 
 test("un PDF con contraseña lo dice antes de empezar, y uno solo no lleva asa ni flechas", async ({ page }) => {

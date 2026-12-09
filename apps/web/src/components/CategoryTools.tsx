@@ -126,11 +126,10 @@ export function CategoryTools({
         )}
       </div>
 
-      {none && (
-        <p className="muted mt-6" role="status">
-          {labels.noResults}
-        </p>
-      )}
+      {/* Siempre en la página: una región que aparece ya con el texto dentro no siempre se anuncia. */}
+      <p className={none ? "muted mt-6" : "sr-only"} role="status">
+        {none ? labels.noResults : ""}
+      </p>
 
       {sections.map((section, si) => (
         <section

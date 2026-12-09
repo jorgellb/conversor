@@ -107,7 +107,13 @@ function Sessions({ current, onAgain }: { current: string; onAgain: () => void }
     >
       <p className="muted text-sm">{t("sessionsIntro")}</p>
       {!rows && state === "error" && <LoadError onRetry={() => void load()} />}
-      {!rows && state === "stale" && <Status value="stale" ok="" onAgain={onAgain} />}
+      {/* «Demasiados intentos» o «entra otra vez»: antes, con 429, la lista no salía y no se decía nada. */}
+      {!rows && state !== "error" && <Status value={state} ok="" onAgain={onAgain} />}
+      {!rows && !state && (
+        <p className="acc-loading mt-3" role="status">
+          <span className="sr-only">{t("loading")}</span>
+        </p>
+      )}
       {rows && (
         <ul className="acc-sessions">
           {[...rows]

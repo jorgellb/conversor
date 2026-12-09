@@ -3,9 +3,9 @@
   "reviewed": false,
   "intro": [
     "Facturae a PDF convierte facturas en el formato Facturae, el de las Administraciones públicas españolas y del punto general de entrada FACe, en un PDF fácil de leer. Admite las versiones 3.2, 3.2.1 y 3.2.2, firmadas o sin firmar, y muestra el emisor, el cliente, los conceptos, las bases y cuotas de cada impuesto, las retenciones de IRPF si las hay, los totales y el vencimiento con su IBAN.",
-    "Antes de convertirla se comprueba la factura con su esquema oficial de facturae.gob.es: si el XML no lo cumple, la página te lo dice y te propone revisarla con «Validar factura electrónica», en lugar de dibujar una factura que podría estar incompleta. El idioma de la representación es el que declara la propia Facturae, salvo que elijas otro.",
-    "El resultado es un PDF/A-3 con el XML original, firma incluida si la tenía, incrustado sin modificar, de modo que la firma sigue siendo comprobable en el XML que va dentro. Si prefieres un PDF sin adjuntos para imprimir, elige «PDF simple».",
-    "Puedes subir varias Facturae a la vez; recibirás un PDF por factura y un ZIP con todos."
+    "Antes de convertirla se comprueba la factura con su esquema oficial de facturae.gob.es: si el XML no lo cumple, la página te lo dice y te propone revisarla con «Validar factura electrónica», en lugar de dibujar una factura que podría estar incompleta. La representación sale en español o en inglés: por defecto, en el idioma que declara la propia Facturae (si es otro, en el de la página), o en el que elijas.",
+    "El resultado es un PDF/A-3 con el XML original, firma incluida si la tenía, incrustado sin modificar, de modo que la firma sigue siendo comprobable en el XML que va dentro. El PDF/A-3 se comprueba con veraPDF y la nota del resultado dice si cumple. Si una factura tiene más de 500 líneas, el PDF muestra las 500 primeras y lo avisa; el XML incrustado las tiene todas. Si prefieres un PDF sin adjuntos para imprimir, elige «PDF simple».",
+    "Puedes subir varias Facturae a la vez; recibirás un PDF por factura y un ZIP con todos. Si alguna no se puede convertir, las demás sí, y un archivo de texto te explica qué ha fallado en cada una."
   ],
   "faq": [
     {

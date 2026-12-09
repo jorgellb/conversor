@@ -13,6 +13,7 @@
     "**/*.css",
     "apps/web/public/**",
     "test-results/**",
-    ".lighthouseci/**"
+    ".lighthouseci/**",
+    "**/.claude/**"
   ]
 }

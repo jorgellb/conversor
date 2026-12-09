@@ -14,7 +14,7 @@
     },
     {
       "q": "¿Comprueba el certificado de una Facturae firmada?",
-      "a": "Aquí se comprueba que la firma está íntegra, es decir, que la factura no ha cambiado después de firmarla. Quién firmó y si su certificado es de confianza no se comprueba todavía: llegará con la herramienta de verificar firmas de XML. Las firmas con XAdES anterior a 1.3.2 se comprueban como firma XML, sin sus propiedades XAdES."
+      "a": "Aquí se comprueba que la firma está íntegra, es decir, que la factura no ha cambiado después de firmarla. Quién firmó y si su certificado es de confianza no se comprueba aquí: para eso usa «Verificar firma», que admite XML firmados con XAdES. Las firmas con XAdES anterior a 1.3.2 se comprueban como firma XML, sin sus propiedades XAdES."
     },
     {
       "q": "¿Qué pasa si mi factura usa otra especificación?",
@@ -22,7 +22,7 @@
     },
     {
       "q": "¿Cuenta en mis límites?",
-      "a": "Es una tarea ligera: 20 al día sin cuenta, 50 con cuenta gratuita y 1.000 con el pase de 24 horas, con hasta 5 facturas por tarea sin cuenta, 20 con cuenta gratuita y 100 con el pase de 24 horas."
+      "a": "Es una tarea ligera: 20 al día sin cuenta, 50 con cuenta gratuita y 1.000 con el pase de 24 horas, con hasta 5 archivos por tarea sin cuenta, 20 con cuenta gratuita y 100 con el pase de 24 horas. Un ZIP cuenta como un archivo, y en cada tarea se validan como mucho 100 facturas."
     }
   ]
 }

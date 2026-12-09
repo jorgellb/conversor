@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Web (Next.js standalone) y migrateauth en la misma imagen (3.2).
-ARG NODE_IMAGE=node:22.23.4-bookworm-slim
+ARG NODE_IMAGE=node:22.23.5-bookworm-slim
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /repo

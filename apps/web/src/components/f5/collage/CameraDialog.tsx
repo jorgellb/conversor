@@ -4,6 +4,8 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { MODAL_DIALOG_CLASS, useModalDialog } from "@/lib/use-modal-dialog";
+
 export function CameraDialog({ onCapture, onClose }: { onCapture: (file: File) => void; onClose: () => void }) {
   const t = useTranslations("collage.camera");
   const video = useRef<HTMLVideoElement>(null);
@@ -13,6 +15,8 @@ export function CameraDialog({ onCapture, onClose }: { onCapture: (file: File) =
   const [ready, setReady] = useState(false);
   const [taken, setTaken] = useState(0);
   const [status, setStatus] = useState("");
+  // Modal de verdad: Esc cierra, el tabulador no sale del diálogo y el foco vuelve a «Hacer fotos» al cerrar.
+  const dialog = useModalDialog(onClose);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -42,14 +46,6 @@ export function CameraDialog({ onCapture, onClose }: { onCapture: (file: File) =
     };
   }, [facing, t]);
 
-  useEffect(() => {
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   async function capture() {
     const v = video.current;
     if (!v || !v.videoWidth) return;
@@ -69,13 +65,8 @@ export function CameraDialog({ onCapture, onClose }: { onCapture: (file: File) =
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="collage-camera-title"
-    >
-      <div className="card flex w-full max-w-2xl flex-col gap-3 p-4">
+    <dialog ref={dialog} aria-labelledby="collage-camera-title" className={`${MODAL_DIALOG_CLASS} max-w-2xl`}>
+      <div className="flex flex-col gap-3">
         <h2 id="collage-camera-title" className="font-semibold">
           {t("title")}
         </h2>
@@ -118,6 +109,6 @@ export function CameraDialog({ onCapture, onClose }: { onCapture: (file: File) =
           {status}
         </p>
       </div>
-    </div>
+    </dialog>
   );
 }

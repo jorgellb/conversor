@@ -128,6 +128,7 @@ export async function StaticPage({
     }
     case "convertirArchivo": {
       const tf = await getTranslations({ locale, namespace: "fileConverter" });
+      const tt = await getTranslations({ locale, namespace: "tool" });
       const route = converterRoute(search);
       const tool = route ? toolBySlugEs(route.tool) : undefined;
       if (route && tool) {
@@ -136,7 +137,7 @@ export async function StaticPage({
         return wrap(
           <FileSourcesProvider available={fileSources()}>
             <div className="flex flex-col gap-4" data-converter-route={`${route.from}>${route.to}`}>
-              <nav aria-label="Breadcrumb" className="muted text-sm">
+              <nav aria-label={tt("breadcrumbLabel")} className="muted text-sm">
                 <Link href={pagePath(locale, "convertirArchivo")}>{tf("title")}</Link> › {names.from} → {names.to}
               </nav>
               <h1 className="text-3xl font-bold">{tf("routeTitle", names)}</h1>

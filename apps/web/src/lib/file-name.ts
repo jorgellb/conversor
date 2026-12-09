@@ -6,6 +6,19 @@ export function stemOf(name: string): string {
   return dot > 0 ? name.slice(0, dot) : name;
 }
 
+/**
+ * El nombre partido para recortarlo por el medio: lo que se puede recortar y el final que siempre se ve (los últimos
+ * caracteres del nombre y la extensión). Recortado por el final, «informe-parte1.pdf» e «informe-parte2.pdf» quedaban
+ * iguales («informe-par….pdf») en la lista de resultados de dividir-pdf en el móvil.
+ */
+export function nameParts(name: string, tail = 8): [string, string] {
+  const stem = stemOf(name);
+  const ext = name.slice(stem.length);
+  const chars = Array.from(stem);
+  if (chars.length <= tail * 2) return [stem, ext];
+  return [chars.slice(0, -tail).join(""), chars.slice(-tail).join("") + ext];
+}
+
 export function extOf(name: string): string {
   const e = name.split(".").pop()?.toLowerCase() ?? "";
   return e === "jpeg" ? "jpg" : e === "tif" ? "tiff" : e;

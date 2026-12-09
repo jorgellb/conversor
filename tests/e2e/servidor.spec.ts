@@ -204,8 +204,14 @@ test("borrar la cuenta: se borra del todo y, con la sesión vieja, pide entrar o
 
   await page.unroute("**/api/auth/get-session**");
   await page.reload();
-  page.on("dialog", (dialog) => void dialog.accept());
+  // La confirmación está en la página (no `window.confirm`): «No, déjalo» no borra nada y devuelve el foco.
   await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
+  const confirm = page.getByRole("group", { name: /No se puede deshacer/ });
+  await expect(confirm.getByRole("button", { name: "No, déjalo" })).toBeFocused();
+  await confirm.getByRole("button", { name: "No, déjalo" }).click();
+  await expect(page.getByRole("button", { name: "Borrar mi cuenta" })).toBeFocused();
+  await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
+  await page.getByRole("button", { name: "Sí, borrar mi cuenta" }).click();
   await expect(page).toHaveURL(/\/es$/);
   await page.goto("/es/entrar");
   await page.getByLabel("Correo electrónico").fill(email);
@@ -264,9 +270,9 @@ test("panel de la cuenta: archivos, plazo, dispositivos, nombre y borrado (D-279
 
   await nav.getByRole("link", { name: "Privacidad" }).click();
   await page.getByLabel("Borrar los resultados").selectOption("1");
-  await expect(page.getByText("las tareas nuevas se borrarán a las 1 h")).toBeVisible();
-  page.on("dialog", (dialog) => void dialog.accept());
+  await expect(page.getByText("las tareas nuevas se borrarán al cabo de 1 hora")).toBeVisible();
   await page.getByRole("button", { name: "Vaciar el historial" }).click();
+  await page.getByRole("button", { name: "Sí, vaciarlo" }).click();
   await expect(page.getByText("1 tarea borrada del historial.")).toBeVisible();
   await page.goBack();
   await nav.getByRole("link", { name: "Mis archivos" }).click();

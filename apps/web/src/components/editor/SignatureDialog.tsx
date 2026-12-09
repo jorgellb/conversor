@@ -1,7 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+
+import { onTablistKeyDown } from "@/lib/tabs";
+import { MODAL_DIALOG_CLASS, useModalDialog } from "@/lib/use-modal-dialog";
 
 export interface PreparedImage {
   data: Uint8Array;
@@ -157,6 +160,10 @@ export function SignatureDialog({
   const [clean, setClean] = useState(true);
   const [cameraError, setCameraError] = useState(false);
   const [uploadError, setUploadError] = useState(false);
+  // «Usar la firma» con el recuadro vacío no hacía nada: ahora lo dice.
+  const [empty, setEmpty] = useState(false);
+  const dialog = useModalDialog(onCancel);
+  const id = useId();
   const canvas = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -222,6 +229,7 @@ export function SignatureDialog({
   useEffect(() => {
     const c = canvas.current;
     if (mode === "draw" && c) c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
+    setEmpty(false);
   }, [mode]);
 
   const point = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -239,28 +247,28 @@ export function SignatureDialog({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t(initials ? "initials" : "signature")}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-    >
-      <div className="card w-full max-w-xl p-4" style={{ background: "var(--bg)" }}>
-        <h2 className="mb-2 font-semibold">{t(initials ? "initials" : "signature")}</h2>
-        <div className="mb-3 flex flex-wrap gap-2" role="tablist">
-          {modes.map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={mode === m}
-              className={mode === m ? "btn" : "btn-secondary btn"}
-              onClick={() => setMode(m)}
-            >
-              {t(`sig_${m}`)}
-            </button>
-          ))}
-        </div>
+    <dialog ref={dialog} aria-labelledby={`${id}-title`} className={`${MODAL_DIALOG_CLASS} max-w-xl`}>
+      <h2 id={`${id}-title`} className="mb-2 font-semibold">
+        {t(initials ? "initials" : "signature")}
+      </h2>
+      <div className="mb-3 flex flex-wrap gap-2" role="tablist" tabIndex={-1} onKeyDown={onTablistKeyDown}>
+        {modes.map((m) => (
+          <button
+            key={m}
+            id={`${id}-tab-${m}`}
+            type="button"
+            role="tab"
+            aria-selected={mode === m}
+            aria-controls={`${id}-panel`}
+            tabIndex={mode === m ? 0 : -1}
+            className={mode === m ? "btn" : "btn-secondary btn"}
+            onClick={() => setMode(m)}
+          >
+            {t(`sig_${m}`)}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${mode}`}>
         {(mode === "draw" || mode === "type") && (
           <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
             <label className="flex items-center gap-1">
@@ -301,7 +309,10 @@ export function SignatureDialog({
             aria-label={t(initials ? "sig_initials" : "sig_name")}
             value={name}
             maxLength={80}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setEmpty(false);
+            }}
           />
         )}
         {(mode === "draw" || mode === "type") && (
@@ -314,6 +325,7 @@ export function SignatureDialog({
             onPointerDown={(e) => {
               if (mode !== "draw") return;
               drawing.current = true;
+              setEmpty(false);
               e.currentTarget.setPointerCapture(e.pointerId);
               const ctx = e.currentTarget.getContext("2d")!;
               const [x, y] = point(e);
@@ -384,42 +396,47 @@ export function SignatureDialog({
             <p className="muted text-sm">{t("sig_cameraHint")}</p>
           </div>
         )}
-        <div className="mt-3 flex justify-end gap-2">
-          {mode === "draw" && (
-            <button
-              type="button"
-              className="btn-secondary btn"
-              onClick={() => canvas.current?.getContext("2d")?.clearRect(0, 0, 600, 200)}
-            >
-              {t("sig_clear")}
-            </button>
-          )}
-          <button type="button" className="btn-secondary btn" onClick={onCancel}>
-            {t("cancel")}
-          </button>
-          {(mode === "draw" || mode === "type") && (
-            <button
-              type="button"
-              className="btn"
-              onClick={async () => {
-                if (!canvas.current) return;
-                try {
-                  onDone(await canvasToImage(canvas.current));
-                } catch {
-                  /* firma vacía */
-                }
-              }}
-            >
-              {t("sig_use")}
-            </button>
-          )}
-          {mode === "camera" && !cameraError && (
-            <button type="button" className="btn" onClick={() => void capture()}>
-              {t("sig_capture")}
-            </button>
-          )}
-        </div>
       </div>
-    </div>
+      {empty && (
+        <p role="alert" className="mt-2 text-sm text-danger">
+          {t(mode === "type" ? "sig_emptyType" : "sig_emptyDraw")}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        {mode === "draw" && (
+          <button
+            type="button"
+            className="btn-secondary btn"
+            onClick={() => canvas.current?.getContext("2d")?.clearRect(0, 0, 600, 200)}
+          >
+            {t("sig_clear")}
+          </button>
+        )}
+        <button type="button" className="btn-secondary btn" onClick={onCancel}>
+          {t("cancel")}
+        </button>
+        {(mode === "draw" || mode === "type") && (
+          <button
+            type="button"
+            className="btn"
+            onClick={async () => {
+              if (!canvas.current) return;
+              try {
+                onDone(await canvasToImage(canvas.current));
+              } catch {
+                setEmpty(true);
+              }
+            }}
+          >
+            {t("sig_use")}
+          </button>
+        )}
+        {mode === "camera" && !cameraError && (
+          <button type="button" className="btn" onClick={() => void capture()}>
+            {t("sig_capture")}
+          </button>
+        )}
+      </div>
+    </dialog>
   );
 }

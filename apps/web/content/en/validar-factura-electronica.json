@@ -14,7 +14,7 @@
     },
     {
       "q": "Does it check the certificate of a signed Facturae?",
-      "a": "Here it checks that the signature is intact, that is, that the invoice has not changed since it was signed. Who signed and whether their certificate is trusted is not checked yet: that will come with the XML signature verification tool. Signatures with XAdES older than 1.3.2 are checked as XML signatures, without their XAdES properties."
+      "a": "Here it checks that the signature is intact, that is, that the invoice has not changed since it was signed. Who signed and whether their certificate is trusted is not checked here: for that, use “Verify signature”, which accepts XML signed with XAdES. Signatures with XAdES older than 1.3.2 are checked as XML signatures, without their XAdES properties."
     },
     {
       "q": "What if my invoice uses another specification?",
@@ -22,7 +22,7 @@
     },
     {
       "q": "Does it count towards my limits?",
-      "a": "It is a light task: 20 a day without an account, 50 with a free account and 1,000 with the 24-hour pass, with up to 5 invoices per task without an account, 20 with a free account and 100 with the 24-hour pass."
+      "a": "It is a light task: 20 a day without an account, 50 with a free account and 1,000 with the 24-hour pass, with up to 5 files per task without an account, 20 with a free account and 100 with the 24-hour pass. A ZIP counts as one file, and each task validates at most 100 invoices."
     }
   ]
 }

@@ -62,6 +62,8 @@ export function SignatureRequestView({ spec }: { spec: ClientSpec }) {
   const [days, setDays] = useState<number>(14);
   const [phase, setPhase] = useState<"idle" | "preparing" | "creating">("idle");
   const [progress, setProgress] = useState<Phase | null>(null);
+  // Resultado de «Recordar» o del error de una acción sobre la lista: antes era un window.alert.
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<RequestView | null>(null);
   const [mine, setMine] = useState<RequestView[]>([]);
@@ -200,18 +202,19 @@ export function SignatureRequestView({ spec }: { spec: ClientSpec }) {
   async function act(id: string, kind: "remind" | "cancel") {
     if (!me) return;
     if (kind === "cancel" && !window.confirm(t("confirmCancel"))) return;
+    setNotice(null);
     try {
       if (kind === "remind") {
         const res = await api<{ reminded: number }>(`/v1/signature-requests/${id}/remind`, {
           method: "POST",
           token: me.token,
         });
-        window.alert(res.reminded ? t("reminded", { n: res.reminded }) : t("remindedNone"));
+        setNotice({ text: res.reminded ? t("reminded", { n: res.reminded }) : t("remindedNone"), error: false });
       } else {
         await api(`/v1/signature-requests/${id}`, { method: "DELETE", token: me.token });
       }
     } catch (err) {
-      window.alert(err instanceof ApiError && err.message ? err.message : te("INTERNAL"));
+      setNotice({ text: err instanceof ApiError && err.message ? err.message : te("INTERNAL"), error: true });
     }
     await refresh(me.token);
   }
@@ -280,8 +283,8 @@ export function SignatureRequestView({ spec }: { spec: ClientSpec }) {
               <div className="flex gap-1">
                 <button
                   type="button"
-                  className="btn-secondary btn px-2"
-                  aria-label={t("up")}
+                  className="btn-secondary btn min-w-9 px-2"
+                  aria-label={t("up", { n: i + 1 })}
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
                 >
@@ -289,8 +292,8 @@ export function SignatureRequestView({ spec }: { spec: ClientSpec }) {
                 </button>
                 <button
                   type="button"
-                  className="btn-secondary btn px-2"
-                  aria-label={t("down")}
+                  className="btn-secondary btn min-w-9 px-2"
+                  aria-label={t("down", { n: i + 1 })}
                   disabled={i === signers.length - 1}
                   onClick={() => move(i, 1)}
                 >
@@ -298,8 +301,8 @@ export function SignatureRequestView({ spec }: { spec: ClientSpec }) {
                 </button>
                 <button
                   type="button"
-                  className="btn-secondary btn px-2"
-                  aria-label={t("remove")}
+                  className="btn-secondary btn min-w-9 px-2"
+                  aria-label={t("remove", { n: i + 1 })}
                   disabled={signers.length === 1}
                   onClick={() => setSigners((rows) => rows.filter((_, j) => j !== i))}
                 >
@@ -375,6 +378,9 @@ export function SignatureRequestView({ spec }: { spec: ClientSpec }) {
 
       <section className="flex flex-col gap-3" aria-label={t("mine")}>
         <h2 className="text-xl font-semibold">{t("mine")}</h2>
+        <p role="status" className={notice?.error ? "text-danger" : "text-ok"}>
+          {notice?.text ?? ""}
+        </p>
         {!mine.length && <p className="muted">{t("none")}</p>}
         {mine.map((r) => (
           <article

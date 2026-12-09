@@ -75,7 +75,7 @@ AI = {
 TTS = {"TTS_ENGINE": "${TTS_ENGINE:-kokoro}", "TTS_VOICE_ES": "${TTS_VOICE_ES:-}", "TTS_VOICE_EN": "${TTS_VOICE_EN:-af_heart}"}
 
 
-GOTENBERG = "gotenberg/gotenberg:8.39.0"
+GOTENBERG = "gotenberg/gotenberg:8.40.0"
 # Smokescreen v0.1.0 (18-09-2026) compilado por images.yml desde infra/smokescreen/Dockerfile: Stripe no publica imagen (D-155).
 SMOKESCREEN = "ghcr.io/${GHCR_OWNER:?Propietario del registro}/conversor-smokescreen:${IMAGE_TAG:?Etiqueta de imagen}"
 # 12.2: egressweb niega IP privadas, de enlace local, CGNAT y de las redes de Docker.
@@ -212,7 +212,7 @@ def build() -> dict:
             healthcheck=hc(["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d conversor"], "10s", "20s"),
         ),
         "valkey": svc(
-            "valkey/valkey:9.0.7-alpine",
+            "valkey/valkey:9.2.1-alpine",
             command=["valkey-server", "--requirepass", "${SERVICE_PASSWORD_VALKEY}", "--save", "60", "1000", "--appendonly", "no",
                      "--maxmemory", "400mb", "--maxmemory-policy", "noeviction"],
             environment={"VALKEY_PASSWORD": "${SERVICE_PASSWORD_VALKEY}"},
@@ -265,7 +265,7 @@ def build() -> dict:
             healthcheck=hc(["CMD-SHELL", "kill -0 $$(cat /tmp/beat.pid)"], "60s", "30s"),
         ),
         "upload": svc(
-            "tusproject/tusd:v2.10.1", user="10001:10001", environment={"SERVICE_URL_UPLOAD_8080": ""},
+            "tusproject/tusd:v2.10.4", user="10001:10001", environment={"SERVICE_URL_UPLOAD_8080": ""},
             command=["-host=0.0.0.0", "-port=8080", "-base-path=/files/", "-upload-dir=/srv/files/uploads", "-behind-proxy",
                      "-disable-download", "-max-size=${UPLOAD_MAX_BYTES:-1073741824}", "-hooks-http=http://apiint:8001/tusd-hooks",
                      "-hooks-http-forward-headers=Authorization,Accept-Language,CF-Connecting-IP,X-Forwarded-For",
@@ -276,7 +276,7 @@ def build() -> dict:
             healthcheck=hc(["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/metrics"]),
         ),
         "files": svc(
-            "caddy:2.11.7-alpine", user="10001:10001",
+            "caddy:2.11.9-alpine", user="10001:10001",
             environment={"SERVICE_URL_FILES_8090": "", "PUBLIC_WEB_URL": "${SERVICE_URL_WEB}", "XDG_DATA_HOME": "/tmp/caddy-data",
                          "XDG_CONFIG_HOME": "/tmp/caddy-config"},
             command=["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"],

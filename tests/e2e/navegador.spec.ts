@@ -50,6 +50,9 @@ test("unir-pdf en el navegador no envía el archivo", async ({ page }) => {
   const merged = await PDFDocument.load(readFileSync(await download.path()));
   expect(merged.getPageCount()).toBe(5);
   expect(sent.map((r) => r.url())).toEqual([]);
+  // «Empezar de nuevo» desaparece con el resultado: el foco vuelve a «Elegir archivos», no al <body>.
+  await page.getByRole("button", { name: "Empezar de nuevo" }).click();
+  await expect(page.locator("input[type=file][data-drop-anywhere]")).toBeFocused();
 });
 
 test("pdf-a-jpg con PDFium en WebAssembly", async ({ page }) => {
@@ -140,6 +143,13 @@ test("seguir con otra herramienta pasa el resultado del navegador a la siguiente
   await page.getByRole("button", { name: "Empezar" }).click();
   await expect(page.locator("a[download]").first()).toBeVisible({ timeout: 30_000 });
   await page.getByText("Seguir con otra herramienta").click();
+  // Primero la relacionada (Ordenar páginas) y unas pocas; las demás, al pedirlas, con el foco en la primera nueva.
+  const followUps = page.locator("details[open] button");
+  await expect(followUps.first()).toHaveText("Ordenar páginas de un PDF");
+  await expect(followUps).toHaveCount(13);
+  await page.getByRole("button", { name: /^Ver las otras \d+$/ }).click();
+  await expect(followUps.nth(12)).toBeFocused();
+  expect(await followUps.count()).toBeGreaterThan(13);
   await page.getByRole("button", { name: "Numerar páginas de un PDF" }).click();
   await expect(page).toHaveURL(/\/es\/numerar-paginas-pdf$/);
   await expect(

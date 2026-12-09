@@ -3,9 +3,9 @@
   "reviewed": false,
   "intro": [
     "PDF to Word recovers an editable document from a PDF so you can fix paragraphs, update figures or reuse the content without retyping it. The result is a DOCX file that opens in Word, LibreOffice and Google Docs.",
-    "There are three modes. Editable rebuilds headings, paragraphs, lists and tables as regular text, which is the easiest to change, and keeps the images from the original. Editable, with images at double resolution, does the same but crops images and figures with twice the detail, so diagrams and charts stay sharp. Faithful layout prioritises making each page look like the PDF by placing elements in position; it looks closer, but it is harder to edit.",
-    "If the PDF comes from a scanner and contains no text, optical character recognition can be applied before converting, so the resulting Word file has real text rather than just pictures. You can also limit the conversion to a page range when you only need part of the document.",
-    "The conversion runs on our server, which processes the file without internet access and deletes it when your plan's time limit expires."
+    "There are three modes. Editable rebuilds headings, paragraphs, lists and tables as regular text, which is the easiest to change, and inserts the figures as images. Editable, with images at double resolution, does the same but saves figures and charts at twice the resolution so they look sharper. Faithful layout prioritises making each page look like the PDF by placing elements in position; it looks closer, but it is harder to edit. In the editable modes, repeated page headers and footers are not copied, and the note on the result tells you so.",
+    "If the PDF comes from a scanner and contains no text, automatic OCR (on by default, in Spanish unless you pick other languages) recognises the text before converting, so the resulting Word file has real text rather than just pictures; it works in the editable modes. You can also limit the conversion to a page range when you only need part of the document.",
+    "The conversion runs on our server, which processes the file without internet access and deletes it when your plan's time limit expires. It is an advanced tool: it is included in the 24-hour pass, a one-off €1 PayPal payment."
   ],
   "faq": [
     {
@@ -14,7 +14,7 @@
     },
     {
       "q": "Does it work with scanned documents?",
-      "a": "Yes: with automatic OCR, the text on scanned pages is recognised before the Word file is created."
+      "a": "Yes, in the editable modes: with automatic OCR, the text on scanned pages is recognised before the Word file is created. Pick the document's languages under more options for better accuracy. Faithful layout does not run OCR."
     },
     {
       "q": "Are tables preserved?",
@@ -22,7 +22,7 @@
     },
     {
       "q": "What about images and charts?",
-      "a": "Both editable modes keep the figures from the original as images. If they look blurry, choose Editable, with images at double resolution; with Faithful layout they also stay in their place on the page."
+      "a": "Both editable modes insert the original's figures as images; “Editable, with images at double resolution” does so with twice the detail, which suits charts and diagrams. If each figure must stay in its exact place on the page, choose Faithful layout."
     }
   ]
 }

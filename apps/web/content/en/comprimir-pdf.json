@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "Will I lose quality?",
-      "a": "Only in images, and only as much as you choose. Text and vector graphics are kept as they are. For maximum fidelity, use the lossless level."
+      "a": "Mainly in images, and only as much as you choose. Text is kept as it is, and so are vector graphics, except pages with no text and huge vector drawings (a very detailed plan, for example), which are turned into an image; untick “Rasterize very heavy vector graphics” under more options to avoid it. For maximum fidelity, use the lossless level."
     },
     {
       "q": "Can I compress several PDFs at once?",

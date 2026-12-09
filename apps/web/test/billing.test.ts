@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatEuros, needsPass, safeReturn } from "../src/lib/billing";
+import { captureOutcome, formatEuros, needsPass, safeReturn } from "../src/lib/billing";
 
 // Pase de 24 h (D-273): qué pide el pase, el precio con el formato de cada idioma y la vuelta tras pagar.
 describe("billing", () => {
@@ -55,5 +55,12 @@ describe("billing", () => {
     expect(safeReturn("//malo.test", "es")).toBeNull();
     expect(safeReturn("/es/../x", "es")).toBeNull();
     expect(safeReturn(null, "es")).toBeNull();
+  });
+
+  // Un pago que PayPal rechaza decía «PayPal aún está revisando el pago… el pase se activará solo».
+  it("un pago rechazado no se presenta como uno en revisión", () => {
+    expect(captureOutcome("paid")).toBe("paid");
+    expect(captureOutcome("failed")).toBe("failed");
+    expect(captureOutcome("pending")).toBe("pending");
   });
 });

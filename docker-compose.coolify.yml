@@ -34,7 +34,7 @@ services:
       retries: 3
       start_period: 20s
   valkey:
-    image: valkey/valkey:9.0.7-alpine
+    image: valkey/valkey:9.2.1-alpine
     restart: unless-stopped
     logging: *id001
     command:
@@ -442,7 +442,7 @@ services:
       retries: 3
       start_period: 30s
   upload:
-    image: tusproject/tusd:v2.10.1
+    image: tusproject/tusd:v2.10.4
     restart: unless-stopped
     logging: *id001
     user: 10001:10001
@@ -480,7 +480,7 @@ services:
       retries: 3
       start_period: 30s
   files:
-    image: caddy:2.11.7-alpine
+    image: caddy:2.11.9-alpine
     restart: unless-stopped
     logging: *id001
     user: 10001:10001
@@ -520,7 +520,7 @@ services:
       retries: 3
       start_period: 30s
   gotenberg:
-    image: gotenberg/gotenberg:8.39.0
+    image: gotenberg/gotenberg:8.40.0
     restart: unless-stopped
     logging: *id001
     command:
@@ -555,7 +555,7 @@ services:
       retries: 3
       start_period: 30s
   gotenbergweb:
-    image: gotenberg/gotenberg:8.39.0
+    image: gotenberg/gotenberg:8.40.0
     restart: unless-stopped
     logging: *id001
     command:

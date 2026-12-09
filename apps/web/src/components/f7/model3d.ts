@@ -15,6 +15,8 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 
 import { askWorker } from "@/lib/client-runner";
 
+import { hasZeroNormals } from "./normals";
+
 export const MODEL_EXTS = ["stl", "obj", "3mf", "ply", "glb", "gltf", "amf"] as const;
 export type ModelExt = (typeof MODEL_EXTS)[number];
 export const MAX_MODEL_BYTES = 512 * 1024 * 1024;
@@ -66,7 +68,8 @@ export function defaultMaterial(vertexColors = false): THREE.MeshStandardMateria
 }
 
 function meshOf(geometry: THREE.BufferGeometry): THREE.Mesh {
-  if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
+  const normal = geometry.getAttribute("normal");
+  if (!normal || hasZeroNormals(normal.array)) geometry.computeVertexNormals();
   const colors = Boolean(geometry.getAttribute("color"));
   return new THREE.Mesh(geometry, defaultMaterial(colors));
 }

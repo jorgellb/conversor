@@ -512,7 +512,7 @@ export function CollageStage({
       role="group"
       aria-label={label}
       data-collage-stage
-      className="w-full overflow-hidden rounded bg-gray-200 p-3 outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:bg-gray-800"
+      className="w-full overflow-hidden rounded bg-[color:var(--line)] p-3 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]"
       onKeyDown={onKeyDown}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes(PHOTO_MIME)) e.preventDefault();

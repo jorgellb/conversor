@@ -70,7 +70,7 @@ export function LiveImagePreview({
   const tooBig = !!input && input.size > LIVE_IMAGE_MAX_MB * 1024 * 1024;
   // Con varias imágenes, la primera: lo que pesa y cómo se ve una dice cómo saldrán las demás.
   const inputs = useMemo(() => (input && !tooBig ? [input] : null), [input, tooBig]);
-  const live = useLiveRun(slug, inputs, options, passwords, paused);
+  const live = useLiveRun(slug, inputs, options, passwords, paused, true);
   const output = live.result?.outputs.find((o) => !o.name.toLowerCase().endsWith(".zip")) ?? null;
   const outputBlob = useMemo(
     () => (output ? new Blob([new Uint8Array(output.bytes)], { type: output.mime }) : null),

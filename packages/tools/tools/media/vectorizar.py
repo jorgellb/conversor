@@ -49,11 +49,12 @@ def run(ctx: ToolContext) -> list[dict]:
             buf = io.BytesIO()
             img.save(buf, format="PNG")
         try:
-            svg = vtracer.convert_raw_image_to_svg(
-                buf.getvalue(), img_format="png", colormode="binary" if o.colores == "blanco_y_negro" else "color",
-                hierarchical="stacked", mode=MODE[o.trazado], filter_speckle=speckle, color_precision=precision,
-                layer_difference=difference, corner_threshold=60, length_threshold=4.0, max_iterations=10, splice_threshold=45,
-                path_precision=2)
+            # vtracer 1.0: la configuración va en un objeto y `colormode` pasa a llamarse `clustering` (D-323).
+            config = vtracer.Config(
+                clustering="binary" if o.colores == "blanco_y_negro" else "color", hierarchical="stacked",
+                mode=MODE[o.trazado], filter_speckle=speckle, color_precision=precision, layer_difference=difference,
+                corner_threshold=60, length_threshold=4.0, max_iterations=10, splice_threshold=45, path_precision=2)
+            svg = config.convert_bytes(buf.getvalue(), format="png")
         except Exception as exc:  # noqa: BLE001 — vtracer devuelve errores como excepciones genéricas
             raise ToolError(ErrorCode.ENGINE_FAILED, "vtracer") from exc
         name = derived_name(inp.name, "", "svg")

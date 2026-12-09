@@ -14,7 +14,7 @@ import {
 } from "react";
 
 import { askViewer, askWorker, ClientToolError } from "@/lib/client-runner";
-import { extOf, formatSize, stemOf } from "@/lib/file-name";
+import { extOf, formatSize, nameParts } from "@/lib/file-name";
 
 interface Thumb {
   url: string | null;
@@ -224,7 +224,7 @@ export function FileList({
   const drag = useRef<Drag | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [announce, setAnnounce] = useState("");
-  const refocus = useRef<{ key: string; dir: "up" | "down" } | null>(null);
+  const refocus = useRef<{ key: string; dir: "up" | "down" | "remove" } | null>(null);
   const movable = files.length > 1;
 
   /** La fila cogida sigue al puntero, y cambia de sitio al pasar el centro de la de al lado. */
@@ -250,13 +250,18 @@ export function FileList({
     li.style.transform = `translateY(${d.shift}px)`;
   };
   // Tras cambiar de sitio, la fila está en su nuevo lugar: se vuelve a colocar bajo el puntero. Y el foco de ↑ o ↓,
-  // si el botón ha quedado desactivado (primera o última), pasa al otro.
+  // si el botón ha quedado desactivado (primera o última), pasa al otro. Al quitar un archivo, va al ✕ del que ocupa su
+  // sitio (o del anterior, si era el último), y no al <body>.
   useLayoutEffect(() => {
     if (drag.current) follow();
     const r = refocus.current;
     if (!r) return;
     refocus.current = null;
     const row = rows.current.get(r.key);
+    if (r.dir === "remove") {
+      row?.querySelector<HTMLButtonElement>("[data-remove]")?.focus();
+      return;
+    }
     const button = row?.querySelector<HTMLButtonElement>(`[data-move="${r.dir}"]`);
     (button && !button.disabled
       ? button
@@ -323,6 +328,15 @@ export function FileList({
     setAnnounce(t("movedTo", { name: files[i].name, position: to + 1, count: files.length }));
   };
 
+  const remove = (i: number) => {
+    const neighbour = files[i + 1] ?? files[i - 1];
+    if (neighbour) {
+      refocus.current = { key: keyOf(neighbour), dir: "remove" };
+      setAnnounce(t("removedFile", { name: files[i].name }));
+    }
+    onRemove(i);
+  };
+
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
   const byName = [...files].sort((a, b) => collator.compare(a.name, b.name));
   const sorted = byName.every((f, i) => f === files[i]);
@@ -366,9 +380,7 @@ export function FileList({
             thumb?.pages !== undefined ? t("pageCount", { count: thumb.pages }) : null,
             thumb?.width && thumb.height ? t("pixels", { width: thumb.width, height: thumb.height }) : null,
             thumb?.locked ? t("locked") : null,
-          ]
-            .filter(Boolean)
-            .join(" · ");
+          ].filter((part): part is string => Boolean(part));
           return (
             <li
               key={key}
@@ -414,10 +426,18 @@ export function FileList({
                 {badge && <span className="file-row-badge">{badge(f, i)}</span>}
                 {/* Si no cabe, se recorta el nombre y no la extensión. */}
                 <span className="file-row-name" title={f.name}>
-                  <span>{stemOf(f.name)}</span>
-                  <span>{f.name.slice(stemOf(f.name).length)}</span>
+                  <span>{nameParts(f.name)[0]}</span>
+                  <span>{nameParts(f.name)[1]}</span>
                 </span>
-                <span className="muted text-sm">{meta}</span>
+                {/* Cada dato entero en su línea: en el móvil se partía «1600 × | 1200 px». */}
+                <span className="muted text-sm">
+                  {meta.map((part, j) => (
+                    <span key={j}>
+                      {j > 0 && " · "}
+                      <span className="whitespace-nowrap">{part}</span>
+                    </span>
+                  ))}
+                </span>
               </span>
               {extra?.(f, i)}
               <span className="file-row-actions">
@@ -448,8 +468,9 @@ export function FileList({
                 <button
                   type="button"
                   className="btn-secondary btn btn-icon"
+                  data-remove
                   disabled={disabled}
-                  onClick={() => onRemove(i)}
+                  onClick={() => remove(i)}
                   aria-label={`${t("remove")} ${f.name}`}
                 >
                   ✕
