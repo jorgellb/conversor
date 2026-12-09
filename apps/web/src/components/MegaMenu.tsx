@@ -20,6 +20,8 @@ export type MegaMenuLabels = {
   submenu: string;
   title: string;
   loading: string;
+  error: string;
+  retry: string;
 };
 
 /*
@@ -128,12 +130,15 @@ export function MegaMenu({
   const drawer = useDrawer();
   const [open, setOpen] = useState<string | null>(null);
   const [panels, setPanels] = useState<Record<string, MegaMenuPanel> | null>(null);
+  // Sin respuesta de /api/menu (sin conexión, un fallo del servidor) el panel se quedaba cargando para siempre.
+  const [failed, setFailed] = useState(false);
   // Al cambiar de idioma sin recargar, los paneles del anterior no valen.
   useEffect(() => setPanels(null), [locale]);
   const load = useCallback(() => {
+    setFailed(false);
     loadPanels(locale)
       .then((list) => setPanels(Object.fromEntries(list.map((p) => [p.id, p]))))
-      .catch(() => {});
+      .catch(() => setFailed(true));
   }, [locale]);
 
   // Se pide cuando el navegador queda libre, para que el primer panel se abra ya lleno.
@@ -146,6 +151,7 @@ export function MegaMenu({
     const id = setTimeout(load, 2500);
     return () => clearTimeout(id);
   }, [load]);
+  // Al abrir un panel o la hoja sin tenerlos (o tras un fallo), se vuelven a pedir.
   useEffect(() => {
     if ((open || drawer) && !panels) load();
   }, [open, drawer, panels, load]);
@@ -301,7 +307,9 @@ export function MegaMenu({
                   </button>
                 </div>
                 <div id={panelId} className="mm-panel">
-                  {expanded && <Panel item={item} panel={panels?.[item.id]} labels={labels} />}
+                  {expanded && (
+                    <Panel item={item} panel={panels?.[item.id]} failed={failed} retry={load} labels={labels} />
+                  )}
                 </div>
               </li>
             );
@@ -320,7 +328,36 @@ export function MegaMenu({
   );
 }
 
-function Panel({ item, panel, labels }: { item: MegaMenuItem; panel?: MegaMenuPanel; labels: MegaMenuLabels }) {
+function Panel({
+  item,
+  panel,
+  failed,
+  retry,
+  labels,
+}: {
+  item: MegaMenuItem;
+  panel?: MegaMenuPanel;
+  failed: boolean;
+  retry: () => void;
+  labels: MegaMenuLabels;
+}) {
+  if (!panel && failed) {
+    // La lista no ha llegado: se puede volver a pedir, y el apartado de la categoría sigue a un clic.
+    return (
+      <div className="mm-failed" role="alert">
+        <p>{labels.error}</p>
+        <p className="mm-failed-actions">
+          <button type="button" className="btn-secondary btn btn-sm" onClick={retry}>
+            {labels.retry}
+          </button>
+          <Link href={item.href} className="mm-cta">
+            {labels.seeAll}
+            <Arrow />
+          </Link>
+        </p>
+      </div>
+    );
+  }
   if (!panel) {
     return (
       <div className="mm-loading" role="status" aria-label={labels.loading}>

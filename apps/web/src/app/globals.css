@@ -857,6 +857,21 @@ a {
   to { background-position: -200% 0; }
 }
 
+/* La lista del panel no ha llegado (sin conexión o fallo del servidor). */
+.mm-failed {
+  grid-column: 1 / -1;
+  padding: 1.75rem;
+  color: var(--muted);
+}
+
+.mm-failed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
 .mm-row {
   display: flex;
   align-items: center;

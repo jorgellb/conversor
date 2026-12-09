@@ -22,6 +22,7 @@
     "menuInBrowser": "Works in your browser, without uploading the file",
     "menuSubmenu": "Tools in",
     "menuLoading": "Loading the menu…",
+    "menuError": "The list of tools could not be loaded.",
     "pass": "€1 pass",
     "menuPaid": "Included in the 24-hour pass",
     "searchOpen": "Search tools",

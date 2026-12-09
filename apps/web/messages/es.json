@@ -22,6 +22,7 @@
     "menuInBrowser": "Funciona en tu navegador, sin subir el archivo",
     "menuSubmenu": "Herramientas de",
     "menuLoading": "Cargando el menú…",
+    "menuError": "No se ha podido cargar la lista de herramientas.",
     "pass": "Pase 1 €",
     "menuPaid": "Incluida en el pase de 24 horas",
     "searchOpen": "Buscar herramientas",

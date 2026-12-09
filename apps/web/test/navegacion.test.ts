@@ -36,6 +36,20 @@ describe("foco", () => {
   });
 });
 
+describe("submenú sin su lista", () => {
+  it("si /api/menu falla, el panel lo dice y deja reintentar (antes se quedaba cargando)", () => {
+    const menu = read("components/MegaMenu.tsx");
+    expect(menu).toMatch(/\.catch\(\(\) => setFailed\(true\)\)/);
+    expect(menu).toMatch(/className="mm-failed" role="alert"/);
+    const header = read("components/Header.tsx");
+    expect(header).toMatch(/error: t\("menuError"\)/);
+    for (const locale of ["es", "en"]) {
+      const messages = JSON.parse(readFileSync(path.join(import.meta.dirname, `../messages/${locale}.json`), "utf-8"));
+      expect(typeof messages.nav.menuError).toBe("string");
+    }
+  });
+});
+
 describe("estrella de favoritas de las tarjetas", () => {
   it("mide 36 px (era de 18 × 20, encima del enlace de la tarjeta) sin agrandar la tarjeta", () => {
     expect(read("components/ToolExplorer.tsx")).toMatch(/className="-m-2 grid h-9 w-9 place-items-center/);
