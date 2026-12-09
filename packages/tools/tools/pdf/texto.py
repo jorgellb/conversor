@@ -18,9 +18,9 @@ from tools.pdf.common import open_pdf, with_batch_zip
 MIN_CHARS = 3  # menos caracteres visibles que esto: la página se trata como escaneada
 NOTES = {
     "es": {"ocr": "Páginas leídas con OCR: {pages}.", "quota": "Sin OCR en las páginas {pages}: has llegado al límite diario de tareas de OCR.",
-           "empty": "Páginas sin texto: {pages}. Activa el OCR automático o pasa antes ocr-pdf.", "page": "Página {n}"},
+           "empty": "Páginas sin texto: {pages}. Activa el OCR automático o pásalo antes por «OCR de PDF».", "page": "Página {n}"},
     "en": {"ocr": "Pages read with OCR: {pages}.", "quota": "No OCR on pages {pages}: you reached the daily limit of OCR tasks.",
-           "empty": "Pages without text: {pages}. Turn on automatic OCR or run ocr-pdf first.", "page": "Page {n}"},
+           "empty": "Pages without text: {pages}. Turn on automatic OCR or run it through “OCR PDF” first.", "page": "Page {n}"},
 }
 
 

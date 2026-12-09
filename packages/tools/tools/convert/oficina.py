@@ -33,13 +33,13 @@ NOTES = {
            "table": "Tabla {n} (p. {page})", "tables": "Tablas", "text": "Texto", "page": "Página {n}", "images": "Imágenes",
            "image": "Imagen {n} (p. {page})", "with_images": "{n} imágenes en la hoja «Imágenes».", "no_images": "El PDF no tiene imágenes ni gráficos que añadir.",
            "faithful_sheet": "Modo fiel al diseño: una hoja por página con cada texto en su fila y su columna; se edita peor que el modo editable.",
-           "faithful_empty": "{n} páginas sin texto (escaneadas): pásalas antes por ocr-pdf."},
+           "faithful_empty": "{n} páginas sin texto (escaneadas): pásalas antes por «OCR de PDF»."},
     "en": {"faithful": "Faithful layout mode: positioned boxes, harder to edit than editable mode.",
            "no_tables": "No tables were found: the document paragraphs are listed, one per row.",
            "table": "Table {n} (p. {page})", "tables": "Tables", "text": "Text", "page": "Page {n}", "images": "Images",
            "image": "Image {n} (p. {page})", "with_images": "{n} images on the “Images” sheet.", "no_images": "The PDF has no images or charts to add.",
            "faithful_sheet": "Faithful layout mode: one sheet per page with each text in its row and column; harder to edit than editable mode.",
-           "faithful_empty": "{n} pages without text (scanned): run them through ocr-pdf first."},
+           "faithful_empty": "{n} pages without text (scanned): run them through “OCR PDF” first."},
 }
 
 

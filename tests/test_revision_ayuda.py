@@ -66,3 +66,22 @@ def test_organize_order_accepts_ranges_and_rejects_the_rest():
     assert getattr(err.value, "code", None) == "INVALID_OPTIONS"
     # El esquema publicado sigue siendo una lista de números: los enlaces y la API no cambian.
     assert spec.to_public()["options_schema"]["properties"]["orden"]["items"]["type"] == "integer"
+
+
+# --- pdf-a-excel, pdf-a-ods y pdf-a-txt: el aviso de las páginas escaneadas nombra la herramienta, no su slug -----------
+
+
+@pytest.mark.parametrize("tool", ["pdf-a-excel", "pdf-a-ods"])
+def test_faithful_sheet_names_the_ocr_tool(make_ctx, tmp_path, tool):
+    src = _blank_pdf(tmp_path / "escaneado.pdf")
+    note = run(tool, make_ctx(tool, [src], {"modo": "fiel"}))[0]["note"]
+    assert "«OCR de PDF»" in note and "ocr-pdf" not in note
+    ctx = dataclasses.replace(make_ctx(tool, [src], {"modo": "fiel"}), locale="en")
+    note = run(tool, ctx)[0]["note"]
+    assert "“OCR PDF”" in note and "ocr-pdf" not in note
+
+
+def test_txt_without_ocr_names_the_ocr_tool(make_ctx, tmp_path):
+    src = _blank_pdf(tmp_path / "escaneado.pdf")
+    note = run("pdf-a-txt", make_ctx("pdf-a-txt", [src], {"ocr_si_no_hay_texto": False}))[0]["note"]
+    assert "«OCR de PDF»" in note and "ocr-pdf" not in note
