@@ -3,14 +3,14 @@
   "reviewed": false,
   "intro": [
     "Transcribir audio pasa a texto lo que se dice en una entrevista, una clase, una reunión, un pódcast o una nota de voz. Admite MP3, WAV, OGG, OPUS, M4A, AAC, FLAC, AIFF, WMA y AMR, y también el audio de vídeos MP4 y WebM. Puedes subir varios archivos a la vez: recibes cada transcripción y un ZIP con todas.",
-    "La transcripción se hace con faster-whisper, un modelo de reconocimiento de voz que funciona en nuestro servidor, sin servicios de IA externos: no gasta peticiones de IA ni envía tu audio a terceros. Detecta el idioma entre veinte, entre ellos español, catalán, euskera, gallego, inglés, francés y portugués, y el resultado te dice cuál ha reconocido y con qué seguridad; si lo sabes, elígelo para evitar errores.",
-    "El texto puede salir en TXT, en Word (DOCX) con un título, el idioma y la duración, en subtítulos SRT o en los tres a la vez. En TXT y Word se separa en párrafos tras cada pausa larga, y puedes añadir el minuto en que empieza cada uno para encontrar luego ese momento en la grabación. El SRT lleva los tiempos de cada frase, útil como subtítulo o para revisar el texto junto al audio.",
+    "La transcripción se hace con faster-whisper, un modelo de reconocimiento de voz que funciona en nuestro servidor, sin servicios de IA externos: no gasta peticiones de IA ni envía tu audio a terceros. Puede detectar el idioma por sí sola, y el resultado te dice cuál ha reconocido y con qué seguridad; si lo sabes, elígelo entre los veinte de la lista, entre ellos español, catalán, euskera, gallego, inglés, francés y portugués, para evitar errores.",
+    "El texto puede salir en TXT, en Word (DOCX) con un título, el idioma y la duración, en subtítulos SRT o en los tres a la vez. En TXT y Word se separa en párrafos tras cada pausa larga o cuando un párrafo se alarga demasiado, y puedes añadir el minuto en que empieza cada uno para encontrar luego ese momento en la grabación. El SRT lleva los tiempos de cada frase, útil como subtítulo o para revisar el texto junto al audio.",
     "La precisión normal usa el modelo small. La alta, en las opciones adicionales, usa el modelo medium, más lento y que acierta más con audio difícil; si este servidor no lo tiene instalado, se usa el normal y el resultado te lo avisa."
   ],
   "steps": [
     "Sube uno o varios archivos de audio, o vídeos MP4 o WebM.",
     "Elige el idioma o déjalo en detección automática, y el formato de salida.",
-    "Espera a que termine la transcripción y descarga el texto o los subtítulos."
+    "Pulsa «Empezar», espera a que termine la transcripción y descarga el texto o los subtítulos."
   ],
   "faq": [
     {

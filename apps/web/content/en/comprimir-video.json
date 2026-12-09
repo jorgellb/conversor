@@ -4,12 +4,12 @@
   "intro": [
     "Compress video reduces the size of an MP4, MOV, MKV, WebM or AVI video so you can send it by email or messaging, upload it faster or save space on your phone and in the cloud. It works with recordings from phones, cameras, screen captures or video calls.",
     "The video is re-encoded at constant quality: simple scenes take very little space and busy ones keep their detail. There are three levels: light, with almost no visible loss; medium, the recommended one, which usually halves the size or more; and strong, for the smallest size even if it shows a little.",
-    "You can also cap the resolution at 1080p, 720p or 480p (the short side, so a vertical phone video looks right), limit it to 30 frames per second or remove the sound. WebM files stay WebM with VP9; the rest come out as MP4 with H.264 if the server has it enabled or with AV1, a modern codec that plays in browsers, Windows, Android and recent Macs and iPhones. If the result is not smaller than the original, we give you back the original and say so.",
-    "Compress video needs the 24-hour pass (€1): videos up to one hour and 1 GB, up to five at a time with a ZIP at the end. They are processed on our server in the European Union, with no location or date metadata in the result, and deleted automatically when they expire."
+    "You can also cap the resolution at 1080p, 720p or 480p (the short side, so a vertical phone video looks right), limit it to 30 frames per second or remove the sound. WebM files stay WebM with VP9; the rest come out as MP4 with H.264 if the server has it enabled or with AV1, a modern codec that plays in browsers, Windows, Android and recent Macs and iPhones. The first audio track is kept; subtitles and other tracks are not copied. If the result is not smaller than the original, we give you back the original without its metadata and say so, unless you asked to lower the resolution, limit the frame rate or remove the sound: then you get the result with those changes.",
+    "Compress video needs the 24-hour pass (€1): up to one hour of video per task across all files, files up to 1 GB (2 GB per task) and up to five videos at a time, with a ZIP at the end. HEVC videos, such as those from iPhones, can only be compressed if the server has HEVC decoding enabled; if not, the task tells you. They are processed on our server in the European Union, with no location or date metadata in the result, and deleted automatically when they expire."
   ],
   "steps": [
     "Upload the video.",
-    "Choose the compression level and, optionally, the maximum resolution.",
+    "Choose the compression level and, optionally, the maximum resolution; then press “Start”.",
     "Download the compressed video."
   ],
   "faq": [
@@ -19,7 +19,7 @@
     },
     {
       "q": "Why does it take a while?",
-      "a": "Because compressing means re-encoding every frame. A ten-minute video can take a few minutes."
+      "a": "Because compressing means re-encoding every frame, and at high resolution that can take longer than the video itself: ten minutes of 1080p can take well over ten minutes. Lowering the resolution speeds it up. If a video is so long and so large that it would not finish within the task's time limit, you are told before it starts."
     },
     {
       "q": "Why does my MOV come out as MP4?",
