@@ -54,7 +54,7 @@ import { PHOTO_MIME, type Selection, type StagePhoto } from "./CollageStage";
 
 const CollageStage = dynamic(() => import("./CollageStage").then((m) => m.CollageStage), {
   ssr: false,
-  loading: () => <div className="aspect-[210/297] w-full animate-pulse rounded bg-gray-100 dark:bg-gray-800" />,
+  loading: () => <div className="aspect-[210/297] w-full animate-pulse rounded bg-[color:var(--card-2)]" />,
 });
 
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif";
@@ -661,7 +661,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                     </button>
                     <button
                       type="button"
-                      className="absolute right-0 top-0 rounded-bl bg-black/60 px-1 text-xs text-white"
+                      className="absolute right-0 top-0 grid h-6 w-6 place-items-center rounded-bl bg-black/60 text-sm text-white"
                       aria-label={t("removePhoto", { name: p.id })}
                       onClick={() => dropPhoto(p)}
                     >
@@ -1206,7 +1206,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                   <button
                     key={s.id}
                     type="button"
-                    className="rounded border p-1 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    className="rounded border p-1 hover:bg-[color:var(--card-2)]"
                     title={s[locale]}
                     aria-label={t("addSticker", { name: s[locale] })}
                     data-collage-sticker={s.id}

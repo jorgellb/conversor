@@ -278,7 +278,13 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
               ))}
             </ol>
           </aside>
-          <div className="flex gap-3 overflow-x-auto">
+          {/* Se desplaza en horizontal cuando las dos columnas no caben: con el teclado también (axe). */}
+          <div
+            className="flex gap-3 overflow-x-auto"
+            role="region"
+            aria-label={`${t("fileA")} / ${t("fileB")}`}
+            tabIndex={0}
+          >
             {pageColumn("a", docA.doc)}
             {pageColumn("b", docB.doc)}
           </div>
