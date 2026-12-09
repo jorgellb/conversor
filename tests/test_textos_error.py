@@ -179,6 +179,19 @@ def test_expired_link_page_explains_what_happened():
     assert "<script" not in link_gone_page("/d/<script>/x", "") and "copiado entero" in link_gone_page("/x", "")
 
 
+def test_expired_link_page_brings_its_own_security_headers():
+    """Caddy copia la respuesta de forward_auth sin las cabeceras de las descargas: la página de files. lleva las suyas."""
+    from app.internal.app import link_gone_response
+
+    resp = link_gone_response("/s/0f/informe.pdf", "es")
+    assert resp.status_code == 403 and resp.headers["content-type"].startswith("text/html")
+    csp = resp.headers["content-security-policy"]
+    assert "default-src 'none'" in csp and "frame-ancestors 'none'" in csp and "script-src" not in csp
+    assert resp.headers["x-content-type-options"] == "nosniff"
+    assert resp.headers["referrer-policy"] == "no-referrer"
+    assert "no-store" in resp.headers["cache-control"]
+
+
 def test_unknown_routes_and_bad_bodies_have_stable_codes(api):
     resp = api.get("/v1/no-existe", headers={"Accept-Language": "en"})
     assert resp.status_code == 404 and resp.json() == {"error": {"code": "NOT_FOUND", "message": "Not found."}}

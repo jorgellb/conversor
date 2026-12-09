@@ -239,6 +239,24 @@ def link_gone_page(path: str, accept_language: str) -> str:
             "<h1>" + texts["title"] + "</h1><p>" + texts.get(kind, texts["other"]) + "</p></body></html>")
 
 
+# Caddy copia la respuesta de forward_auth tal cual y no le pone las cabeceras de las descargas (`cabeceras_descarga` va
+# después): la página lleva las suyas. Sin scripts ni nada que cargar, y sin que otra web la pueda enmarcar ni la guarde
+# una caché (la URL lleva el token).
+LINK_GONE_HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; "
+                               "frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "private, no-store",
+    "Vary": "Accept-Language",
+}
+
+
+def link_gone_response(path: str, accept_language: str) -> HTMLResponse:
+    return HTMLResponse(link_gone_page(path, accept_language), status_code=403, headers=LINK_GONE_HEADERS)
+
+
 def create_internal_app() -> FastAPI:
     settings = get_settings()
     setup_logging(settings.LOG_LEVEL)
@@ -266,7 +284,7 @@ def create_internal_app() -> FastAPI:
         if authorize_uri(uri, method, session, settings, request.headers.get("range")):
             return Response(status_code=200)
         # Caddy copia esta respuesta a quien abre el enlace: en vez de una página en blanco, qué ha pasado y qué hacer.
-        return HTMLResponse(link_gone_page(urlsplit(uri).path, request.headers.get("accept-language", "")), status_code=403)
+        return link_gone_response(urlsplit(uri).path, request.headers.get("accept-language", ""))
 
     @app.get("/ops/metrics")
     def metrics(session: Session = Depends(db, scope="function"), r=Depends(valkey_dep), settings: Settings = Depends(settings_dep),
