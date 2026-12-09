@@ -70,17 +70,21 @@ test("en escritorio el submenú se abre al pasar el ratón y con el teclado", as
 });
 
 // Sin la lista de los paneles (sin conexión, fallo del servidor) el panel se quedaba cargando para siempre.
-test("si la lista del submenú no llega, lo dice y deja volver a intentarlo", async ({ page }) => {
-  await page.setViewportSize({ width: 1360, height: 900 });
-  await page.route("**/api/menu/**", (route) => route.fulfill({ status: 503, body: "" }));
-  await page.goto("/es/ayuda");
-  const menu = page.getByRole("navigation", { name: "Categorías" });
-  await menu.getByRole("button", { name: "Herramientas de: PDF" }).click();
-  await expect(menu.getByRole("alert")).toContainText("No se ha podido cargar la lista de herramientas.");
-  await expect(menu.getByRole("link", { name: "Ver todas" })).toHaveAttribute("href", "/es/herramientas-pdf");
-  await page.unroute("**/api/menu/**");
-  await menu.getByRole("button", { name: "Volver a intentar" }).click();
-  await expect(menu.getByRole("link", { name: "PDF a Word" })).toBeVisible();
+// Sin service worker: en WebKit, page.route no ve las peticiones que pasan por él (sw.js reclama la página).
+test.describe(() => {
+  test.use({ serviceWorkers: "block" });
+  test("si la lista del submenú no llega, lo dice y deja volver a intentarlo", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 900 });
+    await page.route("**/api/menu/**", (route) => route.fulfill({ status: 503, body: "" }));
+    await page.goto("/es/ayuda");
+    const menu = page.getByRole("navigation", { name: "Categorías" });
+    await menu.getByRole("button", { name: "Herramientas de: PDF" }).click();
+    await expect(menu.getByRole("alert")).toContainText("No se ha podido cargar la lista de herramientas.");
+    await expect(menu.getByRole("link", { name: "Ver todas" })).toHaveAttribute("href", "/es/herramientas-pdf");
+    await page.unroute("**/api/menu/**");
+    await menu.getByRole("button", { name: "Volver a intentar" }).click();
+    await expect(menu.getByRole("link", { name: "PDF a Word" })).toBeVisible();
+  });
 });
 
 test("en móvil el botón Menú abre una hoja con cada categoría como acordeón", async ({ browser }) => {
