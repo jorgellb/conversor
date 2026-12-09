@@ -34,6 +34,8 @@ import Konva from "konva";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Shape, Stage, Transformer } from "react-konva";
 
+import { useCoarsePointer } from "@/lib/use-coarse-pointer";
+
 Konva.dragDistance = 4;
 
 export type Selection = { kind: "cell"; index: number } | { kind: "item"; id: string } | null;
@@ -407,6 +409,8 @@ export function CollageStage({
   const wrap = useRef<HTMLDivElement>(null);
   const stage = useRef<Konva.Stage>(null);
   const transformer = useRef<Konva.Transformer>(null);
+  // Con el dedo, tiradores de 24 px (WCAG 2.5.8): los de 10 px casi no se podían coger.
+  const coarse = useCoarsePointer();
   const [available, setAvailable] = useState({ width: 600, height: 800 });
   const pan = useRef<{ index: number; start: { x: number; y: number }; cell: Cell } | null>(null);
   const structured = STRUCTURED.includes(meta.template);
@@ -841,7 +845,7 @@ export function CollageStage({
             ignoreStroke
             borderStroke={SELECT}
             anchorStroke={SELECT}
-            anchorSize={10}
+            anchorSize={coarse ? 24 : 10}
             keepRatio={selectedItem !== null && page.items.find((it) => it.id === selectedItem)?.kind !== "shape"}
             boundBoxFunc={(old, next) => (Math.abs(next.width) < 8 || Math.abs(next.height) < 8 ? old : next)}
           />
