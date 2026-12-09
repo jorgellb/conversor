@@ -4,7 +4,7 @@
   "intro": [
     "Resize PDF pages changes a PDF to A4, Letter or whatever size you need, so that every sheet comes out the same when printed or so it meets the format an online government portal or a print shop asks for. It happens inside your browser and the file never leaves your device.",
     "You can choose from A0 to A6, Letter and Legal, or type a custom size in millimetres or inches. Automatic orientation follows each page: landscape pages stay landscape and portrait pages stay portrait. If you prefer, force all of them to portrait or landscape. With “Pages” you can change only part of the document, for example “1-4” or “even”; the rest keep their original size.",
-    "In the additional options you decide what happens to the content. “Scale to fit” enlarges or reduces it without distorting it until it fits the new sheet, and centres it; that is the right choice to move a document from Letter to A4 or from A3 to A4. “Centre without scaling” keeps the real size of the content and only changes the sheet around it: it is useful to add margin all round, but if the new sheet is smaller, whatever does not fit is cut off at the edges.",
+    "Under “More options” you decide what happens to the content. “Scale to fit” enlarges or reduces it without distorting it until it fits the new sheet, and centres it; that is the right choice to move a document from Letter to A4 or from A3 to A4. “Centre without scaling” keeps the real size of the content and only changes the sheet around it: it is useful to add margin all round, but if the new sheet is smaller, whatever does not fit is cut off at the edges.",
     "With several PDFs, each one is converted separately and you also get them together in a ZIP."
   ],
   "faq": [

@@ -5,7 +5,7 @@
     "Extraer G-code de 3MF saca el G-code laminado de un archivo .gcode.3mf de Bambu Studio u OrcaSlicer, uno por placa, junto con la miniatura de cada placa. Sirve para mandar el trabajo a una impresora que no es de Bambu, revisarlo con Analizar G-code o G-code a imagen, o guardar solo lo que se va a imprimir.",
     "Un .gcode.3mf es un ZIP con el proyecto, el modelo y el G-code de cada placa ya laminado. Puedes sacar todas las placas a la vez, en un ZIP, o solo la que elijas por su número. Si el archivo es un 3MF de proyecto sin laminar, no tiene G-code: lamínalo y guárdalo como .gcode.3mf antes.",
     "El G-code de Bambu lleva órdenes propias de sus impresoras (cambios del AMS, calibraciones); si lo vas a usar en otra máquina, revísalo antes con un editor y cambia el inicio y el final. Las miniaturas salen en PNG.",
-    "Puedes procesar hasta diez archivos por tarea. Se procesan en nuestro servidor de la Unión Europea y se borran solos al caducar."
+    "Puedes procesar hasta diez archivos por tarea (cinco sin cuenta). Se procesan en nuestro servidor de la Unión Europea y se borran solos al caducar."
   ],
   "steps": [
     "Sube el .gcode.3mf.",

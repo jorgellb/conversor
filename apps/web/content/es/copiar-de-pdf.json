@@ -2,7 +2,7 @@
   "complete": true,
   "reviewed": false,
   "intro": [
-    "Copiar de PDF te deja llevar a Word, Excel o un correo justo el trozo que necesitas de un PDF, con su formato. Puedes seleccionar el texto libremente como en cualquier visor, sin subir nada, o pedir que se reconozcan los bloques del documento.",
+    "Copiar de PDF te deja llevar a Word, Excel o un correo justo el trozo que necesitas de un PDF, con su formato. Puedes seleccionar el texto libremente como en cualquier visor, sin subir nada, o pedir que se reconozcan los bloques del documento. Seleccionar texto en tu navegador es gratis; reconocer los bloques se hace en nuestro servidor y va incluido en el pase de 24 horas, un pago único de 1 € con PayPal.",
     "Al reconocer los bloques, cada título, párrafo, lista, tabla, imagen o índice se resalta al pasar el ratón y se copia con un clic. Las tablas se pegan en celdas en Excel y como tabla en Word; también puedes copiarlas como CSV, Markdown, HTML o JSON.",
     "Hay dos modos. En «Selección libre» marcas el texto con el ratón y lo copias como en cualquier visor; nada sale de tu dispositivo. En «Bloques» eliges antes el formato de «Copiar como»: con formato para Word y el correo, tabla para Excel, texto, Markdown, HTML, CSV o JSON. Un bloque de imagen se copia como imagen PNG, y cada página se puede descargar entera como PNG.",
     "Si el PDF es un escaneo, primero se reconoce el texto con OCR y se endereza la página. También puedes copiar todo el documento como Markdown o descargar todas sus tablas en un Excel con una hoja por tabla."
@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Qué pasa con un PDF escaneado?",
-      "a": "Una página escaneada es una foto y no tiene texto que reconocer. Pulsa el botón de OCR, elige el idioma del documento entre más de 100 y se pasa antes por OCR PDF, que además endereza las páginas torcidas; después se reconocen los bloques del PDF ya con texto."
+      "a": "Una página escaneada es una foto y no tiene texto que reconocer. Pulsa «Reconocer el texto (OCR) y enderezar», elige el idioma del documento (español, inglés, catalán, euskera, gallego, francés, alemán, italiano o portugués) y se pasa antes por OCR de PDF, que además endereza las páginas torcidas; después se reconocen los bloques del PDF ya con texto."
     },
     {
       "q": "¿Cuánto tiempo se queda mi PDF en el servidor?",

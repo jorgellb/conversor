@@ -5,7 +5,7 @@
     "CSV to JSON turns a CSV table into JSON data for use in an application, an API, a document database or a script. It is useful for loading a spreadsheet export into a website, preparing test data or bringing into a structured format what another system delivers as CSV.",
     "We detect the file's encoding, including UTF-8, UTF-16 and Windows-1252, and the separator: comma, semicolon, tab or pipe. Quotes, commas inside a field and line breaks inside cells are read as the CSV standard says, so “One, two” in quotes stays a single value.",
     "By default each row becomes an object with the headers as keys, and empty or repeated keys are numbered so no column is lost. Numbers become numbers, true and false logical values and empty cells null; codes with leading zeros, such as 04001, and numbers with more than 15 digits stay as text so no digits are lost. If you prefer each cell's exact text, turn type conversion off.",
-    "You can also get the rows as lists of values, with the header as the first list. The JSON is indented and in UTF-8. The conversion runs on our server, with files of up to 25 MB and 20 per batch."
+    "You can also get the rows as lists of values, with the header as the first list. The JSON is indented and in UTF-8. The conversion runs on our server, with files of up to 25 MB and up to 20 per batch (5 without an account)."
   ],
   "steps": [
     "Upload one or more CSV files.",

@@ -19,7 +19,7 @@
     },
     {
       "q": "What if it is a DWG?",
-      "a": "Convert it to DXF first with DWG to DXF."
+      "a": "Convert it to DXF first with DWG to DXF, which is included in the 24-hour pass."
     },
     {
       "q": "Can I extrude layers at different heights?",

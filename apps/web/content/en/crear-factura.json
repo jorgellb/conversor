@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "Create invoice helps you make a professional-looking PDF invoice without installing anything: fill in your details and the customer's, add the items and see the taxable base, the VAT of each rate and the total straight away. Everything happens in your browser: the invoice is not uploaded to any server.",
-    "Each item has its quantity, unit, price, discount and VAT (21, 10, 4 or 0 %). If you sell under the Spanish equivalence surcharge scheme, the surcharge of each rate is added, and if your invoice carries income tax withholding you choose 7 %, 15 % or another percentage. Amounts are rounded as the European e-invoicing standard requires, so the invoice adds up if you convert it later.",
+    "Each item has its quantity, unit, price, discount and VAT (21, 10, 4 or 0%). If you sell under the Spanish equivalence surcharge scheme, the surcharge of each rate is added, and if your invoice carries income tax withholding you choose 7%, 15% or another percentage. Amounts are rounded as the European e-invoicing standard requires, so the invoice adds up if you convert it later.",
     "As you type we check that the Spanish tax ID (NIF, NIE or CIF) has the right check letter or digit and that the IBAN is valid. Your details, your customers and the last invoice number are kept in this browser for next time.",
     "Important: this tool is not a verifiable invoicing system (Spain's Veri*factu) and does not send the invoice to the tax authority. If your business must use compliant invoicing software, issue the invoice there."
   ],

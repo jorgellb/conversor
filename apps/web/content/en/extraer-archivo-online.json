@@ -5,11 +5,11 @@
     "Extract archive online opens ZIP, RAR, 7z and tar archives (also .tar.gz, .tgz, .tar.bz2 and .tar.xz) without installing any program, and lets you download the files inside. It is useful on someone else's computer, at work without permission to install software, on a Chromebook or on a phone.",
     "If the archive holds up to 50 files, you can download them one by one; you also get a ZIP with everything, folders included. If it holds more, you download the full ZIP. When two files share a name in different folders, the folder is put in front of the name so they are not confused.",
     "For safety, no path can escape the archive's folder: paths with “..”, starting at the root or naming a Windows drive are stored inside, and symbolic links, hard links and device files are not copied. We also limit the number of entries (10,000) and the uncompressed size, so an archive crafted to fill terabytes blocks nothing.",
-    "Encrypted ZIP files can be opened by entering their password in the advanced options; it travels encrypted and is deleted when the job ends. Encrypted RAR and 7z archives are not supported. Extraction is done by libarchive on our server."
+    "Encrypted ZIP files can be opened by entering their password under “More options”; it travels encrypted and is deleted when the job ends. Encrypted RAR and 7z archives are not supported. Extraction is done by libarchive on our server."
   ],
   "steps": [
     "Upload the archive.",
-    "If it is a password-protected ZIP, enter the password in the advanced options.",
+    "If it is a password-protected ZIP, enter the password under “More options”.",
     "Download the files you want or the ZIP with all of them."
   ],
   "faq": [
