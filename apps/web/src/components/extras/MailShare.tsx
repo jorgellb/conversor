@@ -18,7 +18,9 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
   const locale = useLocale() as "es" | "en";
   const [me, setMe] = useState<{ email: string; pro: boolean; token: string } | null>(null);
   const [to, setTo] = useState<string[]>([""]);
-  const [state, setState] = useState<{ kind: "idle" | "sending" | "sent" } | { kind: "error"; code: string }>({
+  const [state, setState] = useState<
+    { kind: "idle" | "sending" | "sent" } | { kind: "error"; code: string; message?: string }
+  >({
     kind: "idle",
   });
   const box = useRef<HTMLDivElement>(null);
@@ -55,7 +57,12 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
       });
       setState({ kind: "sent" });
     } catch (err) {
-      setState({ kind: "error", code: err instanceof ApiError ? err.code : "INTERNAL" });
+      // El servidor manda el texto ya traducido y con el motivo (límite del día, dirección no válida…).
+      setState(
+        err instanceof ApiError
+          ? { kind: "error", code: err.code, message: err.message || undefined }
+          : { kind: "error", code: "INTERNAL" },
+      );
     }
   }
 
@@ -111,7 +118,7 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
         </p>
         {state.kind === "error" && (
           <p role="alert" className="text-sm text-danger">
-            {te.has(state.code) ? te(state.code) : te("INTERNAL")}
+            {state.message ?? (te.has(state.code) ? te(state.code) : te("INTERNAL"))}
           </p>
         )}
       </form>
