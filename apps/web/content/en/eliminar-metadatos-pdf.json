@@ -5,7 +5,7 @@
     "Remove PDF metadata strips out the data that identifies a document and does not appear on its pages: title, author, subject, keywords, the application it was created with, the producer and the creation and modification dates. It is worth doing before sending a contract, a report or a piece of work outside your organisation, because these fields often reveal who wrote it, the company name or the version of the software used.",
     "Before anything is processed, your browser reads the first PDF and shows you the list of what will be deleted with its values, or tells you that it has no metadata. That reading happens on your device; the file is then cleaned on our server.",
     "The clean-up removes the document information dictionary, the XMP block of the document and of each page, and the private data that some design applications keep inside the PDF so they can edit it again (PieceInfo). Each file comes with a note listing what was removed. The result is named after the original with “-sin-metadatos” at the end and, if you upload several, they are delivered together in a ZIP.",
-    "It has no options: upload the files and press the button. Bear in mind that it only removes metadata; the visible text, comments, form fields and images, which may carry their own EXIF data, stay inside. To black out information that can be seen on the pages, use Redact PDF."
+    "It has no options: upload the files and press “Start”. Bear in mind that it only removes metadata; the visible text, comments, form fields and images, which may carry their own EXIF data, stay inside. To black out information that can be seen on the pages, use Redact PDF."
   ],
   "faq": [
     {
