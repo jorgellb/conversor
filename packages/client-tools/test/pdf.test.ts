@@ -3,6 +3,7 @@ import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
 import { runClientTool } from "../src/index";
+import { partName } from "../src/pages";
 import { parsePageRanges } from "../src/ranges";
 import { tilePositions } from "../src/stamp";
 import { contentText, hexOf, makePdf, open, widths } from "./helpers";
@@ -110,6 +111,29 @@ describe("dividir-pdf", () => {
     ]);
     expect(await widths(res.outputs[2].bytes)).toEqual([4]);
     expect(Object.keys(unzipSync(res.outputs[3].bytes))).toHaveLength(3);
+  });
+
+  it("el patrón del nombre admite los marcadores en inglés y en español", async () => {
+    const file = { name: "libro.pdf", bytes: new Uint8Array() };
+    expect(partName("{name}-{n}", file, 2, 3, 5)).toBe("libro-2.pdf");
+    expect(partName("{nombre}-{n}", file, 2, 3, 5)).toBe("libro-2.pdf");
+    expect(partName("{name} p{from}-{to}", file, 1, 0, 2)).toBe("libro p1-3.pdf");
+    expect(partName("{nombre} p{desde}-{hasta}", file, 1, 0, 2)).toBe("libro p1-3.pdf");
+    expect(partName("{name}_{desde}_{to}", file, 1, 4, 4)).toBe("libro_5_5.pdf");
+    expect(partName("", file, 3, 0, 0)).toBe("libro-3.pdf");
+    // Un marcador que no existe se queda como texto (sin las llaves, que no valen en un nombre de archivo).
+    expect(partName("{otro}-{n}", file, 1, 0, 0)).toBe("-otro--1.pdf");
+    // El nombre del archivo no se vuelve a interpretar como patrón.
+    expect(partName("{name}", { ...file, name: "a{n}b.pdf" }, 7, 0, 0)).toBe("a-n-b.pdf");
+  });
+
+  it("en inglés, «{name}-{n}» da los mismos nombres que «{nombre}-{n}»", async () => {
+    const options = { modo: "cada_n", n: 2, dividir_despues: "", tamano_mb: 10 };
+    const pdf = await makePdf("book.pdf", 4);
+    const en = await runClientTool("dividir-pdf", [pdf], { ...options, patron_nombre: "{name}-{n}" });
+    const es = await runClientTool("dividir-pdf", [pdf], { ...options, patron_nombre: "{nombre}-{n}" });
+    expect(en.outputs.map((o) => o.name)).toEqual(["book-1.pdf", "book-2.pdf", "pdf-divididos.zip"]);
+    expect(en.outputs.map((o) => o.name)).toEqual(es.outputs.map((o) => o.name));
   });
 
   it("pares e impares, mitades y personalizado", async () => {

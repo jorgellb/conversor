@@ -27,7 +27,7 @@
     },
     {
       "q": "Does it work with a scanned PDF?",
-      "a": "Yes, automatic OCR recognises the text before converting. Choose the document's languages under “More options” for a better result; Spanish is the default."
+      "a": "Yes, automatic OCR recognises the text before converting. Choose the document's languages under “More options” for a better result; on this page the list starts with English, and on the Spanish version with Spanish."
     }
   ]
 }

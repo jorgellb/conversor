@@ -135,12 +135,23 @@ export async function organizar(files: InFile[], o: OrganizarOptions): Promise<T
   return { outputs: withBatchZip(outputs, "pdf-ordenados.zip"), notes: [] };
 }
 
-function partName(pattern: string, file: InFile, n: number, from: number, to: number): string {
+/**
+ * Nombre de cada parte de dividir-pdf. El patrón admite los marcadores en español y en inglés, que es lo que enseña la
+ * página en inglés: `{nombre}`/`{name}`, `{desde}`/`{from}`, `{hasta}`/`{to}`, y `{n}` en los dos. Se sustituyen de una
+ * pasada, así que un nombre de archivo con llaves no se vuelve a interpretar.
+ */
+export function partName(pattern: string, file: InFile, n: number, from: number, to: number): string {
+  const fields: Record<string, string> = {
+    nombre: stem(file.name),
+    name: stem(file.name),
+    n: String(n),
+    desde: String(from + 1),
+    from: String(from + 1),
+    hasta: String(to + 1),
+    to: String(to + 1),
+  };
   const base = (pattern || "{nombre}-{n}")
-    .replaceAll("{nombre}", stem(file.name))
-    .replaceAll("{n}", String(n))
-    .replaceAll("{desde}", String(from + 1))
-    .replaceAll("{hasta}", String(to + 1))
+    .replace(/\{(\w+)\}/g, (match, key: string) => (Object.hasOwn(fields, key) ? fields[key] : match))
     .replace(/[^\p{L}\p{N}._ -]+/gu, "-")
     .slice(0, 120);
   return `${base || stem(file.name)}.pdf`;

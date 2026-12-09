@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "OCR PDF recognises the text in scanned or photographed documents and adds it as an invisible layer beneath the image of each page. The look does not change, but from then on you can search for words, select and copy paragraphs or index the file in your document management system. Recognition is done by Tesseract through OCRmyPDF, on our server.",
-    "Choose up to three languages for the document; Spanish is the default. Picking the right language makes a big difference, especially with accents and letters specific to each language. The “Deskew” option, on by default, straightens slightly crooked scanned pages before recognising them.",
+    "Choose up to three languages for the document; on this page the list starts with English, and on the Spanish version with Spanish. Picking the right language makes a big difference, especially with accents and letters specific to each language. The “Deskew” option, on by default, straightens slightly crooked scanned pages before recognising them.",
     "Under more options you can auto-rotate pages that are upside down or sideways, remove the background and clean pages to help recognition, merge all files into a single PDF and fill in the title, author, subject and keywords of the result. Pages that already contain text are left alone; if that text comes from an earlier, poor OCR, choose “Force OCR” to recognise them again.",
     "The output can be a PDF with a text layer, a PDF/A-2b for long-term archiving or, if you only want the text, a TXT file. PDF/A is produced without Ghostscript; if a file cannot be converted that way, the task explains why and you can turn on “If PDF/A is not possible, rasterize pages”."
   ],
