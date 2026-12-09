@@ -214,7 +214,7 @@ def _authorize_request(session: Session, settings: Settings, request_id: str, na
     return True
 
 
-# Enlaces de files. que ya no valen (D-335): caducados, retirados o mal copiados. Nada de la URL va en la página.
+# Enlaces de files. que ya no valen (D-336): caducados, retirados o mal copiados. Nada de la URL va en la página.
 LINK_GONE = {
     "es": {"title": "Este enlace ya no funciona",
            "d": "El enlace de descarga ha caducado: los resultados se borran al cabo de un tiempo. Vuelve a convertir el archivo.",

@@ -26,7 +26,7 @@ async function download(page: Page, link: ReturnType<Page["locator"]>): Promise<
   return readFileSync(await d.path());
 }
 
-// El detalle de un error del navegador se ve traducido, como los del servidor (D-335): antes salía «Revisa las opciones».
+// El detalle de un error del navegador se ve traducido, como los del servidor (D-336): antes salía «Revisa las opciones».
 test("cortar-paginas-por-la-mitad: deshacer un folleto con páginas impares dice por qué no se puede", async ({
   page,
 }) => {

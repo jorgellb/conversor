@@ -1,4 +1,4 @@
-// Texto de un error para la persona (5.3, D-335): el mismo mecanismo que `message()` de core/errors.py.
+// Texto de un error para la persona (5.3, D-336): el mismo mecanismo que `message()` de core/errors.py.
 // El servidor manda el texto ya traducido; las herramientas del navegador mandan el código y un detalle con forma de
 // clave («rotate_90» o «clave:valores», como «page_missing:12>10»), que se traduce con `errors.details.<clave>`.
 

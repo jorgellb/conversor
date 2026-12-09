@@ -38,7 +38,7 @@ test("sin red y sin haberla usado lo explica, y al volver la red funciona sin re
   await run(page);
   await expect(page.getByRole("alert").filter({ hasText: "Problema de conexión" })).toBeVisible();
   await context.setOffline(false);
-  // Junto al aviso, «Reintentar» repite la tarea (D-335).
+  // Junto al aviso, «Reintentar» repite la tarea (D-336).
   await page.getByRole("button", { name: "Reintentar", exact: true }).click();
   await expect(page.getByRole("region", { name: "Resultado" })).toBeVisible({ timeout: 30_000 });
 });

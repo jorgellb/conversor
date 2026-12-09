@@ -405,7 +405,7 @@ export function ToolRunner({
         setState({ kind: "idle" });
         return;
       }
-      // El detalle de una herramienta del navegador se traduce como los del servidor (D-335).
+      // El detalle de una herramienta del navegador se traduce como los del servidor (D-336).
       const detail = err instanceof ClientToolError ? err.message : undefined;
       show({ kind: "error", code, message, detail, server: err instanceof ApiError });
     }

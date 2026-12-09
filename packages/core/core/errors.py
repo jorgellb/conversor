@@ -401,7 +401,7 @@ DETAILS: dict[str, dict[str, str]] = {
                            "all pages or turn those options off."},
     "ai_scanned": {"es": "Las páginas {pages} son imágenes sin texto: activa «Leer las páginas escaneadas» o pasa antes OCR PDF.",
                    "en": "Pages {pages} are images without text: turn on “Read scanned pages” or run OCR PDF first."},
-    # Rangos y límites que antes caían en el texto genérico (D-335): el detalle dice qué pasa y qué hacer.
+    # Rangos y límites que antes caían en el texto genérico (D-336): el detalle dice qué pasa y qué hacer.
     "range_invalid": {"es": "«{pages}» no es un rango de páginas válido: escríbelo como 1-3, 5, 8-.",
                       "en": "“{pages}” is not a valid page range: write it like 1-3, 5, 8-."},
     "range_empty": {"es": "El rango no incluye ninguna página del documento, que tiene {pages}.",

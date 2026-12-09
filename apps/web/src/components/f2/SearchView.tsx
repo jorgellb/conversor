@@ -99,7 +99,7 @@ export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: strin
       setResults(rows);
       setNoText(empty);
     } catch (err) {
-      // La búsqueda corre también en la página (ToolError de client-tools): su detalle se traduce igual (D-335).
+      // La búsqueda corre también en la página (ToolError de client-tools): su detalle se traduce igual (D-336).
       setError(toolErrorParts(err));
     } finally {
       setBusy(false);

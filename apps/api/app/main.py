@@ -88,7 +88,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
-        # Dónde está el fallo y su tipo estable («missing», «literal_error»…), sin el texto en inglés de Pydantic (D-335).
+        # Dónde está el fallo y su tipo estable («missing», «literal_error»…), sin el texto en inglés de Pydantic (D-336).
         body = {"error": {"code": ErrorCode.INVALID_OPTIONS, "message": message("INVALID_OPTIONS", locale_of(request)),
                           "errors": [{"loc": list(e.get("loc", [])), "type": e.get("type")} for e in exc.errors()]}}
         return JSONResponse(body, status_code=422)

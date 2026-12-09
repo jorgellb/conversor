@@ -1,4 +1,4 @@
-"""Textos de error (5.3, D-335): cada código y cada detalle que puede emitir el servidor llega a la persona con su texto.
+"""Textos de error (5.3, D-336): cada código y cada detalle que puede emitir el servidor llega a la persona con su texto.
 
 Se comprueba a partir del código fuente: un `ToolError` o `AppError` con un detalle con forma de clave («clave» o
 «clave:valores») necesita su texto en `DETAILS` (o estar en `LOG_DETAILS`, los que solo sirven para el registro); si no,

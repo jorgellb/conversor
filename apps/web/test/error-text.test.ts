@@ -1,4 +1,4 @@
-// Errores de las herramientas del navegador (D-335): cada código y cada detalle con forma de clave que puede lanzar
+// Errores de las herramientas del navegador (D-336): cada código y cada detalle con forma de clave que puede lanzar
 // packages/client-tools tiene su texto en es y en en `errors` de apps/web/messages, y la web lo enseña traducido.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
