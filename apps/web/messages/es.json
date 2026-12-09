@@ -1046,13 +1046,15 @@
   "board": {
     "newDoc": "Documento nuevo",
     "newName": "Documento {n}",
-    "hint": "Arrastra las páginas entre columnas o usa «Mover a». Cada columna se guarda como un PDF.",
+    "hint": "Arrastra las páginas entre columnas o usa «Mover a…» y las flechas para cambiarlas de sitio. Cada columna se guarda como un PDF.",
     "docName": "Nombre del documento",
     "deleteDoc": "Quitar el documento {name}",
     "pages": "{count, plural, one {# página} other {# páginas}}",
     "rotate": "Girar 90°",
     "duplicate": "Duplicar",
     "deletePage": "Borrar la página",
+    "moveUp": "Subir la página",
+    "moveDown": "Bajar la página",
     "moveTo": "Mover a…",
     "save": "Guardar los documentos"
   },

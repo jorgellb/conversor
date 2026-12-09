@@ -1046,13 +1046,15 @@
   "board": {
     "newDoc": "New document",
     "newName": "Document {n}",
-    "hint": "Drag pages between columns or use “Move to”. Each column is saved as a PDF.",
+    "hint": "Drag pages between columns, or use “Move to…” and the arrows to reorder them. Each column is saved as a PDF.",
     "docName": "Document name",
     "deleteDoc": "Remove the document {name}",
     "pages": "{count, plural, one {# page} other {# pages}}",
     "rotate": "Rotate 90°",
     "duplicate": "Duplicate",
     "deletePage": "Delete the page",
+    "moveUp": "Move the page up",
+    "moveDown": "Move the page down",
     "moveTo": "Move to…",
     "save": "Save the documents"
   },

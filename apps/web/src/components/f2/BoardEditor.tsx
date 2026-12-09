@@ -46,6 +46,12 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ name: string; url: string }[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const firstResult = useRef<HTMLAnchorElement>(null);
+
+  // El botón de guardar se desactiva mientras trabaja y el foco se perdía: al terminar va a la primera descarga.
+  useEffect(() => {
+    if (result) firstResult.current?.focus();
+  }, [result]);
 
   useEffect(
     () => () => {
@@ -90,6 +96,17 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
 
   const update = (col: string, fn: (cards: Card[]) => Card[]) =>
     setColumns((cols) => cols.map((c) => (c.id === col ? { ...c, cards: fn(c.cards) } : c)));
+
+  /** Cambia una página de sitio dentro de su documento: arrastrar no funciona en el móvil ni con el teclado. */
+  const shift = (col: string, key: string, by: -1 | 1) =>
+    update(col, (cards) => {
+      const at = cards.findIndex((x) => x.key === key);
+      const to = at + by;
+      if (at < 0 || to < 0 || to >= cards.length) return cards;
+      const next = [...cards];
+      [next[at], next[to]] = [next[to], next[at]];
+      return next;
+    });
 
   function moveCard(from: { col: string; key: string }, toCol: string, beforeKey: string | null) {
     setColumns((cols) => {
@@ -201,7 +218,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
             </div>
             <p className="muted text-xs">{t("pages", { count: col.cards.length })}</p>
             <ul className="flex min-h-24 flex-col items-center gap-2">
-              {col.cards.map((card) => {
+              {col.cards.map((card, index) => {
                 const src = sources[card.file];
                 const size = src?.pages[card.page] ?? { width: 1, height: 1 };
                 return (
@@ -239,7 +256,25 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
                     <div className="flex flex-wrap justify-center gap-1">
                       <button
                         type="button"
-                        className="btn-secondary btn px-2 py-0.5 text-xs"
+                        className="btn-secondary btn min-h-6 px-2 py-0.5 text-xs"
+                        aria-label={t("moveUp")}
+                        disabled={index === 0}
+                        onClick={() => shift(col.id, card.key, -1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary btn min-h-6 px-2 py-0.5 text-xs"
+                        aria-label={t("moveDown")}
+                        disabled={index === col.cards.length - 1}
+                        onClick={() => shift(col.id, card.key, 1)}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary btn min-h-6 px-2 py-0.5 text-xs"
                         aria-label={t("rotate")}
                         onClick={() =>
                           update(col.id, (cs) =>
@@ -251,7 +286,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
                       </button>
                       <button
                         type="button"
-                        className="btn-secondary btn px-2 py-0.5 text-xs"
+                        className="btn-secondary btn min-h-6 px-2 py-0.5 text-xs"
                         aria-label={t("duplicate")}
                         onClick={() =>
                           update(col.id, (cs) =>
@@ -263,7 +298,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
                       </button>
                       <button
                         type="button"
-                        className="btn-secondary btn px-2 py-0.5 text-xs"
+                        className="btn-secondary btn min-h-6 px-2 py-0.5 text-xs"
                         aria-label={t("deletePage")}
                         onClick={() => update(col.id, (cs) => cs.filter((x) => x.key !== card.key))}
                       >
@@ -271,7 +306,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
                       </button>
                       {columns.length > 1 && (
                         <select
-                          className="field w-auto px-1 py-0 text-xs"
+                          className="field min-h-6 w-auto px-1 py-0 text-xs"
                           aria-label={t("moveTo")}
                           value=""
                           onChange={(e) => {
@@ -315,9 +350,10 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
       )}
       {result && (
         <section className="card flex flex-col gap-2 p-4" aria-label={tt("result")}>
-          {result.map((r) => (
+          {result.map((r, i) => (
             <a
               key={r.url}
+              ref={i === 0 ? firstResult : undefined}
               className={r.name.endsWith(".zip") ? "btn self-start" : "btn-secondary btn self-start"}
               href={r.url}
               download={r.name}
