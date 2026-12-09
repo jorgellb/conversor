@@ -3,14 +3,14 @@
   "reviewed": false,
   "intro": [
     "PDF a CSV extrae las tablas de un PDF a archivos CSV, el formato de datos más sencillo, que importan hojas de cálculo, bases de datos, Python, R y casi cualquier herramienta de análisis. Docling detecta cada tabla y reconstruye sus filas y columnas; si la tabla tiene cabecera, va en la primera fila.",
-    "Cada tabla se guarda en su propio archivo, con un nombre que indica su número y la página de la que sale, por ejemplo «informe-tabla-2-p7.csv». Si el PDF tiene varias tablas, las recibes juntas en un ZIP. Los valores se copian como texto, tal como aparecen en el PDF, sin cambiar el formato de los números ni las fechas.",
-    "Elige el separador según dónde vayas a abrirlo: coma, el estándar; punto y coma, que es el que espera Excel configurado en español; o tabulador. La codificación predeterminada es UTF-8 con BOM, para que Excel muestre bien las tildes y las eñes; si vas a leer el archivo con un programa propio, puedes elegir UTF-8 sin BOM en las opciones adicionales.",
-    "Si el PDF no contiene ninguna tabla, te lo decimos en lugar de entregar un archivo vacío. Las tablas escaneadas se reconocen con OCR automático y puedes acotar las páginas que se analizan. La extracción se hace en nuestro servidor, sin internet."
+    "Cada tabla se guarda en su propio archivo, con un nombre que indica su número y la página de la que sale, por ejemplo «informe-tabla-2-p7.csv». Si el PDF tiene varias tablas, las recibes juntas en un ZIP. Los valores se copian como texto, tal como aparecen en el PDF, sin cambiar el formato de los números ni las fechas; solo a las celdas que empiezan por «=» o «@» (o por «+» o «-» sin ser un número) se les antepone un apóstrofo para que la hoja de cálculo no las ejecute como fórmulas.",
+    "Elige el separador según dónde vayas a abrirlo: coma, el estándar; punto y coma, que es el que espera Excel configurado en español; o tabulador. La codificación predeterminada es UTF-8 con BOM, para que Excel muestre bien las tildes y las eñes; si vas a leer el archivo con un programa propio, puedes elegir UTF-8 sin BOM en «Opciones adicionales».",
+    "Si el PDF no contiene ninguna tabla, te lo decimos en lugar de entregar un archivo vacío. Las tablas escaneadas se reconocen con OCR automático y puedes acotar las páginas que se analizan. La extracción se hace en nuestro servidor, sin internet, y los archivos se borran al vencer el plazo de tu plan. Como usa mucha potencia de servidor, necesita el pase de 24 horas: 1 € en un solo pago con PayPal."
   ],
   "steps": [
     "Sube el PDF con las tablas.",
     "Elige el separador y, si hace falta, la codificación y las páginas.",
-    "Descarga el CSV o el ZIP con un CSV por tabla."
+    "Pulsa «Empezar» y descarga el CSV o el ZIP con un CSV por tabla."
   ],
   "faq": [
     {

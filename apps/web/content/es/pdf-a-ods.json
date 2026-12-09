@@ -3,14 +3,14 @@
   "reviewed": false,
   "intro": [
     "PDF a ODS pasa las tablas de un PDF a una hoja de cálculo OpenDocument, el formato nativo de LibreOffice Calc, que también abren Excel y Google Sheets. Sirve para recuperar listados, presupuestos, extractos o estadísticas publicados en PDF y seguir trabajando con ellos en formato abierto.",
-    "Docling localiza cada tabla y reconstruye su cuadrícula de filas y columnas. Por defecto, cada tabla va a su propia hoja, con un nombre que indica su número y la página de origen, como «Tabla 1 (p. 3)». Si prefieres tenerlas juntas, elige «Todas las tablas en una hoja»: aparecen seguidas, cada una con su título y separadas por una fila vacía.",
-    "Las cifras se convierten en valores numéricos para que puedas sumarlas o hacer gráficos: la página en español entiende el formato «1.234,56» y la página en inglés, «1,234.56». Cuando una columna contiene referencias o códigos postales que no deben tratarse como números, desactiva la conversión en las opciones adicionales y todo quedará como texto.",
-    "Un PDF sin tablas no da error: recibes una hoja con su texto, un párrafo por fila, y un aviso que lo explica. Los escaneos pasan por OCR automático en los idiomas que elijas. El libro se genera en nuestro servidor, se guarda como ODS con LibreOffice y se borra cuando acaba el plazo de tu plan."
+    "Docling localiza cada tabla y reconstruye su cuadrícula de filas y columnas. Por defecto, cada tabla va a su propia hoja, con un nombre que indica su número y la página de origen, como «Tabla 1 (p. 3)». Si prefieres tenerlas juntas, elige «Todas las tablas en una hoja»: aparecen seguidas, cada una con su título y separadas por una fila vacía. Así trabaja el modo Editable; «Editable, con las imágenes y gráficos en una hoja aparte» añade además una hoja «Imágenes» con las figuras del PDF, y «Fiel al diseño» crea una hoja por página con cada texto en su fila y su columna, más parecida al original pero más incómoda para trabajar con los datos.",
+    "Las cifras se convierten en valores numéricos para que puedas sumarlas o hacer gráficos: la página en español entiende el formato «1.234,56» y la página en inglés, «1,234.56». Cuando una columna contiene referencias o códigos postales que no deben tratarse como números, desactiva la conversión en «Opciones adicionales» y todo quedará como texto.",
+    "En los modos editables, un PDF sin tablas no da error: recibes una hoja con su texto, un párrafo por fila, y un aviso que lo explica, y los escaneos pasan por OCR automático en los idiomas que elijas. El libro se genera en nuestro servidor, se guarda como ODS con LibreOffice y se borra cuando acaba el plazo de tu plan. Es una herramienta avanzada: necesita el pase de 24 horas, que cuesta 1 € y se paga una sola vez con PayPal."
   ],
   "steps": [
     "Sube uno o varios PDF.",
     "Indica si quieres una hoja por tabla o todas juntas y, si hace falta, qué páginas.",
-    "Descarga el ODS de cada PDF o el ZIP con todos."
+    "Pulsa «Empezar» y descarga el ODS de cada PDF o el ZIP con todos."
   ],
   "faq": [
     {
@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Por qué la hoja se llama «Texto»?",
-      "a": "Porque no se ha encontrado ninguna tabla en el PDF: en lugar de un libro vacío, recibes los párrafos del documento, uno por fila. Si es un escaneo, comprueba que el OCR automático está activado."
+      "a": "Porque no se ha encontrado ninguna tabla en el PDF: en lugar de un libro vacío, recibes los párrafos del documento, uno por fila. Si es un escaneo, comprueba que el OCR automático está activado y que usas un modo editable."
     },
     {
       "q": "¿Puedo sacar solo la tabla de una página?",

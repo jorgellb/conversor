@@ -5,12 +5,12 @@
     "PDF a presentación crea con IA una presentación de PowerPoint a partir de un informe, un trabajo o un artículo, para que no tengas que empezar desde una diapositiva en blanco. Indica cuántas diapositivas quieres, de 4 a 30 contando la portada.",
     "Se hace en dos pasos: la IA saca primero el esquema del documento, con sus secciones e ideas clave, y después lo convierte en diapositivas que lo cuentan de principio a fin. Cada una lleva un título corto, de 3 a 6 puntos breves y, abajo, las páginas del PDF en las que se basa y su número. La portada lleva título, subtítulo y el nombre del documento de origen.",
     "Las notas del orador, activadas por defecto, añaden a cada diapositiva lo que podrías decir en voz alta, en dos a cuatro frases. El estilo puede ser claro, oscuro o cálido, y la presentación se escribe en el idioma del documento o en otro de los siete disponibles. El archivo es un PPTX panorámico (16:9) con cuadros de texto normales, que se ve igual en PowerPoint, LibreOffice Impress y Keynote y se edita como cualquier otro.",
-    "Es una herramienta beta que depende del cupo diario de IA. Antes de la primera tarea aceptas un aviso: el texto del documento se envía a un proveedor externo a través de OpenRouter, que puede estar fuera de la Unión Europea. Revisa el contenido de las diapositivas antes de presentarlo."
+    "Es una herramienta beta que necesita el pase de 24 horas (1 €) y depende del cupo diario de IA. Antes de la primera tarea aceptas un aviso: el texto del documento se envía a un proveedor externo a través de OpenRouter, que puede estar fuera de la Unión Europea. Revisa el contenido de las diapositivas antes de presentarlo."
   ],
   "steps": [
     "Sube el PDF y, si quieres, elige las páginas que debe cubrir la presentación.",
     "Indica el número de diapositivas, el estilo, el idioma y si quieres notas del orador.",
-    "Acepta el aviso de IA y descarga el PPTX para abrirlo y retocarlo."
+    "Acepta el aviso de IA, pulsa «Empezar» y descarga el PPTX para abrirlo y retocarlo."
   ],
   "faq": [
     {

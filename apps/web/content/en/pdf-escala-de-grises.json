@@ -4,7 +4,7 @@
   "intro": [
     "Grayscale PDF turns every colour in a document into shades of grey without making it a picture. The text is still text: you can search it and copy it, and it prints sharp. Use it to send a file to a black-and-white printer without surprises, to hand in work that must be in grey, or to see how a design looks without colour.",
     "The vector method, the default, rewrites the colours of text, lines, fills, gradients, images, annotations and form fields. Each colour becomes grey according to its lightness, so a dark blue does not end up the same shade as a light yellow. Links, bookmarks and forms are kept.",
-    "Some elements cannot be converted safely, such as certain complex shadings or spot colours. Rather than leaving them in colour, the tool rasterises only those pages in grey, at 150 dpi, and tells you which ones in the result. If you prefer the whole document to look uniform, choose “Rasterise everything” under more options: every page becomes a grey image and the text is no longer selectable."
+    "Some elements cannot be converted safely, such as certain complex shadings or spot colours. Rather than leaving them in colour, the tool rasterises only those pages in grey, at 150 dpi, and tells you which ones in the result. If you prefer the whole document to look uniform, choose “Rasterise everything” under “More options”: every page becomes a grey image and the text is no longer selectable."
   ],
   "faq": [
     {

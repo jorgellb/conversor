@@ -5,7 +5,7 @@
     "PNG a WEBP convierte imágenes PNG a WEBP manteniendo la transparencia, algo que JPG no puede hacer. Es la opción natural para logotipos, iconos, capturas e ilustraciones con fondo transparente que quieres publicar en una web pesando menos.",
     "Elige entre dos modos. Con pérdida, el modo por defecto, controlas la calidad de 1 a 100 (empieza en 80) y el ahorro de espacio suele ser grande, sobre todo en fotos guardadas como PNG. Sin pérdida, cada píxel y cada nivel de transparencia quedan idénticos al PNG y aun así el archivo suele ser más pequeño, lo que lo hace ideal para gráficos con texto o colores planos.",
     "El codificador es libwebp en WebAssembly y funciona dentro de tu navegador, así que tus imágenes se quedan en tu dispositivo. Puedes convertir varias de golpe y descargar cada WEBP o el ZIP con todos.",
-    "La opción avanzada de metadatos copia el EXIF del PNG al WEBP si existe; desactivada, el archivo sale sin esos datos."
+    "La opción «Conservar metadatos (EXIF)», en «Opciones adicionales», copia el EXIF del PNG al WEBP si existe; desactivada, el archivo sale sin esos datos."
   ],
   "faq": [
     {

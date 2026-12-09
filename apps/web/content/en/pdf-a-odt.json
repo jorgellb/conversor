@@ -4,13 +4,13 @@
   "intro": [
     "PDF to ODT turns a PDF into an OpenDocument text file, the native format of LibreOffice Writer, so you can correct it, extend it or reuse its paragraphs without copying them by hand. ODT is an open, standardised format that also opens in Word, Google Docs and almost any word processor.",
     "There are three modes. Editable uses Docling to recognise headings, paragraphs, lists, tables and images and rebuilds them as flowing text: add a sentence and everything else moves along by itself. Editable, with images at double resolution, follows the same path but crops images and figures at twice the resolution, which helps when the PDF contains drawn diagrams or charts. Faithful layout uses LibreOffice's PDF import: each block sits in a frame in its original position, so the page looks very close to the PDF, although rewriting it takes more effort.",
-    "In the editable modes, automatic OCR recognises text in areas that have none, such as scanned pages, before the document is assembled. Under additional options you can pick up to three recognition languages; Spanish is the default, so choose English if that is the language of your file. Use Pages to convert only part of it, for example 1-3, 7 or odd.",
-    "The file is processed on our server, with no internet access, and is deleted when its retention period ends, after 24 hours at the latest."
+    "In the editable modes, automatic OCR recognises text in areas that have none, such as scanned pages, before the document is assembled. Under “More options” you can pick up to three recognition languages; Spanish is the default, so choose English if that is the language of your file. Repeated page headers and footers are not copied in these modes, and the note on the result tells you so. Use “Pages” to convert only part of it, for example “1-3, 7” or “odd”.",
+    "The file is processed on our server, with no internet access, and is deleted when its retention period ends, after 24 hours at the latest. Like the other conversions from PDF to editable formats, it needs the 24-hour pass: a one-off payment of €1 with PayPal."
   ],
   "steps": [
     "Upload one or more PDFs.",
     "Choose the mode: Editable to change the text or Faithful layout to keep the original look.",
-    "Download the ODT for each PDF or the ZIP with all of them."
+    "Press “Start” and download the ODT for each PDF or the ZIP with all of them."
   ],
   "faq": [
     {
