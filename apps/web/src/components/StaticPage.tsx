@@ -21,8 +21,8 @@ import {
   PassCheckout,
   PasswordPage,
   SignerPage,
+  ToolRunner,
 } from "./LazyViews";
-import { ToolRunner } from "./ToolRunner";
 import { ContactPage } from "./ContactPage";
 import { CreatePdfPage } from "./CreatePdfPage";
 import { HelpPage } from "./HelpPage";

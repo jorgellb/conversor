@@ -28,12 +28,13 @@ import {
   Viewer3D,
   GcodeViewer,
   RenderModelView,
+  ToolRunner,
 } from "@/components/LazyViews";
 import { Feedback } from "@/components/Feedback";
 import { CategoryPage } from "@/components/CategoryPage";
 import { StaticPage } from "@/components/StaticPage";
 import { ViewMessages, type ViewNamespace } from "@/components/ViewMessages";
-import { ToolRunner, type NextTool } from "@/components/ToolRunner";
+import type { NextTool } from "@/components/ToolRunner";
 import type { Locale } from "@/i18n/routing";
 import { contentReady, toolContent } from "@/lib/content";
 import { needsPass } from "@/lib/pass";

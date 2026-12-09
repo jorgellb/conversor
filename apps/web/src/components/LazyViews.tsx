@@ -61,3 +61,9 @@ export const PasswordPage = dynamic(() => import("./PasswordPage").then((m) => m
 export const ConverterPage = dynamic(() => import("./ConverterPage").then((m) => early(m.ConverterPage)));
 export const FileConverter = dynamic(() => import("./FileConverter").then((m) => early(m.FileConverter)));
 export const PassCheckout = dynamic(() => import("./billing/PassCheckout").then((m) => early(m.PassCheckout)));
+// La plantilla de herramienta y el explorador de un apartado también van aparte: la ruta `[locale]/[slug]` pinta
+// herramientas, apartados y páginas fijas (precios, ayuda, cuenta…), y con el import estático cada una cargaba las tres
+// cosas. Sin ToolRunner, un apartado, precios o la 404 bajan unos 59 KB sin comprimir (22 KB gzip) de JS de entrada; una
+// herramienta no carga el explorador. Los dos llaman a useEarlyInput por su cuenta, así que van sin `early`.
+export const ToolRunner = dynamic(() => import("./ToolRunner").then((m) => m.ToolRunner));
+export const CategoryTools = dynamic(() => import("./CategoryTools").then((m) => m.CategoryTools));

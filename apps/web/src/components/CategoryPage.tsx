@@ -10,7 +10,7 @@ import { CATEGORY_PAGES, categoryPath, toolPath, webUrl } from "@/lib/site";
 import { categoryGroups } from "@/lib/menu";
 
 import { CategoryIcon, categoryColor } from "./art/CategoryIcon";
-import { CategoryTools } from "./CategoryTools";
+import { CategoryTools } from "./LazyViews";
 import type { ToolLink } from "./ToolExplorer";
 
 /** Herramientas activas de una categoría, en el orden del registro (las mismas que contaba la portada). */
