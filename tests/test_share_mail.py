@@ -55,7 +55,11 @@ def test_free_plan_sends_signed_link_to_own_address(api, internal, user_token, t
     path = f"{parts.path}?{parts.query}"
     assert internal.get("/files/authorize", headers={"X-Forwarded-Uri": path, "X-Forwarded-Method": "GET"}).status_code == 200
     bad = path.replace(parse_qs(parts.query)["t"][0], "otro")
-    assert internal.get("/files/authorize", headers={"X-Forwarded-Uri": bad, "X-Forwarded-Method": "GET"}).status_code == 403
+    denied = internal.get("/files/authorize", headers={"X-Forwarded-Uri": bad, "X-Forwarded-Method": "GET"})
+    assert denied.status_code == 403
+    # Caddy copia esta página al navegador sin las cabeceras de las descargas: lleva las suyas.
+    assert "default-src 'none'" in denied.headers["content-security-policy"]
+    assert denied.headers["x-content-type-options"] == "nosniff" and "no-store" in denied.headers["cache-control"]
     share_id = parts.path.split("/")[2]
     from pathlib import Path
 

@@ -179,6 +179,19 @@ def test_expired_link_page_explains_what_happened():
     assert "<script" not in link_gone_page("/d/<script>/x", "") and "copiado entero" in link_gone_page("/x", "")
 
 
+def test_expired_link_page_brings_its_own_security_headers():
+    """Caddy copia la respuesta de forward_auth sin las cabeceras de las descargas: la página de files. lleva las suyas."""
+    from app.internal.app import link_gone_response
+
+    resp = link_gone_response("/s/0f/informe.pdf", "es")
+    assert resp.status_code == 403 and resp.headers["content-type"].startswith("text/html")
+    csp = resp.headers["content-security-policy"]
+    assert "default-src 'none'" in csp and "frame-ancestors 'none'" in csp and "script-src" not in csp
+    assert resp.headers["x-content-type-options"] == "nosniff"
+    assert resp.headers["referrer-policy"] == "no-referrer"
+    assert "no-store" in resp.headers["cache-control"]
+
+
 def test_unknown_routes_and_bad_bodies_have_stable_codes(api):
     resp = api.get("/v1/no-existe", headers={"Accept-Language": "en"})
     assert resp.status_code == 404 and resp.json() == {"error": {"code": "NOT_FOUND", "message": "Not found."}}
@@ -189,6 +202,22 @@ def test_unknown_routes_and_bad_bodies_have_stable_codes(api):
     assert resp.status_code == 422 and body["code"] == "INVALID_OPTIONS"
     # Dónde y qué tipo de fallo, sin el texto en inglés de Pydantic.
     assert body["errors"] and all(set(e) == {"loc", "type"} for e in body["errors"])
+
+
+def test_invalid_options_do_not_echo_what_was_sent():
+    """Las opciones no válidas dicen dónde y qué tipo de fallo, como la validación de la API (D-336), sin devolver lo
+    enviado: una contraseña demasiado larga no vuelve en la respuesta (ni en lo que la guarde por el camino)."""
+    from core.errors import AppError
+    from core.jobs import validate_options
+    from core.registry import load_registry
+
+    secret = "contraseña-secreta-" + "x" * 200
+    spec = load_registry().require("proteger-pdf")
+    with pytest.raises(AppError) as err:
+        validate_options(spec, {"contrasena_apertura": secret, "cifrado": "rot13"})
+    errors = err.value.extra["errors"]
+    assert {tuple(e["loc"]) for e in errors} == {("contrasena_apertura",), ("cifrado",)}
+    assert all(set(e) == {"loc", "type"} for e in errors) and "secreta" not in json.dumps(err.value.extra)
 
 
 def test_expired_share_link_gets_a_page_not_a_blank(internal):
