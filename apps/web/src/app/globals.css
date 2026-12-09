@@ -281,6 +281,25 @@ a {
   }
 }
 
+/*
+ * Zona pulsable de casillas, botones de opción y deslizadores (WCAG 2.5.8): al menos 24 px de alto, y 32 px con el
+ * dedo. La etiqueta que envuelve la casilla es la zona (pulsarla la marca); el deslizador nativo mide 16 px y crece por
+ * arriba y por abajo sin que cambie su dibujo. En la capa «base» para que las clases y utilidades puedan ajustarlo.
+ */
+@layer base {
+  label:has(> input:is([type="checkbox"], [type="radio"])),
+  input[type="range"] {
+    min-height: 1.5rem;
+  }
+
+  @media (pointer: coarse) {
+    label:has(> input:is([type="checkbox"], [type="radio"])),
+    input[type="range"] {
+      min-height: 2rem;
+    }
+  }
+}
+
 /* En la capa «components» para que las utilidades de Tailwind (w-16, px-2…) puedan ajustarlas. */
 @layer components {
   .card {

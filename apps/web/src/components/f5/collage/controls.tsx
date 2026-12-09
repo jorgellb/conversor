@@ -106,12 +106,12 @@ export function Check({
   checked: boolean;
   onChange: (v: boolean) => void;
 }) {
-  const id = useId();
+  // La etiqueta envuelve la casilla para que se pulse toda la fila, no solo los 13 px de la casilla (WCAG 2.5.8).
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <label htmlFor={id}>{label}</label>
-    </div>
+    <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>{label}</span>
+    </label>
   );
 }
 

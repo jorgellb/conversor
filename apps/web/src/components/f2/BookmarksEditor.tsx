@@ -5,7 +5,8 @@ import type { Bookmark } from "@conversor/client-tools";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { askWorker, runInBrowser } from "@/lib/client-runner";
+import { errorText, toolErrorParts, type ErrorParts } from "@/lib/error-text";
 import type { ClientSpec } from "@/lib/registry";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
@@ -52,7 +53,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
   const [drag, setDrag] = useState<string | null>(null);
   const [result, setResult] = useState<{ name: string; url: string } | null>(null);
   const resultLink = useFocusWhenLost<HTMLAnchorElement>(result);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorParts | null>(null);
   const { doc, error: docError } = useWorkerDoc(file);
 
   const [outlineLoaded, setLoaded] = useState(false);
@@ -76,7 +77,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof ClientToolError ? err.code : "CORRUPT_FILE");
+        if (!cancelled) setError(toolErrorParts(err, "CORRUPT_FILE"));
       });
     return () => {
       cancelled = true;
@@ -176,7 +177,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
         url: URL.createObjectURL(new Blob([new Uint8Array(out.bytes)], { type: out.mime })),
       });
     } catch (err) {
-      setError(err instanceof ClientToolError ? err.code : "INTERNAL");
+      setError(toolErrorParts(err));
     }
   }
 
@@ -496,7 +497,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
       </div>
       {failure && (
         <p role="alert" className="card p-4 text-danger">
-          {te.has(failure) ? te(failure) : te("INTERNAL")}
+          {errorText(te, failure.code, failure.detail)}
         </p>
       )}
     </div>

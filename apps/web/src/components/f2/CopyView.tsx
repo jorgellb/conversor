@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import { passMissing } from "@/lib/billing";
 import { askViewer } from "@/lib/client-runner";
+import { errorText } from "@/lib/error-text";
 import {
   blocksOfPage,
   COPY_FORMATS,
@@ -465,7 +466,7 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
           )}
           {openError && (
             <p role="alert" className="text-sm">
-              {te.has(openError) ? te(openError) : te("INTERNAL")}
+              {errorText(te, openError.code, openError.detail)}
             </p>
           )}
           <div ref={turnstileBox} aria-live="polite" />

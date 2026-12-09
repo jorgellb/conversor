@@ -5,6 +5,7 @@ import type { TextRun } from "@conversor/client-tools/textsearch";
 import { Fragment, useEffect, useRef, useState } from "react";
 
 import { askViewer, askWorker } from "@/lib/client-runner";
+import { toolErrorParts, type ErrorParts } from "@/lib/error-text";
 
 export interface OpenDoc {
   id: string;
@@ -15,9 +16,9 @@ export interface OpenDoc {
 export function useWorkerDoc(
   file: File | null,
   passwords?: Record<string, string>,
-): { doc: OpenDoc | null; error: string | null } {
+): { doc: OpenDoc | null; error: ErrorParts | null } {
   const [doc, setDoc] = useState<OpenDoc | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorParts | null>(null);
   useEffect(() => {
     if (!file) return;
     let opened: string | null = null;
@@ -33,8 +34,8 @@ export function useWorkerDoc(
         }
         setDoc({ id: d.docId, pages: d.pages });
       })
-      .catch((err: { code?: string }) => {
-        if (!cancelled) setError(err?.code ?? "INTERNAL");
+      .catch((err: unknown) => {
+        if (!cancelled) setError(toolErrorParts(err));
       });
     return () => {
       cancelled = true;

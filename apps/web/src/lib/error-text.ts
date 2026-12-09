@@ -18,10 +18,26 @@ export function detailValues(values: string): Record<"need" | "max" | "pages", s
     : { need: values.slice(0, cut), max: values.slice(cut + 1), pages: values };
 }
 
-/** Código y detalle de un error de herramienta: `ClientToolError` del worker o `ToolError` de client-tools en la página. */
-export function toolErrorParts(err: unknown): { code: string; detail?: string } {
+/** Lo que una vista guarda de un error para enseñarlo con `errorText`: código, detalle y, si lo hay, texto del servidor. */
+export interface ErrorParts {
+  code: string;
+  detail?: string;
+  message?: string;
+}
+
+/**
+ * Código y detalle de un error de herramienta: `ClientToolError` del worker o `ToolError` de client-tools en la página.
+ * Un error sin código (un fallo inesperado) toma `fallback`.
+ */
+export function toolErrorParts(err: unknown, fallback = "INTERNAL"): { code: string; detail?: string } {
   const code = err instanceof Error ? (err as { code?: unknown }).code : undefined;
-  return typeof code === "string" ? { code, detail: (err as Error).message } : { code: "INTERNAL" };
+  return typeof code === "string" ? { code, detail: (err as Error).message } : { code: fallback };
+}
+
+/** El texto del detalle si es una clave conocida; `null` si no (un nombre de archivo, una nota para el registro). */
+export function detailText(te: ErrorTranslator, detail?: string): string | null {
+  const m = DETAIL_RE.exec(detail ?? "");
+  return m && te.has(`details.${m[1]}`) ? te(`details.${m[1]}`, detailValues(m[2] ?? "")) : null;
 }
 
 /**
@@ -30,7 +46,5 @@ export function toolErrorParts(err: unknown): { code: string; detail?: string } 
  */
 export function errorText(te: ErrorTranslator, code: string, detail?: string, serverMessage?: string): string {
   if (serverMessage) return serverMessage;
-  const m = DETAIL_RE.exec(detail ?? "");
-  if (m && te.has(`details.${m[1]}`)) return te(`details.${m[1]}`, detailValues(m[2] ?? ""));
-  return te.has(code) ? te(code) : te("INTERNAL");
+  return detailText(te, detail) ?? (te.has(code) ? te(code) : te("INTERNAL"));
 }
