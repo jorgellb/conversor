@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { createElement } from "react";
+import { createElement, type ComponentProps, type ComponentType, type PropsWithChildren } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -7,13 +7,18 @@ import en from "../messages/en.json";
 import es from "../messages/es.json";
 import { FileField } from "../src/components/FileField";
 
+// Sin JSX (las pruebas son .ts): el hijo va como tercer argumento de createElement.
+const Provider = NextIntlClientProvider as ComponentType<
+  PropsWithChildren<Omit<ComponentProps<typeof NextIntlClientProvider>, "children">>
+>;
+
 function render(locale: "es" | "en", props: Partial<Parameters<typeof FileField>[0]> = {}) {
   return renderToStaticMarkup(
-    createElement(NextIntlClientProvider, {
-      locale,
-      messages: locale === "es" ? es : en,
-      children: createElement(FileField, { label: "Logotipo", accept: "image/png", onFile: () => {}, ...props }),
-    }),
+    createElement(
+      Provider,
+      { locale, messages: locale === "es" ? es : en },
+      createElement(FileField, { label: "Logotipo", accept: "image/png", onFile: () => {}, ...props }),
+    ),
   );
 }
 
