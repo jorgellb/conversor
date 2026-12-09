@@ -907,7 +907,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
           (también para el lector de pantalla). */}
       <p className="muted text-sm pointer-coarse:hidden">{t("keyboardHint")}</p>
       <p className="muted hidden text-sm pointer-coarse:block">{t("touchHint")}</p>
-      <p className="sr-only" role="status">
+      <p className="sr-only" role="status" data-canvas-status>
         {said}
       </p>
       {found !== null && (

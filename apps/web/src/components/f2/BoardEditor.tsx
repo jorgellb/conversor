@@ -371,7 +371,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
           </section>
         ))}
       </div>
-      <p className="sr-only" role="status">
+      <p className="sr-only" role="status" data-canvas-status>
         {said}
       </p>
       {columns.length > 0 && (
