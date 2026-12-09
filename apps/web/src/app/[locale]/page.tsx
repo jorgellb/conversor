@@ -108,7 +108,9 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const quick = QUICK.map((s) => bySlug.get(s)).filter((x): x is ToolLink => Boolean(x));
   const formats = new Set(active.flatMap((tool) => [...tool.inputs, ...tool.outputs])).size;
   const paidCount = active.filter((x) => x.where !== "client" && (x.cost_class !== "light" || x.needs_video)).length;
-  const pairs = Object.fromEntries(active.map((tool) => [tool.slug_es, formatsOf(tool.inputs, tool.outputs)]));
+  const pairs = Object.fromEntries(
+    active.map((tool) => [tool.slug_es, formatsOf(tool.inputs, tool.outputs, tool.options_schema)]),
+  );
   const categories = CATEGORIES.map((cat) => ({ ...cat, items: links.filter((l) => l.category === cat.id) })).filter(
     (c) => c.items.length && CATEGORY_PAGES[c.id],
   );

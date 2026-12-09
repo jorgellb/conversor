@@ -857,6 +857,21 @@ a {
   to { background-position: -200% 0; }
 }
 
+/* La lista del panel no ha llegado (sin conexión o fallo del servidor). */
+.mm-failed {
+  grid-column: 1 / -1;
+  padding: 1.75rem;
+  color: var(--muted);
+}
+
+.mm-failed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
 .mm-row {
   display: flex;
   align-items: center;
@@ -2330,6 +2345,13 @@ label.btn:has(input:focus-visible) {
   margin-top: 0.2rem;
 }
 
+/* Esperando la respuesta: se atenúa como uno deshabilitado, pero conserva el foco. */
+.auth-submit[aria-disabled="true"],
+.auth-alt .btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: progress;
+}
+
 /* Aún sin activar, mientras carga la página: no se atenúa para que no parpadee. */
 .auth-submit[data-waiting] {
   opacity: 1;
@@ -3043,8 +3065,29 @@ label.btn:has(input:focus-visible) {
   color: var(--fg);
 }
 
-.pricing-table td {
+.pricing-table td,
+.pricing-table thead th {
   font-variant-numeric: tabular-nums;
+  /* En el móvil, «100 MB» y «Pase 24 h» se partían en dos líneas; las filas se ajustan en su primera columna. */
+  white-space: nowrap;
+}
+
+/* La última fila sin línea debajo también en su cabecera (antes, una raya solo bajo la primera columna). */
+.pricing-table tr:last-child th {
+  border-bottom: 0;
+}
+
+.pricing-more summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pricing-more summary:hover {
+  color: var(--fg);
+}
+
+.pricing-more ul {
+  margin-top: 0.25rem;
 }
 
 .pricing-cats {

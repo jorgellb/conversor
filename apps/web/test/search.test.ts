@@ -60,6 +60,12 @@ describe("propuestas de la página de «no encontrada» (D-301)", () => {
     expect(suggest("/es")).toEqual([]);
     expect(suggest("/es/%E0%A4")).toEqual([]);
   });
+  it("las palabras que no son del catálogo no cuentan, ni como principio ni dentro de otra", () => {
+    // Antes: «no» → «Normalizar volumen»; «not» → «Anotar PDF» y «Keynote a PDF».
+    expect(suggest("/es/no-existe")).toEqual([]);
+    expect(suggest("/en/does-not-exist", "en")).toEqual([]);
+    expect(suggest("/es/no-existe-unir-pdf")[0]).toBe("unir-pdf");
+  });
 });
 
 describe("buscador de la cabecera (D-312)", () => {

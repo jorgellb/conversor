@@ -30,20 +30,25 @@ export function LanguageSwitch({
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, [pathname]);
+  const lang = target.slice(1, 3);
   return (
-    // El nombre accesible empieza por el texto visible (WCAG 2.5.3): «English: Cambiar a inglés». En pantallas estrechas se
-    // ve «EN» (D-312): con la lupa del buscador, el nombre de la web se quedaba en «Producto …».
+    // El nombre accesible sale del contenido y empieza por el texto visible en cada ancho (WCAG 2.5.3): «English: Cambiar a
+    // inglés» y, en pantallas estrechas, donde se ve «EN» (D-312), «EN: Cambiar a inglés». Con un aria-label fijo, en móvil
+    // el texto visible («EN») no estaba en el nombre y axe lo marcaba en todas las páginas. La parte oculta va con `lang`
+    // de la página; el nombre del idioma, con el suyo, para que el lector de pantalla lo pronuncie bien.
     <Link
       href={`${target}${query}`}
-      aria-label={`${label}: ${ariaLabel}`}
-      hrefLang={target.slice(1, 3)}
+      hrefLang={lang}
       className="rounded border px-2 py-1"
       style={{ borderColor: "var(--line)" }}
     >
-      <span className="lang-long">{label}</span>
-      <span className="lang-short" aria-hidden="true">
-        {target.slice(1, 3).toUpperCase()}
+      <span className="lang-long" lang={lang}>
+        {label}
       </span>
+      <span className="lang-short" lang={lang}>
+        {lang.toUpperCase()}
+      </span>
+      <span className="sr-only">: {ariaLabel}</span>
     </Link>
   );
 }

@@ -78,3 +78,13 @@ export function openGraph(locale: Locale, title: string, description?: string): 
     alternateLocale: locale === "es" ? "en_GB" : "es_ES",
   };
 }
+
+/**
+ * Metadatos de la página que no existe. Los da `not-found.tsx` y también la ruta que llama a `notFound()`: el HTML sale
+ * con los de `not-found.tsx`, pero la carga de React lleva los de la ruta y, al hidratar, el título pasaba a ser el de la
+ * portada (el del layout, porque la ruta no devolvía ninguno).
+ */
+export async function notFoundMetadata(locale: Locale): Promise<Metadata> {
+  const t = await getTranslations({ locale, namespace: "notFound" });
+  return { title: t("title"), description: t("text"), robots: { index: false } };
+}

@@ -81,6 +81,8 @@ export async function Header({ locale, languageMap }: { locale: Locale; language
           submenu: t("menuSubmenu"),
           title: t("categories"),
           loading: t("menuLoading"),
+          error: t("menuError"),
+          retry: t("searchRetry"),
         }}
       >
         <Link href={pagePath(locale, "precios")}>{t("pricing")}</Link>

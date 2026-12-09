@@ -65,7 +65,7 @@ import {
 } from "@/lib/site";
 import { converterRoute } from "@/lib/converter-route";
 import { formatName } from "@/lib/conversions";
-import { openGraph, pageText } from "@/lib/page-text";
+import { notFoundMetadata, openGraph, pageText } from "@/lib/page-text";
 
 type Params = {
   params: Promise<{ locale: string; slug: string }>;
@@ -154,7 +154,8 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
   const { locale: raw, slug } = await params;
   const locale = raw as Locale;
   const text = await pageText(locale, slug);
-  if (!text) return {};
+  // La página llama a notFound() (o redirige): sin metadatos propios, al hidratar salía el título de la portada.
+  if (!text) return notFoundMetadata(locale);
   if (text.kind === "tool") {
     return {
       title: text.title,
