@@ -49,7 +49,7 @@ export function ChatPdfView({ spec }: { spec: ClientSpec }) {
   const [refresh, setRefresh] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [values, setValues] = useState<Record<string, unknown>>(() => defaultsOf(properties));
+  const [values, setValues] = useState<Record<string, unknown>>(() => defaultsOf(properties, locale));
   const [prep, setPrep] = useState<Prep>({ kind: "idle" });
   const [cancelled, setCancelled] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);

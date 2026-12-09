@@ -3,6 +3,7 @@
 import { useId, useState, type Dispatch, type SetStateAction } from "react";
 
 import { formatListOption, isInvalidListValue, parseListOption } from "@/lib/list-option";
+import { pageDefault } from "@/lib/option-defaults";
 import type { JsonSchemaProp } from "@/lib/registry";
 
 type Values = Record<string, unknown>;
@@ -20,8 +21,9 @@ function isNullable(prop: JsonSchemaProp): boolean {
   return Boolean(prop.anyOf?.some((p) => p.type === "null"));
 }
 
-export function defaultsOf(properties: Record<string, JsonSchemaProp>): Values {
-  return Object.fromEntries(Object.entries(properties).map(([k, p]) => [k, p.default ?? null]));
+/** Valores iniciales del formulario; con `locale`, los de texto libre en el idioma de la página (`pageDefault`). */
+export function defaultsOf(properties: Record<string, JsonSchemaProp>, locale?: "es" | "en"): Values {
+  return Object.fromEntries(Object.entries(properties).map(([k, p]) => [k, pageDefault(p, locale)]));
 }
 
 export function visible(prop: JsonSchemaProp, values: Values): boolean {
