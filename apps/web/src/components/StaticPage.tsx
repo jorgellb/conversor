@@ -122,7 +122,9 @@ export async function StaticPage({
       }));
       return wrap(
         <FileSourcesProvider available={fileSources()}>
-          <ConverterPage tools={tools} />
+          <ViewMessages namespaces={["converter"]}>
+            <ConverterPage tools={tools} />
+          </ViewMessages>
         </FileSourcesProvider>,
       );
     }
@@ -164,7 +166,9 @@ export async function StaticPage({
       );
       return wrap(
         <FileSourcesProvider available={fileSources()}>
-          <FileConverter routes={routes} basePath={pagePath(locale, "convertirArchivo")} />
+          <ViewMessages namespaces={["fileConverter"]}>
+            <FileConverter routes={routes} basePath={pagePath(locale, "convertirArchivo")} />
+          </ViewMessages>
         </FileSourcesProvider>,
       );
     }
