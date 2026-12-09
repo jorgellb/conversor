@@ -41,6 +41,8 @@ import { loadPhoto, photoFile, releasePhoto, type EditorPhoto } from "@/lib/coll
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import { printPdf } from "@/lib/print";
 import type { ClientSpec } from "@/lib/registry";
+import { onTablistKeyDown } from "@/lib/tabs";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { OptionsForm, defaultsOf } from "../../OptionsForm";
 import { CameraDialog } from "../../f5/collage/CameraDialog";
@@ -49,7 +51,7 @@ import { Check, ColorInput, Range, Section, Select, TextArea } from "../../f5/co
 
 const CollageStage = dynamic(() => import("../../f5/collage/CollageStage").then((m) => m.CollageStage), {
   ssr: false,
-  loading: () => <div className="aspect-[148/105] w-full animate-pulse rounded bg-gray-100 dark:bg-gray-800" />,
+  loading: () => <div className="aspect-[148/105] w-full animate-pulse rounded bg-[color:var(--card-2)]" />,
 });
 
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif";
@@ -194,6 +196,7 @@ export function CardView({ spec }: { spec: ClientSpec }) {
   const [status, setStatus] = useState("");
   const [fontsVersion, setFontsVersion] = useState(0);
   const [result, setResult] = useState<Result>({ kind: "idle" });
+  const resultLink = useFocusWhenLost<HTMLAnchorElement>(result.kind === "done" ? result : null);
   const fileInput = useRef<HTMLInputElement>(null);
   const listInput = useRef<HTMLInputElement>(null);
   const cameraButton = useRef<HTMLButtonElement>(null);
@@ -606,13 +609,20 @@ export function CardView({ spec }: { spec: ClientSpec }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap gap-2">
-            <div role="tablist" aria-label={t("faces.label")} className="flex flex-wrap gap-2">
+            <div
+              role="tablist"
+              aria-label={t("faces.label")}
+              className="flex flex-wrap gap-2"
+              tabIndex={-1}
+              onKeyDown={onTablistKeyDown}
+            >
               {faces.map((_, i) => (
                 <button
                   key={i}
                   type="button"
                   role="tab"
                   aria-selected={i === current}
+                  tabIndex={i === current ? 0 : -1}
                   data-card-face={i}
                   className={i === current ? "btn" : "btn-secondary btn"}
                   onClick={() => {
@@ -1205,8 +1215,15 @@ export function CardView({ spec }: { spec: ClientSpec }) {
                   {result.notes.join(" ")}
                 </p>
               )}
-              {result.outputs.map((o) => (
-                <a key={o.url} className="btn" href={o.url} download={o.name} data-card-download>
+              {result.outputs.map((o, i) => (
+                <a
+                  key={o.url}
+                  ref={i === 0 ? resultLink : undefined}
+                  className="btn"
+                  href={o.url}
+                  download={o.name}
+                  data-card-download
+                >
                   {t("download", { name: o.name })}
                 </a>
               ))}

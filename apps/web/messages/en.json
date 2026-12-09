@@ -930,7 +930,9 @@
     "sig_cameraHint": "Sign on white paper, hold it up to the camera and press “Take the photo”: the background is removed.",
     "sig_capture": "Take the photo",
     "tool_initials": "Initials",
-    "sig_uploadError": "The image could not be read: try a PNG or a JPG."
+    "sig_uploadError": "The image could not be read: try a PNG or a JPG.",
+    "sig_emptyDraw": "Draw your signature in the box before using it.",
+    "sig_emptyType": "Type your signature before using it."
   },
   "viewer": {
     "dropFile": "Drop a PDF or a document here",
@@ -1045,13 +1047,15 @@
   "board": {
     "newDoc": "New document",
     "newName": "Document {n}",
-    "hint": "Drag pages between columns or use “Move to”. Each column is saved as a PDF.",
+    "hint": "Drag pages between columns, or use “Move to…” and the arrows to reorder them. Each column is saved as a PDF.",
     "docName": "Document name",
     "deleteDoc": "Remove the document {name}",
     "pages": "{count, plural, one {# page} other {# pages}}",
     "rotate": "Rotate 90°",
     "duplicate": "Duplicate",
     "deletePage": "Delete the page",
+    "moveUp": "Move the page up",
+    "moveDown": "Move the page down",
     "moveTo": "Move to…",
     "save": "Save the documents"
   },
@@ -1386,7 +1390,7 @@
       "ellipse": "Ellipse",
       "line": "Line"
     },
-    "addShape": "Add {name}",
+    "addShape": "{shape, select, rect {Add a rectangle} ellipse {Add an ellipse} other {Add a line}}",
     "selection": "Selected element",
     "selectNone": "None",
     "cellN": "Cell {n}",
@@ -1768,9 +1772,9 @@
     "email": "Email",
     "field": "Signature field",
     "newField": "A new one on the signature page",
-    "up": "Move up",
-    "down": "Move down",
-    "remove": "Remove",
+    "up": "Move signer {n} up",
+    "down": "Move signer {n} down",
+    "remove": "Remove signer {n}",
     "addSigner": "Add signer",
     "freeLimit": "Without a pass, up to 3 signers and 3 requests a day; with the 24-hour pass, up to 10.",
     "sequential": "In order: each signer gets the invitation when the previous one signs",

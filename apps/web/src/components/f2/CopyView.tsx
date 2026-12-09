@@ -483,7 +483,11 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
             <div key={i} className="flex flex-col gap-1">
               <div className="flex items-center justify-between text-sm">
                 <span className="muted">{t("page", { n: i + 1 })}</span>
-                <button type="button" className="btn-secondary btn px-2 py-0.5 text-xs" onClick={() => void pagePng(i)}>
+                <button
+                  type="button"
+                  className="btn-secondary btn min-h-6 px-2 py-0.5 text-xs"
+                  onClick={() => void pagePng(i)}
+                >
                   {t("pagePng")}
                 </button>
               </div>

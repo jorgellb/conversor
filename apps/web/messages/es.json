@@ -930,7 +930,9 @@
     "sig_cameraHint": "Firma en un papel blanco, acércalo a la cámara y pulsa «Hacer la foto»: se quita el fondo.",
     "sig_capture": "Hacer la foto",
     "tool_initials": "Iniciales",
-    "sig_uploadError": "No se ha podido leer la imagen: prueba con un PNG o un JPG."
+    "sig_uploadError": "No se ha podido leer la imagen: prueba con un PNG o un JPG.",
+    "sig_emptyDraw": "Dibuja la firma en el recuadro antes de usarla.",
+    "sig_emptyType": "Escribe la firma antes de usarla."
   },
   "viewer": {
     "dropFile": "Arrastra aquí un PDF o un documento",
@@ -1045,13 +1047,15 @@
   "board": {
     "newDoc": "Documento nuevo",
     "newName": "Documento {n}",
-    "hint": "Arrastra las páginas entre columnas o usa «Mover a». Cada columna se guarda como un PDF.",
+    "hint": "Arrastra las páginas entre columnas o usa «Mover a…» y las flechas para cambiarlas de sitio. Cada columna se guarda como un PDF.",
     "docName": "Nombre del documento",
     "deleteDoc": "Quitar el documento {name}",
     "pages": "{count, plural, one {# página} other {# páginas}}",
     "rotate": "Girar 90°",
     "duplicate": "Duplicar",
     "deletePage": "Borrar la página",
+    "moveUp": "Subir la página",
+    "moveDown": "Bajar la página",
     "moveTo": "Mover a…",
     "save": "Guardar los documentos"
   },
@@ -1386,7 +1390,7 @@
       "ellipse": "Elipse",
       "line": "Línea"
     },
-    "addShape": "Añadir {name}",
+    "addShape": "{shape, select, rect {Añadir un rectángulo} ellipse {Añadir una elipse} other {Añadir una línea}}",
     "selection": "Elemento seleccionado",
     "selectNone": "Ninguno",
     "cellN": "Celda {n}",
@@ -1768,9 +1772,9 @@
     "email": "Correo",
     "field": "Campo de firma",
     "newField": "Uno nuevo en la página de firmas",
-    "up": "Subir",
-    "down": "Bajar",
-    "remove": "Quitar",
+    "up": "Subir al firmante {n}",
+    "down": "Bajar al firmante {n}",
+    "remove": "Quitar al firmante {n}",
     "addSigner": "Añadir firmante",
     "freeLimit": "Sin pase, hasta 3 firmantes y 3 solicitudes al día; con el pase de 24 horas, hasta 10.",
     "sequential": "En orden: cada firmante recibe la invitación cuando firma el anterior",

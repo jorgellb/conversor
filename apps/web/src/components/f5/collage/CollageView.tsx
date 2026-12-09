@@ -46,6 +46,7 @@ import { formatTaken, loadPhoto, photoFile, releasePhoto, type EditorPhoto } fro
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import { printPdf } from "@/lib/print";
 import type { ClientSpec } from "@/lib/registry";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { OptionsForm, defaultsOf } from "../../OptionsForm";
 import { CameraDialog } from "./CameraDialog";
@@ -54,7 +55,7 @@ import { PHOTO_MIME, type Selection, type StagePhoto } from "./CollageStage";
 
 const CollageStage = dynamic(() => import("./CollageStage").then((m) => m.CollageStage), {
   ssr: false,
-  loading: () => <div className="aspect-[210/297] w-full animate-pulse rounded bg-gray-100 dark:bg-gray-800" />,
+  loading: () => <div className="aspect-[210/297] w-full animate-pulse rounded bg-[color:var(--card-2)]" />,
 });
 
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif";
@@ -232,6 +233,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
   const [status, setStatus] = useState("");
   const [fontsVersion, setFontsVersion] = useState(0);
   const [result, setResult] = useState<Result>({ kind: "idle" });
+  const resultLink = useFocusWhenLost<HTMLAnchorElement>(result.kind === "done" ? result : null);
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraButton = useRef<HTMLButtonElement>(null);
   // Nombres ya usados (también los de fotos que aún se están cargando).
@@ -661,7 +663,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                     </button>
                     <button
                       type="button"
-                      className="absolute right-0 top-0 rounded-bl bg-black/60 px-1 text-xs text-white"
+                      className="absolute right-0 top-0 grid h-6 w-6 place-items-center rounded-bl bg-black/60 text-sm text-white"
                       aria-label={t("removePhoto", { name: p.id })}
                       onClick={() => dropPhoto(p)}
                     >
@@ -974,6 +976,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                 {result.outputs.map((o, i) => (
                   <a
                     key={o.name}
+                    ref={i === result.outputs.length - 1 ? resultLink : undefined}
                     className={i === result.outputs.length - 1 ? "btn" : "btn-secondary btn"}
                     href={o.url}
                     download={o.name}
@@ -1206,7 +1209,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                   <button
                     key={s.id}
                     type="button"
-                    className="rounded border p-1 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    className="rounded border p-1 hover:bg-[color:var(--card-2)]"
                     title={s[locale]}
                     aria-label={t("addSticker", { name: s[locale] })}
                     data-collage-sticker={s.id}
@@ -1235,7 +1238,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                     className="btn-secondary btn"
                     onClick={() => addItem(newShape(doc.paper, shape))}
                   >
-                    {t("addShape", { name: t(`shapeNames.${shape}`) })}
+                    {t("addShape", { shape })}
                   </button>
                 ))}
               </div>

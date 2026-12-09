@@ -7,6 +7,7 @@ import { ClientToolError, runInBrowser } from "@/lib/client-runner";
 import { MAX_CODE, MermaidSyntaxError, codeFromFile, renderMermaid } from "@/lib/mermaid-render";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { OptionsForm, defaultsOf } from "../OptionsForm";
 
@@ -90,6 +91,7 @@ export function MermaidView({ spec }: { spec: ClientSpec }) {
   const [problem, setProblem] = useState<{ message: string; line: number | null } | null>(null);
   const [rendering, setRendering] = useState(false);
   const [result, setResult] = useState<Result>({ kind: "idle" });
+  const resultLink = useFocusWhenLost<HTMLAnchorElement>(result.kind === "done" ? result : null);
   const [status, setStatus] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const loaded = useRef(false);
@@ -337,7 +339,7 @@ export function MermaidView({ spec }: { spec: ClientSpec }) {
                 {result.notes.join(" ")}
               </p>
             )}
-            <a className="btn" href={result.url} download={result.name} data-mermaid-download>
+            <a ref={resultLink} className="btn" href={result.url} download={result.name} data-mermaid-download>
               {t("download", { name: result.name })}
             </a>
           </section>

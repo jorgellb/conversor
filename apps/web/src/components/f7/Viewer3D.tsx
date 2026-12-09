@@ -30,10 +30,10 @@ const ANGLES: ViewAngle[] = ["isometrico", "frontal", "superior", "lateral"];
 export function Viewer3D({ spec }: { spec: ClientSpec }) {
   const t = useTranslations("visor3d");
   const locale = useLocale();
-  const { mountRef, view, failed } = useThreeView();
   const [files, setFiles] = useState<File[]>([]);
   const [current, setCurrent] = useState(0);
   const [model, setModel] = useState<LoadedModel | null>(null);
+  const { mountRef, view, failed } = useThreeView(model ? t("canvasModel", { name: model.name }) : t("canvasEmpty"));
   const [box, setBox] = useState<THREE.Box3 | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -330,13 +330,7 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
             pick(e.dataTransfer.files);
           }}
         >
-          <div
-            ref={mountRef}
-            className="h-full w-full"
-            role="img"
-            aria-label={model ? t("canvasModel", { name: model.name }) : t("canvasEmpty")}
-            data-visor-canvas
-          />
+          <div ref={mountRef} className="h-full w-full" data-visor-canvas />
           {!model && !loading && !failed && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
               <p className="muted">{t("drop")}</p>

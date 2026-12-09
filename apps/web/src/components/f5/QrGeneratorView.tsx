@@ -8,6 +8,7 @@ import { ClientToolError, runInBrowser } from "@/lib/client-runner";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import { buildQrSvg, logoToPng, type QrValues } from "@/lib/qr-builder";
 import type { ClientSpec } from "@/lib/registry";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { OptionsForm, defaultsOf } from "../OptionsForm";
 
@@ -34,6 +35,7 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
   // Falta un dato obligatorio (aún no se ha escrito): indicación neutra en lugar de error.
   const [missing, setMissing] = useState(false);
   const [result, setResult] = useState<Result>({ kind: "idle" });
+  const resultLink = useFocusWhenLost<HTMLAnchorElement>(result.kind === "done" ? result : null);
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   const [status, setStatus] = useState("");
   const importRef = useRef<HTMLInputElement>(null);
@@ -308,7 +310,7 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
             >
               {result.notes.join(" ")}
             </p>
-            <a className="btn" href={result.url} download={result.name}>
+            <a ref={resultLink} className="btn" href={result.url} download={result.name}>
               {t("download", { name: result.name })}
             </a>
             {result.png && typeof ClipboardItem !== "undefined" && (

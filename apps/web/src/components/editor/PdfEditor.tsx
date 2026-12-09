@@ -9,6 +9,7 @@ import { askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import {
   findMatches,
   findPattern,
@@ -113,6 +114,13 @@ const ICON: Record<Tool, string> = {
   underline: "U̲",
   strikeout: "S̶",
 };
+/** Dirección de cada flecha del teclado, en puntos de la página (y hacia abajo). */
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
 const KEEP_TOOL: Tool[] = [
   "rect",
   "ellipse",
@@ -190,6 +198,9 @@ export function PdfEditor({
   const [saveMode, setSaveMode] = useState<"editable" | "aplanado">("editable");
   const drag = useRef<Drag | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
+  const [imageError, setImageError] = useState(false);
+  // El botón «Guardar PDF» se desactiva mientras guarda y el foco se perdía: al terminar va a la descarga.
+  const downloadLink = useFocusWhenLost<HTMLAnchorElement>(status.kind === "done" ? status : null);
   const tools =
     mode === "editar"
       ? EDIT_TOOLS
@@ -300,6 +311,23 @@ export function PdfEditor({
     setSelected(null);
   }, [pages, selected]);
 
+  const nudgeSelected = useCallback(
+    ([dx, dy]: [number, number], step: number, record: boolean) => {
+      if (!selected) return;
+      const page = pages[selected.page];
+      if (!page) return;
+      const next = pages.map((p, i) =>
+        i === selected.page
+          ? { ...p, objects: p.objects.map((o) => (o.id === selected.id ? moveObj(o, dx * step, dy * step) : o)) }
+          : p,
+      );
+      // Una tecla mantenida es un solo paso para «Deshacer».
+      if (record) setHistory((h) => [...h.slice(-49), pages]);
+      setPages(next);
+    },
+    [pages, selected],
+  );
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (editing) {
@@ -311,6 +339,10 @@ export function PdfEditor({
       if ((e.key === "Delete" || e.key === "Backspace") && selected) {
         e.preventDefault();
         deleteSelected();
+      } else if (ARROWS[e.key] && selected && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Con el teclado se coloca lo elegido (una firma o una imagen aparecen en el centro): 1 punto, o 10 con Mayús.
+        e.preventDefault();
+        nudgeSelected(ARROWS[e.key], e.shiftKey ? 10 : 1, !e.repeat);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         undo();
@@ -318,7 +350,7 @@ export function PdfEditor({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing, selected, deleteSelected, undo]);
+  }, [editing, selected, deleteSelected, undo, nudgeSelected]);
 
   /** Aplica el estilo al objeto seleccionado además de guardarlo para los siguientes. */
   const changeStyle = (patch: Partial<Style>) => {
@@ -955,7 +987,10 @@ export function PdfEditor({
           >
             <label className="flex flex-1 flex-col gap-1">
               {askPassword === "WRONG_PASSWORD" ? te("WRONG_PASSWORD") : tt("passwordFor", { name: file.name })}
+              {/* El cuadro aparece al elegir un PDF cifrado: el foco va a él (se quedaba en la página). */}
               <input
+                // oxlint-disable-next-line jsx-a11y/no-autofocus
+                autoFocus
                 className="field"
                 type="password"
                 autoComplete="off"
@@ -1027,7 +1062,9 @@ export function PdfEditor({
     (selectedObj && ["rect", "ellipse", "polygon", "whiteout"].includes(selectedObj.type));
 
   return (
-    <div className="flex flex-col gap-4">
+    // Sin anclaje de desplazamiento: al cerrar el cuadro de texto la barra pierde la fila de estilos, el navegador
+    // movía la página para compensar y, en el móvil, el toque en otra herramienta (Firma) caía fuera del botón.
+    <div className="flex flex-col gap-4" style={{ overflowAnchor: "none" }}>
       <input
         ref={imageInput}
         type="file"
@@ -1038,8 +1075,14 @@ export function PdfEditor({
         onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
+          setImageError(false);
           if (!f) return;
-          const bitmap = await createImageBitmap(f);
+          // Una imagen dañada fallaba sin decir nada.
+          const bitmap = await createImageBitmap(f).catch(() => null);
+          if (!bitmap) {
+            setImageError(true);
+            return;
+          }
           placeImage({
             data: new Uint8Array(await f.arrayBuffer()),
             format: f.type === "image/png" ? "png" : "jpg",
@@ -1148,7 +1191,7 @@ export function PdfEditor({
               type="button"
               aria-pressed={style.bold}
               aria-label={t("bold")}
-              className={style.bold ? "btn px-2 py-1" : "btn-secondary btn px-2 py-1"}
+              className={`${style.bold ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
               onClick={() => changeStyle({ bold: !style.bold })}
             >
               <b>B</b>
@@ -1157,7 +1200,7 @@ export function PdfEditor({
               type="button"
               aria-pressed={style.italic}
               aria-label={t("italic")}
-              className={style.italic ? "btn px-2 py-1" : "btn-secondary btn px-2 py-1"}
+              className={`${style.italic ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
               onClick={() => changeStyle({ italic: !style.italic })}
             >
               <i>I</i>
@@ -1210,6 +1253,11 @@ export function PdfEditor({
       {mode === "redactar" && <p className="muted text-sm">{t("redactHint")}</p>}
       {tool === "polygon" && <p className="muted text-sm">{t("polygonHint")}</p>}
       {mode === "editar" && <p className="muted text-sm">{t("noRewrite")}</p>}
+      {imageError && (
+        <p role="alert" className="text-sm text-danger">
+          {t("sig_uploadError")}
+        </p>
+      )}
 
       <div className="flex flex-col gap-4 lg:flex-row">
         {mode === "editar" && (
@@ -1221,7 +1269,8 @@ export function PdfEditor({
               >
                 <button
                   type="button"
-                  className="text-xs"
+                  className="min-h-6 px-1 text-xs"
+                  aria-current={i === current ? "true" : undefined}
                   onClick={() => {
                     setCurrent(i);
                     document.getElementById(`pagina-${page.key}`)?.scrollIntoView({ behavior: "smooth" });
@@ -1232,7 +1281,7 @@ export function PdfEditor({
                 <div className="flex flex-wrap justify-center gap-1">
                   <button
                     type="button"
-                    className="btn-secondary btn px-1 py-0 text-xs"
+                    className="btn-secondary btn min-h-6 min-w-6 px-1 py-0 text-xs"
                     aria-label={t("pageUp", { n: i + 1 })}
                     onClick={() => pageOp(i, "up")}
                     disabled={i === 0}
@@ -1241,7 +1290,7 @@ export function PdfEditor({
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary btn px-1 py-0 text-xs"
+                    className="btn-secondary btn min-h-6 min-w-6 px-1 py-0 text-xs"
                     aria-label={t("pageDown", { n: i + 1 })}
                     onClick={() => pageOp(i, "down")}
                     disabled={i === pages.length - 1}
@@ -1250,7 +1299,7 @@ export function PdfEditor({
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary btn px-1 py-0 text-xs"
+                    className="btn-secondary btn min-h-6 min-w-6 px-1 py-0 text-xs"
                     aria-label={t("pageRotate", { n: i + 1 })}
                     onClick={() => pageOp(i, "rotate")}
                   >
@@ -1258,7 +1307,7 @@ export function PdfEditor({
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary btn px-1 py-0 text-xs"
+                    className="btn-secondary btn min-h-6 min-w-6 px-1 py-0 text-xs"
                     aria-label={t("pageDelete", { n: i + 1 })}
                     onClick={() => pageOp(i, "delete")}
                     disabled={pages.length === 1}
@@ -1267,7 +1316,7 @@ export function PdfEditor({
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary btn px-1 py-0 text-xs"
+                    className="btn-secondary btn min-h-6 min-w-6 px-1 py-0 text-xs"
                     aria-label={t("pageBlank", { n: i + 1 })}
                     onClick={() => pageOp(i, "blank")}
                   >
@@ -1504,7 +1553,7 @@ export function PdfEditor({
 
         {mode === "redactar" && (
           <aside
-            className="flex flex-col gap-3 lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-72 lg:self-start lg:overflow-y-auto"
+            className="flex flex-col gap-3 max-lg:order-first lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-72 lg:self-start lg:overflow-y-auto"
             aria-label={t("redactPanel")}
           >
             <h2 className="font-semibold">{t("redactPanel")}</h2>
@@ -1623,7 +1672,7 @@ export function PdfEditor({
 
         {form && (mode === "editar" || mode === "rellenar") && (form.fields.length > 0 || form.xfa) && (
           <aside
-            className="flex flex-col gap-3 lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-72 lg:self-start lg:overflow-y-auto"
+            className="flex flex-col gap-3 max-lg:order-first lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-72 lg:self-start lg:overflow-y-auto"
             aria-label={t("formFields")}
           >
             <h2 className="font-semibold">{t("formFields")}</h2>
@@ -1774,7 +1823,7 @@ export function PdfEditor({
       )}
       {status.kind === "done" && (
         <section className="card flex flex-col gap-3 p-4" aria-label={tt("result")}>
-          <a className="btn self-start" href={status.url} download={status.name}>
+          <a ref={downloadLink} className="btn self-start" href={status.url} download={status.name}>
             {tt("download")} · {status.name}
           </a>
           {status.notes.map((n) => (
