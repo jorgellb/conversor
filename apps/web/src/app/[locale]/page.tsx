@@ -128,7 +128,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             <div className="home-search">
               {/* Los textos de la portada solo los usa en el navegador el buscador: no van a las demás páginas. */}
               <ViewMessages namespaces={["home"]}>
-                <ToolExplorer tools={links} />
+                <ToolExplorer />
               </ViewMessages>
             </div>
             <p className="home-quick">
