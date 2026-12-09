@@ -186,6 +186,14 @@ describe("girar, eliminar, extraer y organizar", () => {
     expect((await open(again.outputs[0].bytes)).getPage(0).getRotation().angle).toBe(0);
   });
 
+  it("un PDF sin árbol de páginas es un archivo dañado, no un fallo interno", async () => {
+    // pdf-lib lo abre y falla al pedir las páginas («Expected instance of PDFDict»): salía «Algo ha fallado».
+    const bytes = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Catalog >> basura\n");
+    await expect(runClientTool("girar-pdf", [{ name: "roto.pdf", bytes }], { angulo: 90 })).rejects.toMatchObject({
+      code: "CORRUPT_FILE",
+    });
+  });
+
   it("elimina páginas y no deja un PDF vacío", async () => {
     const file = await makePdf("e.pdf", 4);
     const res = await runClientTool("eliminar-paginas-pdf", [file], { paginas: "pares" });
