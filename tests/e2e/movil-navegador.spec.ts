@@ -116,7 +116,7 @@ test("hacer-pdf-rellenable en el móvil: las propiedades del campo elegido se ve
     .locator('input[type="file"]')
     .first()
     .setInputFiles(await pdf("solicitud.pdf", [["Nombre:"], ["Firma:"]]));
-  const sheet = page.locator("svg.touch-none[viewBox]").first();
+  const sheet = page.locator("svg[data-lienzo]").first();
   await expect(sheet).toBeVisible({ timeout: 30_000 });
   await page.getByRole("toolbar").first().getByRole("button", { name: "Texto", exact: true }).click();
   await sheet.scrollIntoViewIfNeeded();
