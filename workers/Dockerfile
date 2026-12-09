@@ -281,7 +281,7 @@ CMD ["celery", "-A", "core.celeryapp", "worker", "-Q", "sign", "-n", "sign@%h", 
 # --- Solo desarrollo y CI (0.1): la PKI de pruebas de certomancer (CA, TSA, OCSP y CRL) con claves nuevas al arrancar.
 # Nunca va a Coolify ni a images.yml ---
 FROM base AS certomancer
-RUN uv pip install "certomancer[web-api]==0.16.0" "pyHanko==0.38.1"
+RUN uv pip install "certomancer[web-api]==0.16.0" "pyHanko==0.38.2"
 COPY scripts/fixtures/pki.py /app/pki.py
 USER app
 WORKDIR /home/app
