@@ -334,7 +334,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
           <div className="flex items-center gap-2 text-sm">
             <button
               type="button"
-              className="btn-secondary btn px-2"
+              className="btn-secondary btn min-w-9 px-2"
               disabled={page <= 0}
               onClick={() => {
                 setPage(page - 1);
@@ -347,7 +347,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
             <span>{t("page", { n: page + 1, total: doc?.pages.length ?? 0 })}</span>
             <button
               type="button"
-              className="btn-secondary btn px-2"
+              className="btn-secondary btn min-w-9 px-2"
               disabled={!doc || page >= doc.pages.length - 1}
               onClick={() => {
                 setPage(page + 1);

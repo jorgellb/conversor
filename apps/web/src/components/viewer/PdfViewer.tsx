@@ -702,15 +702,16 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Fija arriba solo desde sm: en un móvil la barra ocupa cuatro filas (un tercio de la pantalla) y tapaba la lectura. */}
       <div
-        className="card sticky top-0 z-20 flex flex-wrap items-center gap-2 p-2 text-sm"
+        className="card z-20 flex flex-wrap items-center gap-2 p-2 text-sm sm:sticky sm:top-0"
         role="toolbar"
         aria-label={t("toolbar")}
         style={{ background: "var(--bg)" }}
       >
         <button
           type="button"
-          className="btn-secondary btn px-2"
+          className="btn-secondary btn min-w-9 px-2"
           aria-pressed={panel !== null}
           aria-label={t("panel")}
           title={t("panel")}
@@ -720,7 +721,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
         </button>
         <button
           type="button"
-          className="btn-secondary btn px-2"
+          className="btn-secondary btn min-w-9 px-2"
           onClick={() => goTo(current - 1)}
           disabled={current <= 1}
           aria-label={t("prev")}
@@ -748,7 +749,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
         </form>
         <button
           type="button"
-          className="btn-secondary btn px-2"
+          className="btn-secondary btn min-w-9 px-2"
           onClick={() => goTo(current + 1)}
           disabled={current >= doc.pages.length}
           aria-label={t("next")}
@@ -756,7 +757,12 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
           ›
         </button>
         <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} aria-hidden />
-        <button type="button" className="btn-secondary btn px-2" onClick={() => stepZoom(-1)} aria-label={t("zoomOut")}>
+        <button
+          type="button"
+          className="btn-secondary btn min-w-9 px-2"
+          onClick={() => stepZoom(-1)}
+          aria-label={t("zoomOut")}
+        >
           −
         </button>
         <label className="sr-only" htmlFor="lector-zoom">
@@ -781,7 +787,12 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
             </option>
           ))}
         </select>
-        <button type="button" className="btn-secondary btn px-2" onClick={() => stepZoom(1)} aria-label={t("zoomIn")}>
+        <button
+          type="button"
+          className="btn-secondary btn min-w-9 px-2"
+          onClick={() => stepZoom(1)}
+          aria-label={t("zoomIn")}
+        >
           +
         </button>
         <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} aria-hidden />
@@ -810,7 +821,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
             {matches.length ? t("matches", { current: matchIndex + 1, total: matches.length }) : t("noMatches")}
             <button
               type="button"
-              className="btn-secondary btn px-2"
+              className="btn-secondary btn min-w-9 px-2"
               onClick={() => stepMatch(-1)}
               disabled={!matches.length}
               aria-label={t("prevMatch")}
@@ -819,7 +830,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
             </button>
             <button
               type="button"
-              className="btn-secondary btn px-2"
+              className="btn-secondary btn min-w-9 px-2"
               onClick={() => stepMatch(1)}
               disabled={!matches.length}
               aria-label={t("nextMatch")}

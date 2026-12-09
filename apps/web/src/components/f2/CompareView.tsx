@@ -295,7 +295,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
           <div className="flex items-center gap-2 text-sm">
             <button
               type="button"
-              className="btn-secondary btn px-2"
+              className="btn-secondary btn min-w-9 px-2"
               disabled={page === 0}
               onClick={() => setPage(page - 1)}
               aria-label={t("prev")}
@@ -305,7 +305,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
             <span>{t("page", { n: page + 1, total: pages })}</span>
             <button
               type="button"
-              className="btn-secondary btn px-2"
+              className="btn-secondary btn min-w-9 px-2"
               disabled={page >= pages - 1}
               onClick={() => setPage(page + 1)}
               aria-label={t("next")}
