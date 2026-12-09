@@ -232,17 +232,18 @@ def test_failed_request_returns_the_daily_slot(api, user_token, tus_upload, tmp_
     token = user_token(user_id="firma-cupo", email="cupo@ejemplo.test")
     job = _prepare(api, token, tus_upload, tmp_path, ["Luis"])
     day = f"signreq:day:firma-cupo:{router._day()}"
-    real = router._send
+    real = router.signreq.send
 
-    def broken(*a):
+    def broken(*a, **kw):
         raise OSError("SMTP caído")
 
-    monkeypatch.setattr(router, "_send", broken)
+    # Los correos que tienen que salir pasan por `signreq.send` (D-335).
+    monkeypatch.setattr(router.signreq, "send", broken)
     assert _create(api, token, job, [("Luis", "cupo-luis@ejemplo.test")]).status_code == 502
     assert int(r.get(day) or 0) == 0
     # El correo pudo salir: el cupo del destinatario no se devuelve.
     assert int(r.get(router._recipient_key("cupo-luis@ejemplo.test")) or 0) == 1
-    monkeypatch.setattr(router, "_send", real)
+    monkeypatch.setattr(router.signreq, "send", real)
     assert _create(api, token, job, [("Luis", "cupo-luis@ejemplo.test")]).status_code == 201
     assert int(r.get(day)) == 1
 
