@@ -29,6 +29,7 @@ import {
   STICKY_BAR_END,
   STICKY_BAR_ROW,
   STICKY_BAR_SCROLL,
+  revealInBarScroll,
   STICKY_BAR_TOP,
   stickyBarRef,
   useStickyScrollPadding,
@@ -856,7 +857,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
         aria-label={t("tools")}
         style={{ background: "var(--bg)" }}
       >
-        <div className={STICKY_BAR_SCROLL}>
+        <div className={STICKY_BAR_SCROLL} onFocus={revealInBarScroll}>
           <button
             type="button"
             aria-pressed={kind === "select"}

@@ -16,6 +16,7 @@ import {
   STICKY_BAR_END,
   STICKY_BAR_ROW,
   STICKY_BAR_SCROLL,
+  revealInBarScroll,
   STICKY_BAR_TOP,
   STICKY_PANEL_LG,
   stickyBarRef,
@@ -1294,7 +1295,7 @@ export function PdfEditor({
         aria-label={t("tools")}
         style={{ background: "var(--bg)" }}
       >
-        <div className={STICKY_BAR_SCROLL}>
+        <div className={STICKY_BAR_SCROLL} onFocus={revealInBarScroll}>
           {tools.map((tl) => {
             const name = t(mode === "redactar" && tl === "whiteout" ? "tool_redact" : `tool_${tl}`);
             return (

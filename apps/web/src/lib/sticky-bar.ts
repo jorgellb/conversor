@@ -29,6 +29,21 @@ export const STICKY_BAR_ROW = "flex items-center gap-2 sm:flex-wrap";
 export const STICKY_BAR_SCROLL =
   "flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain sm:contents [&>*]:shrink-0";
 
+/**
+ * `onFocus` de `STICKY_BAR_SCROLL`: trae entero a la vista, dentro de la fila que se desliza, el botón que recibe el
+ * foco. Chromium solo desplaza la fila si el botón está fuera del todo; uno a medias quedaba cortado o debajo del grupo
+ * del final (WCAG 2.4.11). Solo mueve la fila en horizontal, nunca la página.
+ */
+export function revealInBarScroll(event: { currentTarget: HTMLElement; target: EventTarget }): void {
+  const row = event.currentTarget;
+  if (!(event.target instanceof HTMLElement) || row.scrollWidth <= row.clientWidth) return;
+  const box = row.getBoundingClientRect();
+  const item = event.target.getBoundingClientRect();
+  const margin = 8;
+  if (item.left < box.left) row.scrollLeft -= box.left - item.left + margin;
+  else if (item.right > box.right) row.scrollLeft += item.right - box.right + margin;
+}
+
 /** El grupo del final (deshacer, borrar…): en el móvil, al lado de la fila que se desliza, siempre a la vista. */
 export const STICKY_BAR_END = "ml-auto flex shrink-0 gap-2 max-sm:border-l max-sm:pl-2";
 
