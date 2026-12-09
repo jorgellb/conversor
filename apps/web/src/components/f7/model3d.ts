@@ -15,11 +15,8 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 
 import { askWorker } from "@/lib/client-runner";
 
+import { extOf, MAX_MODEL_BYTES, MODEL_EXTS, ModelError, type ModelExt, type ViewAngle } from "./model-files";
 import { hasZeroNormals } from "./normals";
-
-export const MODEL_EXTS = ["stl", "obj", "3mf", "ply", "glb", "gltf", "amf"] as const;
-export type ModelExt = (typeof MODEL_EXTS)[number];
-export const MAX_MODEL_BYTES = 512 * 1024 * 1024;
 
 export interface LoadedModel {
   root: THREE.Group;
@@ -36,24 +33,6 @@ export interface LoadedModel {
   /** Avisos: texturas o archivos enlazados que faltan, KTX2 sin decodificar… */
   warnings: string[];
   dispose: () => void;
-}
-
-export class ModelError extends Error {
-  constructor(
-    readonly code: "UNSUPPORTED_FORMAT" | "CORRUPT_FILE" | "LIMIT_EXCEEDED" | "EMPTY" | "MISSING" | "KTX2" | "NO_WEBGL",
-    detail = "",
-  ) {
-    super(detail || code);
-  }
-}
-
-export function extOf(name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot >= 0 ? name.slice(dot + 1).toLowerCase() : "";
-}
-
-export function isModel(name: string): boolean {
-  return (MODEL_EXTS as readonly string[]).includes(extOf(name));
 }
 
 /** Gris claro con algo de brillo para las mallas sin material (STL, PLY sin color). */
@@ -357,8 +336,6 @@ export function placeOnFloor(root: THREE.Object3D): THREE.Box3 {
   return boundsOf(root);
 }
 
-export type ViewAngle = "isometrico" | "frontal" | "superior" | "lateral";
-
 /** Coloca la cámara para que el modelo llene el encuadre desde el ángulo pedido (`margin` 1 = justo). */
 export function frameCamera(
   camera: THREE.PerspectiveCamera,
@@ -436,16 +413,4 @@ export function eachMaterial(root: THREE.Object3D, fn: (m: THREE.Material) => vo
     if (!mesh.isMesh) return;
     for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) fn(m);
   });
-}
-
-/** PNG del lienzo de un renderizador (con preserveDrawingBuffer o justo después de pintar). */
-export function canvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("png"))), "image/png"),
-  );
-}
-
-export function formatMm(value: number, locale: string): string {
-  const digits = value >= 100 ? 1 : 2;
-  return `${value.toLocaleString(locale, { maximumFractionDigits: digits })} mm`;
 }

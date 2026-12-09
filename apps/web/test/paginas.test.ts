@@ -144,3 +144,16 @@ test("la plantilla de todas las páginas no carga de entrada Better Auth, fflate
   // La prueba ve de verdad el grafo: la vista de la cuenta, que va aparte, sí carga Better Auth.
   expect(clientHeavyPath(join(SRC, "components/AccountPage.tsx"))).toContain("better-auth");
 });
+
+// Los visores 3D (D-257): la página trae el caparazón (botón, zona para soltar, controles y el recuadro vacío) y three.js
+// llega con import() al elegir un modelo. Antes se cargaba al montar el visor: unos 170 KB comprimidos y una tarea larga
+// de casi 200 ms en un móvil, sin haber elegido nada.
+test("los visores 3D no cargan three.js hasta que hay un modelo que mostrar", () => {
+  const shells = ["Viewer3D.tsx", "GcodeViewer.tsx", "RenderModelView.tsx", "useThreeView.ts"].map((f) =>
+    join(SRC, "components/f7", f),
+  );
+  expect(shells.map(clientHeavyPath).filter(Boolean)).toEqual([]);
+  // La prueba ve de verdad el grafo: los trozos que se piden con import() sí lo cargan.
+  expect(clientHeavyPath(join(SRC, "components/f7/three-runtime.ts"))).toMatch(/> three$/);
+  expect(clientHeavyPath(join(SRC, "components/f7/render-model.ts"))).toMatch(/> three$/);
+});

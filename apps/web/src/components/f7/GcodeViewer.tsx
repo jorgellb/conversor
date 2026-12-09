@@ -3,18 +3,20 @@
 // sin código de los visores AGPL de PrusaSlicer u OrcaSlicer) y devuelve los tramos en búferes; aquí se dibujan como
 // líneas y se muestra un rango de capas con `setDrawRange`, sin copiar nada. Color por tipo de extrusión, herramienta o
 // velocidad; desplazamientos opcionales; reproducción de la capa de arriba con la boquilla.
+// three.js no viaja con la página: se pide al abrir un archivo, a la vez que el worker lo lee, y llega con la vista
+// (`view.three`).
 import type { Feature, GcodeModel } from "@conversor/client-tools";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
+import type * as THREE from "three";
 
 import { askWorker, ClientToolError } from "@/lib/client-runner";
 import { errorText } from "@/lib/error-text";
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 
-import { canvasPng, frameCamera } from "./model3d";
-import { useThreeView } from "./useThreeView";
+import { canvasPng } from "./model-files";
+import { preloadThree, useThreeView } from "./useThreeView";
 
 const FEATURE_LIST: Feature[] = [
   "perimetro_exterior",
@@ -52,6 +54,7 @@ export const FEATURE_COLORS: Record<Feature, number> = {
 };
 const TOOL_COLORS = [0xf59e0b, 0x2563eb, 0x16a34a, 0xdc2626, 0x7c3aed, 0x0891b2, 0xdb2777, 0x4b5563];
 type ColorMode = "tipo" | "herramienta" | "velocidad";
+type Three = typeof THREE;
 
 /** Color de los vértices en el espacio lineal: three.js los trata como lineales y los pasa a sRGB al pintar (D-260: con
  * los bytes sRGB tal cual salían más claros que la leyenda). */
@@ -59,20 +62,25 @@ function linear(color: THREE.Color): [number, number, number] {
   return [Math.round(color.r * 255), Math.round(color.g * 255), Math.round(color.b * 255)];
 }
 
-function rgb(hex: number): [number, number, number] {
-  return linear(new THREE.Color(hex));
+function rgb(three: Three, hex: number): [number, number, number] {
+  return linear(new three.Color(hex));
 }
 
-/** Del azul (lento) al rojo (rápido), en una tabla de 256 colores. */
-const SPEED_LUT: [number, number, number][] = Array.from({ length: 256 }, (_, k) =>
-  linear(new THREE.Color().setHSL((1 - k / 255) * 0.66, 0.85, 0.5, THREE.SRGBColorSpace)),
-);
+/** Del azul (lento) al rojo (rápido), en una tabla de 256 colores; se calcula la primera vez, ya con three.js. */
+let speedLut: [number, number, number][] | null = null;
+function speedColors(three: Three): [number, number, number][] {
+  speedLut ??= Array.from({ length: 256 }, (_, k) =>
+    linear(new three.Color().setHSL((1 - k / 255) * 0.66, 0.85, 0.5, three.SRGBColorSpace)),
+  );
+  return speedLut;
+}
 
-function colorsFor(model: GcodeModel, mode: ColorMode): Uint8Array {
+function colorsFor(three: Three, model: GcodeModel, mode: ColorMode): Uint8Array {
   const n = model.stats.segments;
   const out = new Uint8Array(n * 6);
-  const featureRgb = FEATURE_LIST.map((f) => rgb(FEATURE_COLORS[f]));
-  const toolRgb = TOOL_COLORS.map(rgb);
+  const featureRgb = FEATURE_LIST.map((f) => rgb(three, FEATURE_COLORS[f]));
+  const toolRgb = TOOL_COLORS.map((hex) => rgb(three, hex));
+  const speedRgb = speedColors(three);
   // Velocidad: del percentil 2 al 98, para que unos pocos tramos muy rápidos no lo dejen todo azul.
   let lo = 0,
     hi = model.stats.maxSpeed || 1;
@@ -91,7 +99,7 @@ function colorsFor(model: GcodeModel, mode: ColorMode): Uint8Array {
         ? (featureRgb[model.kinds[i]] ?? featureRgb[14])
         : mode === "herramienta"
           ? toolRgb[model.tools[i] % toolRgb.length]
-          : SPEED_LUT[Math.max(0, Math.min(255, Math.round((model.speeds[i] - lo) * span)))];
+          : speedRgb[Math.max(0, Math.min(255, Math.round((model.speeds[i] - lo) * span)))];
     out[i * 6] = out[i * 6 + 3] = c[0];
     out[i * 6 + 1] = out[i * 6 + 4] = c[1];
     out[i * 6 + 2] = out[i * 6 + 5] = c[2];
@@ -116,7 +124,7 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
   const [loading, setLoading] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [range, setRange] = useState<[number, number]>([0, 0]);
-  const { mountRef, view, failed } = useThreeView(
+  const { mountRef, view, failed, offline, start } = useThreeView(
     model ? t("gcodeCanvas", { name, layer: range[1] + 1 }) : t("canvasEmpty"),
   );
   const [onlyTop, setOnlyTop] = useState(false);
@@ -138,8 +146,9 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
   const request = useRef(0);
 
   async function open(file: File | undefined) {
-    if (!file || !view) return;
+    if (!file) return;
     const mine = ++request.current; // si se abre otro mientras tanto, este resultado ya no cuenta (D-260)
+    start(); // three.js llega mientras el worker lee el archivo
     setError("");
     setPlaying(false);
     setLoading(0);
@@ -168,34 +177,40 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
     }
   }
 
+  // Sin three.js no hay nada que dibujar: se dice que ha fallado la red, y abrir el archivo de nuevo lo vuelve a intentar.
+  useEffect(() => {
+    if (offline) setError(te("NETWORK"));
+  }, [offline, te]);
+
   // Geometría: un solo búfer de tramos (y otro de desplazamientos), girado para que Z del G-code quede arriba.
   useEffect(() => {
     if (!view || !model) return;
-    const root = new THREE.Group();
+    const { three } = view;
+    const root = new three.Group();
     root.rotation.x = -Math.PI / 2;
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(model.segments, 3));
-    geometry.setAttribute("color", new THREE.BufferAttribute(colorsFor(model, modeRef.current), 3, true));
+    const geometry = new three.BufferGeometry();
+    geometry.setAttribute("position", new three.BufferAttribute(model.segments, 3));
+    geometry.setAttribute("color", new three.BufferAttribute(colorsFor(three, model, modeRef.current), 3, true));
     shownMode.current = { model, mode: modeRef.current };
-    const lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ vertexColors: true }));
+    const lines = new three.LineSegments(geometry, new three.LineBasicMaterial({ vertexColors: true }));
     lines.frustumCulled = false;
-    const tGeometry = new THREE.BufferGeometry();
-    tGeometry.setAttribute("position", new THREE.BufferAttribute(model.travels, 3));
-    const travel = new THREE.LineSegments(
+    const tGeometry = new three.BufferGeometry();
+    tGeometry.setAttribute("position", new three.BufferAttribute(model.travels, 3));
+    const travel = new three.LineSegments(
       tGeometry,
-      new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.45 }),
+      new three.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.45 }),
     );
     travel.frustumCulled = false;
     const span = Math.max(model.max[0] - model.min[0], model.max[1] - model.min[1], 10);
-    const nozzle = new THREE.Mesh(
-      new THREE.ConeGeometry(span / 120, span / 40, 16),
-      new THREE.MeshStandardMaterial({ color: 0xdc2626 }),
+    const nozzle = new three.Mesh(
+      new three.ConeGeometry(span / 120, span / 40, 16),
+      new three.MeshStandardMaterial({ color: 0xdc2626 }),
     );
     nozzle.rotation.x = -Math.PI / 2; // la punta hacia abajo en el sistema del G-code (Z arriba)
     nozzle.visible = false;
     root.add(lines, travel, nozzle);
     // Cama: un plano con rejilla de 10 mm bajo la pieza.
-    const bed = new THREE.GridHelper(
+    const bed = new three.GridHelper(
       Math.ceil((span * 1.4) / 10) * 10,
       Math.ceil((span * 1.4) / 10),
       0x9ca3af,
@@ -207,9 +222,9 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
     view.scene.add(root);
     objects.current = { root, lines, travel, nozzle };
     root.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(lines);
-    frameCamera(view.camera, box, "isometrico");
-    view.controls.target.copy(box.getCenter(new THREE.Vector3()));
+    const box = new three.Box3().setFromObject(lines);
+    view.model3d.frameCamera(view.camera, box, "isometrico");
+    view.controls.target.copy(box.getCenter(new three.Vector3()));
     view.controls.update();
     view.invalidate();
     return () => {
@@ -228,11 +243,11 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
   useEffect(() => {
     modeRef.current = mode;
     const o = objects.current;
-    if (!o || !model) return;
+    if (!o || !model || !view) return;
     if (shownMode.current.model === model && shownMode.current.mode === mode) return; // ya calculado al cargar
     shownMode.current = { model, mode };
     const attr = o.lines.geometry.getAttribute("color") as THREE.BufferAttribute;
-    (attr.array as Uint8Array).set(colorsFor(model, mode));
+    (attr.array as Uint8Array).set(colorsFor(view.three, model, mode));
     attr.needsUpdate = true;
     view?.invalidate();
   }, [mode, model, view]);
@@ -320,10 +335,21 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
   }, [model, mode, t]);
 
   const top = model?.layers[range[1]];
+  // Leído el archivo, el velo sigue hasta que llega three.js (suele llegar antes: se pide al empezar a leer).
+  const busy = loading !== null || (model !== null && !view && !failed && !offline);
+  // Acercarse a «Abrir» o arrastrar un archivo adelanta la descarga de three.js (sin crear aún el lienzo).
+  const warmUp = () => void preloadThree().catch(() => undefined);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn" onClick={() => fileRef.current?.click()} data-gcode-open>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => fileRef.current?.click()}
+          onPointerEnter={warmUp}
+          onFocus={warmUp}
+          data-gcode-open
+        >
           {t("openGcode")}
         </button>
         <input
@@ -343,6 +369,7 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
       <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
         <div
           className="card relative h-[min(70vh,40rem)] min-h-80 overflow-hidden p-0"
+          onDragEnter={warmUp}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
@@ -350,19 +377,19 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
           }}
         >
           <div ref={mountRef} className="h-full w-full" data-gcode-canvas />
-          {!model && loading === null && !failed && (
+          {!model && !busy && !failed && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
               <p className="muted">{t("dropGcode")}</p>
             </div>
           )}
-          {loading !== null && (
+          {busy && !failed && (
             // Velo del tema (D-274): el blanco fijo no seguía al tema ni a su contraste.
             <div
               className="absolute inset-0 flex flex-col items-center justify-center gap-2"
               style={{ background: "color-mix(in srgb, var(--bg) 70%, transparent)" }}
             >
               <p>{t("reading")}</p>
-              <progress max={1} value={loading} className="w-48" aria-label={t("reading")} />
+              <progress max={1} value={loading ?? 1} className="w-48" aria-label={t("reading")} />
             </div>
           )}
           {failed && (
