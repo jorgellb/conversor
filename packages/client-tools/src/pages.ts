@@ -64,7 +64,7 @@ export async function girar(files: InFile[], o: GirarOptions, progress?: Progres
     pages.forEach((page, i) => {
       const extra = o.por_pagina?.[String(i + 1)];
       const delta = extra !== undefined ? extra : selected.has(i) ? o.angulo : 0;
-      if (delta % 90 !== 0) throw new ToolError("INVALID_OPTIONS", "El giro debe ser múltiplo de 90°");
+      if (delta % 90 !== 0) throw new ToolError("INVALID_OPTIONS", "rotate_90");
       if (delta) page.setRotation(degrees((((page.getRotation().angle + delta) % 360) + 360) % 360));
     });
     outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(doc)));
@@ -80,7 +80,7 @@ export async function eliminar(files: InFile[], o: EliminarOptions): Promise<Too
     const total = doc.getPageCount();
     const remove = new Set(parsePageRanges(o.paginas, total));
     const keep = Array.from({ length: total }, (_, i) => i).filter((i) => !remove.has(i));
-    if (!keep.length) throw new ToolError("INVALID_OPTIONS", "No se pueden eliminar todas las páginas");
+    if (!keep.length) throw new ToolError("INVALID_OPTIONS", "delete_all");
     outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(await subset(doc, keep))));
   }
   return { outputs: withBatchZip(outputs, "pdf-sin-paginas.zip"), notes: [] };
@@ -109,7 +109,7 @@ export function organizedOrder(total: number, o: OrganizarOptions): number[] {
   if (pages.length) {
     order = pages.map((p) => {
       if (!Number.isInteger(p) || p < 1 || p > total)
-        throw new ToolError("INVALID_OPTIONS", `Página ${p} fuera del documento`);
+        throw new ToolError("INVALID_OPTIONS", `page_missing:${p}>${total}`);
       return p - 1;
     });
   } else {
@@ -215,7 +215,7 @@ export async function dividir(
       }
       case "marcadores": {
         const starts = [...new Set(readTopLevelOutline(doc).map((m) => m.pageIndex))].sort((a, b) => a - b);
-        if (!starts.length) throw new ToolError("INVALID_OPTIONS", "El PDF no tiene marcadores de primer nivel");
+        if (!starts.length) throw new ToolError("INVALID_OPTIONS", "split_no_bookmarks");
         if (starts[0] !== 0) starts.unshift(0);
         groups = starts.map((s, i) => all.slice(s, i + 1 < starts.length ? starts[i + 1] : total));
         break;
@@ -240,7 +240,7 @@ export async function dividir(
           }
         }
         if (current.length) groups.push(current);
-        if (!groups.length) throw new ToolError("INVALID_OPTIONS", "Todas las páginas están en blanco");
+        if (!groups.length) throw new ToolError("INVALID_OPTIONS", "split_all_blank");
         break;
       }
       default:

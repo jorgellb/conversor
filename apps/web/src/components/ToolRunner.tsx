@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import { billingConfig, needsPass, passState } from "@/lib/billing";
 import { cancelBrowser, ClientToolError, prepareBrowser, runInBrowser } from "@/lib/client-runner";
+import { errorText } from "@/lib/error-text";
 import { useEarlyInput } from "@/lib/early-input";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { acceptOf, extOf, formatSize, nameParts } from "@/lib/file-name";
@@ -110,7 +111,7 @@ type State =
       expiresAt?: string | null;
       jobId?: string;
     }
-  | { kind: "error"; code: string; message?: string; server?: boolean };
+  | { kind: "error"; code: string; message?: string; detail?: string; server?: boolean };
 
 export interface NextTool {
   slug: string;
@@ -404,7 +405,9 @@ export function ToolRunner({
         setState({ kind: "idle" });
         return;
       }
-      show({ kind: "error", code, message, server: err instanceof ApiError });
+      // El detalle de una herramienta del navegador se traduce como los del servidor (D-335).
+      const detail = err instanceof ClientToolError ? err.message : undefined;
+      show({ kind: "error", code, message, detail, server: err instanceof ApiError });
     }
   }
 
@@ -522,13 +525,15 @@ export function ToolRunner({
         ? { label: t("fixUnlock"), run: () => goFix(fixTools.unlock!) }
         : failure.code === "CORRUPT_FILE" && fixTools?.repair && pdfFiles.length
           ? { label: t("fixRepair"), run: () => goFix(fixTools.repair!) }
-          : null;
+          : failure.code === "NETWORK"
+            ? { label: t("fixRetry"), run: () => void start() }
+            : null;
   // El servidor pide «escribe su contraseña»; donde no hay campo para escribirla, se dice solo que está protegido.
   const failureText = !failure
     ? ""
     : failure.code === "PASSWORD_REQUIRED" && !passwordOption
       ? te("PASSWORD_REQUIRED")
-      : failure.message || (te.has(failure.code) ? te(failure.code) : te("INTERNAL"));
+      : errorText(te, failure.code, failure.detail, failure.message);
 
   // La pestaña dice cómo va y, si se ha dejado en segundo plano, que ya está (D-313); cerrarla a medias pide confirmación.
   useTabStatus(

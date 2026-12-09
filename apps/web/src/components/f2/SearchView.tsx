@@ -6,7 +6,8 @@ import { hitsToCsv, searchText, type SearchHit } from "@conversor/client-tools/s
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { askWorker, ClientToolError } from "@/lib/client-runner";
+import { askWorker } from "@/lib/client-runner";
+import { errorText, toolErrorParts } from "@/lib/error-text";
 import type { ClientSpec } from "@/lib/registry";
 
 import { FileSources } from "../extras/FileSources";
@@ -74,7 +75,7 @@ export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: strin
   const [noText, setNoText] = useState<string[]>([]);
   const [open, setOpen] = useState<{ file: File; hit: SearchHit } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ code: string; detail?: string } | null>(null);
 
   void spec;
   const add = (list: FileList | File[]) =>
@@ -98,7 +99,8 @@ export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: strin
       setResults(rows);
       setNoText(empty);
     } catch (err) {
-      setError(err instanceof ClientToolError ? err.code : "INTERNAL");
+      // La búsqueda corre también en la página (ToolError de client-tools): su detalle se traduce igual (D-335).
+      setError(toolErrorParts(err));
     } finally {
       setBusy(false);
     }
@@ -192,7 +194,7 @@ export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: strin
       </form>
       {error && (
         <p role="alert" className="card p-4 text-danger">
-          {te.has(error) ? te(error) : te("INTERNAL")}
+          {errorText(te, error.code, error.detail)}
         </p>
       )}
       {noText.length > 0 && (

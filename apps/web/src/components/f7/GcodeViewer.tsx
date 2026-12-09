@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 import { askWorker, ClientToolError } from "@/lib/client-runner";
+import { errorText } from "@/lib/error-text";
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 
@@ -160,9 +161,7 @@ export function GcodeViewer({ spec }: { spec: ClientSpec }) {
           ? t("gcodeEmpty")
           : /bgcode_crc|bgcode_/.test(detail)
             ? t("bgcodeDamaged")
-            : te.has(code)
-              ? te(code)
-              : te("INTERNAL"),
+            : errorText(te, code, detail),
       );
     } finally {
       if (mine === request.current) setLoading(null);

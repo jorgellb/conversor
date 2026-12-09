@@ -120,7 +120,8 @@ describe("cortar-paginas-por-la-mitad (A.4)", () => {
       respetar_portadas: false,
       deshacer_folleto: true,
     });
-    await expect(run).rejects.toThrow(/número par de páginas.*este tiene 3/);
+    // El detalle es una clave con las páginas; la web lo traduce (errors.details.booklet_sides, D-335).
+    await expect(run).rejects.toMatchObject({ code: "INVALID_OPTIONS", message: "booklet_sides:3" });
   });
 });
 

@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { errorText } from "@/lib/error-text";
 import { EXAMPLES, EXAMPLE_KEYS, draftToShow, isExample, type ExampleKey } from "@/lib/mermaid-examples";
 import { MAX_CODE, MermaidSyntaxError, codeFromFile, renderMermaid } from "@/lib/mermaid-render";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
@@ -145,7 +146,7 @@ export function MermaidView({ spec }: { spec: ClientSpec }) {
     } catch (err) {
       setResult({
         kind: "error",
-        message: err instanceof ClientToolError && te.has(err.code) ? te(err.code) : te("INTERNAL"),
+        message: err instanceof ClientToolError ? errorText(te, err.code, err.message) : te("INTERNAL"),
       });
     }
   }

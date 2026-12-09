@@ -38,7 +38,10 @@ export async function api<T>(
   }
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
-    throw new ApiError(data.error?.code ?? "INTERNAL", data.error?.message ?? "", res.status);
+    // Sin cuerpo de la API (502, 503 o 504 del proxy con la API caída o reiniciándose) es un corte, no un fallo: se dice
+    // «Problema de conexión» y no «Algo ha fallado» (D-335).
+    const down = res.status >= 502 && res.status <= 504;
+    throw new ApiError(data.error?.code ?? (down ? "NETWORK" : "INTERNAL"), data.error?.message ?? "", res.status);
   }
   return (await res.json()) as T;
 }

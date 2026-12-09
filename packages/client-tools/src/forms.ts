@@ -268,7 +268,7 @@ export async function designForm(
     Array.from(t).every((ch) => ch === "\n" || ch === "\r" || charset.has(ch.codePointAt(0) ?? 0));
   if (!texts.every(fits)) {
     const bytes = loader ? await loader("sans", "regular") : null;
-    if (!bytes) throw new ToolError("INVALID_OPTIONS", "Hay caracteres que la fuente de los campos no admite");
+    if (!bytes) throw new ToolError("INVALID_OPTIONS", "font_chars");
     doc.registerFontkit(fontkit);
     font = await doc.embedFont(bytes, { subset: false });
   }

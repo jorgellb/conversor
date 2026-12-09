@@ -103,7 +103,7 @@ function tidy(rows: string[][], locale: "es" | "en" = "es"): Recipients {
 }
 
 export function parseCsv(bytes: Uint8Array, locale: "es" | "en" = "es"): Recipients {
-  if (bytes.length > MAX_BYTES) throw new ToolError("LIMIT_EXCEEDED", "CSV de más de 5 MB");
+  if (bytes.length > MAX_BYTES) throw new ToolError("LIMIT_EXCEEDED", "file_mb:>5");
   const text = decodeText(bytes);
   return tidy(parseCsvRows(text, sniff(text)), locale);
 }
@@ -169,7 +169,7 @@ function columnIndex(ref: string): number {
 }
 
 export function parseXlsx(bytes: Uint8Array, locale: "es" | "en" = "es"): Recipients {
-  if (bytes.length > MAX_BYTES) throw new ToolError("LIMIT_EXCEEDED", "Excel de más de 5 MB");
+  if (bytes.length > MAX_BYTES) throw new ToolError("LIMIT_EXCEEDED", "file_mb:>5");
   let total = 0;
   let files: Record<string, Uint8Array>;
   try {

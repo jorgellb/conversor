@@ -7,7 +7,8 @@ import type { PageText } from "@conversor/client-tools/textsearch";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { askViewer, askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { askViewer, askWorker, runInBrowser } from "@/lib/client-runner";
+import { errorText, toolErrorParts } from "@/lib/error-text";
 import type { ClientSpec } from "@/lib/registry";
 import { onTablistKeyDown } from "@/lib/tabs";
 
@@ -108,7 +109,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
   const [page, setPage] = useState(0);
   const [slider, setSlider] = useState(50);
   const [report, setReport] = useState<{ name: string; url: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ code: string; detail?: string } | null>(null);
   const docA = useWorkerDoc(fa);
   const docB = useWorkerDoc(fb);
 
@@ -119,7 +120,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
     setError(null);
     Promise.all([askWorker<{ pages: PageText[] }>("__text", fa), askWorker<{ pages: PageText[] }>("__text", fb)])
       .then(([a, b]) => setTexts([a.pages, b.pages]))
-      .catch((err) => setError(err instanceof ClientToolError ? err.code : "INTERNAL"));
+      .catch((err: unknown) => setError(toolErrorParts(err)));
   }, [fa, fb]);
 
   const changes: Change[] = useMemo(
@@ -149,7 +150,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
         url: URL.createObjectURL(new Blob([new Uint8Array(out.bytes)], { type: out.mime })),
       });
     } catch (err) {
-      setError(err instanceof ClientToolError ? err.code : "INTERNAL");
+      setError(toolErrorParts(err));
     }
   }
 
@@ -242,7 +243,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
       )}
       {error && (
         <p role="alert" className="card p-4 text-danger">
-          {te.has(error) ? te(error) : te("INTERNAL")}
+          {errorText(te, error.code, error.detail)}
         </p>
       )}
       {texts && view === "text" && (

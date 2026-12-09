@@ -42,6 +42,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { errorText } from "@/lib/error-text";
 import { formatTaken, loadPhoto, photoFile, releasePhoto, type EditorPhoto } from "@/lib/collage-photos";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import { printPdf } from "@/lib/print";
@@ -585,7 +586,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
     } catch (err) {
       setResult({
         kind: "error",
-        message: err instanceof ClientToolError ? (te.has(err.code) ? te(err.code) : te("INTERNAL")) : t("failed"),
+        message: err instanceof ClientToolError ? errorText(te, err.code, err.message) : t("failed"),
       });
     }
   }

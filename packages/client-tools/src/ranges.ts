@@ -16,7 +16,7 @@ export function parsePageRanges(spec: string | null | undefined, total: number):
     if (!part.trim()) continue;
     const m = RANGE_RE.exec(part);
     if (!m || (m[1] === undefined && m[3] === undefined))
-      throw new ToolError("INVALID_OPTIONS", `Rango no válido: ${part.trim()}`);
+      throw new ToolError("INVALID_OPTIONS", `range_invalid:${part.trim().slice(0, 30)}`);
     const [, startS, dash, endS] = m;
     let start: number;
     let end: number;
@@ -26,7 +26,7 @@ export function parsePageRanges(spec: string | null | undefined, total: number):
       start = startS ? Number(startS) : 1;
       end = endS ? Number(endS) : total;
     }
-    if (start < 1 || end < start) throw new ToolError("INVALID_OPTIONS", `Rango no válido: ${part.trim()}`);
+    if (start < 1 || end < start) throw new ToolError("INVALID_OPTIONS", `range_invalid:${part.trim().slice(0, 30)}`);
     for (let p = start; p <= Math.min(end, total); p += 1) {
       if (!seen.has(p - 1)) {
         seen.add(p - 1);
@@ -34,7 +34,7 @@ export function parsePageRanges(spec: string | null | undefined, total: number):
       }
     }
   }
-  if (!pages.length) throw new ToolError("INVALID_OPTIONS", "El rango no incluye ninguna página del documento");
+  if (!pages.length) throw new ToolError("INVALID_OPTIONS", `range_empty:${total}`);
   return pages;
 }
 
@@ -52,13 +52,13 @@ export function parsePageOrder(spec: string, total = MAX_ORDER_PAGES): number[] 
   for (const part of spec.split(",")) {
     if (!part.trim()) continue;
     const m = ORDER_PART_RE.exec(part);
-    if (!m) throw new ToolError("INVALID_OPTIONS", `Orden no válido: ${part.trim()}`);
+    if (!m) throw new ToolError("INVALID_OPTIONS", `order_invalid:${part.trim().slice(0, 30)}`);
     const start = Number(m[1]);
     const end = m[2] === undefined ? start : Number(m[2]);
-    if (start < 1 || end < 1) throw new ToolError("INVALID_OPTIONS", `Orden no válido: ${part.trim()}`);
+    if (start < 1 || end < 1) throw new ToolError("INVALID_OPTIONS", `order_invalid:${part.trim().slice(0, 30)}`);
     // Antes de desplegar el rango: «1-99999999» no llega a crear la lista.
     if (Math.max(start, end) > total || pages.length + Math.abs(end - start) + 1 > MAX_ORDER_PAGES)
-      throw new ToolError("INVALID_OPTIONS", `Página ${Math.max(start, end)} fuera del documento`);
+      throw new ToolError("INVALID_OPTIONS", `page_missing:${Math.max(start, end)}>${total}`);
     const step = end >= start ? 1 : -1;
     for (let p = start; p !== end + step; p += step) pages.push(p);
   }

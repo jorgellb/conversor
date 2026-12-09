@@ -445,7 +445,7 @@ export async function recortar(
           };
         }
         if (m.left + m.right >= W - 1 || m.top + m.bottom >= H - 1) {
-          throw new ToolError("INVALID_OPTIONS", `Los márgenes dejan vacía la página ${i + 1}`);
+          throw new ToolError("INVALID_OPTIONS", `margins_empty:${i + 1}`);
         }
         const u = marginsToUser(m, rotation);
         const rect = {
