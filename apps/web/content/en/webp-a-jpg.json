@@ -5,7 +5,7 @@
     "WEBP to JPG is for those images you download from a website that then refuse to open in your photo viewer, an older editing program or the form you needed to upload them to. JPG is the most widely supported image format there is, and switching to it almost always solves the problem.",
     "There is nothing to install and nothing to upload: the browser decodes each WEBP and re-encodes it as JPG on your own device. Drag in as many as you like at once; you will get one JPG per image and, when there are several, a ZIP that bundles them.",
     "Quality, from 1 to 100, is set to 90. At that value the JPG is often a little larger than the original WEBP, because WEBP compresses better; if size matters, lower it to 75 or 80. Many WEBP files carry transparency, such as logos or product cut-outs, and JPG does not support it: those areas are filled with the background colour you set, white by default.",
-    "If the WEBP contains EXIF metadata you can keep it by turning on the advanced option; otherwise the JPG is created without it."
+    "If the WEBP contains EXIF metadata you can keep it by turning on “Keep metadata” under more options; otherwise the JPG is created without it."
   ],
   "faq": [
     {
