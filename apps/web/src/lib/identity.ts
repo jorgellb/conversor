@@ -1,6 +1,5 @@
 "use client";
 
-import { authClient } from "./auth-client";
 import { api } from "./api-client";
 import { readStore, writeStore } from "./runtime";
 
@@ -22,6 +21,9 @@ function expOf(token: string): number {
 /** JWT de Better Auth si hay sesión (se renueva antes de caducar). */
 export async function userToken(): Promise<string | null> {
   if (cachedJwt && cachedJwt.exp - Date.now() > 60_000) return cachedJwt.token;
+  // El cliente de Better Auth se carga aquí, al pedir el token, y no con la página: lo importan la plantilla de
+  // herramienta y la valoración, que van en todas las herramientas.
+  const { authClient } = await import("./auth-client");
   const session = await authClient.getSession();
   if (!session.data?.user) return null;
   const res = await authClient.token();
