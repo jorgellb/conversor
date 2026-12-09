@@ -45,16 +45,12 @@ CONSENT = {
 }
 
 
-def _send(settings: Settings, to: list[str], subject: str, body: str) -> None:
-    (signreq.SEND["fn"] or external.send_mail)(settings.SMTP_URL, settings.MAIL_FROM, to, subject, body)
-
-
 def _send_now(effects: signreq.Effects, settings: Settings) -> None:
     """Los correos que tienen que salir para que la operación valga (invitaciones al crear, el código): si el SMTP falla,
     la operación se deshace y la página lo dice."""
     try:
-        for to, subject, body in effects.mails:
-            _send(settings, to, subject, body)
+        for to, message in effects.mails:
+            signreq.send(settings, to, message)
     except Exception as exc:  # noqa: BLE001 - SMTP caído o mal configurado
         log.warning("correo de solicitud de firmas fallido", extra={"error": type(exc).__name__})
         raise AppError(ErrorCode.MAIL_FAILED, status=502) from exc
@@ -557,9 +553,8 @@ def signer_decline(token: str, body: DeclineIn, request: Request, session: Sessi
     signreq.audit(session, req, "declined", signer.email, detail=reason or None, **meta)
     signreq.close(session, settings, req, "declined")
     effects = signreq.Effects()
-    t = signreq.MAILS.get(req.locale, signreq.MAILS["es"])
     signreq.mail(effects, settings, req, "declined_owner", [req.owner_email], name=signer.name, email=signer.email,
-                 reason=reason or t["none"])
+                 reason=reason)
     signreq.notify_closed(effects, settings, req, [s for s in others if s.id != signer.id], "declined")
     view = _signer_view(session, settings, req, signer, token)
     session.commit()

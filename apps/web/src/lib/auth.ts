@@ -4,8 +4,17 @@ import { nextCookies } from "better-auth/next-js";
 import { admin, jwt, magicLink } from "better-auth/plugins";
 import { Pool } from "pg";
 
-import { changeEmailMail, existingAccountMail, magicMail, resetMail, verifyMail } from "./auth-mails";
-import { sendMail } from "./mail";
+import {
+  accountDeletedMail,
+  changeEmailMail,
+  existingAccountMail,
+  localeOfReferer,
+  magicMail,
+  passwordChangedMail,
+  resetMail,
+  verifyMail,
+} from "./auth-mails";
+import { sendMail, sendNotice } from "./mail";
 import { SITE_NAME } from "./site";
 
 function build() {
@@ -27,12 +36,14 @@ function build() {
       // Cambiar la contraseña cierra las sesiones abiertas: es lo que se espera si alguien más la sabía.
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url, token }) => {
-        const mail = resetMail(url, token);
-        await sendMail(user.email, mail.subject, mail.text);
+        await sendMail(user.email, resetMail(url, token));
+      },
+      // Aviso de que la contraseña ha cambiado, en el idioma de la página de la contraseña nueva.
+      onPasswordReset: async ({ user }, request) => {
+        sendNotice(user.email, passwordChangedMail(localeOfReferer(request?.headers.get("referer"))));
       },
       onExistingUserSignUp: async ({ user }, request) => {
-        const mail = existingAccountMail(/\/en(\/|$)/.test(request?.headers.get("referer") ?? "") ? "en" : "es");
-        await sendMail(user.email, mail.subject, mail.text);
+        await sendMail(user.email, existingAccountMail(localeOfReferer(request?.headers.get("referer"))));
       },
     },
     emailVerification: {
@@ -40,20 +51,24 @@ function build() {
       autoSignInAfterVerification: true,
       // Con la contraseña correcta y el correo sin confirmar, otro enlace (el primero caduca en una hora).
       sendOnSignIn: true,
-      sendVerificationEmail: async ({ user, url }) => {
-        const mail = verifyMail(url);
-        await sendMail(user.email, mail.subject, mail.text);
+      sendVerificationEmail: async ({ user, url, token }) => {
+        await sendMail(user.email, verifyMail(url, token));
       },
     },
     socialProviders: google,
     user: {
-      deleteUser: { enabled: true },
+      deleteUser: {
+        enabled: true,
+        // Constancia por correo, en el idioma de la cuenta desde la que se borró.
+        afterDelete: async (user, request) => {
+          sendNotice(user.email, accountDeletedMail(localeOfReferer(request?.headers.get("referer"))));
+        },
+      },
       // Primero se confirma desde el correo de siempre y después desde el nuevo: con la sesión sola no se cambia (D-279).
       changeEmail: {
         enabled: true,
         sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
-          const mail = changeEmailMail(url, newEmail);
-          await sendMail(user.email, mail.subject, mail.text);
+          await sendMail(user.email, changeEmailMail(url, newEmail));
         },
       },
     },
@@ -92,8 +107,7 @@ function build() {
       admin(),
       magicLink({
         sendMagicLink: async ({ email, url }) => {
-          const mail = magicMail(url);
-          await sendMail(email, mail.subject, mail.text);
+          await sendMail(email, magicMail(url));
         },
       }),
       nextCookies(),

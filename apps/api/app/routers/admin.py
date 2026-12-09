@@ -157,7 +157,10 @@ def billing_refund(order_id: str, admin: Owner = Depends(current_admin), session
         raise AppError(ErrorCode.INVALID_OPTIONS, status=409, detail="not_paid")
     rect = service.refund(session, settings, get_provider(settings), order)
     session.add(AuditLog(actor=admin.email or admin.id, action="refund", target=str(order.id)))
-    return {"status": order.status, "rectifying_invoice": rect.number if rect else None}
+    result = {"status": order.status, "rectifying_invoice": rect.number if rect else None}
+    session.commit()  # la devolución queda guardada antes de avisar por correo a quien compró
+    service.send_receipts(session, settings)
+    return result
 
 
 @router.get("/billing/invoices.csv")

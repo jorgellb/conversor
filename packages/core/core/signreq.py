@@ -28,6 +28,7 @@ from pathlib import Path
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from core import mails
 from core.models import AuditEvent, Job, JobInput, SignatureRequest, Signer
 from core.settings import Settings
 from core.storage import Store, sanitize_filename
@@ -79,110 +80,194 @@ def field_name(index: int, campo: str = "") -> str:
 
 # --- Correos ----------------------------------------------------------------------------------------------------------
 
-FOOTER = {
-    "es": "\n\nNo respondas a este correo. Si no esperabas esta solicitud o crees que es un abuso, avísanos:\n{abuse}\nIndica este código: {code}\n",
-    "en": "\n\nDo not reply to this email. If you did not expect this request or think it is abuse, let us know:\n{abuse}\nQuote this code: {code}\n",
-}
+# Cada correo: asunto y bloques (`core.mails`). («p», plantilla) párrafo; («button» o «link», etiqueta, valor con la
+# dirección); («code», valor); («quote», etiqueta, valor), que se omite si el valor está vacío. Los valores que escribe
+# alguien (nombre del documento, nombre del firmante, mensaje, motivo) se escapan al componer el HTML.
 MAILS = {
     "es": {
-        "invite": ("{owner} te pide que firmes «{doc}»",
-                   "Hola, {name}:\n\n{owner} te pide que firmes el documento «{doc}» con {site}.{message}\n\n"
-                   "Ábrelo y fírmalo aquí (el enlace es personal y caduca el {expires} UTC):\n{url}\n\n"
-                   "Para firmar te enviaremos un código a esta dirección. Tu firma lleva el sello de {site}, que acredita "
-                   "la integridad del documento, la fecha y que se firmó desde esta dirección de correo."),
-        "remind": ("Recordatorio: {owner} espera tu firma en «{doc}»",
-                   "Hola, {name}:\n\nTe recordamos que {owner} te pide que firmes «{doc}» con {site}.{message}\n\n"
-                   "Ábrelo y fírmalo aquí (caduca el {expires} UTC). Los enlaces de correos anteriores ya no valen:\n{url}"),
-        "code": ("Tu código para firmar «{doc}»",
-                 "Tu código para firmar «{doc}» es:\n\n{code}\n\nCaduca en {minutes} minutos. Si no lo has pedido tú, "
-                 "ignora este correo: nadie puede firmar en tu nombre sin él."),
-        "signed_owner": ("{name} ha firmado «{doc}»",
-                         "{name} ({email}) ha firmado «{doc}». Firmas: {done} de {total}.\n\nSigue la solicitud aquí:\n{page}"),
-        "completed_owner": ("«{doc}» ya está firmado por todos",
-                            "Todos los firmantes han firmado «{doc}». El documento lleva el sello final PAdES B-LT de "
-                            "{site} y va acompañado de su certificado de auditoría.\n\nDocumento firmado:\n{doc_url}\n\n"
-                            "Certificado de auditoría:\n{cert_url}\n\nLos enlaces caducan el {until} UTC; después se "
-                            "borran los archivos. Descárgalos y guárdalos."),
-        "completed_signer": ("«{doc}» ya está firmado por todos",
-                             "Hola, {name}:\n\nTodos los firmantes han firmado «{doc}», que te envió {owner}. Aquí tienes "
-                             "tu copia y el certificado de auditoría.\n\nDocumento firmado:\n{doc_url}\n\n"
-                             "Certificado de auditoría:\n{cert_url}\n\nLos enlaces caducan el {until} UTC."),
-        "declined_owner": ("{name} ha rechazado firmar «{doc}»",
-                           "{name} ({email}) ha rechazado firmar «{doc}».\nMotivo: {reason}\n\nLa solicitud se ha cerrado "
-                           "y el documento se ha borrado de {site}."),
-        "cancelled_signer": ("Se ha cancelado la solicitud de firma de «{doc}»",
-                             "Hola, {name}:\n\n{owner} ha cancelado la solicitud de firma de «{doc}». Ya no tienes que "
-                             "firmar nada y el documento se ha borrado de {site}."),
-        "expired_owner": ("Ha caducado la solicitud de firma de «{doc}»",
-                          "La solicitud de firma de «{doc}» ha caducado. Firmas: {done} de {total}.\n\nEl documento se ha "
-                          "borrado de {site}; si todavía hace falta, crea una solicitud nueva."),
-        "failed_owner": ("No se ha podido terminar la solicitud de firma de «{doc}»",
-                         "No se ha podido sellar «{doc}» ({reason}). La solicitud se ha cerrado y el documento se ha "
-                         "borrado de {site}. Vuelve a crearla y, si se repite, escríbenos."),
-        "closed_signer": ("Se ha cerrado la solicitud de firma de «{doc}»",
-                          "Hola, {name}:\n\nLa solicitud de firma de «{doc}» que te envió {owner} se ha cerrado sin "
-                          "completarse ({why}). Ya no tienes que firmar nada y el documento se ha borrado de {site}."),
+        "invite": ("{owner} te pide que firmes «{doc}»", [
+            ("p", "Hola, {name}:"),
+            ("p", "{owner} te pide que firmes el documento «{doc}» con {site}."),
+            ("quote", "Su mensaje:", "message"),
+            ("button", "Revisar y firmar el documento", "url"),
+            ("p", "El enlace es personal, no lo reenvíes. Caduca {expires}."),
+            ("p", "Para firmar te enviaremos un código a esta dirección. Tu firma lleva el sello de {site}, que acredita "
+                  "la integridad del documento, la fecha y que se firmó desde esta dirección de correo."),
+        ]),
+        "remind": ("Recordatorio: {owner} espera tu firma en «{doc}»", [
+            ("p", "Hola, {name}:"),
+            ("p", "Te recordamos que {owner} te pide que firmes «{doc}» con {site}."),
+            ("quote", "Su mensaje:", "message"),
+            ("button", "Revisar y firmar el documento", "url"),
+            ("p", "Usa este enlace: los de correos anteriores ya no valen. Es personal y caduca {expires}."),
+        ]),
+        "code": ("Tu código para firmar «{doc}»", [
+            ("p", "Tu código para firmar «{doc}» es:"),
+            ("code", "code"),
+            ("p", "Escríbelo en la página de firma. Caduca en {minutes} minutos. No se lo des a nadie: si no lo has "
+                  "pedido tú, ignora este correo; nadie puede firmar en tu nombre sin él."),
+        ]),
+        "signed_owner": ("{name} ha firmado «{doc}»", [
+            ("p", "{name} ({email}) ha firmado «{doc}». Firmas: {done} de {total}."),
+            ("button", "Ver la solicitud", "page"),
+        ]),
+        "completed_owner": ("«{doc}» ya está firmado por todos", [
+            ("p", "Todos los firmantes han firmado «{doc}». El documento lleva el sello final PAdES B-LT de {site} y va "
+                  "acompañado de su certificado de auditoría."),
+            ("button", "Descargar el documento firmado", "doc_url"),
+            ("link", "Certificado de auditoría", "cert_url"),
+            ("p", "Los enlaces caducan {until}; después se borran los archivos. Descárgalos y guárdalos."),
+        ]),
+        "completed_signer": ("«{doc}» ya está firmado por todos", [
+            ("p", "Hola, {name}:"),
+            ("p", "Todos los firmantes han firmado «{doc}», que te envió {owner}. Aquí tienes tu copia y el certificado "
+                  "de auditoría."),
+            ("button", "Descargar el documento firmado", "doc_url"),
+            ("link", "Certificado de auditoría", "cert_url"),
+            ("p", "Los enlaces caducan {until}; después se borran los archivos. Descárgalos y guárdalos."),
+        ]),
+        "declined_owner": ("{name} ha rechazado firmar «{doc}»", [
+            ("p", "{name} ({email}) ha rechazado firmar «{doc}»."),
+            ("quote", "Motivo:", "reason"),
+            ("p", "La solicitud se ha cerrado y el documento se ha borrado de {site}."),
+        ]),
+        "cancelled_signer": ("Se ha cancelado la solicitud de firma de «{doc}»", [
+            ("p", "Hola, {name}:"),
+            ("p", "{owner} ha cancelado la solicitud de firma de «{doc}». Ya no tienes que firmar nada y el documento se "
+                  "ha borrado de {site}."),
+        ]),
+        "expired_owner": ("Ha caducado la solicitud de firma de «{doc}»", [
+            ("p", "La solicitud de firma de «{doc}» ha caducado con {done} de {total} firmas. El documento se ha borrado "
+                  "de {site}."),
+            ("button", "Crear una solicitud nueva", "page"),
+        ]),
+        "failed_owner": ("No se ha podido terminar la solicitud de firma de «{doc}»", [
+            ("p", "No se ha podido sellar «{doc}»: {reason}. La solicitud se ha cerrado y el documento se ha borrado de "
+                  "{site}."),
+            ("button", "Crear la solicitud de nuevo", "page"),
+            ("p", "Si vuelve a pasar, escríbenos e indica este código: {request}"),
+            ("link", "Contacto", "contact"),
+        ]),
+        "closed_signer": ("Se ha cerrado la solicitud de firma de «{doc}»", [
+            ("p", "Hola, {name}:"),
+            ("p", "La solicitud de firma de «{doc}» que te envió {owner} se ha cerrado sin completarse: {why}. Ya no "
+                  "tienes que firmar nada y el documento se ha borrado de {site}."),
+        ]),
         "why_expired": "ha caducado",
         "why_failed": "no se ha podido sellar",
         "why_declined": "otro firmante ha rechazado firmar",
-        "no_message": "",
-        "with_message": "\n\nSu mensaje:\n«{message}»",
-        "none": "sin motivo",
+        "none": "No ha indicado ningún motivo.",
+        "reply": "Si respondes a este correo, tu respuesta le llega a {owner}.",
+        "abuse": "Si no esperabas esta solicitud o crees que es un abuso, avísanos en {abuse} e indica este código: "
+                 "{request}",
+        "reasons": {
+            "QUOTA_EXCEEDED": "hoy se ha llegado al límite de sellos de la plataforma",
+            "CORRUPT_FILE": "el PDF está dañado",
+            "PASSWORD_REQUIRED": "el PDF está protegido con contraseña",
+            "LIMIT_EXCEEDED": "el documento supera los límites de la herramienta",
+            "UNSUPPORTED_FORMAT": "el archivo no es un PDF que se pueda firmar",
+            "INVALID_OPTIONS": "los datos de la solicitud no son válidos",
+            "document_missing": "el documento ya no estaba disponible",
+            "": "ha fallado el servicio de sellado",
+        },
     },
     "en": {
-        "invite": ("{owner} asks you to sign “{doc}”",
-                   "Hello {name},\n\n{owner} asks you to sign the document “{doc}” with {site}.{message}\n\n"
-                   "Open and sign it here (the link is personal and expires on {expires} UTC):\n{url}\n\n"
-                   "To sign, we will send a code to this address. Your signature carries the {site} seal, which proves "
-                   "the integrity of the document, the date and that it was signed from this email address."),
-        "remind": ("Reminder: {owner} is waiting for your signature on “{doc}”",
-                   "Hello {name},\n\nA reminder that {owner} asks you to sign “{doc}” with {site}.{message}\n\n"
-                   "Open and sign it here (it expires on {expires} UTC). Links in earlier emails no longer work:\n{url}"),
-        "code": ("Your code to sign “{doc}”",
-                 "Your code to sign “{doc}” is:\n\n{code}\n\nIt expires in {minutes} minutes. If you did not ask for it, "
-                 "ignore this email: nobody can sign on your behalf without it."),
-        "signed_owner": ("{name} has signed “{doc}”",
-                         "{name} ({email}) has signed “{doc}”. Signatures: {done} of {total}.\n\nFollow the request here:\n{page}"),
-        "completed_owner": ("“{doc}” has been signed by everyone",
-                            "Every signer has signed “{doc}”. The document carries the final {site} PAdES B-LT seal and "
-                            "comes with its audit certificate.\n\nSigned document:\n{doc_url}\n\nAudit certificate:\n"
-                            "{cert_url}\n\nThe links expire on {until} UTC; the files are deleted afterwards. Download "
-                            "and keep them."),
-        "completed_signer": ("“{doc}” has been signed by everyone",
-                             "Hello {name},\n\nEvery signer has signed “{doc}”, sent to you by {owner}. Here are your copy "
-                             "and the audit certificate.\n\nSigned document:\n{doc_url}\n\nAudit certificate:\n{cert_url}"
-                             "\n\nThe links expire on {until} UTC."),
-        "declined_owner": ("{name} has declined to sign “{doc}”",
-                           "{name} ({email}) has declined to sign “{doc}”.\nReason: {reason}\n\nThe request has been "
-                           "closed and the document deleted from {site}."),
-        "cancelled_signer": ("The signature request for “{doc}” has been cancelled",
-                             "Hello {name},\n\n{owner} has cancelled the signature request for “{doc}”. You do not need "
-                             "to sign anything and the document has been deleted from {site}."),
-        "expired_owner": ("The signature request for “{doc}” has expired",
-                          "The signature request for “{doc}” has expired. Signatures: {done} of {total}.\n\nThe document "
-                          "has been deleted from {site}; if you still need it, create a new request."),
-        "failed_owner": ("The signature request for “{doc}” could not be completed",
-                         "“{doc}” could not be sealed ({reason}). The request has been closed and the document deleted "
-                         "from {site}. Create it again and, if it happens again, write to us."),
-        "closed_signer": ("The signature request for “{doc}” has been closed",
-                          "Hello {name},\n\nThe signature request for “{doc}” sent to you by {owner} has been closed "
-                          "without being completed ({why}). You do not need to sign anything and the document has been "
-                          "deleted from {site}."),
+        "invite": ("{owner} asks you to sign “{doc}”", [
+            ("p", "Hello {name},"),
+            ("p", "{owner} asks you to sign the document “{doc}” with {site}."),
+            ("quote", "Their message:", "message"),
+            ("button", "Review and sign the document", "url"),
+            ("p", "The link is personal, do not forward it. It expires on {expires}."),
+            ("p", "To sign, we will send a code to this address. Your signature carries the {site} seal, which proves "
+                  "the integrity of the document, the date and that it was signed from this email address."),
+        ]),
+        "remind": ("Reminder: {owner} is waiting for your signature on “{doc}”", [
+            ("p", "Hello {name},"),
+            ("p", "A reminder that {owner} asks you to sign “{doc}” with {site}."),
+            ("quote", "Their message:", "message"),
+            ("button", "Review and sign the document", "url"),
+            ("p", "Use this link: links in earlier emails no longer work. It is personal and expires on {expires}."),
+        ]),
+        "code": ("Your code to sign “{doc}”", [
+            ("p", "Your code to sign “{doc}” is:"),
+            ("code", "code"),
+            ("p", "Enter it on the signing page. It expires in {minutes} minutes. Do not share it: if you did not ask "
+                  "for it, ignore this email; nobody can sign on your behalf without it."),
+        ]),
+        "signed_owner": ("{name} has signed “{doc}”", [
+            ("p", "{name} ({email}) has signed “{doc}”. Signatures: {done} of {total}."),
+            ("button", "View the request", "page"),
+        ]),
+        "completed_owner": ("“{doc}” has been signed by everyone", [
+            ("p", "Every signer has signed “{doc}”. The document carries the final {site} PAdES B-LT seal and comes "
+                  "with its audit certificate."),
+            ("button", "Download the signed document", "doc_url"),
+            ("link", "Audit certificate", "cert_url"),
+            ("p", "The links expire on {until}; the files are deleted afterwards. Download and keep them."),
+        ]),
+        "completed_signer": ("“{doc}” has been signed by everyone", [
+            ("p", "Hello {name},"),
+            ("p", "Every signer has signed “{doc}”, sent to you by {owner}. Here are your copy and the audit "
+                  "certificate."),
+            ("button", "Download the signed document", "doc_url"),
+            ("link", "Audit certificate", "cert_url"),
+            ("p", "The links expire on {until}; the files are deleted afterwards. Download and keep them."),
+        ]),
+        "declined_owner": ("{name} has declined to sign “{doc}”", [
+            ("p", "{name} ({email}) has declined to sign “{doc}”."),
+            ("quote", "Reason:", "reason"),
+            ("p", "The request has been closed and the document deleted from {site}."),
+        ]),
+        "cancelled_signer": ("The signature request for “{doc}” has been cancelled", [
+            ("p", "Hello {name},"),
+            ("p", "{owner} has cancelled the signature request for “{doc}”. You do not need to sign anything and the "
+                  "document has been deleted from {site}."),
+        ]),
+        "expired_owner": ("The signature request for “{doc}” has expired", [
+            ("p", "The signature request for “{doc}” has expired with {done} of {total} signatures. The document has "
+                  "been deleted from {site}."),
+            ("button", "Create a new request", "page"),
+        ]),
+        "failed_owner": ("The signature request for “{doc}” could not be completed", [
+            ("p", "“{doc}” could not be sealed: {reason}. The request has been closed and the document deleted from "
+                  "{site}."),
+            ("button", "Create the request again", "page"),
+            ("p", "If it happens again, write to us and quote this code: {request}"),
+            ("link", "Contact", "contact"),
+        ]),
+        "closed_signer": ("The signature request for “{doc}” has been closed", [
+            ("p", "Hello {name},"),
+            ("p", "The signature request for “{doc}” sent to you by {owner} has been closed without being completed: "
+                  "{why}. You do not need to sign anything and the document has been deleted from {site}."),
+        ]),
         "why_expired": "it expired",
         "why_failed": "it could not be sealed",
         "why_declined": "another signer declined to sign",
-        "no_message": "",
-        "with_message": "\n\nTheir message:\n“{message}”",
-        "none": "no reason given",
+        "none": "No reason was given.",
+        "reply": "If you reply to this email, your reply goes to {owner}.",
+        "abuse": "If you did not expect this request or think it is abuse, let us know at {abuse} and quote this code: "
+                 "{request}",
+        "reasons": {
+            "QUOTA_EXCEEDED": "the platform reached its daily seal limit",
+            "CORRUPT_FILE": "the PDF is damaged",
+            "PASSWORD_REQUIRED": "the PDF is password-protected",
+            "LIMIT_EXCEEDED": "the document exceeds the tool limits",
+            "UNSUPPORTED_FORMAT": "the file is not a PDF that can be signed",
+            "INVALID_OPTIONS": "the request data is not valid",
+            "document_missing": "the document was no longer available",
+            "": "the sealing service failed",
+        },
     },
 }
+# Correos que recibe un firmante por algo que hizo quien pide la firma: si responde, la respuesta le llega a él.
+TO_SIGNER = {"invite", "remind", "completed_signer", "cancelled_signer", "closed_signer"}
 
 
 @dataclass
 class Effects:
     """Lo que hay que hacer después de confirmar la transacción: correos y trabajos que encolar."""
 
-    mails: list[tuple[list[str], str, str]] = field(default_factory=list)
+    mails: list[tuple[list[str], mails.Mail]] = field(default_factory=list)
     jobs: list[tuple[str, str, int, int]] = field(default_factory=list)  # (id, cola, prioridad, límite de tiempo)
     invited: dict[int, uuid.UUID] = field(default_factory=dict)  # posición en `mails` → firmante al que se invita
 
@@ -204,36 +289,61 @@ def owner_url(settings: Settings, req: SignatureRequest) -> str:
     return f"{_web(settings)}/{req.locale}/{OWNER_PAGE.get(req.locale, OWNER_PAGE['es'])}"
 
 
-def _fmt(when: datetime | None) -> str:
-    return when.astimezone(timezone.utc).strftime("%d/%m/%Y %H:%M") if when else ""
+def _blocks(spec: list[tuple], data: dict) -> list[mails.Block]:
+    out: list[mails.Block] = []
+    for kind, *args in spec:
+        if kind == "p":
+            out.append(mails.P(args[0].format(**data)))
+        elif kind == "button":
+            out.append(mails.Button(args[0].format(**data), data[args[1]]))
+        elif kind == "link":
+            out.append(mails.Link(args[0].format(**data), data[args[1]]))
+        elif kind == "code":
+            out.append(mails.Code(str(data[args[0]])))
+        elif kind == "quote" and str(data.get(args[1]) or "").strip():
+            out.append(mails.Quote(args[0], str(data[args[1]]).strip()))
+    return out
 
 
-def mail(effects: Effects, settings: Settings, req: SignatureRequest, kind: str, to: list[str], footer: bool = False, **values) -> None:
-    t = _texts(req)
-    subject, body = t[kind]
-    data = {"site": settings.APP_NAME, "doc": req.document_name, "owner": req.owner_email, **values}
-    text = body.format(**data)
+def compose(settings: Settings, req: SignatureRequest, kind: str, footer: bool = False, **values) -> mails.Mail:
+    """El correo `kind` de la solicitud, en su idioma (el de la página desde la que se creó)."""
+    locale = req.locale if req.locale in MAILS else "es"
+    t = MAILS[locale]
+    subject, spec = t[kind]
+    web = _web(settings)
+    data = {"site": settings.APP_NAME, "doc": req.document_name, "owner": req.owner_email, "request": str(req.id),
+            "page": owner_url(settings, req), "contact": f"{web}/{locale}/{CONTACT_PAGE[locale]}?abuso={req.id}",
+            **values}
+    if kind == "declined_owner" and not str(data.get("reason") or "").strip():
+        spec = [b if b[0] != "quote" else ("p", t["none"]) for b in spec]
+    if kind == "failed_owner":
+        data["reason"] = t["reasons"].get(str(data.get("reason") or ""), t["reasons"][""])
+    notes: list[mails.Block] = []
+    to_signer = kind in TO_SIGNER
+    if to_signer:
+        notes.append(mails.Note(t["reply"].format(**data)))
     if footer:
-        abuse = f"{_web(settings)}/{req.locale}/{CONTACT_PAGE.get(req.locale, 'contacto')}?abuso={req.id}"
-        text += FOOTER.get(req.locale, FOOTER["es"]).format(abuse=abuse, code=req.id)
-    else:
-        text += "\n"
-    effects.mails.append((to, subject.format(**data)[:200], text))
+        notes.append(mails.Note(t["abuse"].format(abuse=data["contact"], request=data["request"]), (data["contact"],)))
+    return mails.compose(locale, settings.APP_NAME, web, subject.format(**data), _blocks(spec, data), notes,
+                         reply_to=req.owner_email if to_signer else None)
 
 
-def message_block(req: SignatureRequest) -> str:
-    t = _texts(req)
-    return t["with_message"].format(message=req.message.strip()) if (req.message or "").strip() else t["no_message"]
+def mail(effects: Effects, settings: Settings, req: SignatureRequest, kind: str, to: list[str], footer: bool = False,
+         **values) -> None:
+    effects.mails.append((to, compose(settings, req, kind, footer, **values)))
+
+
+def send(settings: Settings, to: list[str], message: mails.Mail) -> None:
+    from core import external
+
+    mails.send(SEND["fn"] or external.send_mail, settings.SMTP_URL, settings.MAIL_FROM, settings.APP_NAME, to, message)
 
 
 def deliver(effects: Effects, settings: Settings) -> None:
     """Después del commit: un correo que falla no deshace la solicitud (el propietario puede mandar un recordatorio)."""
-    from core import external
-
-    send = SEND["fn"] or external.send_mail
-    for i, (to, subject, body) in enumerate(effects.mails):
+    for i, (to, message) in enumerate(effects.mails):
         try:
-            send(settings.SMTP_URL, settings.MAIL_FROM, to, subject, body)
+            send(settings, to, message)
         except Exception as exc:  # noqa: BLE001 - SMTP caído o mal configurado
             log.warning("correo de solicitud de firmas fallido", extra={"error": type(exc).__name__})
             if i in effects.invited:
@@ -303,7 +413,7 @@ def invite(effects: Effects, session: Session, settings: Settings, req: Signatur
     audit(session, req, "invited" if kind == "invite" else "reminded", signer.email)
     effects.invited[len(effects.mails)] = signer.id
     mail(effects, settings, req, kind, [signer.email], footer=True, name=signer.name, url=signer_url(settings, req, token),
-         expires=_fmt(req.expires_at), message=message_block(req))
+         expires=mails.when(req.expires_at, req.locale), message=(req.message or "").strip())
 
 
 def close(session: Session, settings: Settings, req: SignatureRequest, status: str) -> None:
@@ -554,7 +664,7 @@ def _advance_final(effects: Effects, session: Session, settings: Settings, regis
         req.status, req.completed_at = "completed", now
         audit(session, req, "completed", "sistema", sha256=req.document_sha256)
         _drop_job(settings, job)
-        until = _fmt(now + timedelta(days=KEEP_DAYS))
+        until = mails.when(now + timedelta(days=KEEP_DAYS), req.locale)
         links = file_links(settings, req, "owner")
         drop_jobs(session, settings, req)
         mail(effects, settings, req, "completed_owner", [req.owner_email], doc_url=links[0]["url"], cert_url=links[1]["url"], until=until)

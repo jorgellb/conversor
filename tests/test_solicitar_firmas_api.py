@@ -52,7 +52,7 @@ def flow(api, arch, monkeypatch, services):
     from tools.tasks import execute
 
     outbox: list[dict] = []
-    monkeypatch.setitem(signreq.SEND, "fn", lambda smtp, sender, to, subject, body: outbox.append({"to": to, "subject": subject, "body": body}))
+    monkeypatch.setitem(signreq.SEND, "fn", lambda smtp, sender, to, subject, body, **kw: outbox.append({"to": to, "subject": subject, "body": body, **kw}))
     monkeypatch.setitem(router.VERIFY, "fn", lambda secret, token, ip: token == "ok")
     monkeypatch.setitem(signreq.ENQUEUE, "fn", lambda job_id: execute(job_id, 1, ""))
 
@@ -303,7 +303,8 @@ def test_code_limits_image_checks_and_decline(api, internal, user_token, tus_upl
     resp = api.post(f"/v1/sign/{ana}/decline", json={"code": code, "reason": "  No estoy de acuerdo  "})
     assert resp.status_code == 200 and resp.json()["request"]["status"] == "declined"
     mail = _mails_to(outbox, "r@ejemplo.test")[-1]
-    assert "ha rechazado" in mail["subject"] and "Motivo: No estoy de acuerdo" in mail["body"]
+    assert "ha rechazado" in mail["subject"] and "Motivo:\n«No estoy de acuerdo»" in mail["body"]
+    assert "«No estoy de acuerdo»" not in mail["html"] and "No estoy de acuerdo" in mail["html"]
     assert _authorize(internal, doc_url) == 403
     assert not (Path(services["files"]) / "requests" / view["id"]).exists()
     assert api.post(f"/v1/sign/{ana}/code", json={"turnstile_token": "ok"}).status_code == 409
