@@ -109,3 +109,18 @@ def test_images_to_pdf_on_the_server_gives_the_zip_it_declares(make_ctx, tmp_pat
     out = run("png-a-pdf", make_ctx("png-a-pdf", files, {"unir": False}))
     assert [Path(o["name"]).suffix for o in out] == [".pdf", ".pdf", ".zip"]
     assert {Path(o["name"]).suffix.lstrip(".") for o in out} <= set(_registry_json()["png-a-pdf"]["outputs"])
+
+
+# --- pdf-a-word: la etiqueta de «editable_imagenes» dice lo que hace ----------------------------------------------------
+
+
+def test_word_mode_label_says_what_it_does():
+    tools = _registry_json()
+    for slug in ("pdf-a-word", "pdf-a-odt", "pdf-a-rtf"):
+        modo = tools[slug]["options_schema"]["properties"]["modo"]
+        assert modo["enum"] == ["editable", "editable_imagenes", "fiel"], slug
+        assert modo["x-labels"]["editable_imagenes"] == {"es": "Editable, con imágenes a doble resolución",
+                                                          "en": "Editable, with images at double resolution"}, slug
+    for path in (ROOT / "apps/web/content").glob("*/*.json"):
+        text = path.read_text(encoding="utf-8")
+        assert "vectoriales como imágenes" not in text and "vector graphics as images" not in text, path
