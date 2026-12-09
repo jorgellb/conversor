@@ -10,7 +10,7 @@
   "steps": [
     "Upload the meeting recording, as audio or video.",
     "Choose the meeting language or let it be detected, the length, the sections and the format.",
-    "Accept the AI notice, wait for the transcription to finish and download the minutes."
+    "Accept the AI notice, press “Start”, wait for the transcription to finish and download the minutes."
   ],
   "faq": [
     {
@@ -27,7 +27,7 @@
     },
     {
       "q": "What happens to my recording?",
-      "a": "The audio is transcribed on our server in the European Union and never leaves it; only the text goes to the AI provider. The files and the minutes are deleted after 24 hours."
+      "a": "The audio is transcribed on our server in the European Union and never leaves it; only the text goes to the AI provider. The files and the minutes are deleted after 24 hours at the latest."
     }
   ]
 }

@@ -10,7 +10,7 @@
   "steps": [
     "Sube la grabación de la reunión, en audio o en vídeo.",
     "Elige el idioma de la reunión o deja que se detecte, la extensión, los apartados y el formato.",
-    "Acepta el aviso de IA, espera a que termine la transcripción y descarga el acta."
+    "Acepta el aviso de IA, pulsa «Empezar», espera a que termine la transcripción y descarga el acta."
   ],
   "faq": [
     {
@@ -27,7 +27,7 @@
     },
     {
       "q": "¿Qué pasa con mi grabación?",
-      "a": "El audio se transcribe en nuestro servidor de la Unión Europea y no sale de él; solo el texto va al proveedor de IA. Los archivos y el acta se borran a las 24 horas."
+      "a": "El audio se transcribe en nuestro servidor de la Unión Europea y no sale de él; solo el texto va al proveedor de IA. Los archivos y el acta se borran como mucho a las 24 horas."
     }
   ]
 }

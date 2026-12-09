@@ -5,7 +5,7 @@
     "WMA to MP3 converts Windows Media Audio files into MP3. Many music collections ripped from CD with Windows Media Player in the 2000s are in WMA, as are some recordings from dictaphones and Windows programs. Few phones, cars and apps play it today; MP3, on the other hand, works almost everywhere.",
     "The variants Windows used are supported: standard WMA, WMA Pro, WMA Lossless and WMA Voice. FFmpeg decodes them on our server and LAME produces the MP3, with the same file name and the .mp3 extension. The real content is checked, so a file that is not WMA is rejected even if it has that extension.",
     "Since standard WMA is already lossy, there is no point in raising the quality too much: if the original is 128 kbps, an MP3 at 192 kbps (the default) keeps what is there without bloating it. With WMA Lossless or WMA Pro, 320 kbps or VBR, a variable bitrate, make better use of the original. Channels can stay as they were or switch to mono or stereo.",
-    "The extra option \"Normalize volume\" brings each file to −16 LUFS, so that albums ripped at different levels sound alike in the same playlist. With several files you download each MP3 or a single ZIP."
+    "The extra option “Normalize volume” brings each file to −16 LUFS, so that albums ripped at different levels sound alike in the same playlist. With several files you download each MP3 or a single ZIP."
   ],
   "steps": [
     "Upload one or more WMA files.",

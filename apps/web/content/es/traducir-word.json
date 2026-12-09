@@ -10,7 +10,7 @@
   "steps": [
     "Sube el documento (DOCX).",
     "Elige el idioma de destino y, si quieres, los términos que no se traducen.",
-    "Descarga el documento traducido."
+    "Acepta el aviso de IA, pulsa «Empezar» y descarga el documento traducido."
   ],
   "faq": [
     {
@@ -19,7 +19,7 @@
     },
     {
       "q": "¿Cuánto texto se puede traducir?",
-      "a": "Hasta unos 400 000 caracteres por documento, lo que equivale a unas 150 páginas. Si es más largo, divídelo antes."
+      "a": "Como mucho unos 400 000 caracteres por documento, y la traducción tiene que caber en las 20 peticiones de IA por tarea del pase (cada una traduce un lote de párrafos). Las peticiones se reservan antes de empezar: si no caben, la tarea se detiene sin gastar ninguna y conviene dividir el documento."
     },
     {
       "q": "¿Qué pasa con mis datos?",

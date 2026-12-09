@@ -2,7 +2,7 @@
   "complete": true,
   "reviewed": false,
   "intro": [
-    "Translate Excel translates a Excel workbook (XLSX) into another language and gives you back the same file, with the same layout, ready to use. It is useful for catalogues, price lists, inventories, surveys and budgets: you do not have to copy the text into a translator and format the result again.",
+    "Translate Excel translates an Excel workbook (XLSX) into another language and gives you back the same file, with the same layout, ready to use. It is useful for catalogues, price lists, inventories, surveys and budgets: you do not have to copy the text into a translator and format the result again.",
     "It translates the text of every cell on every sheet, including text with bold or coloured parts. Numbers, dates, formulas, sheet names (formulas use them), charts, pivot tables and conditional formatting are not touched. Each piece of text keeps its formatting: if a word was bold, italic or in another colour, its translation is too, even if it moves within the sentence.",
     "Choose the target language among Spanish, English, French, German, Italian, Portuguese, Catalan, Dutch, Polish, Romanian, Galician and Basque; the original language is detected automatically or you can set it. In “Terms not to translate” you can list brand, product or people's names, one per line, so they stay as they are in the translated workbook.",
     "The translation is done by a free AI model through OpenRouter, with your consent and within the AI requests of the 24-hour pass (€1), which you need to use it; repeated text is translated once and text with no letters (figures, codes) is not sent. Machine translation can contain errors, so review the workbook before sending or publishing it."
@@ -10,7 +10,7 @@
   "steps": [
     "Upload the workbook (XLSX).",
     "Choose the target language and, optionally, the terms not to translate.",
-    "Download the translated workbook."
+    "Accept the AI notice, press “Start” and download the translated workbook."
   ],
   "faq": [
     {
@@ -19,7 +19,7 @@
     },
     {
       "q": "How much text can be translated?",
-      "a": "Up to about 400,000 characters per workbook, roughly 150 pages. If it is longer, split it first."
+      "a": "At most about 400,000 characters per workbook, and the translation has to fit in the pass's 20 AI requests per task (each one translates a batch of cells). Requests are reserved before starting: if they do not fit, the task stops without using any and you should split the workbook."
     },
     {
       "q": "What happens to my data?",
