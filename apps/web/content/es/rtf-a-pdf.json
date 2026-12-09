@@ -14,7 +14,7 @@
     },
     {
       "q": "¿Qué pasa con las fuentes que no están en el servidor?",
-      "a": "Se sustituyen por otras de medidas equivalentes, para que el texto ocupe el mismo espacio y no se descuadre la paginación."
+      "a": "Las habituales, como Arial, Times New Roman, Courier New, Calibri o Cambria, se sustituyen por otras de medidas equivalentes, para que el texto ocupe el mismo espacio y no se descuadre la paginación. Las demás se cambian por otra parecida, y entonces el texto puede ocupar algo más o algo menos."
     },
     {
       "q": "¿Y si el archivo es texto sin formato?",
