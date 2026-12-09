@@ -116,6 +116,7 @@
   },
   "tool": {
     "breadcrumbHome": "Home",
+    "breadcrumbLabel": "Breadcrumb",
     "dropTitle": "Drop your files here",
     "dropOr": "or",
     "choose": "Choose files",
@@ -129,6 +130,7 @@
     "fileSummary": "{count, plural, one {# file} other {# files}} · {size}",
     "sortByName": "Sort by name",
     "sortedByName": "Sorted by name.",
+    "removedFile": "{name} removed from the list.",
     "removeAll": "Remove all",
     "dragToSort": "Drag to reorder",
     "movedTo": "{name} is now {position} of {count}.",
@@ -170,6 +172,7 @@
     "startOver": "Start over",
     "copy": "Copy",
     "copied": "Copied",
+    "copyFailed": "Couldn't copy it: select it and copy it by hand.",
     "favorite": "Add to favourites",
     "unfavorite": "Remove from favourites",
     "whatItDoes": "What it does",

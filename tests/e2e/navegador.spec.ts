@@ -50,6 +50,9 @@ test("unir-pdf en el navegador no envía el archivo", async ({ page }) => {
   const merged = await PDFDocument.load(readFileSync(await download.path()));
   expect(merged.getPageCount()).toBe(5);
   expect(sent.map((r) => r.url())).toEqual([]);
+  // «Empezar de nuevo» desaparece con el resultado: el foco vuelve a «Elegir archivos», no al <body>.
+  await page.getByRole("button", { name: "Empezar de nuevo" }).click();
+  await expect(page.locator("input[type=file][data-drop-anywhere]")).toBeFocused();
 });
 
 test("pdf-a-jpg con PDFium en WebAssembly", async ({ page }) => {

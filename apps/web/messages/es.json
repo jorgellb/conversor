@@ -116,6 +116,7 @@
   },
   "tool": {
     "breadcrumbHome": "Inicio",
+    "breadcrumbLabel": "Ruta de navegación",
     "dropTitle": "Arrastra aquí tus archivos",
     "dropOr": "o",
     "choose": "Elegir archivos",
@@ -129,6 +130,7 @@
     "fileSummary": "{count, plural, one {# archivo} other {# archivos}} · {size}",
     "sortByName": "Ordenar por nombre",
     "sortedByName": "Ordenados por nombre.",
+    "removedFile": "{name} se ha quitado de la lista.",
     "removeAll": "Quitar todos",
     "dragToSort": "Arrastra para cambiar el orden",
     "movedTo": "{name} pasa al puesto {position} de {count}.",
@@ -170,6 +172,7 @@
     "startOver": "Empezar de nuevo",
     "copy": "Copiar",
     "copied": "Copiado",
+    "copyFailed": "No se ha podido copiar: selecciónalo y cópialo a mano.",
     "favorite": "Añadir a favoritas",
     "unfavorite": "Quitar de favoritas",
     "whatItDoes": "Qué hace",

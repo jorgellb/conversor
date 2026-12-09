@@ -271,9 +271,24 @@ test("un PDF dañado ofrece repararlo y reparar-pdf recibe el mismo archivo (D-3
     .setInputFiles({ name: "roto.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
   await page.getByRole("button", { name: "Empezar" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "dañado" })).toBeVisible();
+  // El botón «Empezar» se desactivó al pulsarlo: el foco va a lo que lo arregla en vez de perderse.
+  await expect(page.getByRole("button", { name: "Reparar el PDF" })).toBeFocused();
   await page.getByRole("button", { name: "Reparar el PDF" }).click();
   await page.waitForURL(/\/es\/reparar-pdf$/);
   await expect(page.getByRole("region", { name: "Archivos elegidos" }).getByText("roto.pdf")).toBeVisible();
+});
+
+test("en el navegador, un PDF sin árbol de páginas también dice «dañado» y ofrece repararlo", async ({ page }) => {
+  // pdf-lib lo abre y falla después con un error suyo, que salía como «Algo ha fallado».
+  await page.goto("/es/girar-pdf");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "roto.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> basura\n"),
+  });
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "dañado" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Reparar el PDF" })).toBeFocused();
 });
 
 test("un PDF con contraseña lleva al campo de la contraseña de la herramienta (D-300)", async ({ page }) => {

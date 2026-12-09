@@ -224,7 +224,7 @@ export function FileList({
   const drag = useRef<Drag | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [announce, setAnnounce] = useState("");
-  const refocus = useRef<{ key: string; dir: "up" | "down" } | null>(null);
+  const refocus = useRef<{ key: string; dir: "up" | "down" | "remove" } | null>(null);
   const movable = files.length > 1;
 
   /** La fila cogida sigue al puntero, y cambia de sitio al pasar el centro de la de al lado. */
@@ -250,13 +250,18 @@ export function FileList({
     li.style.transform = `translateY(${d.shift}px)`;
   };
   // Tras cambiar de sitio, la fila está en su nuevo lugar: se vuelve a colocar bajo el puntero. Y el foco de ↑ o ↓,
-  // si el botón ha quedado desactivado (primera o última), pasa al otro.
+  // si el botón ha quedado desactivado (primera o última), pasa al otro. Al quitar un archivo, va al ✕ del que ocupa su
+  // sitio (o del anterior, si era el último), y no al <body>.
   useLayoutEffect(() => {
     if (drag.current) follow();
     const r = refocus.current;
     if (!r) return;
     refocus.current = null;
     const row = rows.current.get(r.key);
+    if (r.dir === "remove") {
+      row?.querySelector<HTMLButtonElement>("[data-remove]")?.focus();
+      return;
+    }
     const button = row?.querySelector<HTMLButtonElement>(`[data-move="${r.dir}"]`);
     (button && !button.disabled
       ? button
@@ -321,6 +326,15 @@ export function FileList({
     refocus.current = { key: keyOf(files[i]), dir };
     onReorder(moved(files, i, to));
     setAnnounce(t("movedTo", { name: files[i].name, position: to + 1, count: files.length }));
+  };
+
+  const remove = (i: number) => {
+    const neighbour = files[i + 1] ?? files[i - 1];
+    if (neighbour) {
+      refocus.current = { key: keyOf(neighbour), dir: "remove" };
+      setAnnounce(t("removedFile", { name: files[i].name }));
+    }
+    onRemove(i);
   };
 
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
@@ -448,8 +462,9 @@ export function FileList({
                 <button
                   type="button"
                   className="btn-secondary btn btn-icon"
+                  data-remove
                   disabled={disabled}
-                  onClick={() => onRemove(i)}
+                  onClick={() => remove(i)}
                   aria-label={`${t("remove")} ${f.name}`}
                 >
                   ✕
