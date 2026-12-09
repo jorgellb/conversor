@@ -79,6 +79,8 @@ export function PassCheckout() {
   // Con los datos de facturación completos, la factura es completa: el aviso de «factura simplificada» no vale (D-273).
   const [invoiceTo, setInvoiceTo] = useState<string | null>(null);
   const buttonsRef = useRef<HTMLDivElement>(null);
+  // Al pagar desaparece el botón que tenía el foco: pasa a la confirmación, para el teclado y el lector de pantalla.
+  const paidRef = useRef<HTMLParagraphElement>(null);
   const waiverRef = useRef(false);
   waiverRef.current = waiver;
 
@@ -118,6 +120,10 @@ export function PassCheckout() {
       .then((p) => setInvoiceTo(p.complete ? p.name : null))
       .catch(() => undefined);
   }, [session.isPending, userId, verified, attempt]);
+
+  useEffect(() => {
+    if (step === "paid") paidRef.current?.focus();
+  }, [step]);
 
   const retry = () => {
     setLoadFailed(false);
@@ -402,7 +408,9 @@ export function PassCheckout() {
 
         {step === "paid" && (
           <div className="flex flex-col gap-3" role="status" data-pass-paid>
-            <p className="checkout-success">{paidUntil ? t("paidUntil", { date: fmt(paidUntil) }) : t("paidTitle")}</p>
+            <p ref={paidRef} tabIndex={-1} className="checkout-success outline-none">
+              {paidUntil ? t("paidUntil", { date: fmt(paidUntil) }) : t("paidTitle")}
+            </p>
             <p className="muted text-sm">{t("paidText")}</p>
             <div className="flex flex-wrap gap-2">
               {back && (

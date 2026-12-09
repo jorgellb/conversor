@@ -523,6 +523,8 @@ test("pase de 24 h con el pago de prueba: pedido → captura → pase activo y f
   await page.locator("[data-pass-waiver]").check();
   await pay.click();
   await expect(page.locator("[data-pass-paid]")).toContainText("Tu pase está activo hasta");
+  // El botón de pagar ya no está: el foco pasa a la confirmación.
+  await expect(page.locator("[data-pass-paid] .checkout-success")).toBeFocused();
   expect(order).toEqual({ locale: "es", waiver: true });
   // Al volver de la ventana de PayPal, Better Auth pide otra vez la sesión; eso no puede devolver el formulario de pago
   // encima de «Pase activo» (D-303).
