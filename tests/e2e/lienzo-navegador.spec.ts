@@ -172,6 +172,9 @@ test.describe("editar-pdf con el dedo", () => {
           type: "touchMove",
           touchPoints: [{ x: x0 + ((x1 - x0) * i) / 10, y: y0 + ((y1 - y0) * i) / 10 }],
         });
+      // El dedo se para antes de levantarse. Sin la pausa, Chromium ve un barrido muy rápido, lanza la inercia y el
+      // toque siguiente solo la frena: no llega el clic y la herramienta no cambia.
+      await page.waitForTimeout(150);
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     };
     await swipe(await at(0.2, 0.1), await at(0.5, 0.2)); // dibuja el rectángulo
@@ -278,24 +281,33 @@ test.describe("crear-formulario-pdf", () => {
     test("«Elegir varios» añade y quita campos con cada toque", async ({ page }) => {
       await blankEditor(page, "crear-formulario-pdf");
       const sheet = page.locator("svg[data-lienzo]").first();
-      for (const [kind, fy] of [
-        ["Texto", 0.2],
-        ["Casilla", 0.4],
+      // Los dos en lo alto de la hoja: con un campo elegido, las propiedades se pegan abajo y tapan hasta media pantalla.
+      for (const [kind, fx] of [
+        ["Texto", 0.15],
+        ["Casilla", 0.7],
       ] as const) {
         await page.getByRole("button", { name: kind, exact: true }).tap();
         await sheet.scrollIntoViewIfNeeded();
         const box = (await sheet.boundingBox())!;
-        await page.touchscreen.tap(box.x + box.width * 0.2, box.y + box.height * fy);
+        await page.touchscreen.tap(box.x + box.width * fx, box.y + box.height * 0.08);
       }
       const texto = page.getByRole("button", { name: "Texto: Texto 1" });
       const casilla = page.getByRole("button", { name: "Casilla: Casilla 1" });
       await expect(casilla).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByText(/^En pantalla táctil: elige un tipo de campo/)).toBeVisible();
       await page.getByRole("button", { name: "Elegir varios" }).tap();
-      await tapCenter(page, texto.locator("rect").first());
+      // Con dos campos elegidos aparece la barra de alinear encima de las páginas y la hoja baja: antes de cada toque
+      // se lleva el campo al centro de la pantalla, por encima de las propiedades pegadas abajo.
+      const tapTexto = async () => {
+        const shape = texto.locator("rect").first();
+        // Sin «instant» el desplazamiento suave de la web aún no ha llegado cuando se mide el campo.
+        await shape.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+        await tapCenter(page, shape);
+      };
+      await tapTexto();
       await expect(texto).toHaveAttribute("aria-pressed", "true");
       await expect(casilla).toHaveAttribute("aria-pressed", "true");
-      await tapCenter(page, texto.locator("rect").first());
+      await tapTexto();
       await expect(texto).toHaveAttribute("aria-pressed", "false");
       await expect(casilla).toHaveAttribute("aria-pressed", "true");
     });
