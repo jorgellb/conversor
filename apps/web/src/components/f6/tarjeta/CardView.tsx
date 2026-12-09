@@ -50,7 +50,7 @@ import { Check, ColorInput, Range, Section, Select, TextArea } from "../../f5/co
 
 const CollageStage = dynamic(() => import("../../f5/collage/CollageStage").then((m) => m.CollageStage), {
   ssr: false,
-  loading: () => <div className="aspect-[148/105] w-full animate-pulse rounded bg-gray-100 dark:bg-gray-800" />,
+  loading: () => <div className="aspect-[148/105] w-full animate-pulse rounded bg-[color:var(--card-2)]" />,
 });
 
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif";

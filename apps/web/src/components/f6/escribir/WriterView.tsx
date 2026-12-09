@@ -204,12 +204,12 @@ function TocView({ editor }: NodeViewProps) {
         <ol className="list-none pl-0">
           {headings.map((h, i) => (
             <li key={i} style={{ paddingLeft: `${(h.level - 1) * 12}pt` }}>
-              {h.text} <span className="text-gray-400">· · · #</span>
+              {h.text} <span className="muted">· · · #</span>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="text-sm text-gray-500">{t("tocEmpty")}</p>
+        <p className="muted text-sm">{t("tocEmpty")}</p>
       )}
     </NodeViewWrapper>
   );
@@ -259,7 +259,7 @@ function Tool({
       aria-pressed={active === undefined ? undefined : active}
       disabled={disabled}
       data-tool={data}
-      className={`rounded px-2 py-1 text-sm ${active ? "bg-blue-100 text-blue-900 dark:bg-blue-900 dark:text-blue-100" : "hover:bg-gray-100 dark:hover:bg-gray-800"} disabled:opacity-40`}
+      className={`min-w-7 rounded px-2 py-1 text-sm ${active ? "bg-[color:var(--accent-soft)] text-[color:var(--accent-text)]" : "hover:bg-[color:var(--card-2)]"} disabled:opacity-40`}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
     >
@@ -857,7 +857,7 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
     setStatus(t("versionRestored", { title: v.title }));
   }
 
-  if (!editor) return <div className="aspect-[210/297] w-full animate-pulse rounded bg-gray-100 dark:bg-gray-800" />;
+  if (!editor) return <div className="aspect-[210/297] w-full animate-pulse rounded bg-[color:var(--card-2)]" />;
   // useEditorState se suscribe cuando aún no hay editor y no da valores hasta la primera transacción: hasta entonces, los de partida.
   const state = toolState ?? IDLE_STATE;
   const running = busy.kind === "running";
@@ -1324,7 +1324,7 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
       )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 overflow-x-auto rounded bg-gray-200 p-4 dark:bg-gray-800">
+        <div className="min-w-0 overflow-x-auto rounded bg-[color:var(--line)] p-4">
           <div
             className="escribir-hoja"
             style={{
