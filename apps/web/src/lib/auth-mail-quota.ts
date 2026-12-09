@@ -68,14 +68,6 @@ export function memoryQuotaStore(): QuotaStore {
 /** Lo que se usa de `pg.Pool`. */
 export type Queryable = { query(sql: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }> };
 
-const CREATE = `CREATE TABLE IF NOT EXISTS auth_mail_quota (
-  key text NOT NULL,
-  seconds integer NOT NULL,
-  window_start timestamptz NOT NULL,
-  count integer NOT NULL,
-  PRIMARY KEY (key, seconds, window_start)
-)`;
-
 // Una sola sentencia para todas las ventanas: el ON CONFLICT hace la suma atómica aunque lleguen varias a la vez.
 const HIT = `INSERT INTO auth_mail_quota (key, seconds, window_start, count)
 SELECT $1, w.seconds, to_timestamp(w.start), 1 FROM unnest($2::int[], $3::bigint[]) AS w(seconds, start)
@@ -85,17 +77,15 @@ RETURNING seconds, count`;
 const PURGE = `DELETE FROM auth_mail_quota WHERE window_start < now() - interval '2 days'`;
 const PURGE_EVERY_MS = 3_600_000;
 
-/** En la base de datos de la web (la de Better Auth). La tabla se crea al primer uso; lo viejo se borra cada hora. */
+/**
+ * En la base de datos de la web (la de Better Auth). La tabla la crea la migración (`migrateauth`,
+ * scripts/auth-tables.mjs), que corre antes de la web en todos los despliegues; si faltara, `hit` falla y el correo sale
+ * igual (`authMailer`). Lo viejo se borra cada hora.
+ */
 export function pgQuotaStore(db: Queryable): QuotaStore {
-  let ready: Promise<unknown> | null = null;
   let purgedAt = 0;
   return {
     async hit(key, windows, now) {
-      ready ??= db.query(CREATE).catch((error: unknown) => {
-        ready = null; // que lo intente la siguiente
-        throw error;
-      });
-      await ready;
       if (now - purgedAt > PURGE_EVERY_MS) {
         purgedAt = now;
         await db.query(PURGE);

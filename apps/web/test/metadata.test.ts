@@ -347,7 +347,7 @@ describe("sitemap y robots", () => {
     ]);
   });
 
-  it("robots.txt deja rastrear en producción, salvo la API, y lo cierra todo fuera de ella", () => {
+  it("robots.txt deja rastrear en producción, salvo la API (también lo que lleva noindex), y lo cierra todo fuera de ella", () => {
     const env = { ...process.env };
     try {
       process.env.APP_ENV = "production";
@@ -355,7 +355,15 @@ describe("sitemap y robots", () => {
       const prod = robots();
       const rule = [prod.rules].flat()[0];
       expect(rule.allow).toBe("/");
-      expect(rule.disallow).toContain("/api/");
+      expect(rule.disallow).toEqual(["/api/"]);
+      // Una página con noindex tiene que poder rastrearse para que el buscador lo lea: si robots.txt la cierra, puede
+      // listar la URL sin contenido cuando alguien la enlaza (D-342). Tampoco sus subrutas (/es/cuenta/x da 404).
+      const blocked = (url: string) => [rule.disallow ?? []].flat().some((prefix) => url.startsWith(prefix));
+      const hidden = PAGES.filter(noindex).map((p) => p.path);
+      expect(hidden).toEqual(expect.arrayContaining(["/es/cuenta", "/en/account", "/es/admin", "/en/sign-in"]));
+      for (const url of hidden) expect(blocked(url), url).toBe(false);
+      for (const url of hidden) expect(blocked(`${url}/x`), url).toBe(false);
+      expect(blocked("/api/auth/get-session")).toBe(true);
       expect(prod.sitemap).toEqual([`${BASE}/sitemap/es.xml`, `${BASE}/sitemap/en.xml`]);
       process.env.SITE_INDEXABLE = "false";
       expect([robots().rules].flat()[0].disallow).toBe("/");

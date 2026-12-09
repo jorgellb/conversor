@@ -3,6 +3,8 @@ import registryJson from "@conversor/registry/registry.json";
 
 import type { Locale } from "@/i18n/routing";
 
+import { passPricing } from "./pass";
+
 export interface JsonSchemaProp {
   type?: string | string[];
   enum?: (string | number)[];
@@ -123,3 +125,17 @@ export function clientSpec(tool: ToolSpec, locale: Locale) {
 }
 
 export type ClientSpec = ReturnType<typeof clientSpec>;
+
+/**
+ * Lo que cuesta la herramienta con la regla del pase de la API (D-281): gratis, con el pase o según las opciones. Es la
+ * única regla de la web: la usan sus metadatos y su JSON-LD, la portada, la página de precios y los menús
+ * (test/pase-paginas.test.ts lo vigila). Antes la portada y los precios contaban por la clase de coste.
+ */
+export function toolPricing(tool: ToolSpec): "free" | "pass" | "mixed" {
+  return passPricing(clientSpec(tool, "es"));
+}
+
+/** Pide el pase con sus opciones por defecto o con alguna otra (convertir-desde-pdf: gratis solo a imagen). */
+export function usesPass(tool: ToolSpec): boolean {
+  return toolPricing(tool) !== "free";
+}

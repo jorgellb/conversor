@@ -5,13 +5,8 @@ import Link from "@/components/Link";
 import type { Locale } from "@/i18n/routing";
 import { disabledByEnv } from "@/lib/flags";
 import { faqJsonLd, jsonLdHtml } from "@/lib/json-ld";
-import { CATEGORIES, TOOLS, nameOf, type PlanLimits } from "@/lib/registry";
+import { CATEGORIES, TOOLS, nameOf, usesPass, type PlanLimits } from "@/lib/registry";
 import { categoryPath, pagePath, toolPath } from "@/lib/site";
-
-/** Herramientas que usan mucho servidor: las del pase (D-273). El resto, gratis. */
-function paid(tool: (typeof TOOLS)[number]): boolean {
-  return tool.cost_class !== "light" || Boolean(tool.needs_video);
-}
 
 /**
  * Precios (D-273): casi todo gratis; lo que consume servidor (OCR, conversiones de Office pesadas, vídeo, IA, CAD…), con
@@ -20,7 +15,8 @@ function paid(tool: (typeof TOOLS)[number]): boolean {
 export async function PricingPage({ locale, plans }: { locale: Locale; plans: Record<string, PlanLimits> }) {
   const t = await getTranslations({ locale, namespace: "pricing" });
   const tools = TOOLS.filter((x) => !x.canonical_of && !disabledByEnv(x.slug_es));
-  const paidTools = tools.filter(paid);
+  // Las del pase (D-273), con la regla de la API (D-281): también las que solo lo piden con algunas opciones.
+  const paidTools = tools.filter(usesPass);
   const freeCount = tools.length - paidTools.length;
   const browserCount = tools.filter((x) => x.where === "client").length;
   const byCategory = CATEGORIES.map((c) => ({ ...c, tools: paidTools.filter((x) => x.category === c.id) })).filter(

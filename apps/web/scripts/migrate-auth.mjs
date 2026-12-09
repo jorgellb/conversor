@@ -1,9 +1,12 @@
-// Servicio `migrateauth` (13): crea o actualiza las tablas de Better Auth antes de arrancar la web.
+// Servicio `migrateauth` (13): crea o actualiza las tablas de Better Auth antes de arrancar la web, y las propias de la
+// web que van en la misma base de datos (scripts/auth-tables.mjs).
 // Usa los mismos plugins que src/lib/auth.ts, que son los que definen el esquema.
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, jwt, magicLink } from "better-auth/plugins";
 import pg from "pg";
+
+import { AUTH_EXTRA_TABLES } from "./auth-tables.mjs";
 
 const url = process.env.AUTH_DATABASE_URL || process.env.DATABASE_URL_WEB;
 if (!url) {
@@ -28,4 +31,7 @@ if (!toBeCreated.length && !toBeAdded.length) {
     `Migración de autenticación aplicada: ${toBeCreated.length} tablas nuevas, ${toBeAdded.length} con columnas nuevas`,
   );
 }
+// Después de las de Better Auth; con IF NOT EXISTS, en cada despliegue.
+for (const sql of AUTH_EXTRA_TABLES) await pool.query(sql);
+console.log(`Tablas propias de la web al día: ${AUTH_EXTRA_TABLES.length}`);
 await pool.end();

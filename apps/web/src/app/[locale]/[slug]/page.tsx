@@ -39,7 +39,7 @@ import type { Locale } from "@/i18n/routing";
 import { toolContent } from "@/lib/content";
 import { jsonLdHtml, toolJsonLd } from "@/lib/json-ld";
 import { slugMetadata } from "@/lib/page-metadata";
-import { needsPass, passPricing } from "@/lib/pass";
+import { needsPass } from "@/lib/pass";
 import { FileSourcesProvider } from "@/components/extras/FileSourcesProvider";
 import { fileSources } from "@/lib/cloud-config";
 import { disabledByEnv } from "@/lib/flags";
@@ -54,6 +54,7 @@ import {
   TOOLS,
   toolBySlugEs,
   type ToolSpec,
+  usesPass,
 } from "@/lib/registry";
 import { alternatePaths, CATEGORY_PAGES, categoryOfSlug, categoryPath, staticKeyOf, toolPath } from "@/lib/site";
 
@@ -248,7 +249,7 @@ export default async function SlugPage({ params, searchParams }: Params) {
   // Migas Inicio › categoría › herramienta (D-271): la categoría lleva a su apartado.
   const categoryHref = category && CATEGORY_PAGES[category.id] ? categoryPath(locale, category.id) : null;
   // Pase de 24 h (D-273 y D-281): con la misma regla que la API, no solo por la clase de coste.
-  const paid = passPricing(clientSpec(tool, locale)) !== "free";
+  const paid = usesPass(tool);
   const faq = content?.faq ?? [
     { q: tf("privacyQ"), a: tool.where === "client" ? tf("privacyClient") : tf("privacyServer") },
     { q: tf("freeQ"), a: paid ? tf("freeAPaid") : tf("freeA") },

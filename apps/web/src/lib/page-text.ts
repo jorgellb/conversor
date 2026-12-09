@@ -5,8 +5,7 @@ import { getTranslations } from "next-intl/server";
 
 import { LEGAL } from "@/components/legal";
 import type { Locale } from "@/i18n/routing";
-import { passPricing } from "./pass";
-import { clientSpec, findTool, nameOf, PLANS, summaryOf, type ToolSpec } from "./registry";
+import { findTool, nameOf, PLANS, summaryOf, toolPricing, type ToolSpec } from "./registry";
 import { categoryOfSlug, SITE_NAME, staticKeyOf, type StaticKey } from "./site";
 
 /** Páginas índice con un título para el buscador más largo que su `h1` («Conversor PDF»), en `meta.pageTitles`. */
@@ -50,7 +49,7 @@ async function toolMeta(tool: ToolSpec, locale: Locale) {
   const t = await getTranslations({ locale, namespace: "meta" });
   const name = nameOf(tool, locale);
   const summary = summaryOf(tool, locale).trim();
-  const pricing = passPricing(clientSpec(tool, locale));
+  const pricing = toolPricing(tool);
   const local = tool.where === "client" && pricing === "free";
   const kind = local ? (tool.inputs.length ? "local" : "localNoFiles") : pricing === "free" ? "free" : "pass";
   // «Extraer archivo online» ya lo lleva en el nombre: sin «online online».
