@@ -929,7 +929,9 @@
     "sig_cameraHint": "Firma en un papel blanco, acércalo a la cámara y pulsa «Hacer la foto»: se quita el fondo.",
     "sig_capture": "Hacer la foto",
     "tool_initials": "Iniciales",
-    "sig_uploadError": "No se ha podido leer la imagen: prueba con un PNG o un JPG."
+    "sig_uploadError": "No se ha podido leer la imagen: prueba con un PNG o un JPG.",
+    "sig_emptyDraw": "Dibuja la firma en el recuadro antes de usarla.",
+    "sig_emptyType": "Escribe la firma antes de usarla."
   },
   "viewer": {
     "dropFile": "Arrastra aquí un PDF o un documento",

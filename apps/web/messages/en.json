@@ -929,7 +929,9 @@
     "sig_cameraHint": "Sign on white paper, hold it up to the camera and press “Take the photo”: the background is removed.",
     "sig_capture": "Take the photo",
     "tool_initials": "Initials",
-    "sig_uploadError": "The image could not be read: try a PNG or a JPG."
+    "sig_uploadError": "The image could not be read: try a PNG or a JPG.",
+    "sig_emptyDraw": "Draw your signature in the box before using it.",
+    "sig_emptyType": "Type your signature before using it."
   },
   "viewer": {
     "dropFile": "Drop a PDF or a document here",
