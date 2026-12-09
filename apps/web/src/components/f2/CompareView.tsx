@@ -93,7 +93,8 @@ function Overlay({
       cancelled = true;
     };
   }, [a, b, index]);
-  return <canvas ref={canvas} className="bg-white shadow" style={{ width: W }} data-overlay />;
+  // Sin pasar del ancho de la pantalla: en un móvil de 360 px la página de 380 px se salía por la derecha.
+  return <canvas ref={canvas} className="bg-white shadow" style={{ width: W, maxWidth: "100%" }} data-overlay />;
 }
 
 export function CompareView({ spec }: { spec: ClientSpec }) {
@@ -249,7 +250,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
       {texts && view === "text" && (
         <div className="flex flex-col gap-4 lg:flex-row">
           <aside
-            className="card flex max-h-[80vh] flex-col gap-1 overflow-auto p-3 text-sm lg:w-72"
+            className="card flex max-h-[80svh] flex-col gap-1 overflow-auto p-3 text-sm lg:w-72"
             aria-label={t("changes")}
           >
             <p className="font-semibold" aria-live="polite">
@@ -325,13 +326,14 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
             </>
           ) : (
             <>
-              <div className="relative" style={{ width: W }}>
+              <div className="relative" style={{ width: W, maxWidth: "100%" }}>
                 <PageCanvas
                   docId={docA.doc!.id}
                   index={page}
                   pageWidth={docA.doc!.pages[page].width}
                   pageHeight={docA.doc!.pages[page].height}
                   cssWidth={W}
+                  fluid
                 />
                 <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${slider}%)` }} data-slider-b>
                   <PageCanvas
@@ -340,6 +342,7 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
                     pageWidth={docB.doc!.pages[page].width}
                     pageHeight={docB.doc!.pages[page].height}
                     cssWidth={W}
+                    fluid
                   />
                 </div>
                 <span

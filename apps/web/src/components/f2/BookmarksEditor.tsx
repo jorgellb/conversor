@@ -367,11 +367,12 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
           </div>
           {doc && size && (
             <div
-              className="relative cursor-crosshair self-start"
+              className="relative max-w-full cursor-crosshair self-start"
               title={t("clickHint")}
               onClick={(e) => {
+                // Con el ancho real: en un móvil de 360 px la página se encoge para no salirse de la pantalla.
                 const r = e.currentTarget.getBoundingClientRect();
-                setClickTop(Math.round(size.height - ((e.clientY - r.top) * size.width) / PREVIEW));
+                setClickTop(Math.round(size.height - ((e.clientY - r.top) * size.height) / r.height));
               }}
             >
               <PageCanvas
@@ -380,12 +381,13 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
                 pageWidth={size.width}
                 pageHeight={size.height}
                 cssWidth={PREVIEW}
+                fluid
               />
               {clickTop !== null && (
                 <span
                   className="pointer-events-none absolute left-0 right-0 h-0.5"
                   style={{
-                    top: ((size.height - clickTop) * PREVIEW) / size.width,
+                    top: `${((size.height - clickTop) / size.height) * 100}%`,
                     background: "var(--color-brand-500)",
                   }}
                 />
