@@ -248,7 +248,12 @@ export function suggestFromPath<T extends Searchable>(path: string, tools: T[], 
     .split(/[^\p{L}\p{N}]+/u)
     .filter((w) => w && !STOP.has(w) && !FILLER.has(w));
   if (!raw.length) return [];
-  const fixed = correctWords(raw, vocabulary(tools));
+  // Solo cuentan las palabras del catálogo (después de corregir erratas) o con sinónimo. Una dirección no se escribe letra
+  // a letra como el buscador: «/es/no-existe» proponía «Normalizar volumen» («no» como principio de palabra) y
+  // «/en/does-not-exist», «Anotar PDF» («not» dentro de «annotate»).
+  const vocab = vocabulary(tools);
+  const fixed = correctWords(raw, vocab).filter((w) => vocab.has(w) || SYNONYMS[w]);
+  if (!fixed.length) return [];
   const query = fixed.join(" ");
   // Solo las que se acercan a la mejor: «pdf a word» no trae todas las que nombran el PDF en la descripción.
   const top = (found: { tool: T; s: number }[]) => {
