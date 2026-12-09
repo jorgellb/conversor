@@ -3,14 +3,14 @@
   "reviewed": false,
   "intro": [
     "OGG to MP3 converts OGG files into MP3, the format that any phone, car, speaker or editing program can play. It is handy for the voice notes saved by WhatsApp and other messaging apps, for sound effects and music from games, and for audio downloaded from websites that use Ogg. It accepts .ogg, .oga and .opus files.",
-    "An OGG file can hold Vorbis or Opus audio, and you do not need to know which: the real content of the file is checked, not just its extension. FFmpeg decodes it on our server and re-encodes it as MP3 with LAME. The name is kept and only the extension changes, so \"audio.ogg\" becomes \"audio.mp3\".",
+    "An OGG file can hold Vorbis or Opus audio, and you do not need to know which: the real content of the file is checked, not just its extension. FFmpeg decodes it on our server and re-encodes it as MP3 with LAME. The name is kept and only the extension changes, so “audio.ogg” becomes “audio.mp3”.",
     "You choose the MP3 quality from 128 kbps, enough for speech and for saving space, 192 kbps, which is the default, 320 kbps for music, and VBR, a variable bitrate that spends more bits on complex passages (LAME's V2 level). Channels can stay as in the original or be changed to mono or stereo.",
-    "Under more options you can normalize the volume to −16 LUFS, the usual level for the web and podcasts, so that a voice note recorded very quietly can be heard properly next to other audio. If you upload several files, you get each MP3 and a ZIP with all of them."
+    "Under “More options” you can normalize the volume to −16 LUFS, the usual level for the web and podcasts, so that a voice note recorded very quietly can be heard properly next to other audio. If you upload several files, you get each MP3 and a ZIP with all of them."
   ],
   "steps": [
     "Upload one or more OGG, OGA or OPUS files.",
     "Choose the MP3 quality and the channels; normalize the volume if you need to.",
-    "Download each MP3 or the ZIP with all of them."
+    "Press “Start” and download each MP3 or the ZIP with all of them."
   ],
   "faq": [
     {

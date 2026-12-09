@@ -5,7 +5,7 @@
     "PDF a factura electrónica convierte una factura que ya tienes en PDF en Factur-X según la norma europea EN 16931: el mismo PDF, con sus páginas, en formato de archivo PDF/A-3 y con la factura electrónica (el XML) dentro, para que el programa de tu cliente la lea sola.",
     "Primero leemos los datos. Si el PDF ya lleva una factura electrónica, salen de ella. Si no, buscamos en su texto el número, las fechas, los NIF, el IBAN y el total y, si lo pides y lo consientes, una sola petición a un modelo de IA completa el resto: emisor, cliente y conceptos.",
     "Después revisas el formulario, que es obligatorio: todos los campos se pueden cambiar y nada se genera hasta que confirmas que son los de la factura. La IA se puede equivocar.",
-    "Al generar, la factura pasa por el mismo validador que «Validar factura electrónica» (los esquemas y las reglas de KoSIT); el PDF se convierte a PDF/A-3 sin Ghostscript y se comprueba con veraPDF. Un PDF escaneado sin texto necesita antes «OCR PDF»."
+    "Al generar, la factura pasa por el mismo validador que «Validar factura electrónica» (los esquemas y las reglas de KoSIT); el PDF se convierte a PDF/A-3 sin Ghostscript y se comprueba con veraPDF. Un PDF escaneado sin texto necesita antes «OCR de PDF»."
   ],
   "faq": [
     {

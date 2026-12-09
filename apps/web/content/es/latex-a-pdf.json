@@ -9,7 +9,7 @@
   ],
   "steps": [
     "Sube el .tex o un ZIP con el proyecto completo.",
-    "Espera a que se compile.",
+    "Pulsa «Empezar» y espera a que se compile.",
     "Descarga el PDF (o el registro, si hay errores)."
   ],
   "faq": [

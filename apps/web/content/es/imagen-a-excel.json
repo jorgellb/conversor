@@ -4,13 +4,13 @@
   "intro": [
     "Imagen a Excel saca las tablas de una foto o una captura de pantalla y las convierte en una hoja de cálculo. Sirve para la foto de un listado impreso, la captura de una tabla de una web o de otra hoja de cálculo y, en general, cualquier imagen JPG, PNG, WebP, BMP, GIF o TIFF con filas y columnas.",
     "Primero, Docling busca la estructura de la tabla en la imagen, con el OCR de Tesseract para leer cada celda, después de enderezar la imagen si está torcida. Si la encuentra, la tabla sale sin usar IA externa. Solo si no la reconoce, por ejemplo en una tabla escrita a mano o muy descolocada, y tienes activada la opción de usar IA, el texto leído por el OCR se envía a un modelo de IA que reconstruye las filas y las columnas.",
-    "Esa reconstrucción gasta una petición de IA. Se reserva al empezar y se devuelve si al final no hace falta. Con la IA activada necesitas una cuenta y aceptar un aviso: el texto de la imagen se envía a un proveedor externo a través de OpenRouter, que puede estar fuera de la Unión Europea. Si desactivas la opción, nada sale de nuestros servidores y no hace falta cuenta.",
+    "Esa reconstrucción gasta una petición de IA. Se reserva al empezar y se devuelve si al final no hace falta. Con la IA activada necesitas una cuenta y aceptar un aviso: el texto de la imagen se envía a un proveedor externo a través de OpenRouter, que puede estar fuera de la Unión Europea. Si desactivas la opción, nada sale de nuestros servidores. Con la IA o sin ella es una herramienta avanzada: va incluida en el pase de 24 horas, un pago único de 1 € con PayPal que también pide una cuenta.",
     "En Excel puedes poner cada tabla en su hoja o todas en una, y los números escritos como 1.234,56 pasan a ser números de verdad para que puedas sumar y ordenar. En CSV recibes un archivo por tabla, con el separador que elijas y con BOM para que Excel abra bien las tildes."
   ],
   "steps": [
     "Sube la foto o la captura en la que aparece la tabla.",
     "Elige Excel o CSV y decide si quieres usar la IA cuando la tabla no se reconozca.",
-    "Descarga la hoja de cálculo y revisa las celdas antes de usarla."
+    "Pulsa «Empezar», descarga la hoja de cálculo y revisa las celdas antes de usarla."
   ],
   "faq": [
     {

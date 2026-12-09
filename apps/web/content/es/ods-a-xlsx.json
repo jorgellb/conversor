@@ -5,11 +5,11 @@
     "ODS a Excel convierte hojas de cálculo de LibreOffice Calc, Collabora u OpenOffice en libros de Microsoft Excel (.xlsx). Es lo que necesitas cuando te piden una hoja en Excel, cuando una plataforma solo acepta .xlsx o cuando compartes un presupuesto o un cuadrante con alguien que trabaja con Office.",
     "La conversión la hace LibreOffice Calc, el mismo programa que crea los ODS, así que se conservan las hojas con sus nombres, las fórmulas (que siguen calculándose en Excel), los formatos de número y de fecha, los colores, los bordes, las celdas combinadas, los anchos de columna, los filtros y la mayoría de los gráficos.",
     "Algunas funciones existen solo en uno de los dos programas; LibreOffice las traduce cuando hay equivalente y, si no, Excel mostrará un error en esa celda. Las tablas dinámicas y los gráficos muy elaborados pueden cambiar de aspecto: revísalos después de convertir. Las macros no se ejecutan durante la conversión.",
-    "LibreOffice trabaja en nuestro servidor sin acceso a internet, con un perfil nuevo para cada trabajo. Puedes subir hasta 20 hojas a la vez y, si son varias, descargar también un ZIP con todos los libros de Excel."
+    "LibreOffice trabaja en nuestro servidor sin acceso a internet, con un perfil nuevo para cada trabajo. Puedes subir hasta 20 archivos a la vez (5 sin cuenta) y, si son varias, descargar también un ZIP con todos los libros de Excel."
   ],
   "steps": [
     "Sube uno o varios archivos .ods.",
-    "Espera a que LibreOffice los convierta.",
+    "Pulsa «Empezar» y espera a que LibreOffice los convierta.",
     "Descarga cada .xlsx o el ZIP."
   ],
   "faq": [

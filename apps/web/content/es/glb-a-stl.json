@@ -3,23 +3,23 @@
   "reviewed": false,
   "intro": [
     "GLB a STL convierte modelos 3D de GLB a STL en el servidor, sin instalar nada. Sirve, por ejemplo, para imprimir un modelo descargado de Sketchfab, de un configurador web o de una aplicación de realidad aumentada. STL es el formato que leen todos los laminadores (PrusaSlicer, Cura, Bambu Studio, OrcaSlicer): solo guarda triángulos, sin unidades ni colores.",
-    "GLB es la versión binaria de glTF, el formato 3D de la web: lo muestran los navegadores, el visor 3D de Windows, la realidad aumentada de Android y los editores como Blender, siempre en metros y con el eje Y hacia arriba. Como GLB usa el eje Y hacia arriba y la impresión 3D el Z, el modelo se gira para que salga de pie en el laminador; si no lo quieres, marca «Conservar los ejes» en las opciones avanzadas. Las texturas de un GLB se aproximan a un color por cara y el color base de cada material se conserva cuando el destino lo admite.",
-    "Puedes aplicar una escala, elegir las unidades del original si el GLB no las guarda y decidir qué hacer con las piezas: mantenerlas separadas dentro del STL cuando el formato lo admite, fusionarlas en una sola malla o sacar un archivo por pieza en un ZIP.",
-    "La geometría del GLB llega al STL sin simplificarse ni repararse. Se admiten hasta un millón de triángulos sin cuenta, dos millones con la cuenta gratuita y diez millones con el pase de 24 horas, y hasta diez archivos por tarea; se procesan en nuestro servidor de la Unión Europea y se borran al caducar."
+    "GLB es la versión binaria de glTF, el formato 3D de la web: lo muestran los navegadores, el visor 3D de Windows, la realidad aumentada de Android y los editores como Blender, siempre en metros y con el eje Y hacia arriba. Como GLB usa el eje Y hacia arriba y la impresión 3D el Z, el modelo se gira para que salga de pie en el laminador; si no lo quieres, marca «Conservar los ejes del original» en «Opciones adicionales». El STL no guarda colores ni texturas, así que el modelo sale solo con su forma.",
+    "Puedes aplicar una escala, cambiar las unidades del original si el modelo no estaba hecho en metros, que es lo que supone glTF, y elegir las del resultado (milímetros por defecto). Como un STL no separa piezas, las del GLB se juntan en una sola malla; si prefieres un archivo por pieza, elige «Un archivo por pieza (ZIP)» en «Piezas».",
+    "La geometría del GLB llega al STL sin simplificarse ni repararse. Se admiten hasta un millón de triángulos sin cuenta, dos millones con la cuenta gratuita y diez millones con el pase de 24 horas, y hasta cinco archivos por tarea sin cuenta y diez con cuenta; se procesan en nuestro servidor de la Unión Europea y se borran al caducar."
   ],
   "steps": [
     "Sube uno o varios archivos GLB.",
     "Elige las unidades y, si quieres, la escala y las piezas.",
-    "Descarga el STL."
+    "Pulsa «Empezar» y descarga el STL."
   ],
   "faq": [
     {
       "q": "¿Por qué el STL sale girado o de lado?",
-      "a": "Porque GLB y STL pueden usar ejes distintos. Prueba a marcar o desmarcar «Conservar los ejes» en las opciones avanzadas."
+      "a": "Porque GLB y STL pueden usar ejes distintos. Prueba a marcar o desmarcar «Conservar los ejes del original» en «Opciones adicionales»."
     },
     {
       "q": "¿Se conservan los colores del GLB?",
-      "a": "Los colores de los materiales del GLB pasan al STL si el formato los admite; el STL no guarda colores y la nota lo avisa."
+      "a": "No: el STL no guarda colores ni texturas, y la nota del resultado lo avisa. Si los necesitas para imprimir en color, convierte el modelo a 3MF u OBJ con Convertir modelo 3D."
     },
     {
       "q": "¿Y si el modelo tiene agujeros?",

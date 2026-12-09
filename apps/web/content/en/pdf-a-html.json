@@ -3,14 +3,14 @@
   "reviewed": false,
   "intro": [
     "PDF to HTML turns a PDF into a web page that opens in any browser, so you can publish it on your site, link to it or read it on a phone without a PDF viewer. The result is a single HTML file with everything inside, images included, so there are no extra folders to upload.",
-    "The Layout option sets the kind of page. Fixed draws each page as it looks, as a vector image, with an invisible text layer on top: it looks identical to the PDF and the text can be selected, copied and searched. Flowing rebuilds the document with Docling as ordinary HTML, with headings, paragraphs, lists, tables and images, which adapts to the screen width and drops repeated headers and footers.",
+    "The “Layout” option sets the kind of page. Fixed draws each page as it looks, as a vector image, with an invisible text layer on top: it looks identical to the PDF and the text can be selected, copied and searched. Flowing rebuilds the document with Docling as ordinary HTML, with headings, paragraphs, lists, tables and images, which adapts to the screen width and drops repeated headers and footers.",
     "Automatic, the default, chooses for you: flowing if at least half the pages contain text and fixed if they are mostly images, as with a scan or a poster. We tell you which one was used. The fixed layout is the equivalent of the Faithful layout mode in other conversions: appearance comes before editing.",
-    "In the flowing layout, automatic OCR recognises the text of scanned pages; the fixed layout uses the text the PDF already has. You can convert only some pages. Conversion takes place on our server, without internet access, and the file is deleted when your plan's retention period ends."
+    "In the flowing layout, automatic OCR recognises the text of scanned pages; the fixed layout uses the text the PDF already has. You can convert only some pages. Conversion takes place on our server, without internet access, and the file is deleted when your plan's retention period ends. It is one of the advanced tools included in the 24-hour pass: €1 in a single PayPal payment."
   ],
   "steps": [
     "Upload the PDF.",
     "Choose the layout: Automatic, Fixed or Flowing.",
-    "Download the HTML file and open it in your browser or upload it to your website."
+    "Press “Start”, download the HTML file and open it in your browser or upload it to your website."
   ],
   "faq": [
     {

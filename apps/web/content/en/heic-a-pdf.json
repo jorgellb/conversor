@@ -10,7 +10,7 @@
   "steps": [
     "Upload one or more HEIC photos.",
     "Choose the page size, orientation and margin.",
-    "Download the PDF or the ZIP with one PDF per photo."
+    "Press “Start” and download the PDF or the ZIP with one PDF per photo."
   ],
   "faq": [
     {
@@ -19,7 +19,7 @@
     },
     {
       "q": "How do I make the iPhone save photos as JPEG?",
-      "a": "In Settings › Camera › Formats, choose «Most Compatible». Photos you already have are converted to JPEG when you copy them to a computer if you set Settings › Photos › Transfer to Mac or PC to «Automatic»."
+      "a": "In Settings › Camera › Formats, choose “Most Compatible”. Photos you already have are converted to JPEG when you copy them to a computer if you set Settings › Photos › Transfer to Mac or PC to “Automatic”."
     },
     {
       "q": "Do the photos lose quality?",

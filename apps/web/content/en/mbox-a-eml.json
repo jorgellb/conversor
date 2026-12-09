@@ -9,7 +9,7 @@
   ],
   "steps": [
     "Upload the MBOX file.",
-    "Wait while the messages are split.",
+    "Press “Start” and wait while the messages are split.",
     "Download the ZIP with one EML per message."
   ],
   "faq": [

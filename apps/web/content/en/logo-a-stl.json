@@ -3,13 +3,13 @@
   "reviewed": false,
   "intro": [
     "Logo to STL turns a black-and-white logo, icon or drawing into a 3D part: it vectorises the image and extrudes the dark areas to the height you choose. It is the quick way to make a keyring, a plate with your brand, a stamp or a magnet from a PNG or a JPG.",
-    "The image is converted to black and white with the threshold you choose (by default, half grey) and traced with vtracer, which produces clean outlines and respects the inner holes of letters and shapes. If the logo is light on a dark background, tick invert to extrude the light part.",
-    "Set the final width in millimetres and the logo height; if you want, add a base plate with a margin so the logo stands out on it. Loose specks of fewer than a few pixels are discarded so they do not come out as loose parts.",
+    "The image is converted to black and white with the threshold you choose (by default, half grey) and traced with vtracer, which produces clean outlines and respects the inner holes of letters and shapes. If the logo is light on a dark background, tick “Invert” to extrude the light part.",
+    "Set the final width in millimetres and the logo height; if you want, add a base plate with a margin under “More options” so the logo stands out on it. That is also where you adjust the threshold and can ask for 3MF or OBJ instead of STL. Loose specks of fewer than a few pixels are discarded so they do not come out as loose parts.",
     "For the best result, use the largest, sharpest image you have, with good contrast. Each logo is processed in an isolated process on our server in the European Union, up to five per task, and deleted when it expires."
   ],
   "steps": [
     "Upload the logo as PNG, JPG or similar.",
-    "Choose the width, height and, optionally, the plate.",
+    "Choose the width, height and, optionally, the plate, and press “Start”.",
     "Download the STL."
   ],
   "faq": [

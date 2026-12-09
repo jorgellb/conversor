@@ -3,9 +3,9 @@
   "reviewed": false,
   "intro": [
     "JPG to WEBP converts your photos to the format recommended by web performance tools: for a practically identical look, a WEBP is usually noticeably smaller than the equivalent JPG. It is a simple way to lighten the images on a shop, a blog or a gallery so the page loads faster.",
-    "Encoding is done with libwebp compiled to WebAssembly and runs in your browser; the photos are not uploaded. You can convert one or hundreds: each WEBP downloads separately and, when there is more than one, in a ZIP as well.",
+    "Encoding is done with libwebp compiled to WebAssembly and runs in your browser; the photos are not uploaded. You can convert up to 100 at once: each WEBP downloads separately and, when there is more than one, in a ZIP as well.",
     "Quality starts at 80, a good balance between size and sharpness for photos. If you turn on “Lossless”, the WEBP stores the JPG pixels exactly and the quality control disappears, because it no longer makes sense. The camera orientation is applied to the image so it does not come out rotated.",
-    "Metadata is not copied by default; in the advanced options you can keep the original EXIF if you want to preserve the date or camera details."
+    "Metadata is not copied by default; under “More options” you can keep the original EXIF if you want to preserve the date or camera details."
   ],
   "faq": [
     {

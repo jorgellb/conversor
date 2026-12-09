@@ -3,15 +3,15 @@
   "reviewed": false,
   "intro": [
     "OBJ to STEP converts OBJ files to STEP, the exchange format any CAD program opens, on the server with nothing to install. It is useful, for example, to bring a Blender model into a CAD program to assemble it with other parts.",
-    "OBJ is the exchange mesh of Blender, ZBrush, SketchUp and most modelling programs. Here it is converted to STEP.",
+    "OBJ is the exchange mesh of Blender, ZBrush, SketchUp and most modelling programs. OBJ does not store units: it is taken as millimetres unless you choose others under “Units of the original”, and the STEP always comes out in millimetres. Under “More options” you can also apply a scale, for example 0.5 to halve its size.",
     "Each OBJ triangle becomes a flat face of a faceted STEP solid: the CAD program opens, measures and assembles it, but does not recover cylinders or curves, so it cannot be edited as a parametric model. At most 50,000 triangles; if your mesh has more, reduce it first with Reduce polygons.",
-    "Each file is converted in an isolated process with bounded memory and time on our server in the European Union, up to five files per task, and deleted when it expires. You can choose the OBJ's units and apply a scale before creating the STEP.",
-    "To bring a Blender model into a CAD program to assemble it with other parts, it is worth checking the STEP before using it: open it in your viewer or slicer, check that the parts and their measurements match the OBJ and, if something comes out sideways or too faceted, convert it again with other options. The result note summarises the parts, the triangles and what was done with the OBJ."
+    "Each file is converted in an isolated process with bounded memory and time on our server in the European Union, up to five files per task, and deleted when it expires. It is a heavy conversion: it needs the 24-hour pass, a one-off payment of €1 with PayPal.",
+    "Before using the STEP, open it in your CAD program and check that the measurements match the OBJ; if it comes out ten or a thousand times too big or too small, convert it again setting the units of the original. The OBJ's colours, materials and part names do not go into the STEP: each part arrives as a faceted solid, or as a surface if its mesh is not closed. The result note summarises the triangles and what was done with the OBJ."
   ],
   "steps": [
     "Upload one or more OBJ files.",
     "Choose the units or scale if needed.",
-    "Download the STEP."
+    "Press “Start” and download the STEP."
   ],
   "faq": [
     {
@@ -20,11 +20,11 @@
     },
     {
       "q": "Are the OBJ colours kept?",
-      "a": "The colours of the OBJ parts and faces go into the STEP if it is 3MF, OBJ or GLB; STL stores no colours."
+      "a": "No. The STEP only gets the geometry: colours, materials and part names are lost. If you need them for printing, use OBJ to 3MF."
     },
     {
       "q": "What happens to the OBJ measurements?",
-      "a": "OpenCascade turns the OBJ measurements into millimetres in the STEP, which is what slicers and CAD programs expect."
+      "a": "The STEP always comes out in millimetres. Since OBJ does not store units, it is taken as millimetres unless you choose others under “Units of the original”."
     }
   ]
 }

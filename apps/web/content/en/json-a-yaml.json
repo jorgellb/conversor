@@ -5,11 +5,11 @@
     "JSON to YAML turns JSON data into YAML, the format Docker Compose, Kubernetes, GitHub Actions, Ansible and many other programs use for their configuration. It is easier to read and edit by hand: no braces, no quotes around most text and structure shown by indentation.",
     "Keys keep the order of the original JSON, without alphabetical sorting, and accented letters and any other character are written as they are, without escape sequences. Lists are written one item per line with a dash and nested objects with indentation, without the compact brace form, so changes read well in version control.",
     "Text that YAML could mistake for another type is quoted automatically: a date such as '2026-11-20', the words yes or no, or text that looks like a number. That way, reading the YAML back gives you exactly the same data you had in JSON.",
-    "We also accept JSON Lines, with one object per line, which becomes a list. The conversion runs on our server with size and depth limits, up to 25 MB per file and 20 files per batch."
+    "We also accept JSON Lines, with one object per line, which becomes a list. The conversion runs on our server with size and depth limits, up to 25 MB per file and 5 files per batch without an account or 20 with one."
   ],
   "steps": [
     "Upload one or more .json files.",
-    "Wait for the conversion.",
+    "Press “Start”.",
     "Download the .yaml file."
   ],
   "faq": [
