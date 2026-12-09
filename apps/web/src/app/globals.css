@@ -2591,6 +2591,8 @@ label.btn:has(input:focus-visible) {
 
 .acc-main {
   display: grid;
+  /* Sin `minmax(0, 1fr)` la columna crece hasta el ancho de la tabla más ancha y la vista desborda en el móvil. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   min-width: 0;
 }
@@ -2680,11 +2682,21 @@ label.btn:has(input:focus-visible) {
   font-size: 0.85rem;
 }
 
+/* Un número de factura partido («S2026-» / «000033») no se lee de un vistazo. */
+.acc-table .mono {
+  white-space: nowrap;
+}
+
 .acc-link {
   color: var(--fg);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
+}
+
+/* Los botones con aspecto de enlace («Descargar PDF», «Quitar», «Devolver») llegan a los 24 px de alto (WCAG 2.5.8). */
+button.acc-link {
+  min-height: 1.5rem;
 }
 
 .acc-link:hover {
