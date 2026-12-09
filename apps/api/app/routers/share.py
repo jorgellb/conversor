@@ -5,6 +5,7 @@ import logging
 import os
 import re
 import shutil
+import smtplib
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -142,14 +143,35 @@ def mail_output(job_id: str, position: int, body: MailIn, request: Request, owne
     to_self = body.to == [owner.email.lower()]
     url = f"{settings.PUBLIC_FILES_URL.rstrip('/')}/s/{share.id}/{output.filename}?t={token}"
     mail = result_mail(settings, body.locale, owner.email, to_self, output.name, url, str(share.id), share.expires_at)
-    try:
-        mails.send(SEND["fn"], settings.SMTP_URL, settings.MAIL_FROM, settings.APP_NAME, body.to, mail)
-    except Exception as exc:  # noqa: BLE001 - SMTP caído o mal configurado
+    sent, failed = _send_each(settings, body.to, mail, str(job.id))
+    if not sent:
+        # Nadie lo ha recibido: como si no se hubiera pedido (sin copia, sin enlace y sin gastar cupo, por el rollback).
         shutil.rmtree(share_dir, ignore_errors=True)
-        log.warning("envío de resultado fallido", extra={"job_id": str(job.id), "error": type(exc).__name__})
-        raise AppError(ErrorCode.MAIL_FAILED, status=502) from exc
-    log.info("resultado enviado por correo", extra={"job_id": str(job.id), "recipients": len(body.to)})
-    return {"sent": len(body.to), "expires_at": share.expires_at.isoformat()}
+        raise AppError(ErrorCode.MAIL_FAILED, status=502)
+    log.info("resultado enviado por correo", extra={"job_id": str(job.id), "recipients": len(sent), "failed": len(failed)})
+    # Si alguno ha llegado, el enlace se queda (ya está en su bandeja) y se dice a quién no ha llegado.
+    return {"sent": len(sent), "expires_at": share.expires_at.isoformat(), **({"failed": failed} if failed else {})}
+
+
+def _send_each(settings: Settings, to: list[str], mail: mails.Mail, job_id: str) -> tuple[list[str], list[str]]:
+    """Un correo por destinatario, con el mismo contenido: ninguno ve las direcciones de los demás (D-341).
+
+    Un rechazo de una dirección concreta no para a las demás; un fallo del servidor de correo (caído, credenciales) sí,
+    para no esperar otro plazo de conexión por cada destinatario: los que faltan cuentan como no enviados."""
+    sent: list[str] = []
+    failed: list[str] = []
+    for i, address in enumerate(to):
+        try:
+            mails.send(SEND["fn"], settings.SMTP_URL, settings.MAIL_FROM, settings.APP_NAME, [address], mail)
+        except Exception as exc:  # noqa: BLE001 - SMTP caído, mal configurado o que rechaza la dirección
+            log.warning("envío de resultado fallido", extra={"job_id": job_id, "error": type(exc).__name__})
+            if not isinstance(exc, smtplib.SMTPRecipientsRefused):
+                failed.extend(to[i:])
+                break
+            failed.append(address)
+        else:
+            sent.append(address)
+    return sent, failed
 
 
 # --- compartir-pdf (7.7, F4-C1, D-200): enlace firmado con caducidad elegible, revocable y con contador de descargas ---

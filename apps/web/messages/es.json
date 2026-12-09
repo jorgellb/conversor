@@ -1109,7 +1109,8 @@
     "add": "Añadir destinatario",
     "send": "Enviar",
     "sending": "Enviando…",
-    "sent": "Enviado. El enlace caduca en 24 horas."
+    "sent": "Enviado. El enlace caduca en 24 horas.",
+    "sentPartial": "Enviado a {sent, plural, one {# destinatario} other {# destinatarios}}; no se ha podido enviar a {failed}. El enlace caduca en 24 horas."
   },
   "cloud": {
     "sources": "También desde",

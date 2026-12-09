@@ -77,7 +77,11 @@ def test_pro_up_to_three_recipients_and_daily_limit(api, user_token, tus_upload,
     three = ["a@ejemplo.test", "b@ejemplo.test", "c@ejemplo.test"]
     ok = api.post(url, json={"to": three, "turnstile_token": "ok", "locale": "en"}, headers=auth(token))
     assert ok.status_code == 200, ok.text
-    assert outbox[-1]["to"] == three and "pro@ejemplo.test sent you a file" in outbox[-1]["subject"]
+    assert ok.json()["sent"] == 3 and "failed" not in ok.json()
+    # Un correo por destinatario, el mismo para los tres: nadie ve las direcciones de los demás (D-341).
+    assert [m["to"] for m in outbox] == [[x] for x in three]
+    assert len({(m["subject"], m["body"], m["html"], m["reply_to"]) for m in outbox}) == 1
+    assert "pro@ejemplo.test sent you a file" in outbox[-1]["subject"] and outbox[-1]["reply_to"] == "pro@ejemplo.test"
     four = api.post(url, json={"to": three + ["d@ejemplo.test"], "turnstile_token": "ok"}, headers=auth(token))
     assert four.status_code == 422
     monkeypatch.setattr(get_settings(), "MAIL_SHARE_DAILY_LIMIT", 2)
@@ -111,6 +115,79 @@ def test_smtp_failure_is_reported_and_leaves_nothing(api, user_token, tus_upload
     resp = api.post(f"/v1/jobs/{job['id']}/outputs/0/mail", json={"to": ["fallo@ejemplo.test"], "turnstile_token": "ok"}, headers=auth(token))
     assert resp.status_code == 502 and resp.json()["error"]["code"] == "MAIL_FAILED"
     assert set((Path(services["files"]) / "shares").glob("*")) == before
+
+
+def _pro_job(api, user_token, tus_upload, fixtures_dir, services, user_id: str) -> tuple[str, str]:
+    token = user_token(user_id=user_id, email=f"{user_id}@ejemplo.test")
+    api.get("/v1/me", headers=auth(token))
+    _set_plan(services, user_id, "pro")
+    job = _job(api, token, tus_upload, fixtures_dir)
+    return token, f"/v1/jobs/{job['id']}/outputs/0/mail"
+
+
+def test_rejected_recipient_does_not_stop_the_others(api, internal, user_token, tus_upload, fixtures_dir, services, monkeypatch):
+    """Si el servidor de correo rechaza una dirección, las demás lo reciben, el enlace vale y se dice a quién no llegó."""
+    import smtplib
+
+    from app.routers import share
+
+    sent: list[list[str]] = []
+    sent_bodies: list[str] = []
+
+    def send(smtp, sender, to, subject, body, **kw):
+        if to == ["b@ejemplo.test"]:
+            raise smtplib.SMTPRecipientsRefused({"b@ejemplo.test": (550, b"no existe")})
+        sent.append(to)
+        sent_bodies.append(body)
+
+    monkeypatch.setitem(share.SEND, "fn", send)
+    monkeypatch.setitem(share.VERIFY, "fn", lambda secret, token, ip: True)
+    token, url = _pro_job(api, user_token, tus_upload, fixtures_dir, services, "correo-rechazo")
+    resp = api.post(url, json={"to": ["a@ejemplo.test", "b@ejemplo.test", "c@ejemplo.test"], "turnstile_token": "ok"},
+                    headers=auth(token))
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["sent"] == 2 and resp.json()["failed"] == ["b@ejemplo.test"]
+    assert sent == [["a@ejemplo.test"], ["c@ejemplo.test"]]
+    link = urlsplit(re.search(r"https?://\S+/s/\S+", sent_bodies[0]).group(0))
+    path = f"{link.path}?{link.query}"
+    assert internal.get("/files/authorize", headers={"X-Forwarded-Uri": path, "X-Forwarded-Method": "GET"}).status_code == 200
+
+
+def test_smtp_down_midway_keeps_what_was_sent(api, user_token, tus_upload, fixtures_dir, services, monkeypatch):
+    """El servidor de correo cae tras el primero: no se espera un plazo por cada uno de los que faltan, y el primero
+    conserva su enlace."""
+    from pathlib import Path
+
+    from app.routers import share
+
+    calls: list[list[str]] = []
+
+    def send(smtp, sender, to, subject, body, **kw):
+        calls.append(to)
+        if len(calls) > 1:
+            raise OSError("SMTP caído")
+
+    monkeypatch.setitem(share.SEND, "fn", send)
+    monkeypatch.setitem(share.VERIFY, "fn", lambda secret, token, ip: True)
+    token, url = _pro_job(api, user_token, tus_upload, fixtures_dir, services, "correo-cae")
+    before = set((Path(services["files"]) / "shares").glob("*"))
+    resp = api.post(url, json={"to": ["a@ejemplo.test", "b@ejemplo.test", "c@ejemplo.test"], "turnstile_token": "ok"},
+                    headers=auth(token))
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["sent"] == 1 and resp.json()["failed"] == ["b@ejemplo.test", "c@ejemplo.test"]
+    assert calls == [["a@ejemplo.test"], ["b@ejemplo.test"]]
+    assert len(set((Path(services["files"]) / "shares").glob("*")) - before) == 1
+
+    # Si no llega a nadie, como antes: 502, sin copia y sin gastar el cupo del día.
+    calls.clear()
+    monkeypatch.setitem(share.SEND, "fn", lambda *a, **k: (_ for _ in ()).throw(OSError("SMTP caído")))
+    from core.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "MAIL_SHARE_DAILY_LIMIT", 2)
+    for _ in range(3):
+        failed = api.post(url, json={"to": ["a@ejemplo.test", "b@ejemplo.test"], "turnstile_token": "ok"}, headers=auth(token))
+        assert failed.status_code == 502 and failed.json()["error"]["code"] == "MAIL_FAILED"
+    assert len(set((Path(services["files"]) / "shares").glob("*")) - before) == 1
 
 
 # --- compartir-pdf (F4-C1, D-200) ---------------------------------------------------------------------------------

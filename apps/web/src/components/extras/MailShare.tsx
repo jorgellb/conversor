@@ -19,7 +19,9 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
   const [me, setMe] = useState<{ email: string; pro: boolean; token: string } | null>(null);
   const [to, setTo] = useState<string[]>([""]);
   const [state, setState] = useState<
-    { kind: "idle" | "sending" | "sent" } | { kind: "error"; code: string; message?: string }
+    | { kind: "idle" | "sending" }
+    | { kind: "sent"; sent: number; failed: string[] }
+    | { kind: "error"; code: string; message?: string }
   >({
     kind: "idle",
   });
@@ -50,12 +52,13 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
       const config = await getConfig();
       const turnstile = await solveTurnstile(box.current, config.turnstileSiteKey, locale);
       const recipients = (me.pro ? to : [me.email]).map((x) => x.trim()).filter(Boolean);
-      await api(`/v1/jobs/${jobId}/outputs/${position}/mail`, {
+      // Un correo por destinatario: si alguno no sale, el servidor dice a cuáles y los demás ya lo tienen.
+      const res = await api<{ sent: number; failed?: string[] }>(`/v1/jobs/${jobId}/outputs/${position}/mail`, {
         method: "POST",
         token: me.token,
         body: { to: recipients, turnstile_token: turnstile, locale },
       });
-      setState({ kind: "sent" });
+      setState({ kind: "sent", sent: res.sent, failed: res.failed ?? [] });
     } catch (err) {
       // El servidor manda el texto ya traducido y con el motivo (límite del día, dirección no válida…).
       setState(
@@ -114,7 +117,11 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
         </button>
         {/* Siempre en la página: una zona que aparece ya con su texto no siempre se anuncia. */}
         <p role="status" className="text-sm">
-          {state.kind === "sent" ? t("sent") : ""}
+          {state.kind !== "sent"
+            ? ""
+            : state.failed.length
+              ? t("sentPartial", { sent: state.sent, failed: state.failed.join(", ") })
+              : t("sent")}
         </p>
         {state.kind === "error" && (
           <p role="alert" className="text-sm text-danger">

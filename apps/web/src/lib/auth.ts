@@ -15,6 +15,7 @@ import {
   resetMail,
   verifyMail,
 } from "./auth-mails";
+import { authMailer, pgQuotaStore } from "./auth-mail-quota";
 import { noticeAfterRequest, noticeAfterUserUpdate } from "./auth-notices";
 import { sendMail, sendNotice } from "./mail";
 import { SITE_NAME } from "./site";
@@ -25,12 +26,20 @@ function build() {
     process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
       ? { google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET } }
       : {};
+  const database = new Pool({ connectionString: process.env.AUTH_DATABASE_URL, max: 5 });
+  // Correos que cualquiera puede pedir para cualquier dirección: con cupo por destinatario (`auth-mail-quota.ts`).
+  // Los avisos de lo ya hecho (`sendNotice`) van sin él.
+  const sendLimited = authMailer({
+    store: pgQuotaStore(database),
+    send: sendMail,
+    secret: process.env.AUTH_SECRET ?? "",
+  });
   return betterAuth({
     appName: SITE_NAME,
     baseURL,
     secret: process.env.AUTH_SECRET,
     trustedOrigins: [baseURL],
-    database: new Pool({ connectionString: process.env.AUTH_DATABASE_URL, max: 5 }),
+    database,
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -38,14 +47,14 @@ function build() {
       // Cambiar la contraseña cierra las sesiones abiertas: es lo que se espera si alguien más la sabía.
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url, token }) => {
-        await sendMail(user.email, resetMail(url, token));
+        await sendLimited(user.email, resetMail(url, token));
       },
       // Aviso de que la contraseña ha cambiado, en el idioma de la página de la contraseña nueva.
       onPasswordReset: async ({ user }, request) => {
         sendNotice(user.email, passwordChangedMail(localeOfReferer(request?.headers.get("referer"))));
       },
       onExistingUserSignUp: async ({ user }, request) => {
-        await sendMail(user.email, existingAccountMail(localeOfReferer(request?.headers.get("referer"))));
+        await sendLimited(user.email, existingAccountMail(localeOfReferer(request?.headers.get("referer"))));
       },
     },
     emailVerification: {
@@ -54,7 +63,7 @@ function build() {
       // Con la contraseña correcta y el correo sin confirmar, otro enlace (el primero caduca en una hora).
       sendOnSignIn: true,
       sendVerificationEmail: async ({ user, url, token }) => {
-        await sendMail(user.email, verifyMail(url, token));
+        await sendLimited(user.email, verifyMail(url, token));
       },
     },
     socialProviders: google,
@@ -71,7 +80,7 @@ function build() {
       changeEmail: {
         enabled: true,
         sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
-          await sendMail(user.email, changeEmailMail(url, newEmail));
+          await sendLimited(user.email, changeEmailMail(url, newEmail));
         },
       },
     },
@@ -127,7 +136,7 @@ function build() {
       admin(),
       magicLink({
         sendMagicLink: async ({ email, url }) => {
-          await sendMail(email, magicMail(url));
+          await sendLimited(email, magicMail(url));
         },
       }),
       nextCookies(),

@@ -1109,7 +1109,8 @@
     "add": "Add recipient",
     "send": "Send",
     "sending": "Sending…",
-    "sent": "Sent. The link expires in 24 hours."
+    "sent": "Sent. The link expires in 24 hours.",
+    "sentPartial": "Sent to {sent, plural, one {# recipient} other {# recipients}}; it could not be sent to {failed}. The link expires in 24 hours."
   },
   "cloud": {
     "sources": "Also from",

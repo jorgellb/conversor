@@ -497,6 +497,9 @@ DETAILS: dict[str, dict[str, str]] = {
                       "en": "To send it by email you need to confirm your address: look for the link we sent you."},
     "mail_self_only": {"es": "Con el plan gratuito solo puedes enviártelo a tu propia dirección.",
                        "en": "With the free plan you can only send it to your own address."},
+    # «body_size:2048>1024»: KB de la petición y máximo que admite la API para esa ruta (D-341). Las subidas van aparte.
+    "body_size": {"es": "Los datos enviados ocupan {need} KB y el máximo es {max} KB.",
+                  "en": "The data sent takes up {need} KB and the maximum is {max} KB."},
     "account_required": {"es": "Hace falta una cuenta: inicia sesión o regístrate gratis.", "en": "You need an account: sign in or sign up for free."},
     "waiver_required": {"es": "Marca la casilla del derecho de desistimiento para continuar.", "en": "Tick the right-of-withdrawal box to continue."},
     "email_unverified": {"es": "Confirma tu correo para poder pagar: te hemos enviado un enlace.",

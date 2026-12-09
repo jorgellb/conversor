@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     TRUST_CF_CONNECTING_IP: bool = False
     CLOUDFLARE_IP_RANGES: str = ""
     RATE_LIMIT_PER_MINUTE: int = 60
+    # Cuerpo máximo de una petición a la API (D-341); las subidas van por tusd. POST /v1/jobs admite más (opciones).
+    API_MAX_BODY_BYTES: int = 1048576
     ANON_TOKENS_PER_IP_DAY: int = 10
 
     # Pagos (D-273): solo PayPal (cuenta PayPal o tarjeta a través de PayPal). `fake` completa el pago sin red (dev y CI).
