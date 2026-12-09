@@ -17,6 +17,7 @@ import { printPdf } from "@/lib/print";
 import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob, type Phase } from "@/lib/server-job";
+import { onTablistKeyDown } from "@/lib/tabs";
 
 import type { NextTool } from "../ToolRunner";
 import { FileSources } from "../extras/FileSources";
@@ -860,11 +861,18 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
             className="card flex h-[78vh] w-44 shrink-0 flex-col gap-2 overflow-auto p-2"
             aria-label={t("panel")}
           >
-            <div className="flex gap-1" role="tablist">
+            <div
+              className="flex gap-1"
+              role="tablist"
+              aria-label={t("panel")}
+              tabIndex={-1}
+              onKeyDown={onTablistKeyDown}
+            >
               <button
                 type="button"
                 role="tab"
                 aria-selected={panel === "thumbs"}
+                tabIndex={panel === "thumbs" ? 0 : -1}
                 className={panel === "thumbs" ? "btn px-2 py-1 text-xs" : "btn-secondary btn px-2 py-1 text-xs"}
                 onClick={() => setPanel("thumbs")}
               >
@@ -874,6 +882,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
                 type="button"
                 role="tab"
                 aria-selected={panel === "outline"}
+                tabIndex={panel === "outline" ? 0 : -1}
                 className={panel === "outline" ? "btn px-2 py-1 text-xs" : "btn-secondary btn px-2 py-1 text-xs"}
                 onClick={() => setPanel("outline")}
               >

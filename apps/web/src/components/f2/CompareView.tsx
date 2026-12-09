@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { askViewer, askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import type { ClientSpec } from "@/lib/registry";
+import { onTablistKeyDown } from "@/lib/tabs";
 
 import { FileSources } from "../extras/FileSources";
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
@@ -210,13 +211,14 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
       </p>
       {fa && fb && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <div className="flex gap-1" role="tablist" aria-label={t("view")}>
+          <div className="flex gap-1" role="tablist" aria-label={t("view")} tabIndex={-1} onKeyDown={onTablistKeyDown}>
             {(["text", "overlay", "slider"] as const).map((v) => (
               <button
                 key={v}
                 type="button"
                 role="tab"
                 aria-selected={view === v}
+                tabIndex={view === v ? 0 : -1}
                 className={view === v ? "btn px-3 py-1" : "btn-secondary btn px-3 py-1"}
                 onClick={() => setView(v)}
               >
