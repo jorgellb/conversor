@@ -25,7 +25,7 @@ import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob } from "@/lib/server-job";
-import { STICKY_BAR_END, STICKY_BAR_ROW, STICKY_BAR_TOP, stickyBarRef } from "@/lib/sticky-bar";
+import { STICKY_BAR_END, STICKY_BAR_ROW, STICKY_BAR_TOP, stickyBarRef, useStickyScrollPadding } from "@/lib/sticky-bar";
 import { useCanvasArea } from "@/lib/use-canvas-area";
 import { useCoarsePointer } from "@/lib/use-coarse-pointer";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
@@ -204,6 +204,30 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
   // Sin herramienta de campo, la página se desplaza con el dedo salvo si el toque empieza en un campo o en su asa.
   const area = useCanvasArea((target) => Boolean(target.closest("[data-handle]") || target.closest("[data-field]")));
   const resultLink = useFocusWhenLost<HTMLAnchorElement>(status.kind === "done" ? status : null);
+  // La barra de arriba y, en el móvil, las propiedades pegadas abajo: lo que se trae a la vista queda entre las dos.
+  const bar = useRef<HTMLDivElement | null>(null);
+  const barRef = useCallback((el: HTMLDivElement | null) => {
+    bar.current = el;
+    const off = stickyBarRef(el);
+    return () => {
+      bar.current = null;
+      off?.();
+    };
+  }, []);
+  const panel = useRef<HTMLElement>(null);
+  useStickyScrollPadding(bar, panel, `${status.kind}${selected.length > 0}`);
+  // El campo recién elegido se trae a la vista si lo tapan la barra o el panel (en el móvil, las propiedades ocupan
+  // hasta media pantalla). Con el dedo o el ratón aún sobre la página se espera a que se levante: desplazar la página
+  // durante un arrastre movería el campo.
+  const reveal = useRef<string | null>(null);
+  const seen = useRef<string[]>([]);
+  useEffect(() => {
+    const fresh = selected.filter((id) => !seen.current.includes(id));
+    seen.current = selected;
+    const id = fresh.at(-1) ?? null;
+    if (id && !drag.current) revealField(id);
+    else reveal.current = id;
+  }, [selected]);
 
   const open = useCallback(async (f: File, pw: Record<string, string> = {}) => {
     setFile(f);
@@ -505,6 +529,10 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
     }
     const d = drag.current;
     drag.current = null;
+    const pending = reveal.current;
+    reveal.current = null;
+    // Tras el render de este mismo gesto (el campo dibujado con un toque toma aquí su tamaño).
+    if (pending) requestAnimationFrame(() => revealField(pending));
     if (!d) return;
     if (d.toggleOff && !d.moved) {
       // Un toque sin arrastrar sobre uno ya elegido lo quita de la selección.
@@ -815,7 +843,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
     <div className="flex flex-col gap-4">
       {/* Debajo de la cabecera fija y, en el móvil, en una sola fila que se desliza (lib/sticky-bar). */}
       <div
-        ref={stickyBarRef}
+        ref={barRef}
         className={`card sticky z-20 p-2 ${STICKY_BAR_TOP} ${STICKY_BAR_ROW}`}
         role="toolbar"
         aria-label={t("tools")}
@@ -896,7 +924,6 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
           </button>
         </span>
       </div>
-      {kind !== "select" && <p className="muted text-sm">{t("drawHint")}</p>}
       {xfa && <p className="card p-3 text-sm">{t("xfa")}</p>}
       {signed && (
         <p className="card p-3 text-sm" role="alert">
@@ -904,9 +931,13 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
         </p>
       )}
       {/* La ayuda depende del puntero principal: en táctil no hay Tab ni flechas. La que no toca se oculta del todo
-          (también para el lector de pantalla). */}
-      <p className="muted text-sm pointer-coarse:hidden">{t("keyboardHint")}</p>
-      <p className="muted hidden text-sm pointer-coarse:block">{t("touchHint")}</p>
+          (también para el lector de pantalla). Con un tipo de campo elegido, la de colocarlo ocupa el mismo hueco (las
+          tres en la misma celda, las que no tocan invisibles): la página no baja al elegirlo ni sube al colocarlo. */}
+      <div className="muted grid text-sm [&>*]:[grid-area:1/1]">
+        <p className={`pointer-coarse:hidden ${kind !== "select" ? "invisible" : ""}`}>{t("keyboardHint")}</p>
+        <p className={`hidden pointer-coarse:block ${kind !== "select" ? "invisible" : ""}`}>{t("touchHint")}</p>
+        <p className={kind === "select" ? "invisible" : ""}>{t("drawHint")}</p>
+      </div>
       <p className="sr-only" role="status" data-canvas-status>
         {said}
       </p>
@@ -932,16 +963,6 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
             </>
           )}
         </p>
-      )}
-      {selected.length > 1 && (
-        <div className="card flex flex-wrap items-center gap-2 p-2 text-sm" role="group" aria-label={t("align")}>
-          <span>{t("alignHint")}</span>
-          {(["left", "right", "top", "bottom", "width", "height"] as const).map((edge) => (
-            <button key={edge} type="button" className="btn-secondary btn px-2 py-1" onClick={() => align(edge)}>
-              {t(`align_${edge}`)}
-            </button>
-          ))}
-        </div>
       )}
 
       <div className="flex flex-col gap-4 lg:flex-row">
@@ -1072,9 +1093,29 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
             hasta el final para nombrarlo. Con un campo elegido se quedan pegadas abajo, como una hoja, sin tapar más de
             media pantalla. */}
         <aside
+          ref={panel}
           className={`card flex flex-col gap-2 p-3 text-sm lg:w-80 ${primary ? "max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:max-h-[45dvh] max-lg:overflow-y-auto max-lg:shadow-lg" : ""}`}
           aria-label={t("properties")}
         >
+          {/* Alinear va con las propiedades y no encima de las páginas: allí aparecía con el segundo campo elegido y
+              bajaba la hoja unos 140 px justo bajo el dedo, a menudo debajo de este panel. */}
+          {selected.length > 1 && (
+            <div
+              className="flex flex-col gap-2 border-b pb-3"
+              style={{ borderColor: "var(--line)" }}
+              role="group"
+              aria-label={t("align")}
+            >
+              <span>{t("alignHint")}</span>
+              <div className="flex flex-wrap gap-2">
+                {(["left", "right", "top", "bottom", "width", "height"] as const).map((edge) => (
+                  <button key={edge} type="button" className="btn-secondary btn px-2 py-1" onClick={() => align(edge)}>
+                    {t(`align_${edge}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {!primary ? (
             <p className="muted">{t("noSelection")}</p>
           ) : (
@@ -1120,6 +1161,22 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
 }
 
 type T = ReturnType<typeof useTranslations>;
+
+/**
+ * Trae a la vista un campo con su asa, sin dejarlo debajo de la barra ni del panel pegado: el hueco que reservan está
+ * en el `scroll-padding` del documento (`useStickyScrollPadding`). Se calcula a mano y no con `scrollIntoView`, que
+ * desplazaría también el recorte de la página (`overflow: hidden`) cuando el asa sale de ella.
+ */
+function revealField(id: string) {
+  const box = document.querySelector(`[data-field="${id}"]`)?.getBoundingClientRect();
+  if (!box) return;
+  const root = getComputedStyle(document.documentElement);
+  const top = parseFloat(root.scrollPaddingTop) || 0;
+  const bottom = window.innerHeight - (parseFloat(root.scrollPaddingBottom) || 0);
+  // Como «nearest»: lo justo para que se vea entero y, si no cabe, que se vea su parte de arriba.
+  const dy = box.top < top ? box.top - top : box.bottom > bottom ? Math.min(box.bottom - bottom, box.top - top) : 0;
+  if (dy) window.scrollBy({ top: dy });
+}
 
 function Properties({
   item,

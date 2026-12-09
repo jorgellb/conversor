@@ -255,7 +255,10 @@ test.describe("crear-formulario-pdf", () => {
     await page.keyboard.press("Enter");
     await expect(casilla).toHaveAttribute("aria-pressed", "true");
     await expect(said(page)).toHaveText("2 campos elegidos");
-    await expect(page.getByRole("group", { name: "Alinear" })).toBeVisible();
+    // «Alinear» va con las propiedades, no encima de las páginas (allí bajaba la hoja al elegir el segundo).
+    await expect(
+      page.getByRole("complementary", { name: "Propiedades del campo" }).getByRole("group", { name: "Alinear" }),
+    ).toBeVisible();
 
     const tx = (await texto.boundingBox())!.x;
     const cx = (await casilla.boundingBox())!.x;
@@ -278,7 +281,7 @@ test.describe("crear-formulario-pdf", () => {
   test.describe("con el dedo", () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
-    test("«Elegir varios» añade y quita campos con cada toque", async ({ page }) => {
+    test("«Elegir varios» añade y quita campos con cada toque, sin mover la hoja bajo el dedo", async ({ page }) => {
       await blankEditor(page, "crear-formulario-pdf");
       const sheet = page.locator("svg[data-lienzo]").first();
       // Los dos en lo alto de la hoja: con un campo elegido, las propiedades se pegan abajo y tapan hasta media pantalla.
@@ -286,30 +289,65 @@ test.describe("crear-formulario-pdf", () => {
         ["Texto", 0.15],
         ["Casilla", 0.7],
       ] as const) {
-        await page.getByRole("button", { name: kind, exact: true }).tap();
         await sheet.scrollIntoViewIfNeeded();
         const box = (await sheet.boundingBox())!;
+        // Ni elegir el tipo de campo ni colocarlo mueven la hoja: su ayuda ocupa el hueco de la ayuda general. (Con
+        // `tap()`, Playwright desplazaría la página para llegar a la barra pegada arriba.)
+        await tapCenter(page, page.getByRole("button", { name: kind, exact: true }));
+        expect((await sheet.boundingBox())!.y).toBe(box.y);
         await page.touchscreen.tap(box.x + box.width * fx, box.y + box.height * 0.08);
+        await expect(page.getByRole("button", { name: kind, exact: true })).toHaveAttribute("aria-pressed", "false");
+        expect((await sheet.boundingBox())!.y).toBe(box.y);
       }
       const texto = page.getByRole("button", { name: "Texto: Texto 1" });
       const casilla = page.getByRole("button", { name: "Casilla: Casilla 1" });
       await expect(casilla).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByText(/^En pantalla táctil: elige un tipo de campo/)).toBeVisible();
       await page.getByRole("button", { name: "Elegir varios" }).tap();
-      // Con dos campos elegidos aparece la barra de alinear encima de las páginas y la hoja baja: antes de cada toque
-      // se lleva el campo al centro de la pantalla, por encima de las propiedades pegadas abajo.
-      const tapTexto = async () => {
-        const shape = texto.locator("rect").first();
-        // Sin «instant» el desplazamiento suave de la web aún no ha llegado cuando se mide el campo.
-        await shape.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-        await tapCenter(page, shape);
+
+      // Con el segundo campo elegido sale «Alinear», en las propiedades pegadas abajo: el primero no se mueve de su
+      // sitio en la pantalla. Antes la barra aparecía encima de las páginas y la hoja bajaba unos 140 px, a menudo
+      // hasta debajo de las propiedades.
+      const shape = texto.locator("rect").first();
+      const where = async () => {
+        const box = (await casilla.boundingBox())!;
+        return [Math.round(box.x), Math.round(box.y)];
       };
-      await tapTexto();
+      const before = await where();
+      await tapCenter(page, shape);
       await expect(texto).toHaveAttribute("aria-pressed", "true");
       await expect(casilla).toHaveAttribute("aria-pressed", "true");
-      await tapTexto();
+      const props = page.getByRole("complementary", { name: "Propiedades del campo" });
+      await expect(props.getByRole("group", { name: "Alinear" })).toBeVisible();
+      expect(await where()).toEqual(before);
+
+      // Otro toque lo quita, y tampoco se mueve nada.
+      await tapCenter(page, shape);
       await expect(texto).toHaveAttribute("aria-pressed", "false");
       await expect(casilla).toHaveAttribute("aria-pressed", "true");
+      await expect(props.getByRole("group", { name: "Alinear" })).toHaveCount(0);
+      expect(await where()).toEqual(before);
+    });
+
+    test("un campo colocado donde se pegan las propiedades sube a la vista", async ({ page }) => {
+      await blankEditor(page, "crear-formulario-pdf");
+      const sheet = page.locator("svg[data-lienzo]").first();
+      await page.getByRole("button", { name: "Texto", exact: true }).tap();
+      // La parte de abajo de la hoja, al pie de la pantalla.
+      await sheet.evaluate((el) => el.scrollIntoView({ block: "end", behavior: "instant" }));
+      const box = (await sheet.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width * 0.3, Math.min(box.y + box.height * 0.9, 780));
+      const field = page.getByRole("button", { name: "Texto: Texto 1" });
+      await expect(field).toHaveAttribute("aria-pressed", "true");
+      // Las propiedades se pegan abajo y la página sube lo justo para que el campo, con su asa, quede encima.
+      const props = page.getByRole("complementary", { name: "Propiedades del campo" });
+      await expect
+        .poll(async () => {
+          const f = (await field.boundingBox())!;
+          return f.y + f.height <= (await props.boundingBox())!.y;
+        })
+        .toBe(true);
+      expect((await field.boundingBox())!.y).toBeGreaterThan(0);
     });
   });
 });

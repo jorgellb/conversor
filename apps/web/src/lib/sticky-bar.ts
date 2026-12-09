@@ -1,5 +1,7 @@
 "use client";
 
+import { type RefObject, useEffect } from "react";
+
 /**
  * Barras de herramientas fijas de los editores, debajo de la cabecera.
  *
@@ -40,4 +42,39 @@ export function stickyBarRef(el: HTMLElement | null): (() => void) | undefined {
     observer.disconnect();
     parent.style.removeProperty("--barra-h");
   };
+}
+
+/** Margen entre lo que se trae a la vista y la barra o el panel fijos que lo taparían. */
+const SCROLL_GAP = 12;
+
+/**
+ * Lo que el navegador trae a la vista (el objeto que recibe el foco con Tab, `scrollIntoView`) se queda debajo de la
+ * barra fija de arriba o del panel pegado abajo en el móvil (las propiedades del diseñador de formularios, D-345): a la
+ * vista para el navegador y tapado para la persona. Mientras el editor está montado, el documento reserva esos dos
+ * huecos con `scroll-padding` (el de arriba se suma a la cabecera, como en `globals.css`); el de abajo, solo mientras
+ * el panel está pegado (`position: sticky`). Se recalcula si cambian de alto y cuando cambia `key` (p. ej., al pegarse).
+ */
+export function useStickyScrollPadding(
+  bar: RefObject<HTMLElement | null>,
+  panel: RefObject<HTMLElement | null>,
+  key: unknown,
+): void {
+  useEffect(() => {
+    const root = document.documentElement;
+    const apply = () => {
+      const top = bar.current;
+      const bottom = panel.current;
+      root.style.scrollPaddingTop = top ? `calc(var(--header-h) + ${top.offsetHeight + SCROLL_GAP}px)` : "";
+      const pinned = bottom && getComputedStyle(bottom).position === "sticky";
+      root.style.scrollPaddingBottom = pinned ? `${bottom.offsetHeight + SCROLL_GAP}px` : "";
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    for (const el of [bar.current, panel.current]) if (el) observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.scrollPaddingTop = "";
+      root.style.scrollPaddingBottom = "";
+    };
+  }, [bar, panel, key]);
 }
