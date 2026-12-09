@@ -52,10 +52,35 @@ export const MIME: Record<string, string> = {
   txt: "text/plain",
 };
 
+/** Caracteres de control y los que Windows no admite en un nombre (dentro de un ZIP nadie los cambia al descargar). */
+const UNSAFE_NAME = /[\u0000-\u001f\u007f<>:"|?*]/g;
+/**
+ * Bytes (en UTF-8) del nombre sin la extensión: con el sufijo («-p12», «-folleto») y la extensión cabe en los 255 bytes
+ * que admiten los sistemas de archivos para un nombre.
+ */
+const MAX_STEM_BYTES = 200;
+
+const utf8Length = (char: string) => {
+  const cp = char.codePointAt(0)!;
+  return cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+};
+
+/**
+ * Nombre sin carpeta ni extensión, listo para nombrar un resultado: sin caracteres que Windows no admite, sin espacios ni
+ * puntos al final y con 200 bytes como mucho (sin partir un emoji por la mitad).
+ */
 export function stem(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? name;
   const dot = base.lastIndexOf(".");
-  return (dot > 0 ? base.slice(0, dot) : base) || "archivo";
+  const clean = (dot > 0 ? base.slice(0, dot) : base).replace(UNSAFE_NAME, "_").trim();
+  let short = "";
+  let bytes = 0;
+  for (const char of clean) {
+    bytes += utf8Length(char);
+    if (bytes > MAX_STEM_BYTES) break;
+    short += char;
+  }
+  return short.trimEnd().replace(/[. ]+$/, "") || "archivo";
 }
 
 export function extOf(name: string): string {
@@ -96,39 +121,51 @@ function dropStaleXrefStreams(doc: PDFDocument): void {
   }
 }
 
+/**
+ * Un PDF sin páginas no sirve a ninguna herramienta: pdf-lib abre así un PDF cortado (reconstruye lo que encuentra y el
+ * árbol de páginas apunta a objetos que no están) y después unir-pdf fallaba con «Algo ha fallado» y girar-pdf devolvía
+ * un PDF vacío. El detalle lleva el nombre: con varios archivos, dice cuál.
+ */
+function withPages(doc: PDFDocument, file: InFile): PDFDocument {
+  if (!doc.getPageCount()) throw new ToolError("CORRUPT_FILE", `pdf_no_pages:${file.name}`);
+  return doc;
+}
+
 export async function loadPdf(
   file: InFile,
   password?: string,
   opts: { preserveXFA?: boolean } = {},
 ): Promise<PDFDocument> {
+  let doc: PDFDocument;
   try {
-    const doc = await PDFDocument.load(file.bytes, { password, updateMetadata: false, preserveXFA: opts.preserveXFA });
+    doc = await PDFDocument.load(file.bytes, { password, updateMetadata: false, preserveXFA: opts.preserveXFA });
     if (password) dropStaleXrefStreams(doc);
     // pdf-lib abre sin quejarse un PDF sin árbol de páginas y falla después, con un error suyo que llegaba como «Algo ha
     // fallado»: se recorre aquí para que sea «archivo dañado», con su salida a reparar-pdf.
     doc.getPageCount();
-    return doc;
   } catch (err) {
     const text = String((err as Error)?.message);
     if (!password && (err instanceof EncryptedPDFError || /encrypt|password/i.test(text))) {
       // Solo con contraseña de permisos se abre sin ninguna, como en cualquier lector (y como en el servidor, D-198).
       try {
-        const doc = await PDFDocument.load(file.bytes, {
+        const opened = await PDFDocument.load(file.bytes, {
           password: "",
           updateMetadata: false,
           preserveXFA: opts.preserveXFA,
         });
-        dropStaleXrefStreams(doc);
-        return doc;
-      } catch {
+        dropStaleXrefStreams(opened);
+        return withPages(opened, file);
+      } catch (inner) {
+        if (inner instanceof ToolError) throw inner;
         throw new ToolError("PASSWORD_REQUIRED", file.name);
       }
     }
     if (err instanceof EncryptedPDFError || /encrypt|password/i.test(text)) {
       throw new ToolError(password ? "WRONG_PASSWORD" : "PASSWORD_REQUIRED", file.name);
     }
-    throw new ToolError("CORRUPT_FILE", file.name);
+    throw new ToolError("CORRUPT_FILE", `pdf_damaged:${file.name}`);
   }
+  return withPages(doc, file);
 }
 
 export async function savePdf(doc: PDFDocument): Promise<Uint8Array> {

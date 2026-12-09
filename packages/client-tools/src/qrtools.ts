@@ -6,7 +6,7 @@ import { ToolError, derivedName, type InFile, type OutFile, type ToolResult } fr
 import { withFrames, type ImageEnv } from "./imageconvert";
 import { classifyPayload, type QrKind } from "./qrdata";
 import { checkPixels, type Rgba } from "./rasters";
-import { renderScale, type PdfRenderer } from "./render";
+import { openPdfFile, renderScale, type PdfRenderer } from "./render";
 import { svgToPdf } from "./svgpdf";
 import { normalizeSvgRefs, renderSvg, type WasmLoader } from "./wasmcodecs";
 
@@ -171,7 +171,7 @@ export async function leerCodigoQr(files: InFile[], o: LeerQrOptions, env: QrEnv
     };
     if (file.bytes[0] === 0x25 && file.bytes[1] === 0x50 && file.bytes[2] === 0x44 && file.bytes[3] === 0x46) {
       if (!env.renderer) throw new ToolError("INTERNAL", "Falta el renderizador de PDF");
-      const doc = await env.renderer.open(file.bytes);
+      const doc = await openPdfFile(env.renderer, file);
       try {
         const count = Math.min(doc.pageCount, MAX_PDF_PAGES);
         if (doc.pageCount > MAX_PDF_PAGES) notes.push(tx.pages(file.name, doc.pageCount, MAX_PDF_PAGES));

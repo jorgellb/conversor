@@ -18,6 +18,8 @@ import {
   type ToolResult,
 } from "./common";
 import { aplanar, cambiarTamano, variasPorHoja } from "./layout";
+import { checkImagePixels } from "./inputs";
+import { sniffImage } from "./sniff";
 import { parsePageRanges } from "./ranges";
 import type { Encoder, PdfRenderer } from "./render";
 import { notesFor, type Locale } from "./notes";
@@ -139,7 +141,9 @@ export interface ImprimirOptions {
 
 /** ¿Permite imprimir? Bit 3 de /P del diccionario /Encrypt (sin descifrar el archivo). */
 export async function printAllowed(file: InFile): Promise<boolean> {
-  const doc = await PDFDocument.load(file.bytes, { ignoreEncryption: true, updateMetadata: false });
+  // Un PDF que no se puede abrir no se decide aquí: loadPdf dice después qué le pasa (antes era «Algo ha fallado»).
+  const doc = await PDFDocument.load(file.bytes, { ignoreEncryption: true, updateMetadata: false }).catch(() => null);
+  if (!doc) return true;
   const encrypt = doc.context.trailerInfo.Encrypt;
   if (!encrypt) return true;
   const dict = doc.context.lookup(encrypt);
@@ -290,7 +294,9 @@ export async function montar(
     for (const ref of d.pages) {
       const file = files[ref.file];
       if (!file) throw new ToolError("INVALID_OPTIONS", "Página de un archivo que no existe");
-      const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+      const named = file.name.split(".").pop()?.toLowerCase() ?? "";
+      // Las imágenes, por su contenido: un PNG llamado .jpg fallaba como «archivo dañado».
+      const ext = named === "pdf" ? named : (sniffImage(file.bytes) ?? named);
       let page: PDFPage;
       if (ext === "pdf") {
         if (!sources.has(ref.file)) sources.set(ref.file, await loadPdf(file));
@@ -308,7 +314,11 @@ export async function montar(
                   throw new ToolError("UNSUPPORTED_FORMAT", file.name);
                 })
               )(file);
-        const image = ext === "jpg" || ext === "jpeg" ? await out.embedJpg(bytes) : await out.embedPng(bytes);
+        // pdf-lib decodifica los PNG enteros: una imagen enorme se rechaza antes (las demás ya pasan por toPng).
+        if (ext === "png") checkImagePixels(file);
+        const image = await (ext === "jpg" || ext === "jpeg" ? out.embedJpg(bytes) : out.embedPng(bytes)).catch(() => {
+          throw new ToolError("CORRUPT_FILE", `file_damaged:${file.name}`);
+        });
         // Las imágenes entran a su tamaño a 96 ppp (1 px = 0,75 pt).
         const w = image.width * 0.75;
         const h = image.height * 0.75;

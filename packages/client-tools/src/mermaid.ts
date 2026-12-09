@@ -101,7 +101,7 @@ export async function exportarMermaid(
   let scale = [1, 2, 3, 4].includes(Number(o.escala)) ? Number(o.escala) : 2;
   const fit = Math.floor(Math.sqrt(MAX_PIXELS / (box.width * box.height)) * 100) / 100;
   if (fit < scale) {
-    if (fit < 0.1) throw new ToolError("LIMIT_EXCEEDED", "Diagrama demasiado grande");
+    if (fit < 0.1) throw new ToolError("LIMIT_EXCEEDED", "diagram_too_big");
     scale = fit;
     notes.push(t.reduced(scale));
   }

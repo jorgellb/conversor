@@ -2,10 +2,12 @@
 // Web Worker de las herramientas de navegador (8.3): PDFium, lienzo y pdf-lib fuera del hilo principal.
 import {
   ToolError,
+  checkInputs,
   createPdfiumRenderer,
   exportXfdf,
   importXfdf,
   inspectForm,
+  openPdfFile,
   readBookmarks,
   readMetadata,
   runClientTool,
@@ -169,7 +171,8 @@ const codec: ImageCodec = {
       );
       return { width: bitmap.width, height: bitmap.height, source: bitmap };
     } catch {
-      throw new ToolError("CORRUPT_FILE", file.name);
+      // Con el nombre: entre varias fotos, dice cuál no se puede leer.
+      throw new ToolError("CORRUPT_FILE", `file_damaged:${file.name}`);
     }
   },
   async encode(img, target) {
@@ -237,7 +240,7 @@ export interface WorkerRequest {
 
 /** Páginas en JPEG para el editor, con su tamaño en puntos tal como se ven. */
 async function renderForEditor(file: InFile, scale: number, password?: string) {
-  const doc = await renderer.open(file.bytes, password);
+  const doc = await openPdfFile(renderer, file, password);
   try {
     const pages: { width: number; height: number; image: Uint8Array }[] = [];
     for (let i = 0; i < doc.pageCount; i += 1) {
@@ -253,6 +256,16 @@ async function renderForEditor(file: InFile, scale: number, password?: string) {
 }
 
 let currentId = 0;
+
+/**
+ * Código y detalle de un error para la página. Un RangeError es casi siempre memoria que no se ha podido reservar (un
+ * ArrayBuffer o un lienzo enormes): antes salía «supera los límites de tu plan», que aquí no tiene nada que ver.
+ */
+function failure(err: unknown): { code: string; detail: string } {
+  if (err instanceof ToolError) return { code: err.code, detail: err.message };
+  if ((err as Error)?.name === "RangeError") return { code: "LIMIT_EXCEEDED", detail: "browser_memory" };
+  return { code: "INTERNAL", detail: String((err as Error)?.message ?? err) };
+}
 
 // Documentos abiertos por el lector (lector-pdf): se renderiza página a página sin volver a enviar el archivo.
 const openDocs = new Map<string, PdfiumDoc>();
@@ -275,7 +288,7 @@ async function viewerRequest(
 ): Promise<boolean> {
   if (slug === "__open") {
     const file = files[0];
-    const doc = await renderer.open(file.bytes, passwords?.[file.name]);
+    const doc = await openPdfFile(renderer, file, passwords?.[file.name]);
     const docId = `d${++docSeq}`;
     openDocs.set(docId, doc);
     const pages = Array.from({ length: doc.pageCount }, (_, i) => doc.pageSize(i));
@@ -322,6 +335,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   currentId = id;
   if (slug.startsWith("__")) {
     try {
+      // Los editores y visores abren el archivo aquí: vacío o con otro contenido, el motivo (como en runClientTool).
+      checkInputs(files);
       if (await viewerRequest(id, slug, files, options, passwords)) return;
       const file = files[0];
       const password = passwords?.[file.name];
@@ -365,7 +380,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
           data: { pages: await importXfdf(file, String(options.xml ?? ""), password) },
         });
       } else if (slug === "__text") {
-        const doc = await renderer.open(file.bytes, password);
+        const doc = await openPdfFile(renderer, file, password);
         try {
           const pages = Array.from({ length: doc.pageCount }, (_, page) => ({ page, chars: doc.text(page) }));
           self.postMessage({ id, type: "done", data: { pages } });
@@ -380,8 +395,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         self.postMessage({ id, type: "done", data: await inspectForm(file, password) });
       }
     } catch (err) {
-      const code = err instanceof ToolError ? err.code : "INTERNAL";
-      self.postMessage({ id, type: "error", code, detail: String((err as Error)?.message ?? err) });
+      self.postMessage({ id, type: "error", ...failure(err) });
     }
     return;
   }
@@ -403,8 +417,6 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     const transfer = [...new Set(result.outputs.map((o) => o.bytes.buffer as ArrayBuffer))];
     self.postMessage({ id, type: "done", result }, transfer);
   } catch (err) {
-    const code =
-      err instanceof ToolError ? err.code : (err as Error)?.name === "RangeError" ? "LIMIT_EXCEEDED" : "INTERNAL";
-    self.postMessage({ id, type: "error", code, detail: String((err as Error)?.message ?? err) });
+    self.postMessage({ id, type: "error", ...failure(err) });
   }
 };

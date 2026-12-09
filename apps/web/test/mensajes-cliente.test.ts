@@ -48,7 +48,9 @@ describe("mensajes que se mandan al navegador", () => {
       // Los que sí usa la plantilla siguen ahí; con «home» de vuelta para la portada.
       for (const ns of ["tool", "errors", "result", "nav", "errorPage"]) expect(common, ns).toHaveProperty(ns);
       expect(pickMessages(all, ["home"])).toHaveProperty("home");
-      expect(JSON.stringify(common).length).toBeLessThan(20_000);
+      // 21 000 desde los textos de los archivos raros (vacío, cortado, otra extensión, imagen enorme…), que la plantilla
+      // tiene que poder enseñar sin pedir nada: cerca de 1 KB más por idioma.
+      expect(JSON.stringify(common).length).toBeLessThan(21_000);
     }
   });
 });

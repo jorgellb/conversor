@@ -17,7 +17,8 @@ import { extractExif, insertExif, resetOrientation, stripJpegMetadata } from "./
 import type { Decoded, DrawTarget, Fit, ImageCodec } from "./imagetools";
 import { insertPngExif, insertWebpExif, removeMetadata, type MetadataMode, type MetadataReport } from "./metadata";
 import type { FontKind, FontLoader, FontStyle } from "./pdfutil";
-import { checkPixels, orient, rgba, type Rgba } from "./rasters";
+import { checkImagePixels } from "./inputs";
+import { MAX_PIXELS, checkPixels, orient, rgba, type Rgba } from "./rasters";
 import { IMAGE_MIME, isAnimated, sniffImage, type SniffedImage } from "./sniff";
 import { decodeWasm, encodeAvif, encodeWebp, renderSvg, svgHasText, type SvgFit, type WasmLoader } from "./wasmcodecs";
 
@@ -211,6 +212,8 @@ export async function withFrames(
     return kind;
   }
   if (isAnimated(file.bytes, kind)) notes.push(t.animated(file.name));
+  // Antes de decodificar: con 20 000 × 20 000 el navegador reservaría 1,6 GB para luego rechazarla igualmente.
+  checkImagePixels(file, o.maxPixels ?? MAX_PIXELS);
   let img: Decoded;
   try {
     img = await codec.decode(file);

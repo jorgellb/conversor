@@ -12,6 +12,7 @@ import { comparar, marcadores } from "./f2text";
 import { crearCollage } from "./collage/tool";
 import { hitsToCsv, searchText } from "./search";
 import { imagenesAPdf, type ToPng } from "./images";
+import { DECODE_MAX_PIXELS, RESIZE_MAX_PIXELS, checkImagePixels, checkInputs, guardCodec } from "./inputs";
 import {
   FIXED_FORMAT,
   convertirImagen,
@@ -31,7 +32,7 @@ import { generarContrasena } from "./password";
 import type { FontLoader } from "./pdfutil";
 import type { WasmLoader } from "./wasmcodecs";
 import { notesFor } from "./notes";
-import { pdfAImagenes, type Encoder, type PdfRenderer } from "./render";
+import { openPdfFile, pdfAImagenes, type Encoder, type PdfRenderer } from "./render";
 import { marcaDeAgua, numerar, type Rasterizer } from "./stamp";
 
 export * from "./common";
@@ -81,12 +82,13 @@ export { safeUri } from "./pdfium";
 export { NOTES, notesFor } from "./notes";
 export type { PdfMetadata } from "./edit";
 export type { EditModel, EditObject, PageEdit, FormFieldInfo, FormInfo, FieldType } from "./edit";
-export { renderScale, toGray, stack } from "./render";
+export { openPdfFile, renderScale, toGray, stack } from "./render";
 export { randomInt, entropyBits } from "./password";
 export type { ImageCodec, Decoded, DrawTarget, Fit, ImageFormat } from "./imagetools";
 export type { Rgba } from "./rasters";
 export type { WasmLoader, WasmName } from "./wasmcodecs";
-export { sniffImage } from "./sniff";
+export { imageSize, sniffImage } from "./sniff";
+export { DECODE_MAX_PIXELS, checkImagePixels, checkInputs } from "./inputs";
 // glTF Transform solo se carga cuando hace falta (D-257): sus dependencias (ndarray) construyen funciones a partir de
 // texto, que la CSP prohíbe; importarlo aquí rompía todas las páginas que usan este índice en el hilo principal.
 export type { Feature, GcodeLayer, GcodeModel } from "./gcode3d";
@@ -223,6 +225,9 @@ export async function unlockInputs(
   );
 }
 
+/** Herramientas que abren cada archivo según lo que es por dentro, no por su extensión. */
+const BY_CONTENT = new Set(["leer-codigo-qr"]);
+
 export async function runClientTool(
   slug: string,
   inputs: InFile[],
@@ -230,10 +235,21 @@ export async function runClientTool(
   env: ClientEnv = {},
 ): Promise<ToolResult> {
   const p = env.progress;
+  // Vacío o con otro contenido que el de su extensión: el motivo, antes de que el lector falle sin decir por qué.
+  checkInputs(inputs, BY_CONTENT.has(slug));
   const common = typeof options?.contrasena === "string" ? options.contrasena : undefined;
   const files = await unlockInputs(inputs, env.passwords, common);
-  // JPEG, PNG y WebP de las herramientas de imagen con MozJPEG, oxipng y libwebp (D-150).
-  const codec = env.codec && env.wasm ? wasmEncoding(env.codec, env.wasm) : env.codec;
+  // JPEG, PNG y WebP de las herramientas de imagen con MozJPEG, oxipng y libwebp (D-150); ninguna imagen se decodifica
+  // si declara más píxeles de los que caben en la pestaña.
+  const guarded =
+    env.codec && guardCodec(env.codec, slug === "redimensionar-imagen" ? RESIZE_MAX_PIXELS : DECODE_MAX_PIXELS);
+  const codec = guarded && env.wasm ? wasmEncoding(guarded, env.wasm) : guarded;
+  const toPng: ToPng | undefined =
+    env.toPng &&
+    (async (file) => {
+      checkImagePixels(file);
+      return env.toPng!(file);
+    });
   const images: ImageEnv = { codec, wasm: env.wasm, fonts: env.fonts, progress: p, locale: env.locale };
   if (Object.hasOwn(FIXED_FORMAT, slug))
     return convertirImagen(files, { ...options, formato: FIXED_FORMAT[slug] }, images);
@@ -289,7 +305,7 @@ export async function runClientTool(
     case "webp-a-pdf":
     case "gif-a-pdf":
     case "bmp-a-pdf":
-      return imagenesAPdf(files, options, env.toPng, p, env.locale);
+      return imagenesAPdf(files, options, toPng, p, env.locale);
     case "pdf-a-jpg":
     case "pdf-a-png":
     case "pdf-a-webp":
@@ -349,7 +365,7 @@ export async function runClientTool(
     case "imprimir-pdf":
       return imprimir(files, options, { renderer: env.renderer, encoder: env.encoder, locale: env.locale }, p);
     case "montar-pdf":
-      return montar(files, options, env.toPng, p);
+      return montar(files, options, toPng, p);
     case "marcadores-pdf":
       return marcadores(files, options);
     case "comparar-pdf":
@@ -357,7 +373,7 @@ export async function runClientTool(
       const renderer = env.renderer as PdfiumRenderer | undefined;
       if (!renderer || !("open" in renderer)) throw new ToolError("INTERNAL", "Falta PDFium");
       const textOf = async (file: InFile) => {
-        const doc = await renderer.open(file.bytes);
+        const doc = await openPdfFile(renderer, file);
         try {
           return Array.from({ length: doc.pageCount }, (_, page) => ({ page, chars: doc.text(page) }));
         } finally {

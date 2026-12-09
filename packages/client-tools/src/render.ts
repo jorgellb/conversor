@@ -1,6 +1,7 @@
 // pdf-a-jpg, pdf-a-png y pdf-a-imagenes en el navegador (A.9): PDFium renderiza y aquí se decide el resto.
 import { MIME, ToolError, stem, zipOutputs, type InFile, type OutFile, type Progress, type ToolResult } from "./common";
 import { parsePageRanges } from "./ranges";
+import { megapixels } from "./rasters";
 
 export interface PdfAImagenesOptions {
   formato: "jpg" | "png" | "webp";
@@ -33,6 +34,32 @@ export interface PdfRenderer {
 
 export type Encoder = (img: Raster, format: "jpg" | "png" | "webp", quality: number) => Promise<Uint8Array>;
 
+/**
+ * Abre con PDFium un archivo de la persona. Los errores llevan su nombre: el de la contraseña permite a la interfaz
+ * pedirla (D-17) y el de un archivo dañado dice cuál es (`pdf_damaged:nombre`). Un PDF sin páginas es un archivo
+ * dañado: antes pdf-a-jpg devolvía un ZIP vacío y el lector, una página en blanco.
+ */
+export async function openPdfFile<D extends RenderDoc>(
+  renderer: { open(bytes: Uint8Array, password?: string): Promise<D> },
+  file: InFile,
+  password?: string,
+): Promise<D> {
+  let doc: D;
+  try {
+    doc = await renderer.open(file.bytes, password);
+  } catch (err) {
+    if (!(err instanceof ToolError)) throw err;
+    if (err.code === "CORRUPT_FILE") throw new ToolError("CORRUPT_FILE", `pdf_damaged:${file.name}`);
+    if (err.code === "PASSWORD_REQUIRED" || err.code === "WRONG_PASSWORD") throw new ToolError(err.code, file.name);
+    throw err;
+  }
+  if (!doc.pageCount) {
+    doc.close();
+    throw new ToolError("CORRUPT_FILE", `pdf_no_pages:${file.name}`);
+  }
+  return doc;
+}
+
 /** Escala para los DPI pedidos sin pasar del límite de píxeles por página (12.3). */
 export function renderScale(size: { width: number; height: number }, dpi: number, maxPixels: number): number {
   const scale = dpi / 72;
@@ -56,11 +83,17 @@ export function toGray(img: Raster, threshold?: number): Raster {
   return { width: img.width, height: img.height, data: out };
 }
 
+/** «Una sola imagen» de `width` × `height` que no cabe: `stack_pixels:900>50` (megapíxeles y máximo). */
+function checkStack(width: number, height: number, maxPixels: number): void {
+  if (width * height > maxPixels)
+    throw new ToolError("LIMIT_EXCEEDED", `stack_pixels:${megapixels(width, height, maxPixels)}`);
+}
+
 /** Une varias páginas en vertical, centradas y con fondo blanco («una sola imagen»). */
 export function stack(images: Raster[], maxPixels: number): Raster {
   const width = Math.max(...images.map((i) => i.width));
   const height = images.reduce((n, i) => n + i.height, 0);
-  if (width * height > maxPixels) throw new ToolError("LIMIT_EXCEEDED", "La imagen resultante es demasiado grande");
+  checkStack(width, height, maxPixels);
   const data = new Uint8ClampedArray(width * height * 4).fill(255);
   let top = 0;
   for (const img of images) {
@@ -86,16 +119,22 @@ export async function pdfAImagenes(
   const images: OutFile[] = [];
   const many = files.length > 1;
   for (const [fileIndex, file] of files.entries()) {
-    let doc: RenderDoc;
-    try {
-      doc = await renderer.open(file.bytes, passwords[file.name]);
-    } catch (err) {
-      // El nombre del archivo permite a la interfaz pedir su contraseña (D-17).
-      if (err instanceof ToolError) throw new ToolError(err.code, file.name);
-      throw err;
-    }
+    const doc = await openPdfFile(renderer, file, passwords[file.name]);
     try {
       const indices = parsePageRanges(o.paginas, doc.pageCount);
+      if (o.salida === "una_sola") {
+        // Antes de renderizar: con 600 páginas se guardaban todas en memoria (unos 2 GB) para rechazarlas al final.
+        const sizes = indices.map((i) => {
+          const size = doc.pageSize(i);
+          const scale = renderScale(size, o.dpi, maxPixels);
+          return { width: Math.round(size.width * scale), height: Math.round(size.height * scale) };
+        });
+        checkStack(
+          Math.max(...sizes.map((s) => s.width)),
+          sizes.reduce((n, s) => n + s.height, 0),
+          maxPixels,
+        );
+      }
       const rendered: Raster[] = [];
       for (const [n, i] of indices.entries()) {
         let img = await doc.render(i, renderScale(doc.pageSize(i), o.dpi, maxPixels));

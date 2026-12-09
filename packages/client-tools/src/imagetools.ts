@@ -142,7 +142,7 @@ export function targetSize(w: number, h: number, o: RedimensionarOptions): { wid
   }
   width = Math.max(1, Math.round(width));
   height = Math.max(1, Math.round(height));
-  if (width > MAX_SIDE || height > MAX_SIDE) throw new ToolError("LIMIT_EXCEEDED", "Dimensiones demasiado grandes");
+  if (width > MAX_SIDE || height > MAX_SIDE) throw new ToolError("LIMIT_EXCEEDED", `resize_side:>${MAX_SIDE}`);
   return { width, height };
 }
 

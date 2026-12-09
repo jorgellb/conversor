@@ -13,6 +13,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { imageSize } from "@conversor/client-tools/sniff";
+
 import { askViewer, askWorker, ClientToolError } from "@/lib/client-runner";
 import { extOf, formatSize, nameParts } from "@/lib/file-name";
 
@@ -30,6 +32,11 @@ const IMAGE_THUMB = new Set(["jpg", "png", "webp", "gif", "bmp", "avif", "tiff",
 /** Más que esto no se decodifica ni se abre solo para la miniatura. */
 const IMAGE_THUMB_MAX = 50 * 1024 * 1024;
 const PDF_THUMB_MAX = 100 * 1024 * 1024;
+/**
+ * Ni más píxeles que esto: la miniatura se decodifica en la página, y un PNG de 20 000 × 20 000 que ocupa 1 MB pedía
+ * 1,6 GB. Se enseñan sus medidas, leídas de la cabecera; la herramienta dice después si puede con ella.
+ */
+const IMAGE_THUMB_PIXELS = 50_000_000;
 /** Si el motor se ha caído (o se ha cancelado una tarea y con ella el worker), la lista no se queda esperando. */
 const THUMB_TIMEOUT_MS = 20_000;
 
@@ -64,6 +71,8 @@ async function canvasUrl(source: CanvasImageSource, width: number, height: numbe
 
 /** La imagen, reducida aquí: se decodifica una sola vez y lo que queda en memoria es la miniatura. */
 async function imageThumb(file: File): Promise<Thumb> {
+  const size = imageSize(new Uint8Array(await file.slice(0, 256 * 1024).arrayBuffer()));
+  if (size && size.width * size.height > IMAGE_THUMB_PIXELS) return { url: null, ...size };
   const bitmap = await createImageBitmap(file);
   try {
     return { url: await canvasUrl(bitmap, bitmap.width, bitmap.height), width: bitmap.width, height: bitmap.height };

@@ -26,6 +26,8 @@ import {
   type ToolResult,
 } from "./common";
 import { exifOrientation, extractExif } from "./exif";
+import { checkImagePixels } from "./inputs";
+import { sniffImage } from "./sniff";
 import { addOutline } from "./pdfutil";
 import { notesFor, type Locale } from "./notes";
 
@@ -104,16 +106,23 @@ export function placement(o: ImagenesAPdfOptions, page: [number, number], w: num
 const MIRRORED = new Set([2, 4, 5, 7]);
 
 async function embed(doc: PDFDocument, file: InFile, toPng?: ToPng): Promise<{ image: PDFImage; orientation: number }> {
-  const ext = extOf(file.name);
+  // Por el contenido y no por la extensión: un PNG llamado .jpg salía como «archivo dañado».
+  const ext = sniffImage(file.bytes) ?? extOf(file.name);
   try {
     if (ext === "jpg") {
       const orientation = exifOrientation(extractExif(file.bytes));
       if (toPng && MIRRORED.has(orientation)) return { image: await doc.embedPng(await toPng(file)), orientation: 1 };
       return { image: await doc.embedJpg(file.bytes), orientation };
     }
-    if (ext === "png") return { image: await doc.embedPng(file.bytes), orientation: 1 };
-  } catch {
-    throw new ToolError("CORRUPT_FILE", file.name);
+    // pdf-lib decodifica el PNG entero para separar la transparencia: con 20 000 × 20 000, 1,6 GB y la pestaña sin memoria.
+    if (ext === "png") {
+      checkImagePixels(file);
+      return { image: await doc.embedPng(file.bytes), orientation: 1 };
+    }
+  } catch (err) {
+    if (err instanceof ToolError) throw err;
+    // Con el nombre y su texto: entre varias fotos, dice cuál está dañada.
+    throw new ToolError("CORRUPT_FILE", `file_damaged:${file.name}`);
   }
   if (!toPng) throw new ToolError("UNSUPPORTED_FORMAT", file.name);
   return { image: await doc.embedPng(await toPng(file)), orientation: 1 };

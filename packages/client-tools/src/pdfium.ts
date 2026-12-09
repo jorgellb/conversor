@@ -178,7 +178,7 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
             const width = Math.max(1, Math.round(m.FPDF_GetPageWidthF(page) * scale));
             const height = Math.max(1, Math.round(m.FPDF_GetPageHeightF(page) * scale));
             const bitmap = m.FPDFBitmap_Create(width, height, 1);
-            if (!bitmap) throw new ToolError("LIMIT_EXCEEDED", "Sin memoria para renderizar la página");
+            if (!bitmap) throw new ToolError("LIMIT_EXCEEDED", "browser_memory");
             try {
               m.FPDFBitmap_FillRect(bitmap, 0, 0, width, height, 0xffffffff);
               m.FPDF_RenderPageBitmap(bitmap, page, 0, 0, width, height, 0, FPDF_ANNOT | FPDF_REVERSE_BYTE_ORDER);
@@ -382,7 +382,7 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
                 const w = Math.max(1, Math.ceil((vx1 - vx0) * k));
                 const h = Math.max(1, Math.ceil((vy1 - vy0) * k));
                 const bitmap = m.FPDFBitmap_Create(w, h, 1);
-                if (!bitmap) throw new ToolError("LIMIT_EXCEEDED", "Sin memoria para redactar");
+                if (!bitmap) throw new ToolError("LIMIT_EXCEEDED", "browser_memory");
                 let visible = false;
                 try {
                   m.FPDFBitmap_FillRect(bitmap, 0, 0, w, h, 0x00000000);
