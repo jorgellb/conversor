@@ -192,6 +192,7 @@
     "related": "Related tools",
     "rate": "Was this helpful?",
     "rated": "Thanks for your rating.",
+    "rateStars": "{n, plural, one {# star} other {# stars}} out of 5",
     "report": "Report a problem",
     "reportPlaceholder": "Tell us what went wrong (no personal data, please).",
     "send": "Send",

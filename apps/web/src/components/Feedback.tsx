@@ -41,7 +41,7 @@ export function Feedback({ tool }: { tool: string }) {
               key={n}
               type="button"
               className="btn-secondary btn px-3 py-1"
-              aria-label={`${n} / 5`}
+              aria-label={t("rateStars", { n })}
               onClick={() => {
                 setRated(true);
                 setRateFailed(false);

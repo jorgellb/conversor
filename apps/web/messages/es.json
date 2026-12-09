@@ -192,6 +192,7 @@
     "related": "Herramientas relacionadas",
     "rate": "¿Te ha sido útil?",
     "rated": "Gracias por tu valoración.",
+    "rateStars": "{n, plural, one {# estrella} other {# estrellas}} de 5",
     "report": "Informar de un problema",
     "reportPlaceholder": "Cuéntanos qué ha fallado (sin datos personales).",
     "send": "Enviar",
