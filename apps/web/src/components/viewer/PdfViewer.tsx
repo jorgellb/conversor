@@ -704,174 +704,177 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Fija arriba solo desde sm: en un móvil la barra ocupa cuatro filas (un tercio de la pantalla) y tapaba la lectura. */}
+      {/* Fija arriba solo desde sm. En el móvil ocupaba cinco filas (500 px de 740): ahora es una fila que se desliza. */}
       <div
-        className="card z-20 flex flex-wrap items-center gap-2 p-2 text-sm sm:sticky sm:top-[var(--header-h)]"
+        className="card z-20 p-2 text-sm sm:sticky sm:top-[var(--header-h)]"
         role="toolbar"
         aria-label={t("toolbar")}
         style={{ background: "var(--bg)" }}
       >
-        <button
-          type="button"
-          className="btn-secondary btn min-w-9 px-2"
-          aria-pressed={panel !== null}
-          aria-label={t("panel")}
-          title={t("panel")}
-          onClick={() => setPanel(panel ? null : "thumbs")}
-        >
-          ☰
-        </button>
-        <button
-          type="button"
-          className="btn-secondary btn min-w-9 px-2"
-          onClick={() => goTo(current - 1)}
-          disabled={current <= 1}
-          aria-label={t("prev")}
-        >
-          ‹
-        </button>
-        <form
-          className="flex items-center gap-1"
-          onSubmit={(e) => {
-            e.preventDefault();
-            goTo(Number(pageInput) || 1);
-          }}
-        >
-          <label className="sr-only" htmlFor="lector-pagina">
-            {t("page")}
-          </label>
-          <input
-            id="lector-pagina"
-            className="field w-16 text-center"
-            inputMode="numeric"
-            value={pageInput}
-            onChange={(e) => setPageInput(e.target.value)}
-          />
-          <span aria-live="polite">{t("of", { total: doc.pages.length })}</span>
-        </form>
-        <button
-          type="button"
-          className="btn-secondary btn min-w-9 px-2"
-          onClick={() => goTo(current + 1)}
-          disabled={current >= doc.pages.length}
-          aria-label={t("next")}
-        >
-          ›
-        </button>
-        <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} aria-hidden />
-        <button
-          type="button"
-          className="btn-secondary btn min-w-9 px-2"
-          onClick={() => stepZoom(-1)}
-          aria-label={t("zoomOut")}
-        >
-          −
-        </button>
-        <label className="sr-only" htmlFor="lector-zoom">
-          {t("zoom")}
-        </label>
-        <select
-          id="lector-zoom"
-          className="field w-auto"
-          value={fit ?? String(zoom)}
-          onChange={(e) =>
-            e.target.value === "width" || e.target.value === "page"
-              ? setFit(e.target.value)
-              : setManualZoom(Number(e.target.value))
-          }
-        >
-          <option value="width">{t("fitWidth")}</option>
-          <option value="page">{t("fitPage")}</option>
-          {!fit && !ZOOMS.includes(zoom) && <option value={String(zoom)}>{Math.round(zoom * 100)} %</option>}
-          {ZOOMS.map((z) => (
-            <option key={z} value={String(z)}>
-              {Math.round(z * 100)} %
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="btn-secondary btn min-w-9 px-2"
-          onClick={() => stepZoom(1)}
-          aria-label={t("zoomIn")}
-        >
-          +
-        </button>
-        <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} aria-hidden />
-        <form
-          className="flex items-center gap-1"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void search();
-          }}
-        >
-          <input
-            className="field w-40"
-            type="search"
-            aria-label={t("search")}
-            placeholder={t("search")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <button type="submit" className="btn-secondary btn" disabled={searching}>
-            {searching ? t("searching") : t("searchButton")}
+        <div className="fila-desliza flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="btn-secondary btn min-w-9 px-2"
+            aria-pressed={panel !== null}
+            aria-label={t("panel")}
+            title={t("panel")}
+            onClick={() => setPanel(panel ? null : "thumbs")}
+          >
+            ☰
           </button>
-        </form>
-        {matches && (
-          <span className="flex items-center gap-1" aria-live="polite">
-            {matches.length ? t("matches", { current: matchIndex + 1, total: matches.length }) : t("noMatches")}
-            <button
-              type="button"
-              className="btn-secondary btn min-w-9 px-2"
-              onClick={() => stepMatch(-1)}
-              disabled={!matches.length}
-              aria-label={t("prevMatch")}
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              className="btn-secondary btn min-w-9 px-2"
-              onClick={() => stepMatch(1)}
-              disabled={!matches.length}
-              aria-label={t("nextMatch")}
-            >
-              ↓
-            </button>
-          </span>
-        )}
-        <span className="flex-1" />
-        {url && file && (
-          <a className="btn-secondary btn" href={url} download={file.name}>
-            {tt("download")}
-          </a>
-        )}
-        <button type="button" className="btn-secondary btn" onClick={print} disabled={!url}>
-          {t("print")}
-        </button>
-        <label className="btn-secondary btn cursor-pointer">
-          {t("openOther")}
-          <input
-            type="file"
-            accept={accept}
-            className="sr-only"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (f) openAny(f);
+          <button
+            type="button"
+            className="btn-secondary btn min-w-9 px-2"
+            onClick={() => goTo(current - 1)}
+            disabled={current <= 1}
+            aria-label={t("prev")}
+          >
+            ‹
+          </button>
+          <form
+            className="flex items-center gap-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              goTo(Number(pageInput) || 1);
             }}
-          />
-        </label>
+          >
+            <label className="sr-only" htmlFor="lector-pagina">
+              {t("page")}
+            </label>
+            <input
+              id="lector-pagina"
+              className="field w-16 text-center"
+              inputMode="numeric"
+              value={pageInput}
+              onChange={(e) => setPageInput(e.target.value)}
+            />
+            <span aria-live="polite">{t("of", { total: doc.pages.length })}</span>
+          </form>
+          <button
+            type="button"
+            className="btn-secondary btn min-w-9 px-2"
+            onClick={() => goTo(current + 1)}
+            disabled={current >= doc.pages.length}
+            aria-label={t("next")}
+          >
+            ›
+          </button>
+          <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} aria-hidden />
+          <button
+            type="button"
+            className="btn-secondary btn min-w-9 px-2"
+            onClick={() => stepZoom(-1)}
+            aria-label={t("zoomOut")}
+          >
+            −
+          </button>
+          <label className="sr-only" htmlFor="lector-zoom">
+            {t("zoom")}
+          </label>
+          <select
+            id="lector-zoom"
+            className="field w-auto"
+            value={fit ?? String(zoom)}
+            onChange={(e) =>
+              e.target.value === "width" || e.target.value === "page"
+                ? setFit(e.target.value)
+                : setManualZoom(Number(e.target.value))
+            }
+          >
+            <option value="width">{t("fitWidth")}</option>
+            <option value="page">{t("fitPage")}</option>
+            {!fit && !ZOOMS.includes(zoom) && <option value={String(zoom)}>{Math.round(zoom * 100)} %</option>}
+            {ZOOMS.map((z) => (
+              <option key={z} value={String(z)}>
+                {Math.round(z * 100)} %
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn-secondary btn min-w-9 px-2"
+            onClick={() => stepZoom(1)}
+            aria-label={t("zoomIn")}
+          >
+            +
+          </button>
+          <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} aria-hidden />
+          <form
+            className="flex items-center gap-1"
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void search();
+            }}
+          >
+            <input
+              className="field w-40"
+              type="search"
+              aria-label={t("search")}
+              placeholder={t("search")}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <button type="submit" className="btn-secondary btn" disabled={searching}>
+              {searching ? t("searching") : t("searchButton")}
+            </button>
+          </form>
+          {matches && (
+            <span className="flex items-center gap-1" aria-live="polite">
+              {matches.length ? t("matches", { current: matchIndex + 1, total: matches.length }) : t("noMatches")}
+              <button
+                type="button"
+                className="btn-secondary btn min-w-9 px-2"
+                onClick={() => stepMatch(-1)}
+                disabled={!matches.length}
+                aria-label={t("prevMatch")}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className="btn-secondary btn min-w-9 px-2"
+                onClick={() => stepMatch(1)}
+                disabled={!matches.length}
+                aria-label={t("nextMatch")}
+              >
+                ↓
+              </button>
+            </span>
+          )}
+          <span className="flex-1" />
+          {url && file && (
+            <a className="btn-secondary btn" href={url} download={file.name}>
+              {tt("download")}
+            </a>
+          )}
+          <button type="button" className="btn-secondary btn" onClick={print} disabled={!url}>
+            {t("print")}
+          </button>
+          <label className="btn-secondary btn cursor-pointer">
+            {t("openOther")}
+            <input
+              type="file"
+              accept={accept}
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) openAny(f);
+              }}
+            />
+          </label>
+        </div>
       </div>
       {matches && !matches.length && text && text.every((p) => !p.chars.some((c) => c.ch.trim())) && (
         <p className="muted text-sm">{t("noText")}</p>
       )}
-      <div className="flex gap-3">
+      {/* En el móvil el panel va encima de las páginas: al lado dejaba la página en 120 px de ancho. */}
+      <div className="flex gap-3 max-sm:flex-col">
         {panel && (
           <aside
             ref={setAside}
-            className="card flex h-[78vh] w-44 shrink-0 flex-col gap-2 overflow-auto p-2"
+            className="card flex h-[78svh] w-44 shrink-0 flex-col gap-2 overflow-auto p-2 max-sm:h-[40svh] max-sm:w-full"
             aria-label={t("panel")}
           >
             <div
@@ -928,7 +931,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
         )}
         <div
           ref={scroller}
-          className="relative flex h-[78vh] min-w-0 flex-1 flex-col overflow-auto rounded-lg p-4"
+          className="relative flex h-[78svh] min-w-0 flex-1 flex-col overflow-auto rounded-lg p-4"
           style={{ gap: GAP, background: "var(--line)" }}
           role="region"
           aria-label={file?.name ?? ""}
