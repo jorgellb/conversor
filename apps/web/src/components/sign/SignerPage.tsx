@@ -242,7 +242,10 @@ export function SignerPage() {
                 {s.code_sent ? t("resend") : t("sendCode")}
               </button>
             </div>
-            {s.code_sent && <p className="muted text-sm">{t("codeSent")}</p>}
+            {/* Se anuncia al lector de pantalla: el botón no cambia de sitio y no había otra señal de que salió. */}
+            <p className="muted text-sm" role="status">
+              {s.code_sent ? t("codeSent") : ""}
+            </p>
           </div>
           <label className="flex flex-col gap-1">
             {t("code")}
