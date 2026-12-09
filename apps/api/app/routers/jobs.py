@@ -26,6 +26,8 @@ from core.storage import Store
 router = APIRouter(prefix="/v1", tags=["trabajos"])
 log = logging.getLogger("api")
 MAX_OPTIONS_BYTES = 1024 * 1024
+# Cuerpo de POST /v1/jobs: las opciones llegan casi con el mismo tamaño con que se miden, más herramienta e ids (D-341).
+MAX_BODY_BYTES = MAX_OPTIONS_BYTES + 256 * 1024
 FINAL = {"succeeded", "failed", "cancelled", "expired"}
 
 # Sustituible en pruebas para ejecutar los trabajos de forma síncrona.

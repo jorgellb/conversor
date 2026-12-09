@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.body_limit import BodyLimit
 from app.deps import client_ip, locale_of
 from app.routers import admin, ai, billing, health, imports, jobs, me, panel, session, share, signreq, tools
 from core.errors import AppError, ErrorCode, message
@@ -68,6 +69,11 @@ def create_app() -> FastAPI:
             # Datos personales y enlaces de descarga firmados: que no los guarde ninguna caché intermedia.
             response.headers.setdefault("Cache-Control", "no-store")
         return response
+
+    # Tope del cuerpo por fuera de `guard` (no gasta el límite por minuto) y por dentro de CORS (el 413 lo lleva).
+    # Las opciones de un trabajo pueden llegar a MAX_OPTIONS_BYTES; lo demás cabe de sobra en el tope general.
+    app.add_middleware(BodyLimit, default=settings.API_MAX_BODY_BYTES,
+                       limits={("POST", "/v1/jobs"): max(settings.API_MAX_BODY_BYTES, jobs.MAX_BODY_BYTES)})
 
     # Después de `guard` para quedar por fuera: así también llevan CORS el 429 y el 500.
     app.add_middleware(
