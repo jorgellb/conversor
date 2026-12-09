@@ -1,7 +1,47 @@
 {
   "meta": {
     "homeTitle": "Free PDF tools and file converter",
-    "homeDescription": "Merge, split, compress and convert PDFs, Office documents, images and audio. Many tools run in your browser, so your file never leaves your device."
+    "homeDescription": "Merge, split, compress and convert PDFs, Office documents, images and audio. Many tools run in your browser, so your file never leaves your device.",
+    "toolTitle": {
+      "local": "{name} online for free, no uploads",
+      "localNoFiles": "{name} online for free, in your browser",
+      "free": "{name} online for free, nothing to install",
+      "pass": "{name} online, nothing to install",
+      "shortFree": "{name} online for free",
+      "short": "{name} online"
+    },
+    "toolDescription": {
+      "local": "{summary} Free, no sign-up, and your file never leaves your device.",
+      "localNoFiles": "{summary} Free, no sign-up and nothing to install.",
+      "free": "{summary} Free, no sign-up, nothing to install; your file is deleted within {hours, plural, one {# hour} other {# hours}}.",
+      "pass": "{summary} With the €1 24-hour pass: no subscription, invoice included.",
+      "mixed": "{summary} Free with some options; the rest with the €1 24-hour pass."
+    },
+    "toolDescriptionShort": {
+      "local": "{summary} Free, and your file never leaves your device.",
+      "localNoFiles": "{summary} Free, in your browser.",
+      "free": "{summary} Free, nothing to install.",
+      "pass": "{summary} With the €1 24-hour pass.",
+      "mixed": "{summary} Free or with the €1 24-hour pass."
+    },
+    "passOffer": "24-hour pass",
+    "categoryTitles": {
+      "pdf": "Online PDF tools: merge, compress and edit",
+      "office": "Office tools: Word, Excel and PowerPoint",
+      "image": "Image tools: convert and compress images",
+      "audio": "Audio tools: convert, trim and join audio",
+      "video": "Video tools: compress, trim and convert",
+      "ai": "AI tools: summarise and translate PDFs",
+      "data": "Data tools: CSV, JSON, XML and Excel",
+      "3d": "3D tools: convert and repair STL and OBJ",
+      "sign": "Electronic signature: sign PDFs online",
+      "invoice": "Invoices: create and validate e-invoices"
+    },
+    "pageTitles": {
+      "conversorPdf": "PDF converter: convert files to and from PDF",
+      "crearPdf": "Create a PDF online: from files or from scratch",
+      "convertirArchivo": "File converter: an online universal converter"
+    }
   },
   "nav": {
     "skip": "Skip to content",
@@ -326,7 +366,7 @@
   "contact": {
     "eyebrow": "Contact",
     "title": "Contact",
-    "description": "Write to us with a question, a problem with a file or a payment, or to report abuse.",
+    "description": "Write to us with a question, a problem with a file or a payment, or to report abuse. We reply on working days.",
     "intro": "Write to us with a question, a problem with a file or a payment. We reply on working days.",
     "write": "Write to {email}",
     "helpFirst": "Many questions are already answered in <help>Help</help>.",
@@ -526,7 +566,7 @@
         "a": "Every light tool: merge, split, compress, rotate, protect, sign, convert images, short audio and much more, with or without an account."
       }
     },
-    "metaTitle": "Pricing: almost everything free, 24-hour pass for €1"
+    "metaTitle": "Pricing: almost all free, €1 for a 24-hour pass"
   },
   "account": {
     "eyebrow": "Your account",
@@ -2643,13 +2683,13 @@
       "pdf": "Merge, split, compress, edit, sign and convert PDFs online for free, often without the file ever leaving your browser.",
       "office": "Convert Word, Excel, PowerPoint, OpenDocument and e-books to PDF and between each other, keeping the formatting.",
       "image": "Convert, compress, resize and clean up photos and images (JPG, PNG, WebP, HEIC, AVIF, SVG and RAW) and remove their background.",
-      "audio": "Convert, trim, join and transcribe audio: MP3, WAV, OGG, FLAC, M4A and MIDI, with nothing to install.",
-      "video": "Compress, trim, rotate and convert video to MP4, WebM or GIF straight from the web.",
+      "audio": "Convert, trim, join and transcribe audio: MP3, WAV, OGG, FLAC, M4A and MIDI, with nothing to install. Normalise the volume or change the speed.",
+      "video": "Compress, trim, rotate and convert video to MP4, WebM or GIF straight from the web. Remove the audio or create subtitles.",
       "ai": "Summarise, translate and ask your documents, create study cards and questions and extract text from images and receipts with AI.",
       "data": "Convert CSV, JSON, XML, YAML and Excel, GPX, KML and Shapefile maps, calendars, contacts, mailboxes, fonts and archives.",
-      "3d": "Convert and repair 3D models (STL, 3MF, OBJ, STEP, GLB) and prepare G-code for your printer.",
+      "3d": "Convert and repair 3D models (STL, 3MF, OBJ, STEP, GLB) and prepare G-code for your printer. 3D and G-code viewers in your browser.",
       "sign": "Sign PDFs with a certificate or by hand, request signatures from other people and verify electronic signatures.",
-      "invoice": "Create PDF invoices and Facturae, UBL and Factur-X e-invoices, and validate them before sending."
+      "invoice": "Create PDF invoices and Facturae, UBL and Factur-X e-invoices, and validate them before sending. Turn a PDF into an e-invoice too."
     },
     "intros": {
       "pdf": "Everything you can do to a PDF in one place: organise pages, reduce its size, protect it, convert it to Word, Excel or images and back. Tools marked “in your browser” work without uploading the file.",
