@@ -1,6 +1,6 @@
 # tusd (4.2)
 
-Imagen oficial `tusproject/tusd:v2.10.1`, con estos flags en `command:` (los dos Compose):
+Imagen oficial `tusproject/tusd:v2.10.4`, con estos flags en `command:` (los dos Compose):
 
 - `-upload-dir=/srv/files/uploads`, `-base-path=/files/`, `-behind-proxy`, `-max-size` igual al máximo del plan Pro;
 - `-disable-download`: tusd nunca sirve lo subido (las descargas van por `files` con token firmado);

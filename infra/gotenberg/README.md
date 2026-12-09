@@ -1,6 +1,6 @@
 # Gotenberg (12.2)
 
-Dos instancias de la imagen oficial `gotenberg/gotenberg:8.39.0`; los flags van en `command:` de cada Compose.
+Dos instancias de la imagen oficial `gotenberg/gotenberg:8.40.0`; los flags van en `command:` de cada Compose.
 
 | Instancia | Recibe | Red | Flags de salida |
 | --- | --- | --- | --- |
