@@ -47,7 +47,9 @@ export function MermaidView({ spec }: { spec: ClientSpec }) {
   const properties = spec.schema.properties;
   const [values, setValues] = useState<Values>(() => defaultsOf(properties));
   const [code, setCode] = useState<string>(EXAMPLES[locale].flowchart);
-  const [name, setName] = useState("diagrama");
+  // Nombre del archivo que se descarga, en el idioma de la página (en /en salía «diagrama»).
+  const fallbackName = locale === "en" ? "diagram" : "diagrama";
+  const [name, setName] = useState(fallbackName);
   const [preview, setPreview] = useState<{ url: string; svg: string } | null>(null);
   const [problem, setProblem] = useState<{ message: string; line: number | null } | null>(null);
   const [rendering, setRendering] = useState(false);
@@ -155,7 +157,7 @@ export function MermaidView({ spec }: { spec: ClientSpec }) {
       return;
     }
     setCode(codeFromFile(await file.text()));
-    setName(file.name.replace(/\.[^.]+$/, "") || "diagrama");
+    setName(file.name.replace(/\.[^.]+$/, "") || fallbackName);
     setStatus(t("opened", { name: file.name }));
   }
 
