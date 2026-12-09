@@ -42,6 +42,7 @@ import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import { printPdf } from "@/lib/print";
 import type { ClientSpec } from "@/lib/registry";
 import { onTablistKeyDown } from "@/lib/tabs";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { OptionsForm, defaultsOf } from "../../OptionsForm";
 import { CameraDialog } from "../../f5/collage/CameraDialog";
@@ -195,6 +196,7 @@ export function CardView({ spec }: { spec: ClientSpec }) {
   const [status, setStatus] = useState("");
   const [fontsVersion, setFontsVersion] = useState(0);
   const [result, setResult] = useState<Result>({ kind: "idle" });
+  const resultLink = useFocusWhenLost<HTMLAnchorElement>(result.kind === "done" ? result : null);
   const fileInput = useRef<HTMLInputElement>(null);
   const listInput = useRef<HTMLInputElement>(null);
   const cameraButton = useRef<HTMLButtonElement>(null);
@@ -1213,8 +1215,15 @@ export function CardView({ spec }: { spec: ClientSpec }) {
                   {result.notes.join(" ")}
                 </p>
               )}
-              {result.outputs.map((o) => (
-                <a key={o.url} className="btn" href={o.url} download={o.name} data-card-download>
+              {result.outputs.map((o, i) => (
+                <a
+                  key={o.url}
+                  ref={i === 0 ? resultLink : undefined}
+                  className="btn"
+                  href={o.url}
+                  download={o.name}
+                  data-card-download
+                >
                   {t("download", { name: o.name })}
                 </a>
               ))}

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { askViewer, askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import type { ClientSpec } from "@/lib/registry";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { FileSources } from "../extras/FileSources";
 import { PageCanvas } from "../viewer/shared";
@@ -46,12 +47,8 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ name: string; url: string }[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const firstResult = useRef<HTMLAnchorElement>(null);
-
   // El botón de guardar se desactiva mientras trabaja y el foco se perdía: al terminar va a la primera descarga.
-  useEffect(() => {
-    if (result) firstResult.current?.focus();
-  }, [result]);
+  const firstResult = useFocusWhenLost<HTMLAnchorElement>(result);
 
   useEffect(
     () => () => {

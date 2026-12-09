@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import type { ClientSpec } from "@/lib/registry";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { FileSources } from "../extras/FileSources";
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
@@ -50,6 +51,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
   const [clickTop, setClickTop] = useState<number | null>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const [result, setResult] = useState<{ name: string; url: string } | null>(null);
+  const resultLink = useFocusWhenLost<HTMLAnchorElement>(result);
   const [error, setError] = useState<string | null>(null);
   const { doc, error: docError } = useWorkerDoc(file);
 
@@ -487,7 +489,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
           />
         </label>
         {result && (
-          <a className="btn-secondary btn" href={result.url} download={result.name}>
+          <a ref={resultLink} className="btn-secondary btn" href={result.url} download={result.name}>
             {tt("download")} · {result.name}
           </a>
         )}

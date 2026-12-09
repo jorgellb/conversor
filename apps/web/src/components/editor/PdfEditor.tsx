@@ -9,6 +9,7 @@ import { askWorker, ClientToolError, runInBrowser } from "@/lib/client-runner";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import {
   findMatches,
   findPattern,
@@ -198,7 +199,8 @@ export function PdfEditor({
   const drag = useRef<Drag | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState(false);
-  const downloadLink = useRef<HTMLAnchorElement>(null);
+  // El botón «Guardar PDF» se desactiva mientras guarda y el foco se perdía: al terminar va a la descarga.
+  const downloadLink = useFocusWhenLost<HTMLAnchorElement>(status.kind === "done" ? status : null);
   const tools =
     mode === "editar"
       ? EDIT_TOOLS
@@ -402,11 +404,6 @@ export function PdfEditor({
     if (edit) setEditing(obj.id);
     if (!KEEP_TOOL.includes(tool)) setTool("select");
   };
-
-  // El botón «Guardar PDF» se desactiva mientras guarda y el foco se perdía: al terminar va a la descarga.
-  useEffect(() => {
-    if (status.kind === "done") downloadLink.current?.focus();
-  }, [status.kind]);
 
   const placeImage = (img: PreparedImage) => {
     const page = pages[current] ?? pages[0];

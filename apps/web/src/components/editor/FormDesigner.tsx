@@ -23,6 +23,7 @@ import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob } from "@/lib/server-job";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { FileSources } from "../extras/FileSources";
 import { solveTurnstile } from "../turnstile";
@@ -185,6 +186,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
   const [signed, setSigned] = useState(false);
   const drag = useRef<Drag | null>(null);
   const turnstileBox = useRef<HTMLDivElement>(null);
+  const resultLink = useFocusWhenLost<HTMLAnchorElement>(status.kind === "done" ? status : null);
 
   const open = useCallback(async (f: File, pw: Record<string, string> = {}) => {
     setFile(f);
@@ -986,7 +988,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
       )}
       {status.kind === "done" && (
         <section className="card flex flex-col gap-3 p-4" aria-label={tt("result")}>
-          <a className="btn self-start" href={status.url} download={status.name}>
+          <a ref={resultLink} className="btn self-start" href={status.url} download={status.name}>
             {tt("download")} · {status.name}
           </a>
           {status.notes.map((n) => (

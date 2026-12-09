@@ -46,6 +46,7 @@ import { formatTaken, loadPhoto, photoFile, releasePhoto, type EditorPhoto } fro
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import { printPdf } from "@/lib/print";
 import type { ClientSpec } from "@/lib/registry";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { OptionsForm, defaultsOf } from "../../OptionsForm";
 import { CameraDialog } from "./CameraDialog";
@@ -232,6 +233,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
   const [status, setStatus] = useState("");
   const [fontsVersion, setFontsVersion] = useState(0);
   const [result, setResult] = useState<Result>({ kind: "idle" });
+  const resultLink = useFocusWhenLost<HTMLAnchorElement>(result.kind === "done" ? result : null);
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraButton = useRef<HTMLButtonElement>(null);
   // Nombres ya usados (también los de fotos que aún se están cargando).
@@ -974,6 +976,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                 {result.outputs.map((o, i) => (
                   <a
                     key={o.name}
+                    ref={i === result.outputs.length - 1 ? resultLink : undefined}
                     className={i === result.outputs.length - 1 ? "btn" : "btn-secondary btn"}
                     href={o.url}
                     download={o.name}

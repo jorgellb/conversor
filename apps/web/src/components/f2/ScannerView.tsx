@@ -12,6 +12,7 @@ import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { buildPdf, detect, processImage, stopScanner } from "@/lib/scanner-client";
 import { runServerJob, type JobOutput } from "@/lib/server-job";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { FileSources } from "../extras/FileSources";
 import { solveTurnstile } from "../turnstile";
@@ -57,6 +58,7 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
   const [replaceAt, setReplaceAt] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<{ url: string; name: string; server?: JobOutput } | null>(null);
+  const resultLink = useFocusWhenLost<HTMLAnchorElement>(result);
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -493,7 +495,7 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
               {t("createPdf", { n: pages.length })}
             </button>
             {result && (
-              <a className="btn-secondary btn" href={result.url} download={result.name}>
+              <a ref={resultLink} className="btn-secondary btn" href={result.url} download={result.name}>
                 {t("download")}
               </a>
             )}
