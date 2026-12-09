@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "¿Pierdo calidad al comprimir?",
-      "a": "Solo en las imágenes, y en la medida que elijas. El texto y los gráficos vectoriales se conservan sin cambios. Si necesitas la máxima fidelidad, usa el nivel sin pérdida."
+      "a": "Sobre todo en las imágenes, y en la medida que elijas. El texto se conserva sin cambios y los gráficos vectoriales también, salvo las páginas sin texto con dibujos vectoriales enormes (un plano muy detallado, por ejemplo), que se convierten en imagen; puedes evitarlo desmarcando «Rasterizar gráficos vectoriales muy pesados» en las opciones adicionales. Si necesitas la máxima fidelidad, usa el nivel sin pérdida."
     },
     {
       "q": "¿Puedo comprimir varios PDF a la vez?",
