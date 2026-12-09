@@ -196,6 +196,9 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
   // Lo que se anuncia al lector de pantalla tras una tecla.
   const [said, setSaid] = useState("");
   const drag = useRef<Drag | null>(null);
+  // Un toque en un hueco de la página quita la selección al levantar el dedo, no al apoyarlo: si el gesto acaba
+  // desplazando la página (pointercancel), la selección se queda y sus propiedades siguen a la vista.
+  const clearOnUp = useRef(false);
   const turnstileBox = useRef<HTMLDivElement>(null);
   const coarse = useCoarsePointer();
   // Sin herramienta de campo, la página se desplaza con el dedo salvo si el toque empieza en un campo o en su asa.
@@ -344,22 +347,23 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
     setKind("select");
   }
 
-  /** Añade o quita un campo de la selección (Mayúsculas + clic, «Elegir varios», Mayúsculas + Intro). */
-  function toggleSelected(id: string) {
-    setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]));
-  }
-
   /**
    * Teclado (8.3, lib/canvas-keys): flechas mueven (Mayúsculas: 10 pt; Alt: cambian el tamaño), Supr borra, Escape quita
-   * la selección y Mayúsculas + Intro o Espacio (o Intro con «Elegir varios») añade o quita el campo de la selección. Si
-   * el campo con el foco está entre los elegidos, se mueven todos los de su página, como al arrastrar.
+   * la selección (y «Elegir varios») y Mayúsculas + Intro o Espacio (o Intro con «Elegir varios») añade o quita el campo
+   * de la selección. Si el campo con el foco está entre los elegidos, se mueven todos los de su página, como al
+   * arrastrar.
    */
   function onFieldKey(e: React.KeyboardEvent, id: string) {
     const item = items.find((i) => i.id === id);
     if (!item) return;
     if ((e.key === "Enter" || e.key === " ") && (e.shiftKey || multi) && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
-      toggleSelected(id);
+      // Sin «Elegir varios», Mayúsculas + Intro lo enciende con este campo elegido: Tab ya no suelta la selección e
+      // Intro añade o quita los siguientes.
+      const next = !selected.includes(id) ? [...selected, id] : multi ? selected.filter((x) => x !== id) : selected;
+      setMulti(true);
+      setSelected(next);
+      setSaid(t("picked", { n: next.length }));
       return;
     }
     const action = canvasKeyAction(e, { resizable: true });
@@ -386,6 +390,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
     }
     if (action.kind === "deselect") {
       setSelected([]);
+      setMulti(false);
       setSaid(t("selectionCleared"));
       return;
     }
@@ -431,7 +436,8 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
       return;
     }
     if (!id) {
-      setSelected([]);
+      if (e.pointerType === "mouse") setSelected([]);
+      else clearOnUp.current = true;
       return;
     }
     const item = items.find((i) => i.id === id);
@@ -493,6 +499,10 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
   };
 
   const onPointerUp = () => () => {
+    if (clearOnUp.current) {
+      clearOnUp.current = false;
+      setSelected([]);
+    }
     const d = drag.current;
     drag.current = null;
     if (!d) return;
@@ -968,7 +978,10 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
                   onPointerDown={onPointerDown(index)}
                   onPointerMove={onPointerMove(index)}
                   onPointerUp={onPointerUp()}
-                  onPointerCancel={onPointerUp()}
+                  onPointerCancel={() => {
+                    clearOnUp.current = false;
+                    onPointerUp()();
+                  }}
                 >
                   {items
                     .filter((i) => i.page === index)
@@ -989,9 +1002,9 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
                           aria-label={`${t(`kind_${i.type === "text" && i.multiline ? "multiline" : i.type}`)}: ${i.name}`}
                           aria-pressed={on}
                           onFocus={() => {
-                            // Recorrer con Tab elige cada campo, salvo si ya hay varios elegidos (con Mayúsculas + Intro
-                            // o «Elegir varios»): así se puede ir sumando campos con el teclado.
-                            if (!multi && selected.length <= 1 && !selected.includes(i.id)) setSelected([i.id]);
+                            // Recorrer con Tab elige cada campo, salvo con «Elegir varios» (o tras Mayúsculas + Intro):
+                            // entonces Intro añade o quita el campo con el foco.
+                            if (!multi && !selected.includes(i.id)) setSelected([i.id]);
                           }}
                           onKeyDown={(e) => onFieldKey(e, i.id)}
                         >

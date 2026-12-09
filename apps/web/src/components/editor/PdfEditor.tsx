@@ -208,6 +208,9 @@ export function PdfEditor({
   const [paper, setPaper] = useState({ size: "A4", orientation: "vertical" });
   const [saveMode, setSaveMode] = useState<"editable" | "aplanado">("editable");
   const drag = useRef<Drag | null>(null);
+  // Un toque en un hueco de la página quita la selección al levantar el dedo, no al apoyarlo: si el gesto acaba
+  // desplazando la página (pointercancel), la selección se queda.
+  const clearOnUp = useRef(false);
   const imageInput = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState(false);
   // El botón «Guardar PDF» se desactiva mientras guarda y el foco se perdía: al terminar va a la descarga.
@@ -594,8 +597,10 @@ export function PdfEditor({
         setHistory((h) => [...h.slice(-49), pages]);
         drag.current = { mode: "move", page: pageIndex, id: obj.id, start: [x, y], orig: obj };
         e.currentTarget.setPointerCapture(e.pointerId);
-      } else {
+      } else if (e.pointerType === "mouse") {
         setSelected(null);
+      } else {
+        clearOnUp.current = true;
       }
       return;
     }
@@ -820,6 +825,10 @@ export function PdfEditor({
   };
 
   const onPointerUp = (pageIndex: number) => () => {
+    if (clearOnUp.current) {
+      clearOnUp.current = false;
+      setSelected(null);
+    }
     const d = drag.current;
     if (!d || d.page !== pageIndex || d.orig.type === "polygon") return;
     drag.current = null;
@@ -1791,7 +1800,10 @@ export function PdfEditor({
                   onPointerMove={onPointerMove(i)}
                   onPointerUp={onPointerUp(i)}
                   // El navegador cancela el puntero si el gesto pasa a desplazar la página: se cierra el arrastre.
-                  onPointerCancel={onPointerUp(i)}
+                  onPointerCancel={() => {
+                    clearOnUp.current = false;
+                    onPointerUp(i)();
+                  }}
                   onDoubleClick={(e) => {
                     if (tool === "polygon") {
                       finishPolygon();
