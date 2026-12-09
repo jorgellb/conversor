@@ -4,7 +4,7 @@
   "intro": [
     "AMR a MP3 convierte grabaciones de voz en formato AMR en MP3. Es el formato de las grabadoras de voz de muchos móviles antiguos, de algunas aplicaciones que graban llamadas y de los mensajes de voz MMS. Muchos reproductores y ordenadores actuales ya no abren los .amr; el MP3 se escucha en cualquier sitio.",
     "AMR es un códec telefónico: la variante más común, AMR-NB, graba a 8 kHz en mono, con un sonido parecido al de una llamada, y la de banda ancha, AMR-WB, a 16 kHz. El MP3 conserva esa frecuencia, y a 8 kHz el formato MP3 no pasa de 64 kbps, así que elegir 192 o 320 kbps no da un archivo mayor ni mejor: la calidad la pone la grabación.",
-    "Lo más práctico es dejar la calidad por defecto o elegir 128 kbps, y los canales como en el original o en mono. En las opciones adicionales, «Normalizar volumen» lleva la voz a −16 LUFS, lo que ayuda mucho con grabaciones de llamadas o de reuniones que quedaron bajas.",
+    "Lo más práctico es dejar la calidad por defecto o elegir 128 kbps, y los canales como en el original o en mono. En «Opciones adicionales», «Normalizar volumen» lleva la voz a −16 LUFS, lo que ayuda mucho con grabaciones de llamadas o de reuniones que quedaron bajas.",
     "La conversión la hace FFmpeg con LAME en nuestro servidor; el archivo conserva su nombre con la extensión .mp3. Si tienes varias grabaciones, súbelas juntas y descárgalas en un ZIP."
   ],
   "steps": [
@@ -27,7 +27,7 @@
     },
     {
       "q": "¿Puedo pasar la grabación a texto?",
-      "a": "Sí, con Transcribir audio, que acepta AMR directamente. Ten en cuenta que la calidad telefónica del AMR hace que la transcripción cometa más errores que con una grabación de mejor calidad."
+      "a": "Sí, con Transcribir audio, que acepta AMR directamente y pide el pase de 24 horas. Ten en cuenta que la calidad telefónica del AMR hace que la transcripción cometa más errores que con una grabación de mejor calidad."
     }
   ]
 }

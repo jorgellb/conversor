@@ -4,7 +4,7 @@
   "intro": [
     "AMR to MP3 converts voice recordings in AMR format into MP3. It is the format of the voice recorders on many older phones, of some call-recording apps and of MMS voice messages. Many current players and computers no longer open .amr files; MP3 plays anywhere.",
     "AMR is a telephone codec: the most common variant, AMR-NB, records at 8 kHz in mono, with a sound similar to a phone call, and the wideband one, AMR-WB, at 16 kHz. The MP3 keeps that sample rate, and at 8 kHz the MP3 format does not go above 64 kbps, so choosing 192 or 320 kbps gives neither a bigger nor a better file: the quality is set by the recording.",
-    "The most practical choice is to leave the default quality or pick 128 kbps, with channels as in the original or in mono. Under more options, \"Normalize volume\" brings the voice to −16 LUFS, which helps a lot with call or meeting recordings that came out quiet.",
+    "The most practical choice is to leave the default quality or pick 128 kbps, with channels as in the original or in mono. Under “More options”, “Normalize volume” brings the voice to −16 LUFS, which helps a lot with call or meeting recordings that came out quiet.",
     "The conversion is done by FFmpeg with LAME on our server; the file keeps its name with the .mp3 extension. If you have several recordings, upload them together and download them in a ZIP."
   ],
   "steps": [
@@ -27,7 +27,7 @@
     },
     {
       "q": "Can I turn the recording into text?",
-      "a": "Yes, with Transcribe audio, which accepts AMR directly. Bear in mind that AMR's telephone quality makes the transcription less accurate than with a better-quality recording."
+      "a": "Yes, with Transcribe audio, which accepts AMR directly and needs the 24-hour pass. Bear in mind that AMR's telephone quality makes the transcription less accurate than with a better-quality recording."
     }
   ]
 }

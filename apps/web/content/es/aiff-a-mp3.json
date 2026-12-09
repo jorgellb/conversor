@@ -4,7 +4,7 @@
   "intro": [
     "AIFF a MP3 convierte archivos AIFF, el formato de audio sin compresión de Apple, en MP3. Los AIFF salen de GarageBand, Logic Pro y otros programas de Mac, de bibliotecas de sonidos y de CD importados con Música o iTunes en ese formato. Suenan igual que un WAV y ocupan lo mismo; el MP3 los reduce a una fracción para compartirlos o llevarlos en el móvil.",
     "Admite archivos .aiff y .aif, y también AIFF-C, la variante que puede llevar el audio comprimido. Un minuto de AIFF con calidad de CD ocupa unos 10 MB; en MP3 a 192 kbps, la calidad por defecto, alrededor de 1,4 MB. Por eso, sin cuenta, con el límite de 50 MB por archivo, caben unos 5 minutos; con cuenta gratuita, unos 10, y con el pase de 24 horas, hasta 1 GB.",
-    "Para una mezcla o una maqueta que quieres enseñar, elige 320 kbps o VBR, la tasa variable de alta calidad de LAME; para voz o pruebas, 128 kbps. Las exportaciones a 24 bits y 96 kHz salen a 48 kHz, el máximo del MP3, y las multicanal se mezclan en estéreo. Puedes forzar mono o estéreo y, en las opciones adicionales, normalizar a −16 LUFS.",
+    "Para una mezcla o una maqueta que quieres enseñar, elige 320 kbps o VBR, la tasa variable de alta calidad de LAME; para voz o pruebas, 128 kbps. Las exportaciones a 24 bits y 96 kHz salen a 48 kHz, el máximo del MP3, y las multicanal se mezclan en estéreo. Puedes forzar mono o estéreo y, en «Opciones adicionales», normalizar a −16 LUFS.",
     "FFmpeg hace la conversión con LAME en nuestro servidor y cada MP3 conserva el nombre del AIFF. Sube varios a la vez y los descargas por separado o en un ZIP."
   ],
   "steps": [

@@ -5,7 +5,7 @@
     "AAC a MP3 convierte audios AAC en MP3. Los archivos .aac aparecen al grabar con algunas aplicaciones y grabadoras, al guardar emisiones de radio por internet o al sacar el audio de un vídeo sin contenedor. Son pequeños y suenan bien, pero muchos reproductores de coche, equipos de música y programas antiguos no los abren; el MP3 funciona en todos.",
     "Acepta AAC «en bruto» (.aac, con cabeceras ADTS) y AAC dentro de un contenedor M4A. Un .aac empieza de forma muy parecida a un MP3, así que algunos programas los confunden; aquí se distinguen por la cabecera del archivo y se convierten de verdad, no solo se cambia la extensión. FFmpeg lo decodifica en nuestro servidor y LAME lo codifica en MP3.",
     "Elige 128, 192 o 320 kbps, o VBR, una tasa variable que ajusta los bits a lo que suena. Como el AAC es más eficiente que el MP3, un AAC de 128 kbps suele necesitar algo más en MP3 para no perder calidad: 192 kbps, la opción por defecto, es un buen punto de partida. Puedes dejar los canales como vienen o pasar a mono o a estéreo.",
-    "En las opciones adicionales, «Normalizar volumen» lleva el audio a −16 LUFS, útil si juntas grabaciones con niveles distintos. El MP3 conserva el nombre del archivo, y con varios archivos recibes también un ZIP."
+    "En «Opciones adicionales», «Normalizar volumen» lleva el audio a −16 LUFS, útil si juntas grabaciones con niveles distintos. El MP3 conserva el nombre del archivo, y con varios archivos recibes también un ZIP."
   ],
   "steps": [
     "Sube uno o varios archivos AAC o M4A.",
