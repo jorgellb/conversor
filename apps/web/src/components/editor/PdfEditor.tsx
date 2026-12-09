@@ -1553,7 +1553,7 @@ export function PdfEditor({
 
         {mode === "redactar" && (
           <aside
-            className="flex flex-col gap-3 lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-72 lg:self-start lg:overflow-y-auto"
+            className="flex flex-col gap-3 max-lg:order-first lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-72 lg:self-start lg:overflow-y-auto"
             aria-label={t("redactPanel")}
           >
             <h2 className="font-semibold">{t("redactPanel")}</h2>
@@ -1672,7 +1672,7 @@ export function PdfEditor({
 
         {form && (mode === "editar" || mode === "rellenar") && (form.fields.length > 0 || form.xfa) && (
           <aside
-            className="flex flex-col gap-3 lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-72 lg:self-start lg:overflow-y-auto"
+            className="flex flex-col gap-3 max-lg:order-first lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-72 lg:self-start lg:overflow-y-auto"
             aria-label={t("formFields")}
           >
             <h2 className="font-semibold">{t("formFields")}</h2>

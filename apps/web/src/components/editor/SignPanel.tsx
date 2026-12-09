@@ -171,7 +171,7 @@ export function SignPanel({
 
   return (
     <aside
-      className="flex flex-col gap-3 text-sm lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-80 lg:self-start lg:overflow-y-auto"
+      className="flex flex-col gap-3 text-sm max-lg:order-first lg:sticky lg:top-32 lg:max-h-[80vh] lg:w-80 lg:self-start lg:overflow-y-auto"
       aria-label={t("panel")}
     >
       {form?.signed && (
