@@ -8,9 +8,9 @@
     "With the Real size template you print ID photos (35 × 45 mm for visas and the EU; 26 × 32 mm for the Spanish ID card and passport), both sides of an identity card or photo prints at their exact size, with crop marks. Photo documentation shows each photo whole with a numbered caption, the date it was taken and your comment, plus a header and page numbers: useful for site reports, insurance claims or inventories."
   ],
   "steps": [
-    "Click «Add photos», or «Take a photo» to use the camera; pick the template and the number of slots.",
+    "Click “Add photos”, or “Take a photo” to use the camera; pick the template and the number of slots.",
     "Click a cell and drag the photo to frame it, drag a cell onto another to swap them, and add text, stickers or shapes.",
-    "Choose the paper, orientation and format, then click «Create collage» to download it or «Print»."
+    "Choose the paper, orientation and format, then click “Create collage” to download it or “Print”."
   ],
   "faq": [
     {
@@ -23,11 +23,11 @@
     },
     {
       "q": "Can I use my phone's camera?",
-      "a": "Yes. «Take a photo» opens the device camera (the rear one, if there is one) after asking for permission; each photo is added to the collage right away."
+      "a": "Yes. “Take a photo” opens the device camera (the rear one, if there is one) after asking for permission; each photo is added to the collage right away."
     },
     {
       "q": "Can I print ID photos?",
-      "a": "Yes. Choose Real size and the size (35 × 45 mm, or 26 × 32 mm for the Spanish ID card and passport), add one photo and the sheet fills with copies. Print at 100 % or «Actual size» and cut along the marks. Check the size your application asks for first."
+      "a": "Yes. Choose Real size and the size (35 × 45 mm, or 26 × 32 mm for the Spanish ID card and passport), add one photo and the sheet fills with copies. Print at 100% or “Actual size” and cut along the marks. Check the size your application asks for first."
     }
   ]
 }

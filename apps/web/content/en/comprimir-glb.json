@@ -4,8 +4,8 @@
   "intro": [
     "Compress GLB shrinks binary glTF models so a website, online shop or augmented reality app loads them faster. Geometry is compressed with Draco, Google's format read by three.js, Babylon.js, model-viewer and Blender, or with meshopt, which decompresses even faster in the browser.",
     "Before compressing, repeated accessors, materials and textures are merged, anything unused is removed and identical vertices are welded. High quality uses 14 bits for positions, 10 for normals and 12 for texture coordinates, with no visible difference; medium and low save more at the cost of some precision.",
-    "Textures are usually the heaviest part: you can convert them to WebP and cap their size at 2048, 1024 or 512 pixels. Each texture is only changed if it gets smaller, and if the model was already as compressed as possible, the original is returned untouched: you never get a bigger file.",
-    "It also works the other way: with “None” compression is removed for programs that do not read Draco or meshopt. Everything happens in your browser; the model is not uploaded anywhere."
+    "Textures are usually the heaviest part: you can convert them to WebP and cap their size at 4096, 2048, 1024 or 512 pixels. Textures with transparency are left as they are, each of the others is only changed if it gets smaller, and if the model was already as compressed as possible, the original is returned untouched: compressing never gives you a bigger file.",
+    "It also works the other way: with “None” compression is removed for programs that do not read Draco or meshopt, even if the file grows. Everything happens in your browser; the model is not uploaded anywhere."
   ],
   "steps": [
     "Choose one or more GLB files.",

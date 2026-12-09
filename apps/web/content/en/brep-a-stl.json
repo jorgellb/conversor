@@ -2,9 +2,9 @@
   "complete": true,
   "reviewed": false,
   "intro": [
-    "BREP to STL converts BREP files to STL, the format every slicer reads, on the server with nothing to install. It is useful, for example, to print a part made with FreeCAD or a CadQuery script.",
-    "BREP is the native format of OpenCascade, the geometry kernel of FreeCAD and CadQuery, which stores exact geometry with no units. Here it is converted to STL.",
-    "The conversion is done by OpenCascade: it reads each part with its name and colour (also each face's), turns the file's units into millimetres and tessellates its surfaces into triangles. Choose the STL quality: low for light files, medium for most parts and high so the BREP's holes and curves come out smooth.",
+    "BREP to STL converts BREP files to STL, the format every slicer reads, on the server with nothing to install. It is useful, for example, to print a part made with FreeCAD or a CadQuery script. It is an advanced tool: it is included in the 24-hour pass, a one-off payment of €1 with PayPal.",
+    "BREP is the native format of OpenCascade, the geometry kernel of FreeCAD and CadQuery, which stores exact geometry but neither units nor colours. That is why it is read in millimetres, unless you choose other units for the original in the options.",
+    "The conversion is done by OpenCascade: it reads the file's shape, takes each solid as a part and tessellates its surfaces into triangles. Choose the STL quality: low for light files, medium for most parts and high so the BREP's holes and curves come out smooth.",
     "Each file is converted in an isolated process with bounded memory and time on our server in the European Union, up to five files per task, and deleted when it expires. You can keep the BREP parts separate in the STL, merge them or get one per file in a ZIP.",
     "To print a part made with FreeCAD or a CadQuery script, it is worth checking the STL before using it: open it in your viewer or slicer, check that the parts and their measurements match the BREP and, if something comes out sideways or too faceted, convert it again with other options. The result note summarises the parts, the triangles and what was done with the BREP."
   ],
@@ -20,11 +20,11 @@
     },
     {
       "q": "Are the BREP colours kept?",
-      "a": "The colours of the BREP parts and faces go into the STL if it is 3MF, OBJ or GLB; STL stores no colours."
+      "a": "No: BREP stores no colours and STL does not support them either, so the result is a mesh with no colour."
     },
     {
       "q": "What happens to the BREP measurements?",
-      "a": "OpenCascade turns the BREP measurements into millimetres in the STL, which is what slicers and CAD programs expect."
+      "a": "BREP does not say which units it uses, so they are read as millimetres, the usual choice in FreeCAD and CadQuery. If the part comes out ten, a hundred or a thousand times bigger or smaller than expected, choose the right units for the original in the options and convert it again."
     }
   ]
 }
