@@ -2471,6 +2471,8 @@
     "toc": "Contents",
     "tocEmpty": "The document's headings will appear here.",
     "notesTitle": "Notes",
+    "pageView": "Show as page",
+    "fitHelp": "Fitted to the screen width: lines break differently in the PDF",
     "pageGuides": "The blue lines show roughly where each page ends",
     "words": "{n, plural, one {# word} other {# words}}",
     "templates": "Templates",

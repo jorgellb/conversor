@@ -2471,6 +2471,8 @@
     "toc": "Índice",
     "tocEmpty": "Aquí aparecerán los títulos del documento.",
     "notesTitle": "Notas",
+    "pageView": "Ver como página",
+    "fitHelp": "Ajustada al ancho de la pantalla: en el PDF las líneas se cortan en otro sitio",
     "pageGuides": "Las líneas azules marcan, aproximadamente, dónde acaba cada página",
     "words": "{n, plural, one {# palabra} other {# palabras}}",
     "templates": "Plantillas",

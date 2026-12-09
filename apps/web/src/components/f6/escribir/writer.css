@@ -9,7 +9,13 @@
   background-origin: content-box;
   background-clip: content-box;
 }
-.escribir-hoja .ProseMirror { outline: none; min-height: 60vh; line-height: 1.45; font-size: 11pt; }
+/* En el móvil, ajustada al ancho de la pantalla: a su tamaño real (794 px un A4, con 94 px de margen) había que
+   deslizar a un lado para leer cada línea mientras se escribía. Las líneas se cortan en otro sitio que en el PDF, así
+   que no hay guías de página; «Ver como página» (data-ajustada fuera) vuelve al tamaño real. */
+@media (max-width: 639.98px) {
+  .escribir-hoja[data-ajustada] { width: auto !important; min-height: 0 !important; padding: 1rem !important; background-image: none; }
+}
+.escribir-hoja .ProseMirror { outline: none; min-height: 60svh; line-height: 1.45; font-size: 11pt; }
 .escribir-hoja .ProseMirror > * + * { margin-top: 0; }
 .escribir-hoja h1 { font-size: 22pt; font-weight: 700; margin: 0 0 10pt; line-height: 1.2; }
 .escribir-hoja h2 { font-size: 16pt; font-weight: 700; margin: 14pt 0 8pt; line-height: 1.2; }
