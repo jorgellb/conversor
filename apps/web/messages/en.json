@@ -1287,6 +1287,8 @@
     "createPdf": "Create PDF ({n, plural, one {# page} other {# pages}})",
     "building": "Creating the PDF…",
     "ocrRunning": "Recognising the text on the server…",
+    "ocrPassChip": "24-hour pass",
+    "ocrPass": "OCR runs on the server with “OCR PDF”, which is included in the 24-hour pass (€1). Without the pass you get the PDF without recognised text.",
     "download": "Download PDF",
     "downloadOcr": "Download PDF with text (OCR)"
   },

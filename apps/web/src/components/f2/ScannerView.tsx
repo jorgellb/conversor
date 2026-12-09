@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
+import { passMissing } from "@/lib/billing";
 import { identityToken } from "@/lib/identity";
 import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
@@ -14,6 +15,7 @@ import { buildPdf, detect, processImage, stopScanner } from "@/lib/scanner-clien
 import { runServerJob, type JobOutput } from "@/lib/server-job";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
+import { PassOffer } from "../billing/PassOffer";
 import { FileSources } from "../extras/FileSources";
 import { solveTurnstile } from "../turnstile";
 
@@ -61,6 +63,8 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
   const resultLink = useFocusWhenLost<HTMLAnchorElement>(result);
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // El OCR es ocr-pdf, que va con el pase: sin él se da el PDF sin texto y se ofrece el pase (antes fallaba al subirlo).
+  const [needPass, setNeedPass] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const loop = useRef<number | null>(null);
@@ -247,6 +251,7 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
 
   async function createPdf() {
     setError(null);
+    setNeedPass(false);
     setBusy(t("building"));
     try {
       const name = fileName();
@@ -258,6 +263,11 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       if (!ocr) {
         setResult({ url, name });
+        return;
+      }
+      if (await passMissing()) {
+        setResult({ url, name });
+        setNeedPass(true);
         return;
       }
       setBusy(t("ocrRunning"));
@@ -330,6 +340,12 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
           />
           {t("ocr")}
         </label>
+        {ocr && (
+          <p className="pass-note w-full" role="note">
+            <span className="pass-chip">{t("ocrPassChip")}</span>
+            {t("ocrPass")}
+          </p>
+        )}
         {ocr && (
           <label className="flex flex-col gap-1 text-sm">
             {t("ocrLanguage")}
@@ -505,6 +521,7 @@ export function ScannerView({ spec }: { spec: ClientSpec }) {
               </a>
             )}
           </div>
+          {needPass && <PassOffer compact />}
           <div ref={turnstileBox} aria-live="polite" />
         </section>
       )}

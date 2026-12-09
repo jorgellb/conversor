@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
+import { passMissing } from "@/lib/billing";
 import { askViewer } from "@/lib/client-runner";
 import {
   blocksOfPage,
@@ -258,6 +259,8 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
     abort.current = controller;
     setStatus({ kind: "running", step: "ocr", phase: { kind: "upload", percent: 0 } });
     try {
+      // ocr-pdf va con el pase (D-273): se dice antes de subir el PDF, no cuando la API lo rechaza.
+      if (await passMissing()) throw new ApiError("PASS_REQUIRED", "", 402);
       const job = await runServerJob(
         "ocr-pdf",
         [file],
