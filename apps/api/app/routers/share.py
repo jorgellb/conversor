@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.deps import client_ip, current_user, db, settings_dep
-from core import external
+from core import external, mails
 from core.errors import AppError, ErrorCode
 from core.jobs import Owner
 from core.models import Job, Share
@@ -39,24 +39,46 @@ TEXTS = {
     "es": {
         "subject_self": "Tu archivo de {site}: {name}",
         "subject_other": "{sender} te envía un archivo: {name}",
-        "body": ("{intro}\n\nDescárgalo aquí (el enlace caduca el {expires} UTC):\n{url}\n\n"
-                 "No respondas a este correo. Si no esperabas este archivo o crees que es un abuso, avísanos:\n{abuse}\n"
-                 "Indica este código: {code}\n"),
-        "intro_self": "Aquí tienes el resultado de {site}: «{name}».",
+        "intro_self": "Aquí tienes el resultado que has pedido en {site}: «{name}».",
         "intro_other": "{sender} ha usado {site} y te envía «{name}».",
+        "button": "Descargar «{name}»",
+        "expires": "El enlace caduca {expires}. Después el archivo se borra de {site}.",
+        "reply_self": "No respondas a este correo: nadie lo lee.",
+        "reply_other": "Si respondes a este correo, tu respuesta le llega a {sender}.",
+        "abuse": "Si no esperabas este archivo o crees que es un abuso, avísanos en {abuse} e indica este código: {code}",
         "contact": "contacto",
     },
     "en": {
         "subject_self": "Your file from {site}: {name}",
         "subject_other": "{sender} sent you a file: {name}",
-        "body": ("{intro}\n\nDownload it here (the link expires on {expires} UTC):\n{url}\n\n"
-                 "Do not reply to this email. If you did not expect this file or think it is abuse, let us know:\n{abuse}\n"
-                 "Quote this code: {code}\n"),
-        "intro_self": "Here is your result from {site}: “{name}”.",
+        "intro_self": "Here is the result you asked for on {site}: “{name}”.",
         "intro_other": "{sender} used {site} and sent you “{name}”.",
+        "button": "Download “{name}”",
+        "expires": "The link expires on {expires}. The file is then deleted from {site}.",
+        "reply_self": "Do not reply to this email: nobody reads it.",
+        "reply_other": "If you reply to this email, your reply goes to {sender}.",
+        "abuse": "If you did not expect this file or think it is abuse, let us know at {abuse} and quote this code: {code}",
         "contact": "contact",
     },
 }
+
+
+def result_mail(settings: Settings, locale: str, sender: str, to_self: bool, name: str, url: str, share_id: str,
+                expires_at: datetime) -> mails.Mail:
+    """El correo con el enlace de descarga. Si va a otra persona, sus respuestas le llegan a quien lo envía (Reply-To)."""
+    t = TEXTS[locale]
+    site = settings.APP_NAME
+    web = settings.PUBLIC_WEB_URL.rstrip("/")
+    values = {"site": site, "name": name, "sender": sender, "code": share_id,
+              "expires": mails.when(expires_at, locale), "abuse": f"{web}/{locale}/{t['contact']}?abuso={share_id}"}
+    kind = "self" if to_self else "other"
+    return mails.compose(
+        locale, site, web, t[f"subject_{kind}"].format(**values),
+        [mails.P(t[f"intro_{kind}"].format(**values)), mails.Button(t["button"].format(**values), url),
+         mails.P(t["expires"].format(**values))],
+        notes=[mails.Note(t[f"reply_{kind}"].format(**values)), mails.Note(t["abuse"].format(**values), (values["abuse"],))],
+        reply_to=None if to_self else sender,
+    )
 
 
 class MailIn(BaseModel):
@@ -117,16 +139,11 @@ def mail_output(job_id: str, position: int, body: MailIn, request: Request, owne
     session.add(share)
     session.flush()
 
-    t = TEXTS[body.locale]
-    site = settings.APP_NAME
     to_self = body.to == [owner.email.lower()]
     url = f"{settings.PUBLIC_FILES_URL.rstrip('/')}/s/{share.id}/{output.filename}?t={token}"
-    abuse = f"{settings.PUBLIC_WEB_URL.rstrip('/')}/{body.locale}/{t['contact']}?abuso={share.id}"
-    intro = (t["intro_self"] if to_self else t["intro_other"]).format(site=site, name=output.name, sender=owner.email)
-    subject = (t["subject_self"] if to_self else t["subject_other"]).format(site=site, name=output.name, sender=owner.email)
-    text = t["body"].format(intro=intro, url=url, abuse=abuse, code=share.id, expires=share.expires_at.strftime("%d/%m/%Y %H:%M"))
+    mail = result_mail(settings, body.locale, owner.email, to_self, output.name, url, str(share.id), share.expires_at)
     try:
-        SEND["fn"](settings.SMTP_URL, settings.MAIL_FROM, body.to, subject[:200], text)
+        mails.send(SEND["fn"], settings.SMTP_URL, settings.MAIL_FROM, settings.APP_NAME, body.to, mail)
     except Exception as exc:  # noqa: BLE001 - SMTP caído o mal configurado
         shutil.rmtree(share_dir, ignore_errors=True)
         log.warning("envío de resultado fallido", extra={"job_id": str(job.id), "error": type(exc).__name__})

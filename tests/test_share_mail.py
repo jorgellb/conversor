@@ -16,7 +16,7 @@ def outbox(monkeypatch):
     from app.routers import share
 
     sent: list[dict] = []
-    monkeypatch.setitem(share.SEND, "fn", lambda smtp, sender, to, subject, body: sent.append({"to": to, "subject": subject, "body": body}))
+    monkeypatch.setitem(share.SEND, "fn", lambda smtp, sender, to, subject, body, **kw: sent.append({"to": to, "subject": subject, "body": body, "from": sender, **kw}))
     monkeypatch.setitem(share.VERIFY, "fn", lambda secret, token, ip: token == "ok")
     return sent
 
