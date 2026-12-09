@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
-from core.options import COLOR_PATTERN, FONTS, GRID9, PAPERS, opt
+from core.options import COLOR_PATTERN, FONTS, GRID9, PAPERS, opt, parse_page_order
 from core.registry import NoOptions, ToolSpec
 from tools.office.specs import ALL_OFFICE, OfficeOptions
 from tools.office.specs import IMAGES as OFFICE_IMAGES
@@ -80,10 +80,16 @@ class ExtraerOptions(BaseModel):
 
 
 class OrganizarOptions(BaseModel):
+    # Números y rangos («3, 1-2, 9-7»); en texto también vale (enlaces y API), y lo que no se entiende es INVALID_OPTIONS.
     orden: list[int] = opt([], "Orden de las páginas", "Page order")
     invertir: bool = opt(False, "Invertir el orden", "Reverse order")
     intercalar: bool = opt(False, "Intercalar anversos y reversos (escaneo a doble cara en dos pasadas)",
                            "Interleave fronts and backs (two-pass duplex scan)", advanced=True)
+
+    @field_validator("orden", mode="before")
+    @classmethod
+    def _order_text(cls, v):
+        return parse_page_order(v) if isinstance(v, str) else v
 
 
 class NumerarOptions(BaseModel):

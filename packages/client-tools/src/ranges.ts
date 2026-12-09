@@ -38,6 +38,33 @@ export function parsePageRanges(spec: string | null | undefined, total: number):
   return pages;
 }
 
+const ORDER_PART_RE = /^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/;
+/** Más páginas que estas en un orden no caben en ningún plan; sin conocer el documento, es el tope. */
+export const MAX_ORDER_PAGES = 100_000;
+
+/**
+ * Orden de páginas de organizar-pdf: «3, 1-2, 9-7» → [3, 1, 2, 9, 8, 7] (desde 1). A diferencia de los rangos de
+ * `parsePageRanges`, el orden se respeta tal cual: una página puede repetirse y «9-7» va hacia atrás. Lo que no es un
+ * número ni un rango cerrado da INVALID_OPTIONS: antes se descartaba sin avisar y esas páginas desaparecían.
+ */
+export function parsePageOrder(spec: string, total = MAX_ORDER_PAGES): number[] {
+  const pages: number[] = [];
+  for (const part of spec.split(",")) {
+    if (!part.trim()) continue;
+    const m = ORDER_PART_RE.exec(part);
+    if (!m) throw new ToolError("INVALID_OPTIONS", `Orden no válido: ${part.trim()}`);
+    const start = Number(m[1]);
+    const end = m[2] === undefined ? start : Number(m[2]);
+    if (start < 1 || end < 1) throw new ToolError("INVALID_OPTIONS", `Orden no válido: ${part.trim()}`);
+    // Antes de desplegar el rango: «1-99999999» no llega a crear la lista.
+    if (Math.max(start, end) > total || pages.length + Math.abs(end - start) + 1 > MAX_ORDER_PAGES)
+      throw new ToolError("INVALID_OPTIONS", `Página ${Math.max(start, end)} fuera del documento`);
+    const step = end >= start ? 1 : -1;
+    for (let p = start; p !== end + step; p += step) pages.push(p);
+  }
+  return pages;
+}
+
 /** Valida un rango sin conocer el total (para la interfaz). */
 export function isValidRangeSyntax(spec: string): boolean {
   const s = spec.trim().toLowerCase();

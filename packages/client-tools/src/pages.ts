@@ -16,7 +16,7 @@ import {
 } from "./common";
 import { addPages } from "./copypages";
 import { isBlankPage, readTopLevelOutline } from "./pdfutil";
-import { parsePageRanges } from "./ranges";
+import { parsePageOrder, parsePageRanges } from "./ranges";
 import { notesFor, type Locale } from "./notes";
 
 export interface GirarOptions {
@@ -35,7 +35,8 @@ export interface ExtraerOptions {
 }
 
 export interface OrganizarOptions {
-  orden: number[];
+  /** Páginas desde 1; también como texto con rangos («1-3, 5, 9-7»), como lo escribe el formulario. */
+  orden: number[] | string;
   invertir: boolean;
   intercalar: boolean;
 }
@@ -104,8 +105,9 @@ export async function extraer(files: InFile[], o: ExtraerOptions): Promise<ToolR
 /** Orden final de las páginas (índices desde 0). Exportada para la vista de miniaturas. */
 export function organizedOrder(total: number, o: OrganizarOptions): number[] {
   let order: number[];
-  if (o.orden?.length) {
-    order = o.orden.map((p) => {
+  const pages = typeof o.orden === "string" ? parsePageOrder(o.orden, total) : (o.orden ?? []);
+  if (pages.length) {
+    order = pages.map((p) => {
       if (!Number.isInteger(p) || p < 1 || p > total)
         throw new ToolError("INVALID_OPTIONS", `Página ${p} fuera del documento`);
       return p - 1;
