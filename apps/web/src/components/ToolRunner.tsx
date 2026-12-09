@@ -792,9 +792,21 @@ export function ToolRunner({
       </div>
       <div ref={turnstileBox} aria-live="polite" />
 
+      {/* Al lector de pantalla, solo el cambio de fase (subiendo, en cola, procesando): con el porcentaje dentro de la zona
+          viva repetía «Procesando… 12 %, 13 %, 14 %…». El porcentaje está en la barra. La zona está siempre en la página:
+          una que aparece ya con su texto no siempre se anuncia. */}
+      <p role="status" className="sr-only">
+        {state.kind === "running"
+          ? state.phase.kind === "upload"
+            ? t("uploadStarted")
+            : state.phase.kind === "queued"
+              ? t("queued")
+              : t("running")
+          : ""}
+      </p>
       {running && (
-        <div role="status" aria-live="polite" className="flex flex-col gap-2">
-          <span>{statusText}</span>
+        <div className="flex flex-col gap-2">
+          <span aria-hidden="true">{statusText}</span>
           <progress
             className="w-full"
             max={1}

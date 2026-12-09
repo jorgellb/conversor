@@ -160,6 +160,7 @@
     "run": "Start",
     "running": "Processing…",
     "uploading": "Uploading… {percent}%",
+    "uploadStarted": "Uploading…",
     "queued": "Queued…",
     "progress": "Progress",
     "cancel": "Cancel",
