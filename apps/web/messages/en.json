@@ -847,6 +847,7 @@
     "tool_date": "Today's date",
     "color": "Colour",
     "fill": "Fill",
+    "fillColor": "Fill colour",
     "strokeWidth": "Width",
     "font": "Font",
     "size": "Size",
@@ -1624,7 +1625,7 @@
     "undo": "Undo",
     "duplicate": "Duplicate",
     "delete": "Delete",
-    "drawHint": "Click or drag on the page to place the field.",
+    "drawHint": "Click, tap or drag on the page to place the field.",
     "xfa": "This PDF had an XFA form, which is not supported: it is removed on saving and the AcroForm fields remain.",
     "found": "{n, plural, one {There is # suggested field} other {There are # suggested fields}} (in orange): review them before saving.",
     "foundNone": "No empty lines or boxes were found.",
@@ -1683,7 +1684,8 @@
     "emptyName": "There is a field without a name.",
     "tooManySignatures": "At most 50 signature fields per form.",
     "signedWarning": "This PDF is digitally signed: saving the form invalidates the signatures. Add the fields before signing.",
-    "keyboardHint": "With the keyboard: Tab moves between fields, the arrows move them (Shift, 10 at a time; Alt, resize), Delete removes and Ctrl+Z undoes. A field button pressed with Enter puts the field in the centre of the first page."
+    "keyboardHint": "With the keyboard: Tab moves between fields, the arrows move them (Shift, 10 at a time; Alt, resize), Delete removes and Ctrl+Z undoes. A field button pressed with Enter puts the field in the centre of the first page.",
+    "touchHint": "On a touch screen: choose a field type in the bar and tap or drag on the page to place it; tap a field to select it, drag it to move it and use the small square in its corner to resize it. The buttons at the end of the bar undo, duplicate and delete."
   },
   "signPdf": {
     "panel": "Signature",

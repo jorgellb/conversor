@@ -23,6 +23,7 @@ import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob } from "@/lib/server-job";
+import { STICKY_BAR_END, STICKY_BAR_ROW, STICKY_BAR_TOP, stickyBarRef } from "@/lib/sticky-bar";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { FileSources } from "../extras/FileSources";
@@ -748,8 +749,10 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Debajo de la cabecera fija y, en el móvil, en una sola fila que se desliza (lib/sticky-bar). */}
       <div
-        className="card sticky top-0 z-20 flex flex-wrap items-center gap-2 p-2"
+        ref={stickyBarRef}
+        className={`card sticky z-20 p-2 ${STICKY_BAR_TOP} ${STICKY_BAR_ROW}`}
         role="toolbar"
         aria-label={t("tools")}
         style={{ background: "var(--bg)" }}
@@ -786,7 +789,7 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
         >
           {detecting ? t("detecting") : t("detect")}
         </button>
-        <span className="ml-auto flex flex-wrap gap-2">
+        <span className={STICKY_BAR_END} style={{ background: "var(--bg)", borderColor: "var(--line)" }}>
           <button
             id="deshacer-formulario"
             type="button"
@@ -824,7 +827,10 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
           {t("signedWarning")}
         </p>
       )}
-      <p className="muted text-sm">{t("keyboardHint")}</p>
+      {/* La ayuda depende del puntero principal: en táctil no hay Tab ni flechas. La que no toca se oculta del todo
+          (también para el lector de pantalla). */}
+      <p className="muted text-sm pointer-coarse:hidden">{t("keyboardHint")}</p>
+      <p className="muted hidden text-sm pointer-coarse:block">{t("touchHint")}</p>
       {found !== null && (
         <p className="card flex flex-wrap items-center gap-2 p-3 text-sm" role="status">
           {found ? t("found", { n: found }) : t("foundNone")}

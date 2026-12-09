@@ -847,6 +847,7 @@
     "tool_date": "Fecha de hoy",
     "color": "Color",
     "fill": "Relleno",
+    "fillColor": "Color del relleno",
     "strokeWidth": "Grosor",
     "font": "Fuente",
     "size": "Tamaño",
@@ -1624,7 +1625,7 @@
     "undo": "Deshacer",
     "duplicate": "Duplicar",
     "delete": "Borrar",
-    "drawHint": "Haz clic o arrastra sobre la página para colocar el campo.",
+    "drawHint": "Pulsa o arrastra sobre la página para colocar el campo.",
     "xfa": "Este PDF tenía un formulario XFA, que no es compatible: al guardar se quita y quedan los campos AcroForm.",
     "found": "{n, plural, one {Hay # campo sugerido} other {Hay # campos sugeridos}} (en naranja): revísalos antes de guardar.",
     "foundNone": "No se han encontrado líneas ni casillas vacías.",
@@ -1683,7 +1684,8 @@
     "emptyName": "Hay un campo sin nombre.",
     "tooManySignatures": "Como mucho 50 campos de firma por formulario.",
     "signedWarning": "Este PDF está firmado digitalmente: al guardar el formulario las firmas dejan de ser válidas. Añade los campos antes de firmar.",
-    "keyboardHint": "Con el teclado: Tab va de un campo a otro, las flechas lo mueven (Mayúsculas, de 10 en 10; Alt, cambian el tamaño), Supr lo borra y Ctrl+Z deshace. Un botón de campo pulsado con Intro pone el campo en el centro de la primera página."
+    "keyboardHint": "Con el teclado: Tab va de un campo a otro, las flechas lo mueven (Mayúsculas, de 10 en 10; Alt, cambian el tamaño), Supr lo borra y Ctrl+Z deshace. Un botón de campo pulsado con Intro pone el campo en el centro de la primera página.",
+    "touchHint": "En pantalla táctil: elige un tipo de campo en la barra y toca o arrastra sobre la página para colocarlo; toca un campo para elegirlo, arrástralo para moverlo y usa el cuadradito de su esquina para cambiar el tamaño. Los botones del final de la barra deshacen, duplican y borran."
   },
   "signPdf": {
     "panel": "Firma",
