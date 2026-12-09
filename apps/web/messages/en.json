@@ -1108,7 +1108,7 @@
     "spread": "{n} of {total}"
   },
   "crop": {
-    "hint": "Draw a rectangle on the page around what you want to keep; the margins fill in automatically.",
+    "hint": "Draw a rectangle on the page around what you want to keep; the margins fill in automatically. You can also type them in millimetres in their fields.",
     "label": "Crop preview",
     "loading": "Loading the preview…",
     "noPreview": "The preview of this PDF cannot be shown."

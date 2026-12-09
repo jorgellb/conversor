@@ -1108,7 +1108,7 @@
     "spread": "{n} de {total}"
   },
   "crop": {
-    "hint": "Dibuja sobre la página un rectángulo con lo que quieres conservar; los márgenes se rellenan solos.",
+    "hint": "Dibuja sobre la página un rectángulo con lo que quieres conservar; los márgenes se rellenan solos. También puedes escribirlos en milímetros en sus campos.",
     "label": "Vista previa para recortar",
     "loading": "Cargando la vista previa…",
     "noPreview": "No se puede mostrar la vista previa de este PDF."
