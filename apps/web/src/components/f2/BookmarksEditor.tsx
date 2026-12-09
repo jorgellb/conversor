@@ -499,7 +499,10 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
       </div>
       {failure && (
         <p role="alert" className="card p-4 text-danger">
-          {errorText(te, failure.code, failure.detail)}
+          {/* Aquí no se pide la contraseña: se dice cómo quitársela (el detalle es el nombre del archivo). */}
+          {failure.code === "PASSWORD_REQUIRED" && failure.detail
+            ? t("locked", { name: failure.detail })
+            : errorText(te, failure.code, failure.detail)}
         </p>
       )}
     </div>

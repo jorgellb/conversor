@@ -406,7 +406,10 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
       )}
       {error && (
         <p role="alert" className="card p-4 text-danger">
-          {errorText(te, error.code, error.detail)}
+          {/* Aquí no se pide la contraseña: se dice cómo quitársela (el detalle es el nombre del archivo). */}
+          {error.code === "PASSWORD_REQUIRED" && error.detail
+            ? t("locked", { name: error.detail })
+            : errorText(te, error.code, error.detail)}
         </p>
       )}
       {result && (

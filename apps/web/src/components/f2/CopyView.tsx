@@ -466,7 +466,10 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
           )}
           {openError && (
             <p role="alert" className="text-sm">
-              {errorText(te, openError.code, openError.detail)}
+              {/* Aquí no se pide la contraseña: se dice cómo quitársela (el detalle es el nombre del archivo). */}
+              {openError.code === "PASSWORD_REQUIRED" && openError.detail
+                ? t("locked", { name: openError.detail })
+                : errorText(te, openError.code, openError.detail)}
             </p>
           )}
           <div ref={turnstileBox} aria-live="polite" />
