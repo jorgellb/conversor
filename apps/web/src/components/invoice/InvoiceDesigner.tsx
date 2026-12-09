@@ -25,6 +25,7 @@ import { getConfig } from "@/lib/runtime";
 import { runServerJob, type JobOutput } from "@/lib/server-job";
 
 import { AiPanel, type AiReady } from "../AiPanel";
+import { FileField } from "../FileField";
 import { solveTurnstile } from "../turnstile";
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
@@ -784,21 +785,18 @@ export function InvoiceDesigner({
           {fromPdf && (
             <section className="card flex flex-col gap-3 p-4" aria-label={t("fromPdf.title")} data-from-pdf>
               <p className="font-semibold">{t("fromPdf.title")}</p>
-              <label className="flex flex-col gap-1 text-sm">
-                {t("fromPdf.file")}
-                <input
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  className="field"
-                  disabled={busy}
-                  onChange={(e) => {
-                    extraction.current += 1;
-                    setPdf(e.target.files?.[0] ?? null);
-                    setExtracted(null);
-                    setReviewed(false);
-                  }}
-                />
-              </label>
+              <FileField
+                label={t("fromPdf.file")}
+                accept="application/pdf,.pdf"
+                disabled={busy}
+                file={pdf}
+                onFile={(f) => {
+                  extraction.current += 1;
+                  setPdf(f);
+                  setExtracted(null);
+                  setReviewed(false);
+                }}
+              />
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} />
                 {t("fromPdf.useAi")}
@@ -1033,15 +1031,7 @@ export function InvoiceDesigner({
               </label>
             )}
           </div>
-          <label className="flex flex-col gap-1 text-sm">
-            {t("logo")}
-            <input
-              type="file"
-              accept="image/png,image/jpeg"
-              className="field"
-              onChange={(e) => void pickLogo(e.target.files?.[0])}
-            />
-          </label>
+          <FileField label={t("logo")} accept="image/png,image/jpeg" onFile={(f) => pickLogo(f ?? undefined)} />
           {partyFields("issuer")}
           {partyFields("customer")}
           <fieldset ref={linesRef} className="flex flex-col gap-2">
@@ -1323,15 +1313,13 @@ export function InvoiceDesigner({
               <p className="font-semibold">{t("sign.title")}</p>
               <p className="muted">{t("sign.how")}</p>
               <div className="flex flex-wrap items-end gap-2">
-                <label className="flex flex-col gap-1">
-                  {t("sign.file")}
-                  <input
-                    type="file"
-                    accept=".p12,.pfx,application/x-pkcs12"
-                    className="field"
-                    onChange={(e) => setP12(e.target.files?.[0] ?? null)}
-                  />
-                </label>
+                <FileField
+                  label={t("sign.file")}
+                  labelClassName=""
+                  accept=".p12,.pfx,application/x-pkcs12"
+                  file={p12}
+                  onFile={setP12}
+                />
                 <label className="flex flex-col gap-1">
                   {t("sign.password")}
                   <input

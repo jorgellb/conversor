@@ -44,6 +44,7 @@ import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob, type Phase } from "@/lib/server-job";
 
+import { FileField } from "../../FileField";
 import { OptionsForm, defaultsOf } from "../../OptionsForm";
 import { solveTurnstile } from "../../turnstile";
 
@@ -1394,14 +1395,7 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
               secretFields={spec.secretFields}
               moreLabel={t("moreOptions")}
             />
-            <label className="flex flex-col gap-1 text-sm">
-              <span>{t("letterhead")}</span>
-              <input
-                type="file"
-                accept="application/pdf,.pdf"
-                onChange={(e) => setLetterhead(e.target.files?.[0] ?? null)}
-              />
-            </label>
+            <FileField label={t("letterhead")} accept="application/pdf,.pdf" file={letterhead} onFile={setLetterhead} />
             {letterhead && (
               <button type="button" className="btn-secondary btn text-sm" onClick={() => setLetterhead(null)}>
                 {t("removeLetterhead", { name: letterhead.name })}

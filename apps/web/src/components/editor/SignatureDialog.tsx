@@ -6,6 +6,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { onTablistKeyDown } from "@/lib/tabs";
 import { MODAL_DIALOG_CLASS, useModalDialog } from "@/lib/use-modal-dialog";
 
+import { FileField } from "../FileField";
+
 export interface PreparedImage {
   data: Uint8Array;
   format: "png" | "jpg";
@@ -359,14 +361,11 @@ export function SignatureDialog({
                 {t("sig_uploadError")}
               </p>
             )}
-            <input
-              type="file"
+            <FileField
+              label={t("sig_upload")}
               accept=".png,.jpg,.jpeg,.webp"
-              aria-label={t("sig_upload")}
-              className="field"
-              onChange={async (e) => {
+              onFile={async (file) => {
                 setUploadError(false);
-                const file = e.target.files?.[0];
                 if (!file) return;
                 try {
                   const bitmap = await createImageBitmap(file);

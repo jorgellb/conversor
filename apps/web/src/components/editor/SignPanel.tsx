@@ -15,6 +15,7 @@ import { getConfig } from "@/lib/runtime";
 import { runServerJob } from "@/lib/server-job";
 import { STICKY_PANEL_LG } from "@/lib/sticky-bar";
 
+import { FileField } from "../FileField";
 import { solveTurnstile } from "../turnstile";
 import { SignatureDialog, toPngDataUrl } from "./SignatureDialog";
 
@@ -249,15 +250,7 @@ export function SignPanel({
                 </>
               ) : (
                 <>
-                  <label className="flex flex-col gap-1">
-                    {t("ownFile")}
-                    <input
-                      className="field"
-                      type="file"
-                      accept=".p12,.pfx"
-                      onChange={(e) => setP12(e.target.files?.[0] ?? null)}
-                    />
-                  </label>
+                  <FileField label={t("ownFile")} labelClassName="" accept=".p12,.pfx" file={p12} onFile={setP12} />
                   <label className="flex flex-col gap-1">
                     {t("ownPassword")}
                     <input

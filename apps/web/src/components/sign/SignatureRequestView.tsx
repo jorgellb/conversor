@@ -15,6 +15,7 @@ import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob, type Phase } from "@/lib/server-job";
 
+import { FileField } from "../FileField";
 import { solveTurnstile } from "../turnstile";
 
 interface SignerRow {
@@ -230,17 +231,15 @@ export function SignatureRequestView({ spec }: { spec: ClientSpec }) {
   return (
     <div className="flex flex-col gap-6">
       <section className="card flex flex-col gap-4 p-4" aria-label={t("newRequest")}>
-        <label className="flex flex-col gap-1">
-          <span className="font-semibold">{t("document")}</span>
-          <input
-            ref={input}
-            type="file"
-            accept="application/pdf,.pdf"
-            className="field"
-            disabled={busy}
-            onChange={(e) => void pick(e.target.files?.[0])}
-          />
-        </label>
+        <FileField
+          label={t("document")}
+          labelClassName="font-semibold"
+          accept="application/pdf,.pdf"
+          inputRef={input}
+          disabled={busy}
+          file={file}
+          onFile={(f) => pick(f ?? undefined)}
+        />
         <fieldset className="flex flex-col gap-3" disabled={busy}>
           <legend className="mb-1 font-semibold">{t("signers", { max })}</legend>
           {signers.map((s, i) => (
