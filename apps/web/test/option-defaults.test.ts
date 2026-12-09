@@ -16,6 +16,16 @@ describe("valores por defecto en el idioma de la página", () => {
     expect(pageDefault({ type: "string", default: "Hola" }, "en")).toBe("Hello");
   });
 
+  it("el patrón de las partes de dividir-pdf empieza con los marcadores en inglés en /en", () => {
+    const tool = registry.tools.find((t) => t.slug_es === "dividir-pdf");
+    const props = (tool?.options_schema?.properties ?? {}) as Record<string, JsonSchemaProp>;
+    const prop = props.patron_nombre;
+    expect(prop.default).toBe("{nombre}-{n}");
+    expect(pageDefault(prop, "en")).toBe("{name}-{n}");
+    expect(pageDefault(prop, "es")).toBe("{nombre}-{n}");
+    expect(isPageDefault(prop, "{name}-{n}", "en")).toBe(true);
+  });
+
   it("en español, sin idioma o en una lista de valores fijos no cambia nada", () => {
     expect(pageDefault(pages, "es")).toBe("todas");
     expect(pageDefault(pages)).toBe("todas");
