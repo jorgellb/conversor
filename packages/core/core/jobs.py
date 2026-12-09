@@ -118,7 +118,10 @@ def validate_options(spec: ToolSpec, raw: dict | None) -> tuple[dict, dict]:
     try:
         model = spec.options.model_validate(raw or {})
     except ValidationError as exc:
-        raise AppError(ErrorCode.INVALID_OPTIONS, status=422, extra={"errors": json.loads(exc.json(include_url=False))}) from exc
+        # Dónde y qué tipo de fallo, como la validación de la API (D-336): sin `input`, que devolvería lo enviado (una
+        # contraseña de `secret_fields` demasiado larga), ni el `msg` en inglés de Pydantic.
+        errors = [{"loc": list(e.get("loc", [])), "type": e.get("type")} for e in exc.errors(include_url=False)]
+        raise AppError(ErrorCode.INVALID_OPTIONS, status=422, extra={"errors": errors}) from exc
     data = model.model_dump(mode="json")
     secrets = {k: data.pop(k) for k in spec.secret_fields if data.get(k)}
     for k in spec.secret_fields:

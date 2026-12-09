@@ -204,6 +204,22 @@ def test_unknown_routes_and_bad_bodies_have_stable_codes(api):
     assert body["errors"] and all(set(e) == {"loc", "type"} for e in body["errors"])
 
 
+def test_invalid_options_do_not_echo_what_was_sent():
+    """Las opciones no válidas dicen dónde y qué tipo de fallo, como la validación de la API (D-336), sin devolver lo
+    enviado: una contraseña demasiado larga no vuelve en la respuesta (ni en lo que la guarde por el camino)."""
+    from core.errors import AppError
+    from core.jobs import validate_options
+    from core.registry import load_registry
+
+    secret = "contraseña-secreta-" + "x" * 200
+    spec = load_registry().require("proteger-pdf")
+    with pytest.raises(AppError) as err:
+        validate_options(spec, {"contrasena_apertura": secret, "cifrado": "rot13"})
+    errors = err.value.extra["errors"]
+    assert {tuple(e["loc"]) for e in errors} == {("contrasena_apertura",), ("cifrado",)}
+    assert all(set(e) == {"loc", "type"} for e in errors) and "secreta" not in json.dumps(err.value.extra)
+
+
 def test_expired_share_link_gets_a_page_not_a_blank(internal):
     headers = {"X-Forwarded-Uri": f"/s/{uuid.uuid4()}/informe.pdf?t=x", "Accept-Language": "es"}
     resp = internal.get("/files/authorize", headers=headers)
