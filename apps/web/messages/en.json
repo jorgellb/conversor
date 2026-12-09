@@ -1389,7 +1389,7 @@
       "ellipse": "Ellipse",
       "line": "Line"
     },
-    "addShape": "Add {name}",
+    "addShape": "{shape, select, rect {Add a rectangle} ellipse {Add an ellipse} other {Add a line}}",
     "selection": "Selected element",
     "selectNone": "None",
     "cellN": "Cell {n}",

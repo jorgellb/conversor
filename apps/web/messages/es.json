@@ -1389,7 +1389,7 @@
       "ellipse": "Elipse",
       "line": "Línea"
     },
-    "addShape": "Añadir {name}",
+    "addShape": "{shape, select, rect {Añadir un rectángulo} ellipse {Añadir una elipse} other {Añadir una línea}}",
     "selection": "Elemento seleccionado",
     "selectNone": "Ninguno",
     "cellN": "Celda {n}",

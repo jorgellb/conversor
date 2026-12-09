@@ -1235,7 +1235,7 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                     className="btn-secondary btn"
                     onClick={() => addItem(newShape(doc.paper, shape))}
                   >
-                    {t("addShape", { name: t(`shapeNames.${shape}`) })}
+                    {t("addShape", { shape })}
                   </button>
                 ))}
               </div>
