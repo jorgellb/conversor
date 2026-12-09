@@ -16,6 +16,8 @@
   .escribir-hoja[data-ajustada] { width: auto !important; min-height: 0 !important; padding: 1rem !important; background-image: none; }
 }
 .escribir-hoja .ProseMirror { outline: none; min-height: 60svh; line-height: 1.45; font-size: 11pt; }
+/* El documento quita el contorno del foco para que no rodee el texto; lo lleva la hoja, fuera del papel (WCAG 2.4.7). */
+.escribir-hoja:has(.ProseMirror:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
 .escribir-hoja .ProseMirror > * + * { margin-top: 0; }
 .escribir-hoja h1 { font-size: 22pt; font-weight: 700; margin: 0 0 10pt; line-height: 1.2; }
 .escribir-hoja h2 { font-size: 16pt; font-weight: 700; margin: 14pt 0 8pt; line-height: 1.2; }

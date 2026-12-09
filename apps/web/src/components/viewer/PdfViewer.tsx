@@ -19,6 +19,7 @@ import { printPdf } from "@/lib/print";
 import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob, type Phase } from "@/lib/server-job";
+import { useStickyScrollPadding } from "@/lib/sticky-bar";
 import { onTablistKeyDown } from "@/lib/tabs";
 
 import type { NextTool } from "../ToolRunner";
@@ -623,6 +624,10 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
     </div>
   );
 
+  // Desde sm la barra va pegada arriba y tapaba los enlaces del PDF que recibían el foco al subir con Mayús+Tab.
+  const toolbar = useRef<HTMLDivElement>(null);
+  useStickyScrollPadding(toolbar, null, !doc || status.kind === "converting");
+
   if (!doc || status.kind === "converting") {
     const phase = status.kind === "converting" ? status.phase : null;
     return (
@@ -706,6 +711,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
     <div className="flex flex-col gap-3">
       {/* Fija arriba solo desde sm. En el móvil ocupaba cinco filas (500 px de 740): ahora es una fila que se desliza. */}
       <div
+        ref={toolbar}
         className="card z-20 p-2 text-sm sm:sticky sm:top-[var(--header-h)]"
         role="toolbar"
         aria-label={t("toolbar")}

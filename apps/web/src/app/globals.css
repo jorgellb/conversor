@@ -733,15 +733,25 @@ a {
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
-.sec-block {
-  margin-top: 2.75rem;
-  scroll-margin-top: calc(var(--header-h) + 7rem);
+/*
+ * La barra de secciones va pegada bajo la cabecera (106 px en el móvil, 65 desde md): lo que recibe el foco al subir con
+ * Mayús+Tab quedaba detrás (WCAG 2.4.11). El documento reserva su alto en `scroll-padding`, que vale también para las
+ * anclas de cada sección; antes lo hacía solo `scroll-margin` en las secciones, que se sumaba al `scroll-padding` de la
+ * cabecera y dejaba el título 130 px por debajo de la barra.
+ */
+html:has(.sec-bar) {
+  scroll-padding-top: calc(var(--header-h) + 7rem);
 }
 
 @media (min-width: 768px) {
-  .sec-block {
-    scroll-margin-top: calc(var(--header-h) + 4.75rem);
+  html:has(.sec-bar) {
+    scroll-padding-top: calc(var(--header-h) + 4.75rem);
   }
+}
+
+.sec-block {
+  margin-top: 2.75rem;
+  scroll-margin-top: 0.75rem;
 }
 
 .sec-title {
@@ -1448,7 +1458,8 @@ html:not(.animado) .anim-parpadeo {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-brand-500);
+  /* El acento (naranja oscuro en claro, el de la marca en oscuro): el de la marca sobre el fondo claro daba 2,9:1. */
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -1491,6 +1502,11 @@ html:not(.animado) .anim-parpadeo {
 .pdf-link:focus-visible {
   background: rgb(37 99 235 / 0.12);
   outline: 2px solid rgb(37 99 235 / 0.6);
+}
+
+/* Con el foco, el contorno opaco: al 60 % sobre la página blanca se quedaba en 2,6:1 (WCAG 1.4.11 pide 3:1). */
+.pdf-link:focus-visible {
+  outline-color: rgb(37 99 235);
 }
 
 /* ——— Portada (D-274): texto, el producto tal cual y el directorio de herramientas ——— */

@@ -8,7 +8,7 @@ import { waitHydrated } from "./hidratado";
 
 const said = (page: Page) => page.locator("[data-canvas-status]");
 
-/** Toca el centro de un elemento: los botones del final de la barra son `sticky` y `tap()` no los alcanza. */
+/** Toca el centro de un elemento con coordenadas, como un dedo (`tap()` desplazaría la página hasta la barra pegada). */
 async function tapCenter(page: Page, target: Locator) {
   const box = (await target.boundingBox())!;
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);

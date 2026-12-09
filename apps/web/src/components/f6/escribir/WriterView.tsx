@@ -43,6 +43,7 @@ import { identityToken } from "@/lib/identity";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
+import { useStickyScrollPadding } from "@/lib/sticky-bar";
 import { runServerJob, type Phase } from "@/lib/server-job";
 
 import { FileField } from "../../FileField";
@@ -319,6 +320,7 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
     return { dictate: Boolean(w.SpeechRecognition || w.webkitSpeechRecognition), read: Boolean(w.speechSynthesis) };
   }, []);
   const turnstileBox = useRef<HTMLDivElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
   // El borrador no se guarda hasta haber recuperado el anterior (si no, lo escrito antes de cargarlo lo pisaría).
   const [ready, setReady] = useState(false);
@@ -862,6 +864,9 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
     setStatus(t("versionRestored", { title: v.title }));
   }
 
+  // La barra va pegada arriba: lo que recibe el foco al subir con Mayús+Tab quedaba detrás (WCAG 2.4.11).
+  useStickyScrollPadding(toolbar, null, !!editor);
+
   if (!editor) return <div className="aspect-[210/297] w-full animate-pulse rounded bg-[color:var(--card-2)]" />;
   // useEditorState se suscribe cuando aún no hay editor y no da valores hasta la primera transacción: hasta entonces, los de partida.
   const state = toolState ?? IDLE_STATE;
@@ -870,7 +875,12 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="toolbar" aria-label={t("toolbar")} className="card sticky top-[var(--header-h)] z-10 p-2">
+      <div
+        ref={toolbar}
+        role="toolbar"
+        aria-label={t("toolbar")}
+        className="card sticky top-[var(--header-h)] z-10 p-2"
+      >
         {/* En el móvil, una sola fila que se desliza (`fila-desliza`): en seis filas tapaba un tercio de la pantalla. */}
         <div className="fila-desliza flex flex-wrap items-center gap-1">
           <Tool label={t("undo")} disabled={!state.canUndo} onClick={() => editor.chain().focus().undo().run()}>
