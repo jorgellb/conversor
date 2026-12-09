@@ -206,3 +206,14 @@ def test_never_creates_an_ai_client():
     for slug in ("vcf-a-csv", "csv-a-vcf", "vcf-a-excel", "ics-a-csv", "csv-a-ics", "ics-a-excel"):
         spec = load_registry().require(slug)
         assert is_excluded(spec.slug_es, spec.category)
+
+
+def test_recurring_note_names_the_option_as_the_form_shows_it():
+    # El aviso de repeticiones remite a la opción «Columnas» con su etiqueta real (no a una «Completa» que no existe).
+    from tools.utils.agenda import NOTES
+    from tools.utils.specs import IcsOptions
+
+    field = IcsOptions.model_fields["plantilla"].json_schema_extra
+    label = field["x-labels"]["completo"]
+    assert f"«{field['x-title']['es']}», elige «{label['es']}»" in NOTES["es"]["recurring"]
+    assert f"“{field['x-title']['en']}”, choose “{label['en']}”" in NOTES["en"]["recurring"]

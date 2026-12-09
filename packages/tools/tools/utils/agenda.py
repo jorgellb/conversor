@@ -25,7 +25,7 @@ MAX_ITEMS = 100_000
 
 NOTES = {
     "es": {"contacts": "{n} contacto(s).", "events": "{n} evento(s).", "photos": "{n} foto(s) de contacto no caben en una tabla y no se han incluido.",
-           "recurring": "{n} evento(s) que se repiten salen una sola vez: las plantillas de Google y Outlook no admiten repeticiones (usa «Completa»).",
+           "recurring": "{n} evento(s) que se repiten salen una sola vez: las plantillas de Google y Outlook no admiten repeticiones (en «Columnas», elige «Completas (zona horaria, asistentes, repetición)»).",
            "skipped_rows": "{n} fila(s) sin nombre ni datos de contacto se han saltado.", "bad_dates": "{n} fila(s) sin una fecha de inicio válida se han saltado.",
            "bad_events": "{n} evento(s) sin una fecha de inicio válida se han saltado.",
            "template": "Columnas reconocidas como plantilla de {name}.",
@@ -33,7 +33,7 @@ NOTES = {
            "dropped": "{n} dato(s) (teléfonos, direcciones, correos o webs de más) no caben en la plantilla de Outlook: usa la de Google o la propia para conservarlos.",
            "bad_times": "{n} evento(s) con una hora que no se entiende han salido de día completo: revisa la columna de la hora."},
     "en": {"contacts": "{n} contact(s).", "events": "{n} event(s).", "photos": "{n} contact photo(s) do not fit in a table and were not included.",
-           "recurring": "{n} recurring event(s) come out once: the Google and Outlook templates do not support recurrence (use “Full”).",
+           "recurring": "{n} recurring event(s) come out once: the Google and Outlook templates do not support recurrence (in “Columns”, choose “Full (time zone, attendees, recurrence)”).",
            "skipped_rows": "{n} row(s) without a name or contact details were skipped.", "bad_dates": "{n} row(s) without a valid start date were skipped.",
            "bad_events": "{n} event(s) without a valid start date were skipped.",
            "template": "Columns recognised as the {name} template.",
