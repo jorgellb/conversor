@@ -136,11 +136,13 @@ test("PDF con contraseña en una herramienta de navegador (D-17)", async ({ page
     .setInputFiles({ name: "cifrado.pdf", mimeType: "application/pdf", buffer: encrypted });
   await page.getByRole("button", { name: "Empezar" }).click();
   await expect(page.getByText("Contraseña de cifrado.pdf")).toBeVisible({ timeout: 30_000 });
-  await page.locator('input[type="password"]').fill("mala");
-  await page.locator('input[type="password"]').press("Enter");
+  // La del archivo; «Contraseña del PDF», en las opciones adicionales, es la que vale para todos (D-330).
+  const password = page.getByRole("textbox", { name: "Contraseña de cifrado.pdf" });
+  await password.fill("mala");
+  await password.press("Enter");
   await expect(page.getByText("La contraseña no es correcta.")).toBeVisible({ timeout: 30_000 });
-  await page.locator('input[type="password"]').fill("abrir");
-  await page.locator('input[type="password"]').press("Enter");
+  await password.fill("abrir");
+  await password.press("Enter");
   const link = page.locator("a[download]").first();
   await expect(link).toBeVisible({ timeout: 30_000 });
   const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
