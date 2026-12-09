@@ -5,17 +5,20 @@ import { useState } from "react";
 
 import type { Overview, Retention } from "@/lib/account";
 
-import { Card, Loaded, mine, useDates, useResource } from "./shared";
+import { Card, ConfirmButton, Loaded, mine, useDates, useResource } from "./shared";
 
 const CHOICES = [1, 3, 6, 12, 24, 72, 168];
 
 export function PrivacyView({
   account,
+  canDelete,
   onDelete,
   onAgain,
   deleteState,
 }: {
   account: unknown;
+  /** Si la sesión aún permite borrar la cuenta; si no, avisa y no se pregunta nada. */
+  canDelete: () => boolean;
   onDelete: () => void;
   onAgain: () => void;
   deleteState: "" | "busy" | "stale" | "error";
@@ -49,7 +52,6 @@ export function PrivacyView({
       return t("retentionSaved", { hours: res.retention.hours });
     });
   const clear = (scope: "files" | "history") => {
-    if (!window.confirm(t(scope === "files" ? "clearFilesConfirm" : "clearHistoryConfirm"))) return;
     void act("clear", async () => {
       const res = await mine<{ cleared: number }>(`/v1/me/jobs?scope=${scope}`, { method: "DELETE" });
       return t(scope === "files" ? "clearedFiles" : "clearedHistory", { n: res.cleared });
@@ -112,12 +114,26 @@ export function PrivacyView({
       <Card id="borrar" title={t("clearTitle")}>
         <p className="muted text-sm">{t("clearIntro")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className="btn-secondary btn" disabled={busy} onClick={() => clear("files")}>
+          <ConfirmButton
+            className="btn-secondary btn"
+            disabled={busy}
+            question={t("clearFilesConfirm")}
+            yes={t("deleteYes")}
+            no={t("confirmNo")}
+            onConfirm={() => clear("files")}
+          >
             {t("clearFiles")}
-          </button>
-          <button type="button" className="btn-secondary btn" disabled={busy} onClick={() => clear("history")}>
+          </ConfirmButton>
+          <ConfirmButton
+            className="btn-secondary btn"
+            disabled={busy}
+            question={t("clearHistoryConfirm")}
+            yes={t("clearHistoryYes")}
+            no={t("confirmNo")}
+            onConfirm={() => clear("history")}
+          >
             {t("clearHistory")}
-          </button>
+          </ConfirmButton>
         </div>
         {say("clear")}
       </Card>
@@ -130,14 +146,19 @@ export function PrivacyView({
       </Card>
       <Card id="eliminar" title={t("deleteTitle")} className="acc-card-danger">
         <p className="muted text-sm">{t("privacyText")}</p>
-        <button
-          type="button"
-          className="btn-secondary btn acc-danger mt-3"
-          disabled={deleteState === "busy"}
-          onClick={onDelete}
-        >
-          {t("delete")}
-        </button>
+        <div className="mt-3">
+          <ConfirmButton
+            className="btn-secondary btn acc-danger"
+            disabled={deleteState === "busy"}
+            beforeOpen={canDelete}
+            question={t("deleteConfirm")}
+            yes={t("deleteAccountYes")}
+            no={t("confirmNo")}
+            onConfirm={onDelete}
+          >
+            {t("delete")}
+          </ConfirmButton>
+        </div>
         <div role="status">
           {deleteState === "stale" && (
             <p className="checkout-error mt-3 text-sm">

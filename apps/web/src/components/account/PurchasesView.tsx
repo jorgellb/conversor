@@ -64,7 +64,8 @@ export function PurchasesView() {
       stored.setData(await mine<BillingProfile>("/v1/billing/profile", { method: "PUT", body: profile }));
       setSaved("ok");
     } catch (err) {
-      setSaved(err instanceof ApiError && err.status === 422 ? "taxId" : "error");
+      // La API responde 422 tanto por un NIF que no cuadra como por un campo que no valida: solo lo primero es «NIF».
+      setSaved(err instanceof ApiError && err.status === 422 && profile.tax_id.trim() ? "taxId" : "error");
     }
   };
   const pdf = async (inv: InvoiceRow) => {
@@ -76,7 +77,7 @@ export function PurchasesView() {
   const field = (
     key: Exclude<keyof BillingProfile, "complete">,
     label: string,
-    opts: { auto?: string; wide?: boolean; max?: number } = {},
+    opts: { auto?: string; wide?: boolean; max?: number; code?: boolean } = {},
   ) => (
     <label className={`acc-field ${opts.wide ? "sm:col-span-2" : ""}`}>
       <span>{label}</span>
@@ -86,8 +87,14 @@ export function PurchasesView() {
         value={profile[key] ?? ""}
         autoComplete={opts.auto}
         maxLength={opts.max}
+        // El país es un código de dos letras (ES, PT, FR…): vacío o a medias, la API lo rechazaba y se leía «NIF no válido».
+        required={opts.code}
+        minLength={opts.code ? 2 : undefined}
+        pattern={opts.code ? "[A-Za-z]{2}" : undefined}
+        autoCapitalize={opts.code ? "characters" : undefined}
+        spellCheck={opts.code ? false : undefined}
         onChange={(e) => {
-          const value = e.target.value;
+          const value = opts.code ? e.target.value.toUpperCase() : e.target.value;
           setSaved("");
           setProfile((p) => ({ ...p, [key]: value }));
         }}
@@ -187,7 +194,7 @@ export function PurchasesView() {
         <form className="acc-form" onSubmit={(e) => void save(e)}>
           {field("name", t("billingName"), { auto: "name", wide: true, max: 200 })}
           {field("tax_id", t("billingTaxId"), { max: 32 })}
-          {field("country", t("billingCountry"), { auto: "country", max: 2 })}
+          {field("country", t("billingCountry"), { auto: "country", max: 2, code: true })}
           {field("address", t("billingAddress"), { auto: "street-address", wide: true, max: 300 })}
           {field("postal_code", t("billingPostal"), { auto: "postal-code", max: 16 })}
           {field("city", t("billingCity"), { auto: "address-level2", max: 120 })}

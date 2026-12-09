@@ -2619,6 +2619,8 @@ label.btn:has(input:focus-visible) {
 
 .acc-main {
   display: grid;
+  /* Sin `minmax(0, 1fr)` la columna crece hasta el ancho de la tabla más ancha y la vista desborda en el móvil. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   min-width: 0;
 }
@@ -2668,6 +2670,9 @@ label.btn:has(input:focus-visible) {
 }
 
 .acc-table-wrap {
+  /* Con `position: relative`, los textos `.sr-only` de las cabeceras (absolutos) se quedan dentro del desplazamiento:
+     si no, salían de la tabla y ensanchaban la página entera en el móvil (616 px en el panel de administración). */
+  position: relative;
   overflow-x: auto;
 }
 
@@ -2708,11 +2713,51 @@ label.btn:has(input:focus-visible) {
   font-size: 0.85rem;
 }
 
+/* Un número de factura partido («S2026-» / «000033») no se lee de un vistazo. */
+.acc-table .mono {
+  white-space: nowrap;
+}
+
 .acc-link {
   color: var(--fg);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
+}
+
+/* Los botones con aspecto de enlace («Descargar PDF», «Quitar», «Devolver») llegan a los 24 px de alto (WCAG 2.5.8). */
+button.acc-link {
+  min-height: 1.5rem;
+}
+
+/* Confirmación en la página de lo que no se deshace (ConfirmButton): la pregunta y dos botones, en su sitio. */
+.acc-confirm {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 26rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line));
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--danger) 5%, var(--card));
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+.acc-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.acc-confirm-yes {
+  background: var(--danger);
+  color: var(--bg);
+}
+
+.acc-confirm-yes:hover {
+  background: color-mix(in srgb, var(--danger) 85%, var(--fg));
 }
 
 .acc-link:hover {
@@ -2918,7 +2963,7 @@ label.btn:has(input:focus-visible) {
 .acc-chart-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; font-size: 0.8rem; color: var(--muted); }
 .acc-tip { color: var(--fg); font-variant-numeric: tabular-nums; }
 .acc-details { margin-top: 0.75rem; font-size: 0.9rem; }
-.acc-details summary { cursor: pointer; color: var(--muted); }
+.acc-details summary { cursor: pointer; padding-block: 0.15rem; color: var(--muted); }
 
 @media (forced-colors: active) {
   .acc-meter span, .acc-chart [data-series] { forced-color-adjust: none; }

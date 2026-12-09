@@ -88,7 +88,6 @@ export function FilesView({ tools }: { tools: ToolMap }) {
   }, [live]);
 
   const remove = async (job: JobRow) => {
-    if (!window.confirm(LIVE.has(job.status) ? t("cancelConfirm") : t("deleteFilesConfirm"))) return;
     try {
       await mine(`/v1/jobs/${job.id}`, { method: "DELETE" });
       setNote(LIVE.has(job.status) ? t("taskCancelled") : t("filesDeleted"));
