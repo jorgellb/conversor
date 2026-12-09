@@ -1533,9 +1533,9 @@
     "serverShort": "· server",
     "hybridShort": "· browser or server",
     "routeTitle": "Convert {from} to {to}",
-    "routeClient": "Done in your browser with «{tool}»: the file never leaves your device.",
-    "routeServer": "Done on our server with «{tool}», and the file is deleted soon after.",
-    "routeHybrid": "Done with «{tool}» in your browser when possible; otherwise (large files, for example) on our server, and the file is deleted soon after.",
+    "routeClient": "Done in your browser with “{tool}”: the file never leaves your device.",
+    "routeServer": "Done on our server with “{tool}”, and the file is deleted soon after.",
+    "routeHybrid": "Done with “{tool}” in your browser when possible; otherwise (large files, for example) on our server, and the file is deleted soon after.",
     "change": "Choose another conversion",
     "sharedMissing": "The shared files did not arrive. Choose them here or share them again."
   },
