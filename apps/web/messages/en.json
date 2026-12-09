@@ -706,13 +706,19 @@
     "reserved": "Reserved",
     "guard": "Guard active",
     "errors": "Error rate by tool (24 h)",
+    "noErrors": "No failures in the last 24 hours.",
     "flags": "Tools",
     "lockedOff": "off by environment or by default",
     "lockedOn": "on by environment",
     "enabled": "Enabled",
     "purge": "Purge expired files now",
     "purged": "Purge started.",
-    "noAccess": "Administrators only."
+    "purgeFailed": "The purge could not be started. Please try again.",
+    "noAccess": "Administrators only.",
+    "loading": "Loading…",
+    "loadFailed": "The panel could not be loaded.",
+    "retry": "Try again",
+    "flagFailed": "The tool could not be changed. Please try again."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -1559,6 +1565,8 @@
   "adminAi": {
     "title": "AI (OpenRouter)",
     "fake": "Fake provider: there is no OpenRouter key and this is a development environment.",
+    "loadFailed": "The AI status could not be loaded.",
+    "retry": "Try again",
     "budget": "Today: {total} of {budget} requests committed ({used} made); pass reserve of {reserve}. Resets at {time} (Madrid time).",
     "remaining": "{free} left without a pass and {pro} for passes.",
     "proOnly": "Pass holders only right now (OpenRouter has fewer than 20 left).",
@@ -1576,7 +1584,8 @@
     "success": "7-day success",
     "priority": "Preference",
     "enabled": "Enabled",
-    "paused": "paused 24 h (data_collection)"
+    "paused": "paused 24 h (data_collection)",
+    "updateFailed": "The change to {model} could not be saved. Please try again."
   },
   "chatPdf": {
     "document": "Document",
@@ -2638,12 +2647,14 @@
   },
   "adminBilling": {
     "title": "Sales and invoices",
+    "loadFailed": "Sales could not be loaded.",
+    "retry": "Try again",
     "period": {
       "today": "Today (net)",
       "last_7_days": "7 days (net)",
       "last_30_days": "30 days (net)"
     },
-    "ordersRefunds": "{orders} orders · {refunds} refunds",
+    "ordersRefunds": "{orders, plural, one {# order} other {# orders}} · {refunds, plural, one {# refund} other {# refunds}}",
     "activePasses": "Active passes",
     "invoices": "Invoices issued",
     "search": "Search",
@@ -2660,9 +2671,15 @@
     "customer": "Customer",
     "amount": "Amount",
     "invoicesCol": "Invoices",
+    "downloadInvoice": "Download invoice {number}",
+    "downloadFailed": "{name} could not be downloaded. Please try again.",
     "actions": "Actions",
+    "noOrders": "No orders yet.",
+    "noMatches": "No order matches the search.",
     "refund": "Refund",
     "refundConfirm": "Refund {email}? PayPal returns the money, the pass is withdrawn and a corrective invoice is issued.",
+    "refundYes": "Yes, refund",
+    "refundNo": "Cancel",
     "refunded": "Refunded. Corrective invoice {number}.",
     "refundFailed": "The refund could not be made.",
     "from": "From",

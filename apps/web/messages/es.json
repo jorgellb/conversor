@@ -706,13 +706,19 @@
     "reserved": "Reservado",
     "guard": "Guarda activa",
     "errors": "Tasa de error por herramienta (24 h)",
+    "noErrors": "Ningún fallo en las últimas 24 horas.",
     "flags": "Herramientas",
     "lockedOff": "apagada por el entorno o por defecto",
     "lockedOn": "encendida por el entorno",
     "enabled": "Activa",
     "purge": "Purgar archivos caducados ahora",
     "purged": "Purga lanzada.",
-    "noAccess": "Solo para administradores."
+    "purgeFailed": "No se ha podido lanzar la purga. Vuelve a intentarlo.",
+    "noAccess": "Solo para administradores.",
+    "loading": "Cargando…",
+    "loadFailed": "No se ha podido cargar el panel.",
+    "retry": "Reintentar",
+    "flagFailed": "No se ha podido cambiar la herramienta. Vuelve a intentarlo."
   },
   "auth": {
     "signInTitle": "Entrar",
@@ -1559,6 +1565,8 @@
   "adminAi": {
     "title": "IA (OpenRouter)",
     "fake": "Proveedor falso: no hay clave de OpenRouter y el entorno es de desarrollo.",
+    "loadFailed": "No se ha podido cargar el estado de la IA.",
+    "retry": "Reintentar",
     "budget": "Hoy: {total} de {budget} peticiones comprometidas ({used} hechas); reserva para pases de {reserve}. Se reinicia a las {time} (hora de Madrid).",
     "remaining": "Quedan {free} sin pase y {pro} para pases.",
     "proOnly": "Ahora solo con pase (a OpenRouter le quedan menos de 20).",
@@ -1576,7 +1584,8 @@
     "success": "Éxito 7 días",
     "priority": "Preferencia",
     "enabled": "Activo",
-    "paused": "pausado 24 h (data_collection)"
+    "paused": "pausado 24 h (data_collection)",
+    "updateFailed": "No se ha podido guardar el cambio de {model}. Vuelve a intentarlo."
   },
   "chatPdf": {
     "document": "Documento",
@@ -2638,12 +2647,14 @@
   },
   "adminBilling": {
     "title": "Ventas y facturas",
+    "loadFailed": "No se han podido cargar las ventas.",
+    "retry": "Reintentar",
     "period": {
       "today": "Hoy (neto)",
       "last_7_days": "7 días (neto)",
       "last_30_days": "30 días (neto)"
     },
-    "ordersRefunds": "{orders} pedidos · {refunds} devoluciones",
+    "ordersRefunds": "{orders, plural, one {# pedido} other {# pedidos}} · {refunds, plural, one {# devolución} other {# devoluciones}}",
     "activePasses": "Pases activos",
     "invoices": "Facturas emitidas",
     "search": "Buscar",
@@ -2660,9 +2671,15 @@
     "customer": "Cliente",
     "amount": "Importe",
     "invoicesCol": "Facturas",
+    "downloadInvoice": "Descargar la factura {number}",
+    "downloadFailed": "No se ha podido descargar {name}. Vuelve a intentarlo.",
     "actions": "Acciones",
+    "noOrders": "Aún no hay pedidos.",
+    "noMatches": "Ningún pedido coincide con la búsqueda.",
     "refund": "Devolver",
     "refundConfirm": "¿Devolver el importe a {email}? PayPal devuelve el dinero, el pase se retira y se emite una factura rectificativa.",
+    "refundYes": "Sí, devolver",
+    "refundNo": "Cancelar",
     "refunded": "Devuelto. Rectificativa {number}.",
     "refundFailed": "No se ha podido hacer la devolución.",
     "from": "Desde",

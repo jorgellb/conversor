@@ -2,7 +2,7 @@
 
 // Panel de administración, IA (6.2 y 6.3): modelos descubiertos (desactivar y preferencia), presupuesto del día y lo
 // último que dijo OpenRouter en /key. El saldo de la cuenta necesita una clave de gestión: se mira en openrouter.ai.
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 import { api } from "@/lib/api-client";
@@ -48,28 +48,63 @@ interface AiOverview {
 
 export function AdminAi() {
   const t = useTranslations("adminAi");
+  const locale = useLocale();
   const [data, setData] = useState<AiOverview | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    const token = await userToken();
-    setData(await api<AiOverview>("/v1/admin/ai", { token }));
+    try {
+      const token = await userToken();
+      setData(await api<AiOverview>("/v1/admin/ai", { token }));
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
   }, []);
   useEffect(() => {
-    void load().catch(() => setData(null));
+    void load();
   }, [load]);
 
   const update = async (id: string, body: Record<string, unknown>) => {
-    const token = await userToken();
-    await api(`/v1/admin/ai/models/${id}`, { method: "PUT", token, body });
+    setError("");
+    try {
+      const token = await userToken();
+      await api(`/v1/admin/ai/models/${id}`, { method: "PUT", token, body });
+    } catch {
+      setError(t("updateFailed", { model: id }));
+    }
     await load();
   };
+  const num = (n: number) => n.toLocaleString(locale === "en" ? "en-GB" : "es-ES");
 
-  if (!data) return null;
+  // Si no carga, se dice (antes el apartado desaparecía sin más y parecía que no había IA).
+  if (!data)
+    return failed ? (
+      <section className="card flex flex-col gap-3 p-4" aria-labelledby="admin-ai" data-admin-ai>
+        <h2 id="admin-ai" className="font-semibold">
+          {t("title")}
+        </h2>
+        <p role="alert" className="auth-error">
+          {t("loadFailed")}{" "}
+          <button type="button" className="underline" onClick={() => void load()}>
+            {t("retry")}
+          </button>
+        </p>
+      </section>
+    ) : null;
   const b = data.budget;
   const free = data.openrouter?.free_model_daily_requests;
   return (
-    <section className="card flex flex-col gap-3 p-4" aria-label={t("title")} data-admin-ai>
-      <h2 className="font-semibold">{t("title")}</h2>
+    <section className="card flex flex-col gap-3 p-4" aria-labelledby="admin-ai" data-admin-ai>
+      <h2 id="admin-ai" className="font-semibold">
+        {t("title")}
+      </h2>
+      {error && (
+        <p role="alert" className="checkout-error text-sm">
+          {error}
+        </p>
+      )}
       {data.fake && <p className="text-sm font-medium">{t("fake")}</p>}
       <p>
         {t("budget", { total: b.total, budget: b.budget, used: b.used, reserve: b.pro_reserve, time: b.reset_local })}
@@ -113,8 +148,8 @@ export function AdminAi() {
                   {m.id}
                   {m.paused_until && <span className="muted"> · {t("paused")}</span>}
                 </td>
-                <td>{m.context_length.toLocaleString()}</td>
-                <td>{m.max_completion_tokens?.toLocaleString() ?? "—"}</td>
+                <td>{num(m.context_length)}</td>
+                <td>{m.max_completion_tokens == null ? "—" : num(m.max_completion_tokens)}</td>
                 <td>{m.supports_json ? "✓" : "—"}</td>
                 <td>{m.supports_images ? "✓" : "—"}</td>
                 <td>{m.success_rate_7d == null ? "—" : `${Math.round(m.success_rate_7d * 100)} %`}</td>
@@ -126,17 +161,20 @@ export function AdminAi() {
                     max={1000}
                     defaultValue={m.priority ?? ""}
                     aria-label={`${t("priority")} ${m.id}`}
-                    onBlur={(e) =>
+                    onBlur={(e) => {
+                      // Solo si ha cambiado: antes, pasar por el campo con el tabulador ya guardaba y recargaba.
+                      if (e.target.value === String(m.priority ?? "")) return;
                       void update(
                         m.id,
                         e.target.value === "" ? { clear_priority: true } : { priority: Number(e.target.value) },
-                      )
-                    }
+                      );
+                    }}
                   />
                 </td>
                 <td>
                   <input
                     type="checkbox"
+                    className="h-6 w-6"
                     checked={m.enabled}
                     aria-label={`${t("enabled")} ${m.id}`}
                     onChange={(e) => void update(m.id, { enabled: e.target.checked })}

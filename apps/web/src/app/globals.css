@@ -2642,6 +2642,9 @@ label.btn:has(input:focus-visible) {
 }
 
 .acc-table-wrap {
+  /* Con `position: relative`, los textos `.sr-only` de las cabeceras (absolutos) se quedan dentro del desplazamiento:
+     si no, salían de la tabla y ensanchaban la página entera en el móvil (616 px en el panel de administración). */
+  position: relative;
   overflow-x: auto;
 }
 
