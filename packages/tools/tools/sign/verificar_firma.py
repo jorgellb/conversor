@@ -293,7 +293,7 @@ def run(ctx: ToolContext) -> list[dict]:
         return verificar.run(ctx)
     for inp in (sig, original):
         if inp is not None and inp.path.stat().st_size > MAX_BYTES:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Archivo de más de 100 MB")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>100")
     state = confianza.eu_registry(ctx.settings)
     roots = confianza.extra_roots(ctx.settings)
     deadline = time.monotonic() + DEADLINE_SECONDS

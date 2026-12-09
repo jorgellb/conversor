@@ -27,7 +27,7 @@ def parse_date(value: str) -> datetime:
     try:
         dt = datetime.fromisoformat(text)
     except ValueError as exc:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, f"Fecha no válida: {value}") from exc
+        raise ToolError(ErrorCode.INVALID_OPTIONS, f"date_invalid:{str(value)[:40]}") from exc
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 

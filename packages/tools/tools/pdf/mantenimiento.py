@@ -50,7 +50,7 @@ def _repair_one(ctx: ToolContext, src: Path, dst: Path) -> str:
         with pikepdf.open(src, attempt_recovery=True) as pdf:
             pages = len(pdf.pages)
             if pages > ctx.plan.pdf_pages:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{pages} páginas")
+                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{pages}>{ctx.plan.pdf_pages}")
             pdf.save(dst)
         with pikepdf.open(dst, attempt_recovery=False):
             pass

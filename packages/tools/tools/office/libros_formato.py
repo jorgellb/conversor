@@ -27,7 +27,7 @@ def run(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(ctx.inputs), None)
         ext = (inp.ext or Path(inp.name).suffix.lstrip(".")).lower()
         if inp.path.stat().st_size > MAX_BOOK:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Libro de más de 200 MB")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>200")
         if ext in ("epub", "fb2"):
             check_book(inp.path, ext)
         # MOBI y AZW3 no se pueden revisar por dentro sin descomprimirlos: los cubre Landlock (calibre_landlock, D-243).

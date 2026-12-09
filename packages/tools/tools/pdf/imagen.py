@@ -44,7 +44,7 @@ def images_pdf(blobs: list[bytes] | bytes, layout=None) -> bytes:
     try:
         return img2pdf.convert(blobs, rotation=img2pdf.Rotation.ifvalid, **extra)
     except img2pdf.NegativeDimensionError as exc:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "El margen no deja sitio para la imagen") from exc
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "image_margin") from exc
     except (img2pdf.ImageOpenError, OSError, SyntaxError) as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE, "Imagen no válida") from exc
     except ValueError as exc:

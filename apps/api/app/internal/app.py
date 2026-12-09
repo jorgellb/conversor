@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from sqlalchemy.orm import Session
 
 from app import auth
@@ -19,7 +19,7 @@ from app.deps import KEY_RESOLVER, db, registry_dep, settings_dep, valkey_dep
 from app.routers import health
 from app.routers.admin import overview_data
 from core import disk
-from core.errors import AppError, ErrorCode, message
+from core.errors import AppError, ErrorCode, mb_detail, message
 from core.filetype import detect, matches, normalize_ext
 from core.jobs import load_plan
 from core.logs import setup_logging
@@ -43,12 +43,12 @@ def _first(headers: dict, name: str) -> str | None:
     return None
 
 
-def _reject(status: int, code: str, locale: str = "es") -> dict:
+def _reject(status: int, code: str, locale: str = "es", detail: str | None = None) -> dict:
     return {
         "RejectUpload": True,
         "HTTPResponse": {
             "StatusCode": status,
-            "Body": json.dumps({"error": {"code": code, "message": message(code, locale)}}, ensure_ascii=False),
+            "Body": json.dumps({"error": {"code": code, "message": message(code, locale, detail)}}, ensure_ascii=False),
             "Header": {"Content-Type": "application/json"},
         },
     }
@@ -96,9 +96,9 @@ def pre_create(event: dict, session: Session, r, settings: Settings, registry: R
     plan = load_plan(session, owner.plan_id, settings)
     # Vídeo (9.3, D-245): sin plan con vídeo ni siquiera se sube, para no ocupar disco con algo que no se va a procesar.
     if spec.needs_video and not plan.video:
-        return _reject(403, ErrorCode.LIMIT_EXCEEDED, locale)
-    if size > plan.max_file_bytes or size > settings.UPLOAD_MAX_BYTES:
-        return _reject(413, ErrorCode.FILE_TOO_LARGE, locale)
+        return _reject(403, ErrorCode.LIMIT_EXCEEDED, locale, "video_plan")
+    if size > (limit := min(plan.max_file_bytes, settings.UPLOAD_MAX_BYTES)):
+        return _reject(413, ErrorCode.FILE_TOO_LARGE, locale, mb_detail("upload_mb", size, limit))
     task_class = spec.cost_for({})
     used = usage(session, owner.type, owner.id).get(task_class, 0)
     if used >= plan.tasks_for(task_class):
@@ -214,6 +214,31 @@ def _authorize_request(session: Session, settings: Settings, request_id: str, na
     return True
 
 
+# Enlaces de files. que ya no valen (D-335): caducados, retirados o mal copiados. Nada de la URL va en la página.
+LINK_GONE = {
+    "es": {"title": "Este enlace ya no funciona",
+           "d": "El enlace de descarga ha caducado: los resultados se borran al cabo de un tiempo. Vuelve a convertir el archivo.",
+           "s": "El enlace compartido ha caducado o se ha retirado. Pide a quien te lo envió uno nuevo.",
+           "r": "El enlace de la solicitud de firma ya no vale. Usa el del último correo que te hayamos enviado.",
+           "other": "El enlace no es válido: comprueba que lo has copiado entero."},
+    "en": {"title": "This link no longer works",
+           "d": "The download link has expired: results are deleted after a while. Convert the file again.",
+           "s": "The shared link has expired or has been withdrawn. Ask whoever sent it to you for a new one.",
+           "r": "The signature request link is no longer valid. Use the one in the latest email we sent you.",
+           "other": "The link is not valid: check that you copied all of it."},
+}
+
+
+def link_gone_page(path: str, accept_language: str) -> str:
+    lang = "en" if accept_language.lower().startswith("en") else "es"
+    texts = LINK_GONE[lang]
+    kind = path[1] if len(path) > 2 and path[0] == "/" and path[2] == "/" else ""  # «/d/…», «/s/…» o «/r/…»
+    return ('<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1"><title>' + texts["title"] + "</title></head>"
+            '<body style="font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;line-height:1.5">'
+            "<h1>" + texts["title"] + "</h1><p>" + texts.get(kind, texts["other"]) + "</p></body></html>")
+
+
 def create_internal_app() -> FastAPI:
     settings = get_settings()
     setup_logging(settings.LOG_LEVEL)
@@ -238,7 +263,10 @@ def create_internal_app() -> FastAPI:
     def files_authorize(request: Request, session: Session = Depends(db, scope="function"), settings: Settings = Depends(settings_dep)):
         uri = request.headers.get("x-forwarded-uri", "")
         method = request.headers.get("x-forwarded-method", "GET").upper()
-        return Response(status_code=200 if authorize_uri(uri, method, session, settings, request.headers.get("range")) else 403)
+        if authorize_uri(uri, method, session, settings, request.headers.get("range")):
+            return Response(status_code=200)
+        # Caddy copia esta respuesta a quien abre el enlace: en vez de una página en blanco, qué ha pasado y qué hacer.
+        return HTMLResponse(link_gone_page(urlsplit(uri).path, request.headers.get("accept-language", "")), status_code=403)
 
     @app.get("/ops/metrics")
     def metrics(session: Session = Depends(db, scope="function"), r=Depends(valkey_dep), settings: Settings = Depends(settings_dep),

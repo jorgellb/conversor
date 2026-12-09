@@ -68,7 +68,7 @@ def decode_text(data: bytes) -> str:
 
 def _read_text(path: Path) -> str:
     if path.stat().st_size > MAX_TEXT_BYTES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Texto de más de 10 MB")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>10")
     return decode_text(path.read_bytes())
 
 

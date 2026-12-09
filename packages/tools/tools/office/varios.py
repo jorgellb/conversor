@@ -115,7 +115,7 @@ def run_job_application(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     labels = JOB_LABELS.get(ctx.locale, JOB_LABELS["es"])
     if not ctx.inputs:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "Falta el CV")
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "cv_missing")
     roles: list[str] = []
     for i, inp in enumerate(ctx.inputs):
         if o.primera_es_carta and len(ctx.inputs) > 1 and i == 0:

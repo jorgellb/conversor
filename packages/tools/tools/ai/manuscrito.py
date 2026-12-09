@@ -51,7 +51,7 @@ def pages_of(ctx: ToolContext, path: Path, ext: str) -> list[str]:
             raise ToolError(ErrorCode.CORRUPT_FILE, "PDF ilegible") from exc
         try:
             if len(doc) > MAX_PAGES:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(doc)} páginas; como mucho {MAX_PAGES}")
+                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(doc)}>{MAX_PAGES}")
             out = []
             for i in range(len(doc)):
                 page = doc[i]

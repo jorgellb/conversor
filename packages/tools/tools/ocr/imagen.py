@@ -32,10 +32,10 @@ def check_languages(ctx: ToolContext, codes: list[str]) -> list[str]:
     from tools.ocr.ocr_pdf import installed_languages
 
     if len(codes) > ctx.settings.OCR_MAX_LANGUAGES:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "Demasiados idiomas")
+        raise ToolError(ErrorCode.INVALID_OPTIONS, f"ocr_languages:>{ctx.settings.OCR_MAX_LANGUAGES}")
     missing = [c for c in codes if c not in installed_languages()]
     if missing:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, f"Idiomas no instalados: {', '.join(missing)}")
+        raise ToolError(ErrorCode.INVALID_OPTIONS, f"ocr_language_missing:{', '.join(missing)}")
     return list(codes)
 
 
@@ -97,7 +97,7 @@ def frames(ctx: ToolContext, inp: InputFile, n: int, max_frames: int | None = No
     with open_image(inp.path, ctx.settings.IMAGE_MAX_PIXELS) as img:
         count = getattr(img, "n_frames", 1) if img.format == "TIFF" else 1
         if count > limit:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{count} páginas")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{count}>{limit}")
         dpi = _dpi(img)
         orientation = _orientation(img)
         if img.format == "JPEG" and img.mode in ("RGB", "L") and orientation == 1:
@@ -284,7 +284,7 @@ def run(ctx: ToolContext) -> list[dict]:
         pages = frames(ctx, inp, n)
         total += len(pages)
         if total > ctx.plan.pdf_pages:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{total} páginas")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{total}>{ctx.plan.pdf_pages}")
         groups.append((inp.name, pages))
     if o.unir and len(groups) > 1:
         groups = [(f"{t['joined']}.png", [p for _, pages in groups for p in pages])]

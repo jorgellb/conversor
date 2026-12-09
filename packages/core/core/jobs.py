@@ -15,7 +15,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from core import disk, queueguard, quotas
-from core.errors import AppError, ErrorCode
+from core.errors import AppError, ErrorCode, mb_detail
 from core.filetype import Detected, family_of, matches
 from core.flags import is_tool_enabled
 from core.models import FeatureFlag, Job, JobInput, JobOutput, Plan, Profile, Upload
@@ -141,7 +141,7 @@ def create_job(
     """Crea y deja listo para encolar un trabajo. Devuelve (trabajo, secretos sellados, reutilizado)."""
     spec = registry.require(tool_slug)
     if not spec.runs_on_server:
-        raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="Esta herramienta funciona en el navegador")
+        raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="browser_tool")
     ensure_enabled(session, spec)
     options, secrets = validate_options(spec, raw_options)
     plan = load_plan(session, owner.plan_id, settings)
@@ -154,35 +154,35 @@ def create_job(
     if spec.needs_video and not plan.video:
         raise AppError(ErrorCode.LIMIT_EXCEEDED, status=403, detail="video_plan")
     if spec.inputs and not upload_ids:
-        raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="Faltan archivos")
+        raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="no_files")
     if not spec.inputs and upload_ids:
-        raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="Esta herramienta no recibe archivos")
+        raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="no_inputs")
     max_files = min(plan.files_per_task, spec.max_files or plan.files_per_task)
     if len(upload_ids) > max_files:
         raise AppError(ErrorCode.TOO_MANY_FILES, status=400, extra={"max": max_files})
 
     if len(set(upload_ids)) != len(upload_ids):
-        raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="Subida repetida")
+        raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="upload_repeated")
     uploads = session.scalars(select(Upload).where(Upload.id.in_(upload_ids)).with_for_update()).all()
     by_id = {u.id: u for u in uploads}
     ordered: list[Upload] = []
     for uid in upload_ids:
         up = by_id.get(uid)
         if up is None or up.owner_type != owner.type or up.owner_id != owner.id:
-            raise AppError(ErrorCode.NOT_FOUND, status=404, detail="Subida no encontrada")
+            raise AppError(ErrorCode.NOT_FOUND, status=404, detail="upload_missing")
         if up.state == "rejected":
             raise AppError(ErrorCode.UNSUPPORTED_FORMAT, status=415)
         if up.state != "ready":
-            raise AppError(ErrorCode.NOT_FOUND, status=409, detail="La subida no ha terminado")
+            raise AppError(ErrorCode.NOT_FOUND, status=409, detail="upload_unfinished")
         declared = Path(up.original_name).suffix
         detected = Detected(up.detected_ext or "", family_of(up.detected_ext or ""))
         if not matches(detected, declared, spec.inputs):
             raise AppError(ErrorCode.UNSUPPORTED_FORMAT, status=415)
         if up.size > plan.max_file_bytes:
-            raise AppError(ErrorCode.FILE_TOO_LARGE, status=413)
+            raise AppError(ErrorCode.FILE_TOO_LARGE, status=413, detail=mb_detail("upload_mb", up.size, plan.max_file_bytes))
         ordered.append(up)
-    if sum(u.size for u in ordered) > plan.max_task_bytes:
-        raise AppError(ErrorCode.FILE_TOO_LARGE, status=413, detail="Tamaño total por tarea")
+    if (task_bytes := sum(u.size for u in ordered)) > plan.max_task_bytes:
+        raise AppError(ErrorCode.FILE_TOO_LARGE, status=413, detail=mb_detail("task_mb", task_bytes, plan.max_task_bytes))
 
     key = idempotency_key(owner, spec.slug_es, options, [u.sha256 or "" for u in ordered], secrets, settings.JOB_SECRETS_KEY)
     # Dos envíos iguales a la vez (doble clic): el segundo espera al primero y reutiliza su trabajo.

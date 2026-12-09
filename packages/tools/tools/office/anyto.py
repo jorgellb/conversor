@@ -65,7 +65,7 @@ def merge_with_bookmarks(parts: list[tuple[str, Path]], dst: Path, max_pages: in
             starts.append((title, len(out.pages)))
             out.pages.extend(src.pages)
             if len(out.pages) > max_pages:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(out.pages)} páginas")
+                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(out.pages)}>{max_pages}")
         with out.open_outline() as outline:
             for title, page in starts:
                 outline.root.append(pikepdf.OutlineItem(title, page))

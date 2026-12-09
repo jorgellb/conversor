@@ -10,6 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.deps import client_ip, locale_of
 from app.routers import admin, ai, billing, health, imports, jobs, me, panel, session, share, signreq, tools
@@ -35,6 +36,10 @@ def _over_limit(settings, request: Request) -> int:
     except Exception:  # noqa: BLE001 - sin Valkey no se bloquea el tráfico
         return 0
     return max(1, 60 - int(now % 60)) if n > settings.RATE_LIMIT_PER_MINUTE else 0
+
+
+HTTP_CODES = {401: ErrorCode.UNAUTHORIZED, 403: ErrorCode.FORBIDDEN, 404: ErrorCode.NOT_FOUND, 405: ErrorCode.NOT_FOUND,
+              413: ErrorCode.FILE_TOO_LARGE, 415: ErrorCode.UNSUPPORTED_FORMAT, 429: ErrorCode.RATE_LIMITED}
 
 
 def create_app() -> FastAPI:
@@ -83,9 +88,18 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
+        # Dónde está el fallo y su tipo estable («missing», «literal_error»…), sin el texto en inglés de Pydantic (D-335).
         body = {"error": {"code": ErrorCode.INVALID_OPTIONS, "message": message("INVALID_OPTIONS", locale_of(request)),
-                          "errors": [{"loc": list(e.get("loc", [])), "msg": e.get("msg")} for e in exc.errors()]}}
+                          "errors": [{"loc": list(e.get("loc", [])), "type": e.get("type")} for e in exc.errors()]}}
         return JSONResponse(body, status_code=422)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException):
+        # Rutas que no existen (404), métodos no admitidos (405) y otros de Starlette: con código y texto como los demás,
+        # no {"detail": "Not Found"} en inglés.
+        code = HTTP_CODES.get(exc.status_code, ErrorCode.INTERNAL if exc.status_code >= 500 else ErrorCode.INVALID_OPTIONS)
+        body = {"error": {"code": code, "message": message(code, locale_of(request))}}
+        return JSONResponse(body, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
     for module in (health, tools, session, jobs, me, panel, admin, billing, share, signreq, ai, imports):
         app.include_router(module.router)

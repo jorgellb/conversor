@@ -39,7 +39,7 @@ def duration(data: bytes, playable: bool = True) -> float:
     2 ni la división SMPTE (los ignora y daría un archivo mudo) ni una división 0 (la toca unas cuatro veces más lenta
     de lo que dice el archivo, y el límite de minutos del plan no valdría)."""
     if len(data) > MAX_MIDI_BYTES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "MIDI de más de 5 MB")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>5")
     if data[:4] != b"MThd" or len(data) < 14:
         raise ToolError(ErrorCode.CORRUPT_FILE, "midi")
     try:
@@ -132,7 +132,7 @@ def run(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(ctx.inputs), None)
         seconds = duration(inp.path.read_bytes())
         if seconds + TAIL_SECONDS > ctx.plan.audio_minutes * 60:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{seconds:.0f} s")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"audio_length:{-int(-(seconds + TAIL_SECONDS) // 60)}>{ctx.plan.audio_minutes}")
         ctx.work.mkdir(parents=True, exist_ok=True)
         src = ctx.work / f"midi-{n}.mid"
         shutil.copyfile(inp.path, src)

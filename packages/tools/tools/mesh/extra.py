@@ -137,7 +137,7 @@ def read_amf(path: Path, max_triangles: int) -> Model:
             for tri in _children(volume, "triangle"):
                 total += 1
                 if total > max_triangles and not _children(root, "constellation"):  # con constelaciones cuentan las instancias
-                    raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"Más de {max_triangles} triángulos")
+                    raise ToolError(ErrorCode.LIMIT_EXCEEDED, "mesh_triangles")
                 faces.append((int(_num(tri, "v1", -1)), int(_num(tri, "v2", -1)), int(_num(tri, "v3", -1))))
                 colors.append(color)
         if not faces:
@@ -162,7 +162,7 @@ def read_amf(path: Path, max_triangles: int) -> Model:
                     continue
                 total += sum(len(p.faces) for p in base)
                 if total > max_triangles:
-                    raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"Más de {max_triangles} triángulos")
+                    raise ToolError(ErrorCode.LIMIT_EXCEEDED, "mesh_triangles")
                 rot = _rotation(_num(inst, "rx"), _num(inst, "ry"), _num(inst, "rz"))
                 delta = np.array([_num(inst, "deltax"), _num(inst, "deltay"), _num(inst, "deltaz")])
                 for p in base:
@@ -287,7 +287,7 @@ def read_assimp_inline(path: Path, ext: str, max_triangles: int) -> Model:
 
 def _from_npz(npz: Path, ext: str, code: int, max_triangles: int) -> Model:
     if code == 3:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"Más de {max_triangles} triángulos")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "mesh_triangles")
     if code == 4:
         raise ToolError(ErrorCode.CORRUPT_FILE, f"El {ext.upper()} no tiene ninguna malla")
     try:

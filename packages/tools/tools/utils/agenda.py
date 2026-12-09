@@ -737,7 +737,7 @@ def run(ctx: ToolContext) -> list[dict]:
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
         if inp.path.stat().st_size > MAX_DATA_BYTES:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Datos de más de 25 MB")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>25")
         notes: list[str] = []
         if ctx.tool in ("vcf-a-csv", "vcf-a-excel"):
             contacts, photos = read_vcf(inp.path.read_bytes())

@@ -76,7 +76,7 @@ def real_duration(ctx: ToolContext, demuxer: str, path: Path, estimated: float) 
     found = re.findall(r"out_time_us=(\d+)", (res.stdout or b"").decode("ascii", "replace"))
     seconds = int(found[-1]) / 1_000_000 if found else estimated
     if seconds > ctx.plan.audio_minutes * 60:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{seconds:.0f} s")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"audio_length:{-int(-seconds // 60)}>{ctx.plan.audio_minutes}")
     return seconds
 
 
@@ -91,7 +91,7 @@ def run_cut(ctx: ToolContext) -> list[dict]:
         end = parse_time(o.fin) if o.fin.strip() else duration
         end = min(end, duration)
         if start >= end:
-            raise ToolError(ErrorCode.INVALID_OPTIONS, "El inicio tiene que ir antes del final")
+            raise ToolError(ErrorCode.INVALID_OPTIONS, "audio_cut_range")
         length = end - start
         filters = [f"atrim=start={start:.3f}:end={end:.3f}", "asetpts=PTS-STARTPTS"]
         if o.fundido_entrada > 0:
@@ -110,7 +110,7 @@ def run_cut(ctx: ToolContext) -> list[dict]:
 def run_join(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     if len(ctx.inputs) < 2:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "Hacen falta al menos dos audios")
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "audio_join_two")
     args: list[str] = []
     durations: list[float] = []
     total = 0.0
@@ -121,7 +121,7 @@ def run_join(ctx: ToolContext) -> list[dict]:
         total += duration
         args += ["-f", demuxer, "-i", str(inp.path)]
     if total > ctx.plan.audio_minutes * 60:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{total:.0f} s")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"audio_length:{-int(-total // 60)}>{ctx.plan.audio_minutes}")
     n = len(ctx.inputs)
     graph = [f"[{i}:a:0]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}]" for i in range(n)]
     if o.fundido_cruzado > 0:

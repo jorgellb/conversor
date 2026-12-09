@@ -222,7 +222,7 @@ def run(ctx: ToolContext) -> list[dict]:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "escribir_entradas")
     src = docs[0]
     if src.path.stat().st_size > MAX_HTML:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Documento de más de 25 MB")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>25")
     body = src.path.read_text(encoding="utf-8", errors="replace")
     # Solo el cuerpo: si llega una página entera, lo de dentro de <body>, buscado sin expresiones que retrocedan (D-238).
     lower = body.lower()

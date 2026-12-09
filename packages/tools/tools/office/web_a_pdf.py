@@ -149,7 +149,7 @@ def _document_to_pdf(ctx: ToolContext, path: Path, ext: str, dst: Path) -> None:
         except pikepdf.PdfError as exc:
             raise ToolError(ErrorCode.CORRUPT_FILE, "PDF enlazado dañado") from exc
         if pages > ctx.plan.pdf_pages:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{pages} páginas")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{pages}>{ctx.plan.pdf_pages}")
         shutil.copyfile(path, dst)
         return
     if real in IMAGES:

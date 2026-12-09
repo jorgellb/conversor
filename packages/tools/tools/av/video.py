@@ -130,7 +130,7 @@ def checked(ctx: ToolContext, inp: InputFile) -> tuple[str, dict, float, dict | 
         duration = float(limit)
     used = getattr(ctx, "_video_seconds", 0.0) + duration
     if duration > limit or (used > limit and not info["_unknown_duration"]):
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{used:.0f} s de vídeo en la tarea")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"video_minutes:{-int(-used // 60)}>{ctx.plan.video_minutes}")
     ctx._video_seconds = used
     return demuxer, info, duration, video, audio
 

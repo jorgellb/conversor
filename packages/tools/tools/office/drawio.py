@@ -133,13 +133,13 @@ def _bounds(model, budget: _Budget) -> tuple[float, float]:
 def scan(raw: bytes):
     """(páginas [(nombre, (ancho, alto))], elementos <diagram>, ¿carga cosas de internet?)."""
     if len(raw) > MAX_BYTES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Diagrama de más de 20 MB")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>20")
     root = _safe(raw)
     diagrams = root.findall("diagram") if root.tag == "mxfile" else [root] if root.tag == "mxGraphModel" else []
     if not diagrams:
         raise ToolError(ErrorCode.CORRUPT_FILE, "drawio_empty")
     if len(diagrams) > MAX_PAGES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(diagrams)} páginas")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(diagrams)}>{MAX_PAGES}")
     budget = _Budget()
     budget.external = bool(re.search(rb"https?://", raw))
     out = []

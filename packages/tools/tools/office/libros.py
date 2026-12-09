@@ -242,7 +242,7 @@ def run(ctx: ToolContext) -> list[dict]:
             raise ToolError(ErrorCode.ENGINE_FAILED, "Calibre no generó el PDF")
         with pikepdf.open(tmp) as pdf:
             if len(pdf.pages) > ctx.plan.pdf_pages:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(pdf.pages)} páginas")
+                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(pdf.pages)}>{ctx.plan.pdf_pages}")
         if o.indice:
             toc_to_front(tmp, title)
         name = derived_name(inp.name, "", "pdf")

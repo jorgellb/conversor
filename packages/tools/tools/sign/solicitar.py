@@ -154,7 +154,7 @@ def _prepare(ctx: ToolContext) -> list[dict]:
     except Exception as exc:  # noqa: BLE001 - PDF roto (12.3)
         raise ToolError(ErrorCode.CORRUPT_FILE, type(exc).__name__) from exc
     if pages < 1 or pages > ctx.plan.pdf_pages:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{pages} páginas")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{pages}>{ctx.plan.pdf_pages}")
     if certification is not None:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "seal_locked")
     fields = [field_name(i, s.campo) for i, s in enumerate(signers)]

@@ -320,7 +320,7 @@ def _text_to_docx(ctx: ToolContext, inp, reader: str, kind: str, extra: list[str
     out = src.with_suffix(".docx")
     if _input_ext(inp) != "zip":
         if inp.path.stat().st_size > MAX_TEXT_BYTES:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Texto de más de 10 MB")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>10")
         src.write_text(decode_text(inp.path.read_bytes()), encoding="utf-8")
         warnings = _read_markdown(ctx, reader, src, out, extra)
         missing = len(re.findall(r"Could not fetch resource", warnings))

@@ -51,7 +51,7 @@ def select_pages(pdf_path: Path, spec: str, max_pages: int) -> None:
     with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
         total = len(pdf.pages)
         if total > max_pages:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{total} páginas")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{total}>{max_pages}")
         if not _all(spec):
             keep = _parse(spec, total)
             new = pikepdf.Pdf.new()
@@ -98,12 +98,12 @@ def check_native_spec(spec: str) -> None:
             continue
         m = RANGE_RE.match(part)
         if not m or (m.group(1) is None and m.group(3) is None):
-            raise ToolError(ErrorCode.INVALID_OPTIONS, f"Rango no válido: {part.strip()}")
+            raise ToolError(ErrorCode.INVALID_OPTIONS, f"range_invalid:{part.strip()[:30]}")
         start_s, dash, end_s = m.groups()
         start = int(start_s) if start_s else 1
         end = int(end_s) if end_s else (None if dash else start)
         if start < 1 or (end is not None and end < start):
-            raise ToolError(ErrorCode.INVALID_OPTIONS, f"Rango no válido: {part.strip()}")
+            raise ToolError(ErrorCode.INVALID_OPTIONS, f"range_invalid:{part.strip()[:30]}")
         if start <= last:
             raise ToolError(ErrorCode.INVALID_OPTIONS, "range_order")
         last = end if end is not None else float("inf")
@@ -116,7 +116,7 @@ def page_count(pdf_path: Path, max_pages: int) -> int:
     except pikepdf.PdfError as exc:
         raise ToolError(ErrorCode.ENGINE_FAILED, "el motor devolvió un PDF ilegible") from exc
     if total > max_pages:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{total} páginas")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{total}>{max_pages}")
     return total
 
 

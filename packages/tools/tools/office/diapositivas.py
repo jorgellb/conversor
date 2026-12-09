@@ -45,9 +45,9 @@ def _selected(pdf: pdfium.PdfDocument, spec: str, limit: int) -> list[int]:
     except ValueError as exc:
         raise ToolError(ErrorCode.INVALID_OPTIONS, str(exc)) from exc
     if not pages:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "Ninguna diapositiva elegida")
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "slides_none")
     if len(pages) > limit:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(pages)} diapositivas")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"slides:{len(pages)}>{limit}")
     return pages
 
 
@@ -105,7 +105,7 @@ def run_video(ctx: ToolContext) -> list[dict]:
             pages = _selected(pdf, o.diapositivas, MAX_SLIDES_VIDEO)
             total = len(pages) * o.segundos
             if total > minutes_left:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{total} s de vídeo")
+                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"slides_video:{total:g}>{minutes_left:g}")
             minutes_left -= total
             frames = []
             for k, index in enumerate(pages):

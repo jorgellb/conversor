@@ -102,7 +102,7 @@ def run_comic(ctx: ToolContext) -> list[dict]:
         for page in comic_pages(inp.path, work):
             blobs.append(image_blob(page, ctx.settings.IMAGE_MAX_PIXELS))
         if len(blobs) > ctx.plan.pdf_pages:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(blobs)} páginas")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(blobs)}>{ctx.plan.pdf_pages}")
         if o.tamano == "segun_imagen":
             layout = None
         else:
@@ -133,7 +133,7 @@ def run_djvu(ctx: ToolContext) -> list[dict]:
         run_engine([*args, str(inp.path), str(tmp)], cwd=ctx.work, timeout=600, mem_mb=2048)
         with pikepdf.open(tmp) as pdf:
             if len(pdf.pages) > ctx.plan.pdf_pages:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(pdf.pages)} páginas")
+                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(pdf.pages)}>{ctx.plan.pdf_pages}")
             pdf.save(dst)
         outputs.append({"path": str(dst), "name": name})
     return with_batch_zip(ctx, outputs, "djvu-pdf.zip")

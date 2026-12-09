@@ -23,7 +23,7 @@ def check_zip(path: Path, max_uncompressed: int = MAX_UNCOMPRESSED, max_ratio: i
     except (zipfile.BadZipFile, OSError) as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE, "ZIP no válido") from exc
     if len(infos) > max_members:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(infos)} elementos")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"zip_entries:{len(infos)}>{max_members}")
     total = 0
     packed = 0
     for info in infos:
@@ -33,9 +33,9 @@ def check_zip(path: Path, max_uncompressed: int = MAX_UNCOMPRESSED, max_ratio: i
         total += info.file_size
         packed += info.compress_size
         if info.compress_size and info.file_size / info.compress_size > max_ratio and info.file_size > 10 * 1024 * 1024:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Relación de compresión excesiva")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "zip_too_big")
     if total > max_uncompressed:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Contenido descomprimido demasiado grande")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "zip_too_big")
     if packed and total / packed > max_ratio and total > 50 * 1024 * 1024:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Relación de compresión excesiva")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "zip_too_big")
     return total

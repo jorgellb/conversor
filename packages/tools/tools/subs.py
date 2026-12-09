@@ -61,7 +61,7 @@ def parse_text(text: str, ext: str):
     except Exception as exc:  # noqa: BLE001 - pysubs2 lanza varios tipos con un archivo mal formado
         raise ToolError(ErrorCode.CORRUPT_FILE, "subtítulos no válidos") from exc
     if len(subs.events) > MAX_EVENTS:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(subs.events)} subtítulos")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"subs_events:{len(subs.events)}>{MAX_EVENTS}")
     # pysubs2 analiza las etiquetas de cada subtítulo en tiempo cuadrático (`is_drawing`, el escritor de SRT): un archivo
     # de unos KB con miles de `{\i1}` (o `<i>`) en un subtítulo ocupaba un trabajador horas (D-263). Uno normal tiene
     # unas pocas etiquetas y menos de 200 caracteres.
@@ -74,7 +74,7 @@ def parse_text(text: str, ext: str):
 def read(path: Path) -> str:
     size = path.stat().st_size
     if size > MAX_BYTES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{size} bytes")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"file_mb:>{MAX_BYTES // 1048576}")
     return decode(path.read_bytes())
 
 

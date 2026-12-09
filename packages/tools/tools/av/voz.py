@@ -117,7 +117,7 @@ def precheck(settings: Settings, plan: PlanLimits, owner_type: str, options: dic
         if error == "corrupt":
             raise AppError(ErrorCode.CORRUPT_FILE, status=422)
         if error == "pages":
-            raise AppError(ErrorCode.LIMIT_EXCEEDED, status=400, detail=f"{info.get('pages')} páginas; límite {plan.pdf_pages}")
+            raise AppError(ErrorCode.LIMIT_EXCEEDED, status=400, detail=f"pdf_pages:{info.get('pages')}>{plan.pdf_pages}")
         if error == "range":
             raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="paginas")
         if info["chars"] > limit:

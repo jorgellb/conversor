@@ -237,7 +237,7 @@ def run(ctx: ToolContext) -> list[dict]:
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
         if inp.path.stat().st_size > MAX_BYTES:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Firma de más de 100 MB")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>100")
         raw = inp.path.read_bytes()
         notes = []
         if ctx.tool == "xsig-a-pdf":
