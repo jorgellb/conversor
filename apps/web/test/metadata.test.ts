@@ -69,7 +69,7 @@ const site = await import("../src/lib/site");
 const { CATEGORY_PAGES, PRIVATE_PAGES, SITE_NAME, STATIC_PAGES } = site;
 const sitemap = (await import("../src/app/sitemap")).default;
 const robots = (await import("../src/app/robots")).default;
-const { GET: sitemapIndex } = await import("../src/app/sitemap.xml/route");
+const { GET: sitemapIndex } = await import("../src/app/sitemap-index.xml/route");
 
 type Locale = "es" | "en";
 type StaticKey = keyof typeof STATIC_PAGES;

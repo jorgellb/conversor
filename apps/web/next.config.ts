@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
   },
   // URL del WebAssembly con el resumen de su contenido (scripts/copy-wasm.mjs lo copia a public/codecs/).
   env: { NEXT_PUBLIC_WASM_URLS: JSON.stringify(wasmUrls()) },
+  // /sitemap.xml es el índice de los sitemaps por idioma (sitemap.ts los sirve en /sitemap/es.xml y /sitemap/en.xml, y
+  // Next no deja una ruta propia en /sitemap.xml junto a esos metadatos).
+  async rewrites() {
+    return [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }];
+  },
   async headers() {
     // Las cabeceras con valores de entorno (CSP con nonce) las pone src/proxy.ts en cada petición.
     return [

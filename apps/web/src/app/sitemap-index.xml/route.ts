@@ -1,4 +1,4 @@
-// Índice de los sitemaps en /sitemap.xml, la dirección que los buscadores y Search Console prueban por defecto: con un
+// Índice de los sitemaps, servido en /sitemap.xml por la reescritura de next.config.ts, la dirección que los buscadores y Search Console prueban por defecto: con un
 // sitemap por idioma (sitemap.ts, en /sitemap/es.xml y /sitemap/en.xml) aquí respondía la página 404.
 import { routing } from "@/i18n/routing";
 import { webUrl } from "@/lib/site";
