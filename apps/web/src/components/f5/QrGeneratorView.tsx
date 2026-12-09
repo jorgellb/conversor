@@ -262,7 +262,7 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
         </section>
       </div>
 
-      <aside className="flex flex-col gap-4 md:sticky md:top-4 md:self-start">
+      <aside className="flex flex-col gap-4 md:sticky md:top-[calc(var(--header-h)_+_1rem)] md:self-start">
         <section aria-label={t("preview")} className="card flex flex-col items-center gap-3 p-4">
           <h2 className="self-start font-semibold">{t("preview")}</h2>
           <div

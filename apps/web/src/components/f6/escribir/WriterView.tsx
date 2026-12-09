@@ -868,7 +868,7 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
       <div
         role="toolbar"
         aria-label={t("toolbar")}
-        className="card sticky top-0 z-10 flex flex-wrap items-center gap-1 p-2"
+        className="card sticky top-[var(--header-h)] z-10 flex flex-wrap items-center gap-1 p-2"
       >
         <Tool label={t("undo")} disabled={!state.canUndo} onClick={() => editor.chain().focus().undo().run()}>
           ↶
