@@ -26,7 +26,6 @@ class PlanLimits(BaseModel):
     ai_pages_task: int
     tts_chars_task: int
     retention_hours: int
-    share_days: int
     priority: int
 
     @property

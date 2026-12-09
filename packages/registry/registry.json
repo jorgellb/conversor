@@ -70,7 +70,6 @@
       "ai_pages_task": 0,
       "tts_chars_task": 0,
       "retention_hours": 1,
-      "share_days": 0,
       "priority": 9
     },
     "free": {
@@ -91,7 +90,6 @@
       "ai_pages_task": 30,
       "tts_chars_task": 20000,
       "retention_hours": 24,
-      "share_days": 0,
       "priority": 5
     },
     "pro": {
@@ -112,7 +110,6 @@
       "ai_pages_task": 150,
       "tts_chars_task": 300000,
       "retention_hours": 24,
-      "share_days": 7,
       "priority": 0
     }
   },

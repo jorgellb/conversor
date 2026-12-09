@@ -1,5 +1,6 @@
 # Límites por plan (sección 9.3). Una migración los siembra en la tabla `plans`;
 # después se editan desde la base de datos. No hay variables de entorno que los dupliquen.
+# La caducidad de compartir-pdf no va aquí: 24 h con cuenta gratis y SHARE_MAX_DAYS con el pase (routers/share.py).
 plans:
   anon:
     name: Anónimo
@@ -18,7 +19,6 @@ plans:
     ai_pages_task: 0
     tts_chars_task: 0
     retention_hours: 1
-    share_days: 0
     priority: 9
   free:
     name: Gratis registrado
@@ -37,7 +37,6 @@ plans:
     ai_pages_task: 30
     tts_chars_task: 20000
     retention_hours: 24
-    share_days: 0
     priority: 5
   pro:
     name: Pase 24 h
@@ -56,5 +55,4 @@ plans:
     ai_pages_task: 150
     tts_chars_task: 300000
     retention_hours: 24
-    share_days: 7
     priority: 0

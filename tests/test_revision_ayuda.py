@@ -202,3 +202,20 @@ def test_pdf_to_jpg_of_a_locked_pdf(make_ctx, tmp_path):
     assert err.value.code == "PASSWORD_REQUIRED"
     out = run("pdf-a-jpg", make_ctx("pdf-a-jpg", [locked], {}, {"contrasena": PASSWORD}))
     assert out[0]["name"].endswith(".jpg") and Path(out[0]["path"]).stat().st_size > 0
+
+
+# --- plans.yaml: sin share_days, que nadie leía (la caducidad de compartir-pdf la fija routers/share.py) ----------------
+
+
+def test_plans_have_no_dead_share_days_and_old_rows_still_load():
+    import yaml
+
+    from core.plans import PlanLimits, load_plans_file
+
+    raw = yaml.safe_load((ROOT / "config/plans.yaml").read_text(encoding="utf-8"))["plans"]
+    assert all("share_days" not in limits for limits in raw.values())
+    assert set(raw["free"]) == set(PlanLimits.model_fields) - {"id"}  # cada límite del YAML se lee
+    # Las filas de `plans` sembradas antes aún llevan share_days: se ignora sin romper la carga (core/jobs.py).
+    row = {**raw["pro"], "share_days": 7}
+    assert PlanLimits(id="pro", **row).retention_hours == 24
+    assert load_plans_file(ROOT / "config/plans.yaml")["free"].retention_hours == 24
