@@ -18,6 +18,7 @@ import {
   type QuotaStore,
 } from "../src/lib/auth-mail-quota";
 import type { Mail } from "../src/lib/mail-template";
+import { AUTH_EXTRA_TABLES, AUTH_MAIL_QUOTA_TABLE } from "../scripts/auth-tables.mjs";
 
 const SECRET = "secreto-de-prueba-de-al-menos-32-caracteres"; // solo para estas instancias en memoria
 const HOUR = 3_600_000;
@@ -167,6 +168,28 @@ describe("auth.ts", () => {
   });
 });
 
+describe("tabla del cupo", () => {
+  it("la crea la migración (migrateauth), no la web al primer uso", () => {
+    expect(AUTH_EXTRA_TABLES).toContain(AUTH_MAIL_QUOTA_TABLE);
+    expect(AUTH_MAIL_QUOTA_TABLE).toMatch(/^CREATE TABLE IF NOT EXISTS auth_mail_quota \(/);
+    // Las columnas y la clave que usa la suma atómica (ON CONFLICT) del almacén.
+    for (const column of ["key text", "seconds integer", "window_start timestamptz", "count integer"])
+      expect(AUTH_MAIL_QUOTA_TABLE).toContain(column);
+    expect(AUTH_MAIL_QUOTA_TABLE).toContain("PRIMARY KEY (key, seconds, window_start)");
+    const store = readFileSync(new URL("../src/lib/auth-mail-quota.ts", import.meta.url), "utf-8");
+    expect(store).toContain("ON CONFLICT (key, seconds, window_start)");
+    expect(store).not.toMatch(/CREATE TABLE/i);
+    const migrate = readFileSync(new URL("../scripts/migrate-auth.mjs", import.meta.url), "utf-8");
+    expect(migrate).toContain('from "./auth-tables.mjs"');
+    expect(migrate).toMatch(/for \(const sql of AUTH_EXTRA_TABLES\) await pool\.query\(sql\)/);
+    // La imagen lleva el archivo junto al script, que lo importa por ruta relativa.
+    const dockerfile = readFileSync(new URL("../Dockerfile", import.meta.url), "utf-8");
+    expect(dockerfile).toMatch(
+      /COPY .*apps\/web\/scripts\/migrate-auth\.mjs apps\/web\/scripts\/auth-tables\.mjs \.\/migrate\//,
+    );
+  });
+});
+
 // Con Postgres de verdad solo si se da AUTH_TEST_DATABASE_URL (la CI de la web no tiene base de datos).
 const PG_URL = process.env.AUTH_TEST_DATABASE_URL;
 describe.skipIf(!PG_URL)("pgQuotaStore", () => {
@@ -176,8 +199,16 @@ describe.skipIf(!PG_URL)("pgQuotaStore", () => {
     await pool.end();
   });
 
-  it("crea la tabla, suma de forma atómica por ventana y borra lo de hace más de dos días", async () => {
+  it("sin la tabla falla (y el correo sale igual, ver authMailer); con la de la migración, se repite sin cambiar nada", async () => {
     await pool.query("DROP TABLE IF EXISTS auth_mail_quota");
+    await expect(pgQuotaStore(pool).hit("sin-tabla", AUTH_MAIL_WINDOWS, Date.now())).rejects.toThrow();
+    for (const sql of AUTH_EXTRA_TABLES) await pool.query(sql);
+    for (const sql of AUTH_EXTRA_TABLES) await pool.query(sql);
+  });
+
+  it("suma de forma atómica por ventana y borra lo de hace más de dos días", async () => {
+    await pool.query("DROP TABLE IF EXISTS auth_mail_quota");
+    for (const sql of AUTH_EXTRA_TABLES) await pool.query(sql);
     const store = pgQuotaStore(pool);
     const now = Date.UTC(2026, 11, 9, 10, 30, 0);
     const key = `prueba-${now}`;

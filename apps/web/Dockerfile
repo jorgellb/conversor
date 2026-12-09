@@ -32,7 +32,7 @@ COPY --from=build --chown=app:app /repo/apps/web/.next/standalone ./
 COPY --from=build --chown=app:app /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build --chown=app:app /repo/apps/web/public ./apps/web/public
 COPY --from=migrate-deps --chown=app:app /migrate/node_modules ./migrate/node_modules
-COPY --chown=app:app apps/web/scripts/migrate-auth.mjs ./migrate/migrate-auth.mjs
+COPY --chown=app:app apps/web/scripts/migrate-auth.mjs apps/web/scripts/auth-tables.mjs ./migrate/
 COPY --chown=app:app apps/web/content ./apps/web/content
 USER app
 EXPOSE 3000
