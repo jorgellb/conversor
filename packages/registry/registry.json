@@ -17754,7 +17754,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "epub-a-mobi, epub-a-azw3, mobi-a-epub y azw3-a-epub (F6-C, D-237): título y autor nuevos (opcionales) y EPUB [3] | 2.",
+        "description": "epub-a-mobi y epub-a-azw3 (F6-C, D-237): título y autor nuevos (opcionales).",
         "properties": {
           "titulo": {
             "default": "",
@@ -17776,16 +17776,6 @@
             "x-title": {
               "en": "Author (leave empty to keep it)",
               "es": "Autor (déjalo vacío para conservarlo)"
-            }
-          },
-          "epub3": {
-            "default": true,
-            "title": "EPUB 3 (desmarcado, EPUB 2 para lectores antiguos)",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "EPUB 3 (unticked, EPUB 2 for old readers)",
-              "es": "EPUB 3 (desmarcado, EPUB 2 para lectores antiguos)"
             }
           }
         },
@@ -17828,7 +17818,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "epub-a-mobi, epub-a-azw3, mobi-a-epub y azw3-a-epub (F6-C, D-237): título y autor nuevos (opcionales) y EPUB [3] | 2.",
+        "description": "epub-a-mobi y epub-a-azw3 (F6-C, D-237): título y autor nuevos (opcionales).",
         "properties": {
           "titulo": {
             "default": "",
@@ -17850,16 +17840,6 @@
             "x-title": {
               "en": "Author (leave empty to keep it)",
               "es": "Autor (déjalo vacío para conservarlo)"
-            }
-          },
-          "epub3": {
-            "default": true,
-            "title": "EPUB 3 (desmarcado, EPUB 2 para lectores antiguos)",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "EPUB 3 (unticked, EPUB 2 for old readers)",
-              "es": "EPUB 3 (desmarcado, EPUB 2 para lectores antiguos)"
             }
           }
         },
@@ -17902,7 +17882,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "epub-a-mobi, epub-a-azw3, mobi-a-epub y azw3-a-epub (F6-C, D-237): título y autor nuevos (opcionales) y EPUB [3] | 2.",
+        "description": "mobi-a-epub y azw3-a-epub: además, EPUB [3] | 2. Con salida MOBI o AZW3 la casilla no hacía nada y no se enseña.",
         "properties": {
           "titulo": {
             "default": "",
@@ -17937,7 +17917,7 @@
             }
           }
         },
-        "title": "LibroFormatoOptions",
+        "title": "LibroAEpubOptions",
         "type": "object"
       }
     },
@@ -17976,7 +17956,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "epub-a-mobi, epub-a-azw3, mobi-a-epub y azw3-a-epub (F6-C, D-237): título y autor nuevos (opcionales) y EPUB [3] | 2.",
+        "description": "mobi-a-epub y azw3-a-epub: además, EPUB [3] | 2. Con salida MOBI o AZW3 la casilla no hacía nada y no se enseña.",
         "properties": {
           "titulo": {
             "default": "",
@@ -18011,7 +17991,7 @@
             }
           }
         },
-        "title": "LibroFormatoOptions",
+        "title": "LibroAEpubOptions",
         "type": "object"
       }
     },
@@ -41766,6 +41746,11 @@
             "minimum": 0.001,
             "title": "Factor (1 = igual, 2 = el doble)",
             "type": "number",
+            "x-show-if": {
+              "modo": [
+                "factor"
+              ]
+            },
             "x-title": {
               "en": "Factor (1 = same, 2 = double)",
               "es": "Factor (1 = igual, 2 = el doble)"
@@ -41799,6 +41784,11 @@
                 "es": "Z (alto)"
               }
             },
+            "x-show-if": {
+              "modo": [
+                "medida"
+              ]
+            },
             "x-title": {
               "en": "Axis of the size",
               "es": "Eje de la medida"
@@ -41810,6 +41800,11 @@
             "minimum": 0.01,
             "title": "Medida final (mm)",
             "type": "number",
+            "x-show-if": {
+              "modo": [
+                "medida"
+              ]
+            },
             "x-title": {
               "en": "Final size (mm)",
               "es": "Medida final (mm)"
@@ -41822,6 +41817,11 @@
             "title": "Factor extra en X",
             "type": "number",
             "x-advanced": true,
+            "x-show-if": {
+              "modo": [
+                "factor"
+              ]
+            },
             "x-title": {
               "en": "Extra factor in X",
               "es": "Factor extra en X"
@@ -41834,6 +41834,11 @@
             "title": "Factor extra en Y",
             "type": "number",
             "x-advanced": true,
+            "x-show-if": {
+              "modo": [
+                "factor"
+              ]
+            },
             "x-title": {
               "en": "Extra factor in Y",
               "es": "Factor extra en Y"
@@ -41846,6 +41851,11 @@
             "title": "Factor extra en Z",
             "type": "number",
             "x-advanced": true,
+            "x-show-if": {
+              "modo": [
+                "factor"
+              ]
+            },
             "x-title": {
               "en": "Extra factor in Z",
               "es": "Factor extra en Z"
@@ -41946,7 +41956,8 @@
         "stl"
       ],
       "outputs": [
-        "stl"
+        "stl",
+        "zip"
       ],
       "phase": "F7",
       "launch": true,
@@ -44023,8 +44034,8 @@
       "slug_en": "extract-gcode-thumbnail",
       "name_es": "Extraer miniatura de G-code",
       "name_en": "Extract G-code thumbnail",
-      "summary_es": "Saca las miniaturas que el laminador guarda dentro del G-code o del bgcode, en PNG.",
-      "summary_en": "Extract the thumbnails the slicer stores inside the G-code or bgcode, as PNG.",
+      "summary_es": "Saca las miniaturas que el laminador guarda dentro del G-code o del bgcode, en PNG (o en JPG si están guardadas así).",
+      "summary_en": "Extract the thumbnails the slicer stores inside the G-code or bgcode, as PNG (or JPG if they are stored that way).",
       "category": "3d",
       "where": "server",
       "worker_group": "mesh",

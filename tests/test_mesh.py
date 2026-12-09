@@ -587,10 +587,21 @@ def test_scale_and_units(make_ctx, tmp_path):
     assert np.allclose(sorted(_load(Path(out[0]["path"])).extents), [20, 40, 60])
     out = run("escalar-modelo-3d", make_ctx("escalar-modelo-3d", [src], {"factor": 2, "escala_z": 0.5}))
     assert np.allclose(_load(Path(out[0]["path"])).extents, [20, 40, 30])
+    # Los factores por eje solo se aplican con «Un factor»: con «Una medida final» no se enseñan (ni el factor).
+    from tools.mesh.specs import EscalarOptions
+
+    fields = EscalarOptions.model_json_schema()["properties"]
+    assert {k for k, f in fields.items() if f.get("x-show-if") == {"modo": ["factor"]}} == {"factor", "escala_x", "escala_y", "escala_z"}
+    assert {k for k, f in fields.items() if f.get("x-show-if") == {"modo": ["medida"]}} == {"eje", "medida_mm"}
+    out = run("escalar-modelo-3d", make_ctx("escalar-modelo-3d", [src], {"modo": "medida", "medida_mm": 60, "escala_z": 0.5}))
+    assert np.allclose(sorted(_load(Path(out[0]["path"])).extents), [20, 40, 60])
     inches = tmp_path / "pulgadas.stl"
     inches.write_bytes(trimesh.creation.box((1, 2, 3)).export(file_type="stl"))
     out = run("cambiar-unidades-stl", make_ctx("cambiar-unidades-stl", [inches], {"de": "in", "a": "mm"}))
     assert np.allclose(_load(Path(out[0]["path"])).extents, [25.4, 50.8, 76.2]) and "pulgadas → milímetros" in out[0]["note"]
+    # Con varios archivos devuelve también el ZIP que el registro declara.
+    out = run("cambiar-unidades-stl", make_ctx("cambiar-unidades-stl", [inches, src], {"de": "in", "a": "mm"}))
+    assert [Path(o["name"]).suffix for o in out] == [".stl", ".stl", ".zip"]
 
 
 def test_cut_caps_the_section(make_ctx, tmp_path):

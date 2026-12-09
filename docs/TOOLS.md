@@ -307,7 +307,7 @@ Catálogo publicado en esta entrega: 333 herramientas (F1 43, F2 60, F3 10, F4 1
 | `reparar-stl` / `repair-stl` | servidor | mesh | light | F7 | activa | stl, obj, 3mf, ply, amf, glb, off → stl, obj, 3mf, ply, amf, glb, off, zip | redactado, sin revisar |
 | `reducir-poligonos` / `reduce-polygons` | servidor | mesh | light | F7 | activa | stl, obj, 3mf, ply, amf, glb, off → stl, obj, 3mf, ply, amf, glb, off, zip | redactado, sin revisar |
 | `escalar-modelo-3d` / `scale-3d-model` | servidor | mesh | light | F7 | activa | stl, obj, 3mf, ply, amf, glb, off → stl, obj, 3mf, ply, amf, glb, off, zip | redactado, sin revisar |
-| `cambiar-unidades-stl` / `change-stl-units` | servidor | mesh | light | F7 | activa | stl → stl | redactado, sin revisar |
+| `cambiar-unidades-stl` / `change-stl-units` | servidor | mesh | light | F7 | activa | stl → stl, zip | redactado, sin revisar |
 | `cortar-modelo-3d` / `cut-3d-model` | servidor | mesh | light | F7 | activa | stl, obj, 3mf, ply, amf, glb, off → stl, obj, 3mf, ply, amf, glb, off, zip | redactado, sin revisar |
 | `separar-piezas` / `split-parts` | servidor | mesh | light | F7 | activa | stl, obj, 3mf, ply, amf, glb, off → stl, obj, 3mf, ply, amf, glb, off, zip | redactado, sin revisar |
 | `unir-modelos` / `join-models` | servidor | mesh | light | F7 | activa | stl, obj, 3mf, ply, amf, glb, off → 3mf, stl, obj, zip | redactado, sin revisar |

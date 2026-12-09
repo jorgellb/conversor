@@ -310,3 +310,12 @@ def test_books_with_real_calibre(make_ctx, tmp_path, monkeypatch):
                 assert not [n for n in zf.namelist() if "cover" in n.lower() and n.endswith((".jpg", ".jpeg", ".png"))], target
                 text = "".join(zf.read(n).decode("utf-8", "replace") for n in zf.namelist() if n.endswith((".html", ".xhtml", ".htm")))
             assert "Había una vez un conversor." in text, (target, epub3)
+
+
+def test_epub_version_option_only_where_the_output_is_epub():
+    # La casilla «EPUB 3» solo cambia algo con salida EPUB: en epub-a-mobi y epub-a-azw3 no se enseña.
+    from core.registry import load_registry
+
+    registry = load_registry()
+    for slug, shown in (("mobi-a-epub", True), ("azw3-a-epub", True), ("epub-a-mobi", False), ("epub-a-azw3", False)):
+        assert ("epub3" in registry.get(slug).options.model_fields) is shown, slug

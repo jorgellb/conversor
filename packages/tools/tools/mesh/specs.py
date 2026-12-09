@@ -195,14 +195,15 @@ class EscalarOptions(BaseModel):
 
     modo: Literal["factor", "medida"] = opt("factor", "Escalar por", "Scale by", labels={
         "factor": ("Un factor", "A factor"), "medida": ("Una medida final", "A final size")})
-    factor: float = opt(1.0, "Factor (1 = igual, 2 = el doble)", "Factor (1 = same, 2 = double)", ge=0.001, le=1000)
-    eje: Literal["mayor", "x", "y", "z"] = opt("mayor", "Eje de la medida", "Axis of the size", labels={
+    factor: float = opt(1.0, "Factor (1 = igual, 2 = el doble)", "Factor (1 = same, 2 = double)", ge=0.001, le=1000,
+                        show_if={"modo": ("factor",)})
+    eje: Literal["mayor", "x", "y", "z"] = opt("mayor", "Eje de la medida", "Axis of the size", show_if={"modo": ("medida",)}, labels={
         "mayor": ("El lado más largo", "The longest side"), "x": ("X (ancho)", "X (width)"), "y": ("Y (fondo)", "Y (depth)"),
         "z": ("Z (alto)", "Z (height)")})
-    medida_mm: float = opt(100.0, "Medida final (mm)", "Final size (mm)", ge=0.01, le=100000)
-    escala_x: float = opt(1.0, "Factor extra en X", "Extra factor in X", ge=0.001, le=1000, advanced=True)
-    escala_y: float = opt(1.0, "Factor extra en Y", "Extra factor in Y", ge=0.001, le=1000, advanced=True)
-    escala_z: float = opt(1.0, "Factor extra en Z", "Extra factor in Z", ge=0.001, le=1000, advanced=True)
+    medida_mm: float = opt(100.0, "Medida final (mm)", "Final size (mm)", ge=0.01, le=100000, show_if={"modo": ("medida",)})
+    escala_x: float = opt(1.0, "Factor extra en X", "Extra factor in X", ge=0.001, le=1000, advanced=True, show_if={"modo": ("factor",)})
+    escala_y: float = opt(1.0, "Factor extra en Y", "Extra factor in Y", ge=0.001, le=1000, advanced=True, show_if={"modo": ("factor",)})
+    escala_z: float = opt(1.0, "Factor extra en Z", "Extra factor in Z", ge=0.001, le=1000, advanced=True, show_if={"modo": ("factor",)})
     unidades_origen: Literal["auto", "mm", "cm", "m", "in"] = _origin()
     formato_salida: Literal["mismo", "stl", "3mf", "obj"] = _fmt()
 
@@ -283,7 +284,7 @@ SPECS += [
     op("cambiar-unidades-stl", "change-stl-units", "Cambiar unidades de STL", "Change STL units", UnidadesOptions,
        "Pasa un STL de pulgadas, centímetros o metros a milímetros (o al revés) para que el laminador lo abra a su tamaño.",
        "Turn an STL from inches, centimetres or metres into millimetres (or back) so the slicer opens it at its size.",
-       ("escalar-modelo-3d", "stl-a-3mf"), inputs=("stl",), outputs=("stl",)),
+       ("escalar-modelo-3d", "stl-a-3mf"), inputs=("stl",), outputs=("stl", "zip")),
     op("cortar-modelo-3d", "cut-3d-model", "Cortar modelo 3D", "Cut 3D model", CortarOptions,
        "Corta un modelo 3D por un plano y tapa la sección, para imprimir piezas grandes en partes o quitar una base.",
        "Cut a 3D model by a plane and cap the section, to print large parts in pieces or remove a base.", ("separar-piezas", "unir-modelos")),
@@ -463,8 +464,8 @@ SPECS += [
        "Draw a G-code's toolpaths, of one layer or all of them, as a PNG or SVG image.", ("analizar-gcode", "extraer-miniatura-gcode")),
     gc("extraer-miniatura-gcode", "extract-gcode-thumbnail", "Extraer miniatura de G-code", "Extract G-code thumbnail", ("gcode", "bgcode"),
        ("png", "jpg"), NoOptions, "run_thumbnails",
-       "Saca las miniaturas que el laminador guarda dentro del G-code o del bgcode, en PNG.",
-       "Extract the thumbnails the slicer stores inside the G-code or bgcode, as PNG.", ("gcode-a-imagen", "extraer-gcode-3mf")),
+       "Saca las miniaturas que el laminador guarda dentro del G-code o del bgcode, en PNG (o en JPG si están guardadas así).",
+       "Extract the thumbnails the slicer stores inside the G-code or bgcode, as PNG (or JPG if they are stored that way).", ("gcode-a-imagen", "extraer-gcode-3mf")),
     gc("extraer-gcode-3mf", "extract-gcode-3mf", "Extraer G-code de 3MF", "Extract G-code from 3MF", ("3mf",), ("gcode", "png"), ExtraerGcode3mfOptions,
        "run_gcode_3mf", "Saca el G-code y las miniaturas de cada placa de un .gcode.3mf de Bambu Studio u OrcaSlicer.",
        "Extract the G-code and thumbnails of each plate from a Bambu Studio or OrcaSlicer .gcode.3mf.", ("analizar-gcode", "extraer-miniatura-gcode")),

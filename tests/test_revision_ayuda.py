@@ -94,7 +94,7 @@ def test_batch_tools_declare_the_zip():
     tools = _registry_json()
     for slug in ("imagenes-a-pdf", "png-a-pdf", "jpg-a-pdf", "webp-a-pdf", "gif-a-pdf", "bmp-a-pdf", "tiff-a-pdf",
                  "eliminar-paginas-pdf", "organizar-pdf", "numerar-paginas-pdf", "marca-de-agua-pdf",
-                 "png-a-jpg", "webp-a-jpg", "comprimir-imagen", "redimensionar-imagen"):
+                 "png-a-jpg", "webp-a-jpg", "comprimir-imagen", "redimensionar-imagen", "cambiar-unidades-stl"):
         assert "zip" in tools[slug]["outputs"], slug
         assert tools[slug]["outputs"][0] != "zip", slug  # la salida principal sigue siendo la primera
 
