@@ -1,7 +1,47 @@
 {
   "meta": {
     "homeTitle": "Herramientas PDF y conversor de archivos gratis",
-    "homeDescription": "Une, divide, comprime y convierte PDF, documentos de Office, imágenes y audio. Muchas herramientas funcionan en tu navegador y el archivo no sale de tu dispositivo."
+    "homeDescription": "Une, divide, comprime y convierte PDF, documentos de Office, imágenes y audio. Muchas herramientas funcionan en tu navegador y el archivo no sale de tu dispositivo.",
+    "toolTitle": {
+      "local": "{name} online gratis, sin subir archivos",
+      "localNoFiles": "{name} online gratis, en tu navegador",
+      "free": "{name} online gratis, sin instalar nada",
+      "pass": "{name} online, sin instalar nada",
+      "shortFree": "{name} online gratis",
+      "short": "{name} online"
+    },
+    "toolDescription": {
+      "local": "{summary} Gratis y sin registro; el archivo no sale de tu dispositivo.",
+      "localNoFiles": "{summary} Gratis, sin registro y sin instalar nada.",
+      "free": "{summary} Gratis, sin registro ni instalar nada; el archivo se borra en {hours, plural, one {# hora} other {# horas}}.",
+      "pass": "{summary} Con el pase de 24 horas por 1 €, sin suscripción y con factura.",
+      "mixed": "{summary} Gratis con algunas opciones; el resto, con el pase de 24 horas por 1 €."
+    },
+    "toolDescriptionShort": {
+      "local": "{summary} Gratis; el archivo no sale de tu dispositivo.",
+      "localNoFiles": "{summary} Gratis y en tu navegador.",
+      "free": "{summary} Gratis y sin instalar nada.",
+      "pass": "{summary} Con el pase de 24 h por 1 €.",
+      "mixed": "{summary} Gratis o con el pase de 24 h por 1 €."
+    },
+    "passOffer": "Pase de 24 horas",
+    "categoryTitles": {
+      "pdf": "Herramientas PDF online: unir, comprimir y editar",
+      "office": "Herramientas de Office: Word, Excel y PowerPoint",
+      "image": "Herramientas de imagen: convertir y comprimir",
+      "audio": "Herramientas de audio: convertir, recortar y unir",
+      "video": "Herramientas de vídeo: comprimir y convertir",
+      "ai": "Herramientas con IA: resumir y traducir PDF",
+      "data": "Herramientas de datos: CSV, JSON, XML y Excel",
+      "3d": "Herramientas 3D: convertir y reparar STL y OBJ",
+      "sign": "Firma electrónica: firmar PDF y pedir firmas",
+      "invoice": "Facturas: crear y validar facturas electrónicas"
+    },
+    "pageTitles": {
+      "conversorPdf": "Conversor PDF: convierte a PDF y desde PDF",
+      "crearPdf": "Crear un PDF online: desde archivos o en blanco",
+      "convertirArchivo": "Convertir archivo online: conversor universal"
+    }
   },
   "nav": {
     "skip": "Saltar al contenido",
@@ -326,7 +366,7 @@
   "contact": {
     "eyebrow": "Contacto",
     "title": "Contacto",
-    "description": "Escríbenos por una duda, un problema con un archivo o un pago, o para avisar de un abuso.",
+    "description": "Escríbenos por una duda, un problema con un archivo o un pago, o para avisar de un abuso. Respondemos en días laborables.",
     "intro": "Escríbenos por una duda, un problema con un archivo o un pago. Respondemos en días laborables.",
     "write": "Escribir a {email}",
     "helpFirst": "Muchas dudas ya tienen respuesta en la <help>Ayuda</help>.",
@@ -2643,13 +2683,13 @@
       "pdf": "Une, divide, comprime, edita, firma y convierte PDF gratis y en línea, muchas veces sin que el archivo salga de tu navegador.",
       "office": "Convierte Word, Excel, PowerPoint, OpenDocument y libros electrónicos a PDF y entre sí, conservando el formato.",
       "image": "Convierte, comprime, redimensiona y limpia fotos e imágenes (JPG, PNG, WebP, HEIC, AVIF, SVG y RAW) y quítales el fondo.",
-      "audio": "Convierte, recorta, une y transcribe audio: MP3, WAV, OGG, FLAC, M4A y MIDI, sin instalar nada.",
-      "video": "Comprime, recorta, gira y convierte vídeo a MP4, WebM o GIF directamente desde la web.",
+      "audio": "Convierte, recorta, une y transcribe audio: MP3, WAV, OGG, FLAC, M4A y MIDI, sin instalar nada. Normaliza el volumen o cambia la velocidad.",
+      "video": "Comprime, recorta, gira y convierte vídeo a MP4, WebM o GIF directamente desde la web. Quita el audio o crea subtítulos.",
       "ai": "Resume, traduce y pregunta a tus documentos, crea fichas y preguntas de estudio y extrae texto de imágenes y tickets con IA.",
       "data": "Convierte CSV, JSON, XML, YAML y Excel, mapas GPX, KML y Shapefile, calendarios, contactos, correos, fuentes y comprimidos.",
-      "3d": "Convierte y repara modelos 3D (STL, 3MF, OBJ, STEP, GLB) y prepara G-code para tu impresora.",
-      "sign": "Firma PDF con certificado o a mano, pide firmas a otras personas y verifica firmas electrónicas.",
-      "invoice": "Crea facturas en PDF y facturas electrónicas Facturae, UBL y Factur-X, y valídalas antes de enviarlas."
+      "3d": "Convierte y repara modelos 3D (STL, 3MF, OBJ, STEP, GLB) y prepara G-code para tu impresora. Visores de 3D y G-code en el navegador.",
+      "sign": "Firma PDF con certificado o a mano, pide firmas a otras personas y verifica firmas electrónicas. Abre también archivos .p7m, .csig y .xsig.",
+      "invoice": "Crea facturas en PDF y facturas electrónicas Facturae, UBL y Factur-X, y valídalas antes de enviarlas. Pasa también un PDF a factura electrónica."
     },
     "intros": {
       "pdf": "Todo lo que se le puede hacer a un PDF, en un solo sitio: organizar páginas, reducir su tamaño, protegerlo, convertirlo a Word, Excel o imagen y al revés. Las herramientas marcadas «en tu navegador» trabajan sin subir el archivo.",

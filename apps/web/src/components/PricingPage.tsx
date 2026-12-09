@@ -1,8 +1,10 @@
 import { getTranslations } from "next-intl/server";
+import { headers } from "next/headers";
 import Link from "@/components/Link";
 
 import type { Locale } from "@/i18n/routing";
 import { disabledByEnv } from "@/lib/flags";
+import { faqJsonLd, jsonLdHtml } from "@/lib/json-ld";
 import { CATEGORIES, TOOLS, nameOf, type PlanLimits } from "@/lib/registry";
 import { categoryPath, pagePath, toolPath } from "@/lib/site";
 
@@ -35,8 +37,12 @@ export async function PricingPage({ locale, plans }: { locale: Locale; plans: Re
     ["priority", (p) => (Number(p.priority) === 0 ? t("yes") : t("no"))],
   ];
   const faq = ["renew", "pay", "invoice", "stack", "refund", "free"] as const;
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Las mismas preguntas que se ven abajo, para los buscadores.
+  const faqLd = faqJsonLd(faq.map((k) => ({ q: t(`faq.${k}.q`), a: t(`faq.${k}.a`) })));
   return (
     <div className="pricing">
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdHtml(faqLd) }} />
       <header className="pricing-head">
         <p className="eyebrow">{t("eyebrow")}</p>
         <h1 className="pricing-title">{t("title")}</h1>

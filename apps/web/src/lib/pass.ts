@@ -19,3 +19,17 @@ export function needsPass(spec: PassSpec, options: Record<string, unknown>): boo
     return false;
   return (spec.taskClass ?? spec.costClass) !== "light";
 }
+
+/**
+ * Lo que cuesta la herramienta: gratis, con el pase o según las opciones (convertir-desde-pdf es gratis a imagen;
+ * pdf-a-factura-electronica, sin la IA). Lo dicen sus metadatos y su JSON-LD, que antes la daban por gratis o de pago
+ * con una regla distinta de esta.
+ */
+export function passPricing(spec: PassSpec): "free" | "pass" | "mixed" {
+  const variants: Record<string, unknown>[] = [{}];
+  for (const rule of spec.lightWhen ?? [])
+    variants.push(Object.fromEntries(Object.entries(rule).map(([key, allowed]) => [key, allowed[0]])));
+  if (spec.aiOption) variants.push({ [spec.aiOption]: true }, { [spec.aiOption]: false });
+  const paid = new Set(variants.map((options) => needsPass(spec, options)));
+  return paid.size > 1 ? "mixed" : paid.has(true) ? "pass" : "free";
+}

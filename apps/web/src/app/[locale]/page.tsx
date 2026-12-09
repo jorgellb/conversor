@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { headers } from "next/headers";
 import { PageLink } from "@/components/PageLink";
 
 import { CategoryIcon, categoryColor } from "@/components/art/CategoryIcon";
@@ -9,18 +10,14 @@ import type { Locale } from "@/i18n/routing";
 import { disabledByEnv } from "@/lib/flags";
 import { CATEGORIES, nameOf, summaryOf, TOOLS } from "@/lib/registry";
 import { categoryGroups, formatsOf } from "@/lib/menu";
-import { CATEGORY_PAGES, categoryPath, pagePath, toolPath, webUrl } from "@/lib/site";
+import { homeJsonLd, jsonLdHtml } from "@/lib/json-ld";
+import { homeMetadata } from "@/lib/page-metadata";
+import { CATEGORY_PAGES, categoryPath, pagePath, toolPath } from "@/lib/site";
 
 const QUICK = ["comprimir-pdf", "unir-pdf", "pdf-a-word", "jpg-a-pdf", "firmar-pdf"];
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
-  return {
-    alternates: {
-      canonical: `${webUrl()}/${locale}`,
-      languages: { es: `${webUrl()}/es`, en: `${webUrl()}/en`, "x-default": `${webUrl()}/es` },
-    },
-  };
+  return homeMetadata((await params).locale as Locale);
 }
 
 const TRUST = [
@@ -116,8 +113,16 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     (c) => c.items.length && CATEGORY_PAGES[c.id],
   );
   const catName = (cat: { es: string; en: string }) => (locale === "en" ? cat.en : cat.es);
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const meta = await getTranslations({ locale, namespace: "meta" });
   return (
     <div>
+      {/* El sitio y quién lo publica, para los buscadores (WebSite y Organization). */}
+      <script
+        type="application/ld+json"
+        nonce={nonce}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(homeJsonLd(locale, meta("homeDescription"))) }}
+      />
       {/* ——— Portada ——— */}
       <section className="home-hero">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-12 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:py-20">

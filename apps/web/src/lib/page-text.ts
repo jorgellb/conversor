@@ -5,8 +5,12 @@ import { getTranslations } from "next-intl/server";
 
 import { LEGAL } from "@/components/legal";
 import type { Locale } from "@/i18n/routing";
-import { findTool, nameOf, summaryOf, type ToolSpec } from "./registry";
+import { passPricing } from "./pass";
+import { clientSpec, findTool, nameOf, PLANS, summaryOf, type ToolSpec } from "./registry";
 import { categoryOfSlug, SITE_NAME, staticKeyOf, type StaticKey } from "./site";
+
+/** Páginas índice con un título para el buscador más largo que su `h1` («Conversor PDF»), en `meta.pageTitles`. */
+const META_TITLES: Partial<Record<StaticKey, true>> = { conversorPdf: true, crearPdf: true, convertirArchivo: true };
 
 /** Título (y descripción) de las demás páginas fijas, de sus propios mensajes; las legales, de legal.ts (D-277). */
 const PAGE_TITLES: Partial<Record<StaticKey, [namespace: string, title: string, description?: string]>> = {
@@ -22,18 +26,72 @@ const PAGE_TITLES: Partial<Record<StaticKey, [namespace: string, title: string, 
   contacto: ["contact", "title", "description"],
 };
 
+/**
+ * `title` y `description` son los de la página (su `h1` y su entradilla) y los de la imagen; `metaTitle` y
+ * `metaDescription`, si los hay, los del buscador: «Unir PDF | Marca» (24 caracteres) y «Junta varios PDF en uno.» se
+ * quedaban cortos para lo que enseña un resultado de búsqueda.
+ */
 export type PageText =
-  | { kind: "tool"; tool: ToolSpec; title: string; description: string }
-  | { kind: "category"; category: string; title: string; description: string }
-  | { kind: "page"; key: StaticKey; title?: string; description?: string };
+  | { kind: "tool"; tool: ToolSpec; title: string; description: string; metaTitle: string; metaDescription: string }
+  | { kind: "category"; category: string; title: string; description: string; metaTitle: string }
+  | { kind: "page"; key: StaticKey; title?: string; description?: string; metaTitle?: string };
+
+/** Lo que cabe en un resultado de búsqueda antes de que lo corte (aproximado, en caracteres). */
+export const TITLE_MAX = 65;
+export const DESCRIPTION_MAX = 160;
+
+/** El primero que cabe con « | marca» (la plantilla del layout); si ninguno, el último, que es el más corto. */
+function fitTitle(candidates: string[]): string {
+  return candidates.find((c) => `${c} | ${SITE_NAME}`.length <= TITLE_MAX) ?? candidates[candidates.length - 1];
+}
+
+/** Título y descripción de una herramienta para el buscador: dónde se hace y lo que cuesta, como dice la página. */
+async function toolMeta(tool: ToolSpec, locale: Locale) {
+  const t = await getTranslations({ locale, namespace: "meta" });
+  const name = nameOf(tool, locale);
+  const summary = summaryOf(tool, locale).trim();
+  const pricing = passPricing(clientSpec(tool, locale));
+  const local = tool.where === "client" && pricing === "free";
+  const kind = local ? (tool.inputs.length ? "local" : "localNoFiles") : pricing === "free" ? "free" : "pass";
+  // «Extraer archivo online» ya lo lleva en el nombre: sin «online online».
+  const titled = (key: string) => t(key, { name }).replace(/(\bonline\b.*) online\b/i, "$1");
+  const metaTitle = fitTitle([
+    titled(`toolTitle.${kind}`),
+    titled(pricing === "free" ? "toolTitle.shortFree" : "toolTitle.short"),
+    name,
+  ]);
+  const sentence = /[.!?…]$/.test(summary) ? summary : `${summary}.`;
+  const values = { summary: sentence, hours: Number(PLANS.anon.retention_hours) };
+  const variant = pricing === "mixed" ? "mixed" : kind;
+  const metaDescription = [
+    t(`toolDescription.${variant}`, values),
+    t(`toolDescriptionShort.${variant}`, values),
+    sentence,
+  ].find((d) => d.length <= DESCRIPTION_MAX)!;
+  return { metaTitle, metaDescription };
+}
 
 export async function pageText(locale: Locale, slug: string): Promise<PageText | null> {
   const tool = findTool(slug, locale);
-  if (tool) return { kind: "tool", tool, title: nameOf(tool, locale), description: summaryOf(tool, locale) };
+  if (tool)
+    return {
+      kind: "tool",
+      tool,
+      title: nameOf(tool, locale),
+      description: summaryOf(tool, locale),
+      ...(await toolMeta(tool, locale)),
+    };
   const category = categoryOfSlug(slug, locale);
   if (category) {
     const tc = await getTranslations({ locale, namespace: "categoryPage" });
-    return { kind: "category", category, title: tc(`titles.${category}`), description: tc(`descriptions.${category}`) };
+    const meta = await getTranslations({ locale, namespace: "meta" });
+    return {
+      kind: "category",
+      category,
+      title: tc(`titles.${category}`),
+      description: tc(`descriptions.${category}`),
+      metaTitle: meta(`categoryTitles.${category}`),
+    };
   }
   const key = staticKeyOf(slug, locale);
   if (!key) return null;
@@ -47,11 +105,18 @@ export async function pageText(locale: Locale, slug: string): Promise<PageText |
           : key === "firmarDocumento"
             ? "signerPage"
             : null;
-  const text: { kind: "page"; key: StaticKey; title?: string; description?: string } = { kind: "page", key };
+  const text: { kind: "page"; key: StaticKey; title?: string; description?: string; metaTitle?: string } = {
+    kind: "page",
+    key,
+  };
   if (namespace) {
     const titled = await getTranslations({ locale, namespace });
     text.title = titled("title");
     text.description = titled("description");
+  }
+  if (key in META_TITLES) {
+    const meta = await getTranslations({ locale, namespace: "meta" });
+    text.metaTitle = meta(`pageTitles.${key}`);
   }
   const [space, titleKey, descriptionKey] = PAGE_TITLES[key] ?? [];
   if (space && titleKey) {
@@ -67,11 +132,20 @@ export async function pageText(locale: Locale, slug: string): Promise<PageText |
   return text;
 }
 
-/** Lo que leen las redes al compartir el enlace; la imagen la pone cada `opengraph-image.tsx`. */
-export function openGraph(locale: Locale, title: string, description?: string): NonNullable<Metadata["openGraph"]> {
+/**
+ * Lo que leen las redes al compartir el enlace; la imagen la pone cada `opengraph-image.tsx`. `url` es la canónica
+ * (absoluta): sin ella, cada red tomaba la dirección tal como se compartió, con su `utm_…`.
+ */
+export function openGraph(
+  locale: Locale,
+  title: string,
+  description?: string,
+  url?: string,
+): NonNullable<Metadata["openGraph"]> {
   return {
     title: title === SITE_NAME ? title : `${title} | ${SITE_NAME}`,
     ...(description ? { description } : {}),
+    ...(url ? { url } : {}),
     type: "website",
     siteName: SITE_NAME,
     locale: locale === "es" ? "es_ES" : "en_GB",
