@@ -1,0 +1,21 @@
+// Cabecera, pie y páginas generales: comprobaciones sobre el marcado que no necesitan un navegador.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+const read = (...p: string[]) => readFileSync(path.join(import.meta.dirname, "../src", ...p), "utf-8");
+
+describe("selector de idioma", () => {
+  const source = read("components/LanguageSwitch.tsx");
+
+  it("toma el nombre accesible del contenido: empieza por el texto visible en cualquier ancho (WCAG 2.5.3)", () => {
+    // Con un aria-label fijo («English: …»), en móvil se ve «EN» y ese texto no estaba en el nombre (axe,
+    // label-content-name-mismatch, en todas las páginas).
+    expect(source).not.toMatch(/aria-label=/);
+    expect(source).not.toMatch(/aria-hidden/);
+    expect(source).toMatch(/className="lang-long" lang=\{lang\}/);
+    expect(source).toMatch(/className="lang-short" lang=\{lang\}/);
+    expect(source).toMatch(/className="sr-only">: \{ariaLabel\}/);
+  });
+});

@@ -38,6 +38,8 @@ test("en móvil la barra de categorías no saca la página por los lados", async
   const page = await ctx.newPage();
   await page.goto("/es/herramientas-datos");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // El selector de idioma enseña «EN» y su nombre accesible empieza por ese texto (WCAG 2.5.3; axe lo marcaba).
+  await expect(page.getByRole("link", { name: /^EN\b.*Cambiar a inglés/ })).toBeVisible();
   await ctx.close();
 });
 
