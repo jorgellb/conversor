@@ -143,6 +143,13 @@ test("seguir con otra herramienta pasa el resultado del navegador a la siguiente
   await page.getByRole("button", { name: "Empezar" }).click();
   await expect(page.locator("a[download]").first()).toBeVisible({ timeout: 30_000 });
   await page.getByText("Seguir con otra herramienta").click();
+  // Primero la relacionada (Ordenar páginas) y unas pocas; las demás, al pedirlas, con el foco en la primera nueva.
+  const followUps = page.locator("details[open] button");
+  await expect(followUps.first()).toHaveText("Ordenar páginas de un PDF");
+  await expect(followUps).toHaveCount(13);
+  await page.getByRole("button", { name: /^Ver las otras \d+$/ }).click();
+  await expect(followUps.nth(12)).toBeFocused();
+  expect(await followUps.count()).toBeGreaterThan(13);
   await page.getByRole("button", { name: "Numerar páginas de un PDF" }).click();
   await expect(page).toHaveURL(/\/es\/numerar-paginas-pdf$/);
   await expect(

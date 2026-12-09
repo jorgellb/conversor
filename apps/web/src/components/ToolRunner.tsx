@@ -118,6 +118,9 @@ export interface NextTool {
   inputs: string[];
 }
 
+/** «Seguir con otra herramienta» enseña primero estas (las relacionadas van delante); el resto, al pedirlo. */
+const FOLLOW_UPS_SHOWN = 12;
+
 const BROWSER_IMAGE = new Set(["jpg", "jpeg", "png", "webp", "gif", "bmp"]);
 
 /** Límites del plan que el pase amplía (D-300): tareas del día, tamaño, archivos por tarea y páginas o minutos. */
@@ -201,6 +204,8 @@ export function ToolRunner({
   const [askPassword, setAskPassword] = useState<{ name: string; wrong: boolean } | null>(null);
   const [passwordValue, setPasswordValue] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [allFollowUps, setAllFollowUps] = useState(false);
+  const firstMoreRef = useRef<HTMLButtonElement>(null);
   // Valor copiado (contraseña generada, código leído…) o que no se ha podido copiar; vuelve a «Copiar» pasados 4 s.
   const [copied, setCopied] = useState<{ index: number; ok: boolean } | null>(null);
   useEffect(() => {
@@ -322,6 +327,7 @@ export function ToolRunner({
     // El aviso de un archivo que no valía era de antes: no se queda junto al resultado.
     setFileNote("");
     setCopied(null);
+    setAllFollowUps(false);
     // Desde ya, antes de la primera espera: un doble clic no lanza dos tareas.
     show({ kind: "running", phase: { kind: "local", progress: 0 } });
     const controller = new AbortController();
@@ -554,6 +560,11 @@ export function ToolRunner({
     state.kind === "done" && state.files.length > 0
       ? nextTools.filter((nt) => nt.inputs.includes(extOf(state.files[0].name)))
       : [];
+  // Con un PDF eran casi 80 botones seguidos: primero unos pocos y el resto al pedirlo, con el foco en el primero nuevo.
+  const shownFollowUps = allFollowUps ? followUps : followUps.slice(0, FOLLOW_UPS_SHOWN);
+  useEffect(() => {
+    if (allFollowUps) firstMoreRef.current?.focus();
+  }, [allFollowUps]);
   const outputSize =
     state.kind === "done"
       ? state.files.filter((f) => !f.name.endsWith(".zip") || state.files.length === 1).reduce((n, f) => n + f.size, 0)
@@ -949,9 +960,10 @@ export function ToolRunner({
             <details>
               <summary className="cursor-pointer font-medium">{t("continueWith")}</summary>
               <div className="mt-2 flex flex-wrap gap-2">
-                {followUps.map((nt) => (
+                {shownFollowUps.map((nt, i) => (
                   <button
                     key={nt.slug}
+                    ref={i === FOLLOW_UPS_SHOWN ? firstMoreRef : undefined}
                     type="button"
                     className="btn-secondary btn"
                     onClick={() => void continueWith(nt, state.files[0])}
@@ -959,6 +971,11 @@ export function ToolRunner({
                     {nt.name}
                   </button>
                 ))}
+                {shownFollowUps.length < followUps.length && (
+                  <button type="button" className="btn-secondary btn" onClick={() => setAllFollowUps(true)}>
+                    {t("moreFollowUps", { count: followUps.length - shownFollowUps.length })}
+                  </button>
+                )}
               </div>
             </details>
           )}

@@ -170,6 +170,7 @@
     "after": "After",
     "pages": "{count, plural, one {# page} other {# pages}}",
     "continueWith": "Continue with another tool",
+    "moreFollowUps": "Show {count, plural, one {the other one} other {the other #}}",
     "startOver": "Start over",
     "copy": "Copy",
     "copied": "Copied",
