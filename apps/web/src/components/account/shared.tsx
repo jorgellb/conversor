@@ -70,7 +70,7 @@ export function Card({
 /**
  * Botón que pide confirmación en la propia página antes de algo que no se deshace (borrar, quitar, devolver), en lugar de
  * `window.confirm`: aquel cuadro sale con los botones en el idioma del navegador, no se puede leer con el diseño de la web
- * y algunos navegadores lo bloquean. Al abrirse, el foco va a «Cancelar» (lo seguro); Escape o «Cancelar» lo cierran y
+ * y algunos navegadores lo bloquean. Al abrirse, el foco va a «No» (lo seguro); Escape o «No» lo cierran y
  * devuelven el foco al botón. `beforeOpen` puede impedir que se abra (p. ej., la sesión es demasiado antigua).
  */
 export function ConfirmButton({
