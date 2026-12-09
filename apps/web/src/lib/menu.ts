@@ -536,10 +536,24 @@ export type MenuTool = {
   to: string;
 };
 
-/** Formato de entrada y de salida que se enseña en la tarjeta («PDF → DOCX»); el ZIP de varios resultados no cuenta. */
-export function formatsOf(inputs: string[], outputs: string[]): { from: string; to: string } {
+/** Opciones que eligen el formato del resultado: su valor por defecto es el que se enseña en la tarjeta. */
+const OUTPUT_OPTIONS = ["formato", "salida", "formato_salida"];
+
+/**
+ * Formato de entrada y de salida que se enseña en la tarjeta («PDF → DOCX»); el ZIP de varios resultados no cuenta. Si
+ * la herramienta deja elegir el formato, el de por defecto: «Convertir desde PDF» tiene sus salidas por orden alfabético y
+ * la tarjeta decía «PDF → CSV», cuando da un DOCX si no se toca nada.
+ */
+export function formatsOf(
+  inputs: string[],
+  outputs: string[],
+  options?: { properties?: Record<string, { default?: unknown }> },
+): { from: string; to: string } {
   const from = (inputs[0] ?? "").toUpperCase();
-  const to = (outputs.find((o) => o !== "zip") ?? outputs[0] ?? "").toUpperCase();
+  const chosen = OUTPUT_OPTIONS.map((key) => options?.properties?.[key]?.default).find(
+    (value): value is string => typeof value === "string" && outputs.includes(value),
+  );
+  const to = (chosen ?? outputs.find((o) => o !== "zip") ?? outputs[0] ?? "").toUpperCase();
   return { from, to: to === from ? "" : to };
 }
 export type MenuGroup = { id: string; label: string; tools: MenuTool[] };
@@ -562,7 +576,7 @@ export function categoryGroups(category: string, locale: Locale): MenuGroup[] {
           summary: summaryOf(tool!, locale),
           where: tool!.where,
           paid: tool!.where !== "client" && (tool!.cost_class !== "light" || Boolean(tool!.needs_video)),
-          ...formatsOf(tool!.inputs, tool!.outputs),
+          ...formatsOf(tool!.inputs, tool!.outputs, tool!.options_schema),
         })),
     }))
     .filter((group) => group.tools.length);

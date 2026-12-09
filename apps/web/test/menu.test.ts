@@ -45,3 +45,20 @@ describe("secciones del submenú", () => {
     expect(categoryGroups("pdf", "en")[0].tools[0].href).toBe("/en/pdf-to-word");
   });
 });
+
+describe("formatos de la tarjeta", () => {
+  const card = (slug: string) =>
+    categoryGroups(TOOLS.find((t) => t.slug_es === slug)!.category, "es")
+      .flatMap((g) => g.tools)
+      .find((t) => t.slug === slug)!;
+
+  it("si se puede elegir el formato, el de por defecto (no el primero por orden alfabético)", () => {
+    // «Convertir desde PDF» decía «PDF → CSV»; sin tocar nada da un DOCX.
+    expect(card("convertir-desde-pdf")).toMatchObject({ from: "PDF", to: "DOCX" });
+  });
+
+  it("sin opción de formato, el primero que no es ZIP; y nada si sale lo mismo que entra", () => {
+    expect(card("pdf-a-word")).toMatchObject({ from: "PDF", to: "DOCX" });
+    expect(card("comprimir-pdf")).toMatchObject({ from: "PDF", to: "" });
+  });
+});
