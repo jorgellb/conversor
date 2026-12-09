@@ -7,14 +7,15 @@ import Link from "@/components/Link";
 import { PageLink } from "@/components/PageLink";
 import type { Locale } from "@/i18n/routing";
 import { disabledByEnv } from "@/lib/flags";
+import { notFoundMetadata } from "@/lib/page-text";
 import { CATEGORIES, nameOf, slugOf, summaryOf, TOOLS } from "@/lib/registry";
 import { suggestFromPath } from "@/lib/search";
 import { CATEGORY_PAGES, categoryPath, toolPath } from "@/lib/site";
 
-// El título de una página que no existe (D-279): sin esto salía el de la portada.
+// El título de una página que no existe (D-279): sin esto salía el de la portada. Lo da también la ruta que llama a
+// notFound(), para que no cambie al hidratar.
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("notFound");
-  return { title: t("title"), description: t("text"), robots: { index: false } };
+  return notFoundMetadata((await getLocale()) as Locale);
 }
 
 /** Las que más se usan, cuando la dirección no se parece a ninguna (las mismas que abren la portada). */

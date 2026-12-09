@@ -106,6 +106,9 @@ test("una dirección que no existe propone herramientas parecidas", async ({ pag
   const response = await page.goto("/es/comprmir-pdf");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Página no encontrada");
+  // El título no cambia al de la portada al hidratar (la ruta da los mismos metadatos que not-found.tsx).
+  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveTitle(/^Página no encontrada \|/);
   const similar = page.getByRole("region", { name: "¿Buscabas alguna de estas?" });
   await expect(similar.getByRole("link")).toHaveCount(1);
   await expect(similar.getByRole("link", { name: /Comprimir PDF/ })).toHaveAttribute("href", "/es/comprimir-pdf");
@@ -116,6 +119,8 @@ test("una dirección que no existe propone herramientas parecidas", async ({ pag
     page.getByRole("region", { name: "¿Buscabas alguna de estas?" }).getByRole("link").first(),
   ).toHaveAttribute("href", "/es/pdf-a-excel");
   await expect(page.getByRole("navigation", { name: "Categorías" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveTitle(/^Página no encontrada \|/);
 
   // Nada parecido: las más usadas y los apartados.
   await page.goto("/en/zzzz");
