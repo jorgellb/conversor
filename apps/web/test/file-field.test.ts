@@ -9,11 +9,11 @@ import { FileField } from "../src/components/FileField";
 
 function render(locale: "es" | "en", props: Partial<Parameters<typeof FileField>[0]> = {}) {
   return renderToStaticMarkup(
-    createElement(
-      NextIntlClientProvider,
-      { locale, messages: locale === "es" ? es : en },
-      createElement(FileField, { label: "Logotipo", accept: "image/png", onFile: () => {}, ...props }),
-    ),
+    createElement(NextIntlClientProvider, {
+      locale,
+      messages: locale === "es" ? es : en,
+      children: createElement(FileField, { label: "Logotipo", accept: "image/png", onFile: () => {}, ...props }),
+    }),
   );
 }
 
