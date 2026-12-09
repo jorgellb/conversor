@@ -18,7 +18,7 @@
     },
     {
       "q": "Can I sign the signature field later?",
-      "a": "Yes. The field is left empty and can be signed with “Sign PDF”, Adobe Acrobat Reader or any reader that signs. Signing does not happen here."
+      "a": "Yes. The field is left empty and can be signed with “Sign PDF”, Adobe Acrobat Reader or AutoFirma. Signing does not happen here."
     },
     {
       "q": "Does it count towards my limits?",

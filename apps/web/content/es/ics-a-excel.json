@@ -10,12 +10,12 @@
   "steps": [
     "Sube uno o varios archivos .ics.",
     "Elige las columnas.",
-    "Descarga el libro de Excel."
+    "Pulsa «Empezar» y descarga el libro de Excel."
   ],
   "faq": [
     {
       "q": "¿Las horas salen en mi zona horaria?",
-      "a": "Salen en la del propio evento, que aparece en su columna. Si el calendario es de otro país, las horas son las de allí."
+      "a": "Con las columnas completas, salen en la del propio evento, que aparece en su columna: si el calendario es de otro país, las horas son las de allí. Con las plantillas de Google y Outlook se pasan a la zona del calendario o a la que elijas en «Zona horaria de las horas»."
     },
     {
       "q": "¿Puedo convertir un calendario de Outlook?",
@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Se incluyen los recordatorios?",
-      "a": "No, solo los datos de cada evento; las alarmas no tienen columna en la hoja."
+      "a": "No, solo los datos de cada evento; las alarmas no tienen columna en la hoja, así que, si vuelves a importar los eventos, tendrás que configurarlas de nuevo en tu calendario."
     }
   ]
 }

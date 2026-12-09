@@ -10,12 +10,12 @@
   "steps": [
     "Upload one or more .ics files.",
     "Choose the columns.",
-    "Download the Excel workbook."
+    "Press “Start” and download the Excel workbook."
   ],
   "faq": [
     {
       "q": "Are times shown in my time zone?",
-      "a": "They are shown in the event's own time zone, which appears in its column. If the calendar is from another country, the times are local to it."
+      "a": "With the full columns, they are shown in the event's own time zone, which appears in its column: if the calendar is from another country, the times are local to it. With the Google and Outlook templates they are converted to the calendar's zone or to the one you choose in “Time zone of the times”."
     },
     {
       "q": "Can I convert an Outlook calendar?",
