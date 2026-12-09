@@ -120,12 +120,12 @@ def mail_output(job_id: str, position: int, body: MailIn, request: Request, owne
         raise AppError(ErrorCode.NOT_FOUND, status=404)
     output = next((o for o in job.outputs if o.position == position), None) if job.status == "succeeded" else None
     if output is None or not Path(output.path).is_file():
-        raise AppError(ErrorCode.NOT_FOUND, status=404, detail="El resultado no existe o ya se ha borrado")
+        raise AppError(ErrorCode.NOT_FOUND, status=404, detail="share_gone")
     if not owner.email or not owner.email_verified:
-        raise AppError(ErrorCode.FORBIDDEN, status=403, detail="Hace falta un correo verificado")
+        raise AppError(ErrorCode.FORBIDDEN, status=403, detail="mail_verified")
     if not owner.is_pro and body.to != [owner.email.lower()]:
         # Plan gratuito: solo a su propia dirección verificada.
-        raise AppError(ErrorCode.FORBIDDEN, status=403, detail="En el plan gratuito solo puedes enviártelo a ti")
+        raise AppError(ErrorCode.FORBIDDEN, status=403, detail="mail_self_only")
     if not VERIFY["fn"](settings.TURNSTILE_SECRET_KEY, body.turnstile_token, client_ip(request, settings)):
         raise AppError(ErrorCode.TURNSTILE_FAILED, status=403)
     count_mail_share(session, owner.id, settings.MAIL_SHARE_DAILY_LIMIT)
@@ -188,7 +188,7 @@ def create_share(body: ShareIn, request: Request, owner: Owner = Depends(current
         raise AppError(ErrorCode.NOT_FOUND, status=404)
     output = next((o for o in job.outputs if o.position == body.position), None) if job.status == "succeeded" else None
     if output is None or not Path(output.path).is_file():
-        raise AppError(ErrorCode.NOT_FOUND, status=404, detail="El resultado no existe o ya se ha borrado")
+        raise AppError(ErrorCode.NOT_FOUND, status=404, detail="share_gone")
     if not VERIFY["fn"](settings.TURNSTILE_SECRET_KEY, body.turnstile_token, client_ip(request, settings)):
         raise AppError(ErrorCode.TURNSTILE_FAILED, status=403)
     count_mail_share(session, owner.id, settings.MAIL_SHARE_DAILY_LIMIT)  # el mismo cupo diario que enviar por correo

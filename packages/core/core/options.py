@@ -53,7 +53,7 @@ def parse_page_ranges(spec: str | None, total: int) -> list[int]:
             continue
         m = _RANGE_RE.match(part)
         if not m or (m.group(1) is None and m.group(3) is None):
-            raise ValueError(f"Rango no válido: {part.strip()}")
+            raise ValueError(f"range_invalid:{part.strip()[:30]}")
         start_s, dash, end_s = m.groups()
         if dash is None:
             start = end = int(start_s)
@@ -61,12 +61,12 @@ def parse_page_ranges(spec: str | None, total: int) -> list[int]:
             start = int(start_s) if start_s else 1
             end = int(end_s) if end_s else total
         if start < 1 or end < start:
-            raise ValueError(f"Rango no válido: {part.strip()}")
+            raise ValueError(f"range_invalid:{part.strip()[:30]}")
         for p in range(start, min(end, total) + 1):
             if p - 1 not in pages:
                 pages.append(p - 1)
     if not pages:
-        raise ValueError("El rango no incluye ninguna página del documento")
+        raise ValueError(f"range_empty:{total}")
     return pages
 
 

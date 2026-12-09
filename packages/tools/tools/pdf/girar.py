@@ -70,7 +70,7 @@ def run(ctx: ToolContext) -> list[dict]:
                 else:
                     delta = o.angulo if i in selected else 0
                 if delta % 90:
-                    raise ToolError(ErrorCode.INVALID_OPTIONS, "El giro debe ser múltiplo de 90°")
+                    raise ToolError(ErrorCode.INVALID_OPTIONS, "rotate_90")
                 if delta:
                     page.rotate(delta, relative=True)
             name = derived_name(inp.name, "", "pdf")

@@ -161,7 +161,7 @@ def page_text(path: Path, limit_pages: int) -> str:
     doc = pdfium_doc(path)
     try:
         if len(doc) > limit_pages:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(doc)} páginas")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(doc)}>{limit_pages}")
         parts = []
         for i in range(len(doc)):
             page = doc[i]

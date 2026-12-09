@@ -41,7 +41,7 @@ def _open(path: Path):
     from fontTools.ttLib import TTFont, TTLibError
 
     if path.stat().st_size > MAX_FONT_BYTES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Fuente de más de 15 MB")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>15")
     try:
         font = TTFont(path, lazy=False, recalcBBoxes=False, recalcTimestamp=False)
         font.getGlyphOrder()

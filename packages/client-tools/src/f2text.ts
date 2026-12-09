@@ -261,7 +261,7 @@ export async function comparar(
   fonts?: FontLoader,
   locale?: Locale,
 ): Promise<ToolResult> {
-  if (files.length !== 2) throw new ToolError("INVALID_OPTIONS", "Hacen falta dos archivos: A y B");
+  if (files.length !== 2) throw new ToolError("INVALID_OPTIONS", "compare_two");
   const [pa, pb] = await Promise.all(files.map(textOf));
   const changes = compareTexts(pa, pb, o);
   const report = await compareReport(changes, files[0].name, files[1].name, fonts, locale);

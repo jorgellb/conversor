@@ -134,7 +134,7 @@ def _gltf_triangles(path: Path, ext: str) -> int:
         else:
             raw = f.read(64 * 1024 * 1024 + 1)
             if len(raw) > 64 * 1024 * 1024:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, "glTF de más de 64 MB")
+                raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>64")
     try:
         doc = json.loads(raw)
         accessors = doc.get("accessors", [])
@@ -156,7 +156,7 @@ def _gltf_triangles(path: Path, ext: str) -> int:
 def check_limit(path: Path, ext: str, limit: int) -> int:
     n = count_triangles(path, ext, limit)
     if n > limit:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{n} triángulos; como mucho {limit}")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"mesh_triangles_count:{n}>{limit}")
     return n
 
 

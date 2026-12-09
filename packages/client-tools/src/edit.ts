@@ -678,7 +678,7 @@ export async function applyEdits(
   }
 
   const specs = model.pages ?? original.map((_, i) => ({ source: i }) as PageEdit);
-  if (!specs.length) throw new ToolError("INVALID_OPTIONS", "El documento no puede quedar sin páginas");
+  if (!specs.length) throw new ToolError("INVALID_OPTIONS", "delete_all");
   const used = new Set<number>();
   for (const spec of specs) {
     if (spec.source === null) continue;

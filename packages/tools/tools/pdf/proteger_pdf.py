@@ -31,7 +31,7 @@ def run(ctx: ToolContext) -> list[dict]:
     restricted = not all([o.permitir_modificar, o.permitir_comentar, o.permitir_imprimir, o.permitir_imprimir_alta,
                           o.permitir_ensamblar, o.permitir_formularios, o.permitir_copiar, o.permitir_copiar_accesibilidad])
     if not user_pw and not restricted:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "Pon una contraseña o restringe algún permiso")
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "protect_nothing")
     generated_note = None
     if not owner_pw:
         # Sin contraseña de propietario se genera una al azar que no se guarda en ningún sitio; si hay permisos

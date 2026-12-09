@@ -123,9 +123,9 @@ def run(ctx: ToolContext) -> list[dict]:
     available = installed_languages()
     missing = [code for code in o.idiomas if code not in available]
     if missing:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, f"Idiomas no instalados: {', '.join(missing)}")
+        raise ToolError(ErrorCode.INVALID_OPTIONS, f"ocr_language_missing:{', '.join(missing)}")
     if len(o.idiomas) > ctx.settings.OCR_MAX_LANGUAGES:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "Demasiados idiomas")
+        raise ToolError(ErrorCode.INVALID_OPTIONS, f"ocr_languages:>{ctx.settings.OCR_MAX_LANGUAGES}")
     sources: list[tuple[Path, str]] = [(i.path, i.name) for i in ctx.inputs]
     if o.unir and len(sources) > 1:
         merged = ctx.work / "unidos.pdf"

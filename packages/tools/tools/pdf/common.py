@@ -34,7 +34,7 @@ def open_pdf(path: Path, password: str | None, max_pages: int | None = None):
         raise ToolError(ErrorCode.CORRUPT_FILE) from exc
     try:
         if max_pages is not None and len(pdf.pages) > max_pages:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(pdf.pages)} páginas; límite {max_pages}")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(pdf.pages)}>{max_pages}")
         yield pdf
     finally:
         pdf.close()

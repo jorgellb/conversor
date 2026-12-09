@@ -76,7 +76,7 @@ export async function exportarMermaid(
 ): Promise<ToolResult> {
   const file = files[0];
   if (!file) throw new ToolError("INVALID_OPTIONS", "Falta el diagrama");
-  if (file.bytes.length > MAX_SVG) throw new ToolError("LIMIT_EXCEEDED", "SVG de más de 20 MB");
+  if (file.bytes.length > MAX_SVG) throw new ToolError("LIMIT_EXCEEDED", "file_mb:>20");
   const t = TEXTS[env.locale === "en" ? "en" : "es"];
   const text = new TextDecoder().decode(file.bytes);
   if (!/<svg\b/i.test(text)) throw new ToolError("CORRUPT_FILE", "No es un SVG");

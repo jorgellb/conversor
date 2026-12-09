@@ -245,7 +245,7 @@ async function stampPage(
   let h: number;
   let text = "";
   if (o.tipo === "imagen") {
-    if (!image) throw new ToolError("INVALID_OPTIONS", "Falta la imagen de la marca de agua");
+    if (!image) throw new ToolError("INVALID_OPTIONS", "watermark_image");
     w = (shown.width * (o.escala_imagen || 50)) / 100;
     h = (w * image.height) / image.width;
   } else {
@@ -310,7 +310,7 @@ export async function marcaDeAgua(
     const font = o.tipo === "texto" ? await embedFont(doc, o.fuente, fonts) : undefined;
     let image: PDFImage | undefined;
     if (o.tipo === "imagen") {
-      if (!imageFile) throw new ToolError("INVALID_OPTIONS", "Añade una imagen PNG o JPG para la marca de agua");
+      if (!imageFile) throw new ToolError("INVALID_OPTIONS", "watermark_image");
       image =
         extOf(imageFile.name) === "png" ? await doc.embedPng(imageFile.bytes) : await doc.embedJpg(imageFile.bytes);
     }

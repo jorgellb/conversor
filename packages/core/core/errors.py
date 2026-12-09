@@ -401,7 +401,119 @@ DETAILS: dict[str, dict[str, str]] = {
                            "all pages or turn those options off."},
     "ai_scanned": {"es": "Las páginas {pages} son imágenes sin texto: activa «Leer las páginas escaneadas» o pasa antes OCR PDF.",
                    "en": "Pages {pages} are images without text: turn on “Read scanned pages” or run OCR PDF first."},
+    # Rangos y límites que antes caían en el texto genérico (D-335): el detalle dice qué pasa y qué hacer.
+    "range_invalid": {"es": "«{pages}» no es un rango de páginas válido: escríbelo como 1-3, 5, 8-.",
+                      "en": "“{pages}” is not a valid page range: write it like 1-3, 5, 8-."},
+    "range_empty": {"es": "El rango no incluye ninguna página del documento, que tiene {pages}.",
+                    "en": "The range does not include any page of the document, which has {pages}."},
+    "paginas": {"es": "El rango de páginas no es válido: escríbelo como 1-3, 5, 8-.",
+                "en": "The page range is not valid: write it like 1-3, 5, 8-."},
+    "pagina": {"es": "La página «{pages}» no está en el documento: escribe «primera», «última» o un número de página que exista.",
+               "en": "Page “{pages}” is not in the document: write “first”, “last” or a page number that exists."},
+    "pdf_pages": {"es": "El documento tiene {need} páginas y aquí se admiten {max} como mucho.",
+                  "en": "The document has {need} pages and at most {max} are allowed here."},
+    "slides": {"es": "Has elegido {need} diapositivas y se admiten {max} como mucho: elige menos.",
+               "en": "You chose {need} slides and at most {max} are allowed: choose fewer."},
+    "slides_none": {"es": "El rango no incluye ninguna diapositiva.", "en": "The range does not include any slide."},
+    "slides_video": {"es": "El vídeo duraría {need} segundos y en esta tarea quedan {max} segundos de los que permite tu plan: elige menos diapositivas o menos segundos por diapositiva.",
+                     "en": "The video would last {need} seconds and this task has {max} seconds left of what your plan allows: choose fewer slides or fewer seconds per slide."},
+    "audio_length": {"es": "El audio dura {need} minutos y tu plan permite {max} por tarea.",
+                     "en": "The audio lasts {need} minutes and your plan allows {max} per task."},
+    "video_minutes": {"es": "Los vídeos de esta tarea duran {need} minutos y tu plan permite {max}: sube menos vídeos o más cortos.",
+                      "en": "The videos in this task last {need} minutes and your plan allows {max}: upload fewer or shorter videos."},
+    "video_too_long": {"es": "Este vídeo tardaría demasiado en procesarse con estas opciones: prueba con una resolución menor o con menos vídeos a la vez.",
+                       "en": "This video would take too long to process with these options: try a lower resolution or fewer videos at once."},
+    "file_mb": {"es": "El archivo pasa de {max} MB, el máximo para esta herramienta.", "en": "The file is over {max} MB, the maximum for this tool."},
+    "upload_mb": {"es": "El archivo pesa {need} MB y tu plan admite {max} MB por archivo.",
+                  "en": "The file is {need} MB and your plan allows {max} MB per file."},
+    "task_mb": {"es": "Los archivos suman {need} MB y tu plan permite {max} MB por tarea: sube menos a la vez.",
+                "en": "The files add up to {need} MB and your plan allows {max} MB per task: upload fewer at once."},
+    "mesh_triangles_count": {"es": "El modelo tiene {need} triángulos y se admiten {max} como mucho.",
+                             "en": "The model has {need} triangles and at most {max} are allowed."},
+    "excel_rows": {"es": "El resultado tendría {need} filas y una hoja de Excel admite {max}.",
+                   "en": "The result would have {need} rows and an Excel sheet allows {max}."},
+    "excel_cols": {"es": "El resultado tendría {need} columnas y una hoja de Excel admite {max}.",
+                   "en": "The result would have {need} columns and an Excel sheet allows {max}."},
+    "subs_events": {"es": "El archivo tiene {need} subtítulos y se admiten {max} como mucho.",
+                    "en": "The file has {need} subtitles and at most {max} are allowed."},
+    "subs_cue": {"es": "Un subtítulo tiene {need} caracteres y se admiten {max} como mucho: no parece un archivo de subtítulos normal.",
+                 "en": "A subtitle has {need} characters and at most {max} are allowed: it does not look like a normal subtitle file."},
+    "zip_entries": {"es": "El ZIP tiene {need} archivos dentro y se admiten {max} como mucho.",
+                    "en": "The ZIP holds {need} files and at most {max} are allowed."},
+    "zip_too_big": {"es": "El ZIP ocupa demasiado al descomprimirlo.", "en": "The ZIP is too large once extracted."},
+    "zip_total": {"es": "Lo que hay dentro del ZIP ocupa {need} MB y se admiten {max} MB: divídelo en varios.",
+                  "en": "The ZIP contents take up {need} MB and {max} MB are allowed: split it into several."},
+    "zip_member": {"es": "Una factura dentro del ZIP es demasiado grande.", "en": "An invoice inside the ZIP is too large."},
+    "xml_size": {"es": "La factura pasa de 20 MB, el máximo para un XML.", "en": "The invoice is over 20 MB, the maximum for an XML."},
+    "invoices": {"es": "Hay {need} facturas y se admiten {max} por tarea: divídelas en varias tareas.",
+                 "en": "There are {need} invoices and {max} are allowed per task: split them into several tasks."},
+    "xml_dtd": {"es": "El XML declara un DOCTYPE o entidades, que no se admiten por seguridad.",
+                "en": "The XML declares a DOCTYPE or entities, which are not allowed for security reasons."},
+    "xml_syntax": {"es": "El XML no está bien formado.", "en": "The XML is not well formed."},
+    "cad_assembly": {"es": "El ensamblaje tiene demasiadas piezas o niveles (más de 10 000 piezas o 32 niveles).",
+                     "en": "The assembly has too many parts or levels (more than 10,000 parts or 32 levels)."},
+    "gcode_binary": {"es": "El archivo es binario y no un G-code de texto: si es un bgcode de Prusa, usa «bgcode a G-code».",
+                     "en": "The file is binary, not a text G-code: if it is a Prusa bgcode, use “bgcode to G-code”."},
+    "gcode_too_many_moves": {"es": "El G-code tiene demasiados movimientos para dibujarlo.", "en": "The G-code has too many moves to draw."},
+    "vrml_proto": {"es": "El VRML usa PROTO, EXTERNPROTO o ROUTE, que no se admiten: expórtalo sin ellos.",
+                   "en": "The VRML uses PROTO, EXTERNPROTO or ROUTE, which are not supported: export it without them."},
+    "vrml_version": {"es": "Solo se admite VRML 2.0 (VRML97); este archivo es de otra versión.",
+                     "en": "Only VRML 2.0 (VRML97) is supported; this file is another version."},
+    "ocr_languages": {"es": "Elige como mucho {max} idiomas para el OCR.", "en": "Choose at most {max} languages for OCR."},
+    "ocr_language_missing": {"es": "Estos idiomas no están disponibles para el OCR: {pages}.", "en": "These languages are not available for OCR: {pages}."},
+    "rotate_90": {"es": "El giro tiene que ser de 90, 180 o 270 grados.", "en": "The rotation must be 90, 180 or 270 degrees."},
+    "audio_cut_range": {"es": "El inicio tiene que quedar dentro del audio y antes del final.", "en": "The start must be inside the audio and before the end."},
+    "audio_join_two": {"es": "Sube al menos dos audios para unirlos.", "en": "Upload at least two audio files to join them."},
+    "image_margin": {"es": "El margen es tan grande que no deja sitio para la imagen: redúcelo.",
+                     "en": "The margin is so large that it leaves no room for the image: reduce it."},
+    "overlay_inputs": {"es": "Sube primero el archivo que se superpone y después al menos un PDF.",
+                       "en": "Upload the overlay file first and then at least one PDF."},
+    "overlay_pdf": {"es": "«{pages}» no es un PDF: los documentos sobre los que se superpone tienen que ser PDF.",
+                    "en": "“{pages}” is not a PDF: the documents to overlay onto must be PDFs."},
+    "cv_missing": {"es": "Sube tu CV.", "en": "Upload your CV."},
+    "date_invalid": {"es": "La fecha «{pages}» no es válida.", "en": "The date “{pages}” is not valid."},
+    "protect_nothing": {"es": "Escribe una contraseña o quita algún permiso: si no, el PDF quedaría igual.",
+                        "en": "Enter a password or remove a permission: otherwise the PDF would stay the same."},
+    "sigfield_none": {"es": "Añade al menos un campo de firma.", "en": "Add at least one signature field."},
+    "sigfield_page": {"es": "Un campo va en la página {need} y el documento tiene {max}.", "en": "A field is on page {need} and the document has {max}."},
+    "sigfield_taken": {"es": "El PDF ya tiene un campo llamado «{pages}»: ponle otro nombre al nuevo.",
+                       "en": "The PDF already has a field called “{pages}”: give the new one another name."},
+    "sigfield_invalid": {"es": "No se ha podido añadir el campo «{pages}»: revisa su página, su posición y su tamaño.",
+                         "en": "The field “{pages}” could not be added: check its page, position and size."},
+    "formato": {"es": "Elige un formato de salida de la lista.", "en": "Choose an output format from the list."},
+    # API (subidas, compartir, cuenta y pago).
+    "browser_tool": {"es": "Esta herramienta funciona en el navegador: no hace falta subir nada.",
+                     "en": "This tool works in the browser: there is no need to upload anything."},
+    "no_files": {"es": "Añade al menos un archivo.", "en": "Add at least one file."},
+    "no_inputs": {"es": "Esta herramienta no recibe archivos.", "en": "This tool does not take files."},
+    "upload_repeated": {"es": "El mismo archivo va dos veces en la tarea: quita uno y vuelve a empezar.",
+                        "en": "The same file is in the task twice: remove one and start again."},
+    "upload_missing": {"es": "Un archivo subido ya no está disponible: vuelve a añadirlo.", "en": "An uploaded file is no longer available: add it again."},
+    "upload_unfinished": {"es": "Un archivo no ha terminado de subirse: espera un momento o vuelve a añadirlo.",
+                          "en": "A file has not finished uploading: wait a moment or add it again."},
+    "share_gone": {"es": "El resultado ya no está (se borra al caducar): vuelve a convertir el archivo.",
+                   "en": "The result is no longer available (it is deleted when it expires): convert the file again."},
+    "mail_verified": {"es": "Para enviarlo por correo hace falta confirmar tu dirección: busca el enlace que te enviamos.",
+                      "en": "To send it by email you need to confirm your address: look for the link we sent you."},
+    "mail_self_only": {"es": "Con el plan gratuito solo puedes enviártelo a tu propia dirección.",
+                       "en": "With the free plan you can only send it to your own address."},
+    "account_required": {"es": "Hace falta una cuenta: inicia sesión o regístrate gratis.", "en": "You need an account: sign in or sign up for free."},
+    "waiver_required": {"es": "Marca la casilla del derecho de desistimiento para continuar.", "en": "Tick the right-of-withdrawal box to continue."},
+    "email_unverified": {"es": "Confirma tu correo para poder pagar: te hemos enviado un enlace.",
+                         "en": "Confirm your email to be able to pay: we have sent you a link."},
+    "tax_id": {"es": "El NIF no es válido: revísalo.", "en": "The tax ID is not valid: check it."},
 }
+
+# Detalles con forma de clave que solo sirven para el registro: la persona ve el texto del código, que ya basta (un pago
+# que no sale, un archivo dañado, un motor que falla). Los demás detalles con forma de clave necesitan su texto en
+# DETAILS; lo comprueba tests/test_textos_error.py a partir del código fuente.
+LOG_DETAILS = frozenset({
+    "amount_mismatch", "bgcode_block", "bgcode_deflate", "bgcode_heatshrink", "bgcode_size", "brotli", "cms", "cursor",
+    "date", "enqueue", "facturae_xsd", "fuente", "issuer_not_configured", "kmz", "kosit", "mbox", "midi", "not_paid",
+    "order_not_ready", "pass_required", "paypal_auth", "paypal_capture", "paypal_create", "paypal_not_configured",
+    "paypal_refund", "pdf", "pdf_attachment_filter", "presupuesto", "qoi", "sandbox", "udf", "vtracer", "xlsx",
+    "xml_changed", "zip",
+})
 RESET = {"es": "Vuelve a partir de las {reset} (hora de Madrid).", "en": "Try again after {reset} (Madrid time)."}
 
 
@@ -421,6 +533,12 @@ def message(code: str, locale: str = "es", detail: str | None = None, reset: str
     if code == "AI_BUDGET_EXHAUSTED" and reset:
         text = f"{text} {RESET[lang].format(reset=reset)}"
     return text
+
+
+def mb_detail(key: str, size: int, limit: int) -> str:
+    """«clave:tamaño>límite» en MB enteros: el tamaño hacia arriba y el límite hacia abajo, para que nunca parezcan iguales."""
+    mb = 1024 * 1024
+    return f"{key}:{-(-size // mb)}>{limit // mb}"
 
 
 class AppError(Exception):

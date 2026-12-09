@@ -386,7 +386,7 @@ def load(path: Path, ext: str, max_triangles: int, ctx=None, inline: bool = Fals
     else:
         model = _from_trimesh(path, ext)
     if model.triangles > max_triangles:  # los polígonos de más de 3 lados se triangulan al leer
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{model.triangles} triángulos; como mucho {max_triangles}")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"mesh_triangles_count:{model.triangles}>{max_triangles}")
     return model
 
 

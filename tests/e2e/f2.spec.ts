@@ -26,6 +26,26 @@ async function download(page: Page, link: ReturnType<Page["locator"]>): Promise<
   return readFileSync(await d.path());
 }
 
+// El detalle de un error del navegador se ve traducido, como los del servidor (D-335): antes salía «Revisa las opciones».
+test("cortar-paginas-por-la-mitad: deshacer un folleto con páginas impares dice por qué no se puede", async ({
+  page,
+}) => {
+  await page.goto("/es/cortar-paginas-por-la-mitad");
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: "folleto.pdf",
+      mimeType: "application/pdf",
+      buffer: await textPdf([["A"], ["B"], ["C"]], [800, 500]),
+    });
+  await page.getByText("Opciones adicionales", { exact: true }).click();
+  await page.getByLabel("Deshacer la imposición de un folleto escaneado").check();
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "número par de páginas" })).toContainText("este tiene 3.");
+  await expect(page.getByText("Revisa las opciones")).toHaveCount(0);
+});
+
 test("cortar-paginas-por-la-mitad e imprimir-pdf con asistente de doble cara", async ({ page }) => {
   const sent = watchUploads(page);
   await page.goto("/es/cortar-paginas-por-la-mitad");

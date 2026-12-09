@@ -64,7 +64,7 @@ def _rootfile(zf: zipfile.ZipFile) -> str | None:
 def _checked(inp) -> str:
     ext = (inp.ext or Path(inp.name).suffix.lstrip(".")).lower()
     if inp.path.stat().st_size > MAX_BYTES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Partitura de más de 20 MB")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>20")
     if ext in ("musicxml", "xml"):
         with open(inp.path, "rb") as stream:
             _check_xml(stream)

@@ -33,7 +33,7 @@ export function searchText(pages: PageText[], query: string, o: SearchOptions): 
   try {
     re = new RegExp(source, `gu${o.caseSensitive ? "" : "i"}`);
   } catch {
-    throw new ToolError("INVALID_OPTIONS", "Expresión regular no válida");
+    throw new ToolError("INVALID_OPTIONS", "regex_invalid");
   }
   const hits: SearchHit[] = [];
   for (const { page, chars } of pages) {

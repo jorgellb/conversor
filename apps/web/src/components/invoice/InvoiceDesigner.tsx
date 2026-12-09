@@ -20,6 +20,7 @@ import {
 
 import { ApiError } from "@/lib/api-client";
 import { ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { errorText } from "@/lib/error-text";
 import { identityToken } from "@/lib/identity";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob, type JobOutput } from "@/lib/server-job";
@@ -551,7 +552,11 @@ export function InvoiceDesigner({
     } catch (err) {
       const code = err instanceof ClientToolError ? err.code : "INTERNAL";
       const glyphs = err instanceof ClientToolError && err.message.startsWith("glyphs:") ? err.message.slice(7) : null;
-      setError(glyphs ? t("glyphs", { chars: glyphs }) : te.has(code) ? te(code) : te("INTERNAL"));
+      setError(
+        glyphs
+          ? t("glyphs", { chars: glyphs })
+          : errorText(te, code, err instanceof ClientToolError ? err.message : undefined),
+      );
     } finally {
       setBusy(false);
     }

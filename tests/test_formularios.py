@@ -61,9 +61,9 @@ def test_signature_field_signs_with_pyhanko(make_ctx, tmp_path, arch):
 
 
 @pytest.mark.parametrize("campos, detail", [
-    ([_campo(pagina=3)], "página 3"),
-    ([_campo(), _campo()], "ya hay un campo"),
-    ([], "no hay campos"),
+    ([_campo(pagina=3)], "sigfield_page:3>"),
+    ([_campo(), _campo()], "sigfield_taken:"),
+    ([], "sigfield_none"),
 ])
 def test_invalid_fields(campos, detail, make_ctx, tmp_path):
     from core.errors import ToolError

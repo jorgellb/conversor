@@ -47,7 +47,7 @@ export function generarUna(o: ContrasenaOptions, fill: RandomFill = defaultFill)
   const pools = (Object.keys(SETS) as (keyof typeof SETS)[])
     .filter((k) => o[k])
     .map((k) => Array.from(SETS[k]).filter((c) => !o.excluir_ambiguos || !AMBIGUOUS.has(c)));
-  if (!pools.length) throw new ToolError("INVALID_OPTIONS", "Elige al menos un tipo de carácter");
+  if (!pools.length) throw new ToolError("INVALID_OPTIONS", "charset_none");
   const length = Math.min(64, Math.max(8, Math.floor(o.longitud)));
   if (length < pools.length) throw new ToolError("INVALID_OPTIONS", "Longitud demasiado corta");
   const all = pools.flat();

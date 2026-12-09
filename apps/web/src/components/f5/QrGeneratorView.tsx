@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { errorText } from "@/lib/error-text";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import { buildQrSvg, logoToPng, type QrValues } from "@/lib/qr-builder";
 import type { ClientSpec } from "@/lib/registry";
@@ -58,7 +59,7 @@ export function QrGeneratorView({ spec }: { spec: ClientSpec }) {
       const key = `err.${err.key}`;
       return t.has(key) ? t(key, err.params) : t("err.generic");
     }
-    if (err instanceof ClientToolError) return te.has(err.code) ? te(err.code) : te("INTERNAL");
+    if (err instanceof ClientToolError) return errorText(te, err.code, err.message);
     return t("err.generic");
   }
 

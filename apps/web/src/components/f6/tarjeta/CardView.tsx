@@ -37,6 +37,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { ClientToolError, runInBrowser } from "@/lib/client-runner";
+import { errorText } from "@/lib/error-text";
 import { loadPhoto, photoFile, releasePhoto, type EditorPhoto } from "@/lib/collage-photos";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import { printPdf } from "@/lib/print";
@@ -587,9 +588,7 @@ export function CardView({ spec }: { spec: ClientSpec }) {
             ? t("doesNotFit")
             : err.message.includes("tarjeta_qr_largo")
               ? t("qrTooLong")
-              : te.has(err.code)
-                ? te(err.code)
-                : te("INTERNAL")
+              : errorText(te, err.code, err.message)
           : t("failed");
       setResult({ kind: "error", message });
     }

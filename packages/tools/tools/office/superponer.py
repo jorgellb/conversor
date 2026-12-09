@@ -38,7 +38,7 @@ def overlay_pdf(ctx: ToolContext, path: Path, name: str, ext: str) -> Path:
 def run(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     if len(ctx.inputs) < 2:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "Hacen falta la superposición y al menos un documento")
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "overlay_inputs")
     first = ctx.inputs[0]
     over_path = overlay_pdf(ctx, first.path, first.name, first.ext or Path(first.name).suffix.lstrip(".").lower())
     outputs = []
@@ -48,7 +48,7 @@ def run(ctx: ToolContext) -> list[dict]:
         for n, inp in enumerate(ctx.inputs[1:]):
             ctx.report(n / (len(ctx.inputs) - 1), None)
             if (inp.ext or Path(inp.name).suffix.lstrip(".").lower()) != "pdf":
-                raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, f"{inp.name}: los documentos deben ser PDF")
+                raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, f"overlay_pdf:{inp.name}")
             name = derived_name(inp.name, "-superpuesto", "pdf")
             dst = ctx.output(name)
             with open_pdf(inp.path, None, ctx.plan.pdf_pages) as pdf:

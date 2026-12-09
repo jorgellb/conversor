@@ -43,7 +43,7 @@ def _project(ctx: ToolContext, inp, n: int) -> tuple[Path, str]:
     ext = (inp.ext or Path(inp.name).suffix.lstrip(".")).lower()
     if ext != "zip":
         if inp.path.stat().st_size > MAX_TEX_BYTES:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Archivo .tex de más de 5 MB")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>5")
         shutil.copyfile(inp.path, folder / "documento.tex")
         return folder, "documento.tex"
     check_zip(inp.path, max_uncompressed=MAX_PROJECT_BYTES)

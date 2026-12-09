@@ -70,7 +70,7 @@ def _t(ctx: ToolContext) -> dict:
 
 def _read(path: Path) -> bytes:
     if path.stat().st_size > MAX_DATA_BYTES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Datos de más de 25 MB")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>25")
     return path.read_bytes()
 
 
@@ -530,10 +530,10 @@ def _fill_sheet(ws, rows: list[list[str]], o, sep: str = ",") -> dict[str, int]:
     from openpyxl.utils import get_column_letter
 
     if len(rows) > EXCEL_ROWS:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{len(rows)} filas")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"excel_rows:{len(rows)}>{EXCEL_ROWS}")
     width = max((len(r) for r in rows), default=0)
     if width > EXCEL_COLS:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{width} columnas")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"excel_cols:{width}>{EXCEL_COLS}")
     if o.decimal == "auto":
         decimal, clear = _decimal_of(rows[1:] if o.encabezado else rows, sep)
     else:

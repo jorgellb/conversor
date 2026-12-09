@@ -181,7 +181,7 @@ def to_pdf(ctx: ToolContext, msgs, stem: str) -> tuple[Path, list[str]]:
 def readpst(ctx: ToolContext, path: Path) -> list[tuple[str, Path]]:
     """Las carpetas de un PST como mbox, con `readpst` (libpst) aparte: entorno vacío, tiempo y memoria limitados."""
     if path.stat().st_size > MAX_PST_BYTES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "PST de más de 2 GB")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>2048")
     exe = shutil.which("readpst", path="/usr/bin:/usr/local/bin") or ctx.settings.READPST_BIN
     if not exe or not Path(exe).is_file():
         raise ToolError(ErrorCode.ENGINE_FAILED, "readpst no está instalado")

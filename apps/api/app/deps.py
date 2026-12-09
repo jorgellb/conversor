@@ -66,7 +66,7 @@ def current_owner(
 
 def current_user(owner: Owner = Depends(current_owner)) -> Owner:
     if owner.type != "user":
-        raise AppError(ErrorCode.UNAUTHORIZED, status=401, detail="Hace falta una cuenta")
+        raise AppError(ErrorCode.UNAUTHORIZED, status=401, detail="account_required")
     return owner
 
 

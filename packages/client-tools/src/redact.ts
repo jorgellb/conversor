@@ -721,7 +721,7 @@ export async function redactarPdf(
     throw new ToolError("INVALID_OPTIONS", "Método no disponible");
   const areas = (o.model?.areas ?? []).filter((a) => a.width > 0 && a.height > 0);
   const terms = (o.model?.terminos ?? []).map((t) => t.trim()).filter(Boolean);
-  if (!areas.length) throw new ToolError("INVALID_OPTIONS", "Marca al menos un área para redactar");
+  if (!areas.length) throw new ToolError("INVALID_OPTIONS", "redact_none");
   const dpi = Math.min(600, Math.max(150, o.ppp ?? 300));
   const rgb255 = RED(hexColor(o.color));
   const affected = [...new Set(areas.map((a) => a.page))].sort((a, b) => a - b);

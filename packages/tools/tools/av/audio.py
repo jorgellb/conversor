@@ -46,7 +46,7 @@ def checked_input(ctx: ToolContext, inp: InputFile) -> tuple[str, float, dict]:
         raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "Sin pista de audio")
     duration = float(info.get("format", {}).get("duration") or 0)
     if duration > ctx.plan.audio_minutes * 60:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{duration:.0f} s")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"audio_length:{-int(-duration // 60)}>{ctx.plan.audio_minutes}")
     return demuxer, duration, streams[0]
 
 

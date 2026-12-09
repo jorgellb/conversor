@@ -96,11 +96,7 @@ export async function cortarMitad(files: InFile[], o: CortarMitadOptions, progre
     if (o.deshacer_folleto) {
       // Las mitades salen en orden de imposición; se devuelven al orden de lectura (A.4).
       // Cada hoja del folleto se escanea por sus dos caras: con un número impar de páginas falta (o sobra) una cara.
-      if (parts.length % 4)
-        throw new ToolError(
-          "INVALID_OPTIONS",
-          `Para deshacer un folleto, el PDF tiene que tener un número par de páginas (cada hoja escaneada por las dos caras); este tiene ${total}`,
-        );
+      if (parts.length % 4) throw new ToolError("INVALID_OPTIONS", `booklet_sides:${total}`);
       const logical = bookletOrder(parts.length);
       const reading: typeof parts = new Array(parts.length);
       logical.forEach(([left, right], side) => {
@@ -163,7 +159,7 @@ function selectPages(total: number, o: ImprimirOptions): number[] {
       throw new ToolError("INVALID_OPTIONS", String((err as Error).message));
     }
   }
-  if (!pages.length) throw new ToolError("INVALID_OPTIONS", "No hay páginas que imprimir");
+  if (!pages.length) throw new ToolError("INVALID_OPTIONS", "print_none");
   return o.orden_inverso ? pages.reverse() : pages;
 }
 

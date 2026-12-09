@@ -40,32 +40,32 @@ def run(ctx: ToolContext) -> list[dict]:
 
     campos = ctx.options.firmas
     if not campos:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "no hay campos de firma que añadir")
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "sigfield_none")
     inp = ctx.inputs[0]
     try:
         writer = IncrementalPdfFileWriter(io.BytesIO(inp.path.read_bytes()), strict=False)
     except (PdfError, ValueError, KeyError) as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE, "pdf") from exc
     if writer.security_handler is not None:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "el PDF del formulario no debe estar cifrado")
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "request_encrypted")
     try:
         pages = int(writer.root["/Pages"]["/Count"])
         taken = _existing(writer.prev)
     except Exception as exc:  # noqa: BLE001 - árbol de páginas o AcroForm rotos (12.3)
         raise ToolError(ErrorCode.CORRUPT_FILE, "pdf") from exc
     if pages > ctx.plan.pdf_pages:  # 12.3: el límite de páginas del plan antes de procesar
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{pages} páginas; límite {ctx.plan.pdf_pages}")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{pages}>{ctx.plan.pdf_pages}")
     for campo in campos:
         if campo.pagina > pages:
-            raise ToolError(ErrorCode.INVALID_OPTIONS, f"página {campo.pagina} de {pages}")
+            raise ToolError(ErrorCode.INVALID_OPTIONS, f"sigfield_page:{campo.pagina}>{pages}")
         if campo.nombre in taken:
-            raise ToolError(ErrorCode.INVALID_OPTIONS, f"ya hay un campo llamado {campo.nombre}")
+            raise ToolError(ErrorCode.INVALID_OPTIONS, f"sigfield_taken:{campo.nombre}")
         taken.add(campo.nombre)
         box = tuple(round(v) for v in (min(campo.x1, campo.x2), min(campo.y1, campo.y2), max(campo.x1, campo.x2), max(campo.y1, campo.y2)))
         try:
             append_signature_field(writer, SigFieldSpec(sig_field_name=campo.nombre, on_page=campo.pagina - 1, box=box))
         except (PdfError, ValueError) as exc:
-            raise ToolError(ErrorCode.INVALID_OPTIONS, f"campo {campo.nombre}") from exc
+            raise ToolError(ErrorCode.INVALID_OPTIONS, f"sigfield_invalid:{campo.nombre}") from exc
         except Exception as exc:  # noqa: BLE001 - AcroForm mal formado (p. ej. /Fields que no es una lista)
             raise ToolError(ErrorCode.CORRUPT_FILE, "pdf") from exc
     ctx.report(0.8, None)
