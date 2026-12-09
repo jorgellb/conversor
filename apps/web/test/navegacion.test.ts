@@ -59,7 +59,9 @@ describe("estrella de favoritas de las tarjetas", () => {
 describe("página que no existe", () => {
   it("las rutas que llaman a notFound() dan sus metadatos, para que el título no pase al de la portada al hidratar", () => {
     // El HTML salía con «Página no encontrada», pero la carga de React llevaba los de la ruta (ninguno: el del layout).
-    expect(read("app/[locale]/[slug]/page.tsx")).toMatch(/if \(!text\) return notFoundMetadata\(locale\);/);
+    // Los metadatos de /[locale]/[slug] los arma lib/page-metadata.ts.
+    expect(read("app/[locale]/[slug]/page.tsx")).toMatch(/return slugMetadata\(/);
+    expect(read("lib/page-metadata.ts")).toMatch(/if \(!text\) return notFoundMetadata\(locale\);/);
     expect(read("app/[locale]/[slug]/[...rest]/page.tsx")).toMatch(/generateMetadata[\s\S]*notFoundMetadata\(/);
     expect(read("app/[locale]/not-found.tsx")).toMatch(/return notFoundMetadata\(/);
   });

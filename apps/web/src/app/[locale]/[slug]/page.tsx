@@ -36,8 +36,10 @@ import { StaticPage } from "@/components/StaticPage";
 import { ViewMessages, type ViewNamespace } from "@/components/ViewMessages";
 import type { NextTool } from "@/components/ToolRunner";
 import type { Locale } from "@/i18n/routing";
-import { contentReady, toolContent } from "@/lib/content";
-import { needsPass } from "@/lib/pass";
+import { toolContent } from "@/lib/content";
+import { jsonLdHtml, toolJsonLd } from "@/lib/json-ld";
+import { slugMetadata } from "@/lib/page-metadata";
+import { needsPass, passPricing } from "@/lib/pass";
 import { FileSourcesProvider } from "@/components/extras/FileSourcesProvider";
 import { fileSources } from "@/lib/cloud-config";
 import { disabledByEnv } from "@/lib/flags";
@@ -48,25 +50,12 @@ import {
   findTool,
   nameOf,
   PLANS,
-  slugOf,
   summaryOf,
   TOOLS,
   toolBySlugEs,
   type ToolSpec,
 } from "@/lib/registry";
-import {
-  alternatePaths,
-  CATEGORY_PAGES,
-  categoryOfSlug,
-  categoryPath,
-  PRIVATE_PAGES,
-  staticKeyOf,
-  toolPath,
-  webUrl,
-} from "@/lib/site";
-import { converterRoute } from "@/lib/converter-route";
-import { formatName } from "@/lib/conversions";
-import { notFoundMetadata, openGraph, pageText } from "@/lib/page-text";
+import { alternatePaths, CATEGORY_PAGES, categoryOfSlug, categoryPath, staticKeyOf, toolPath } from "@/lib/site";
 
 type Params = {
   params: Promise<{ locale: string; slug: string }>;
@@ -132,70 +121,9 @@ function einvoiceHref(locale: Locale): string | undefined {
   return target && !disabledByEnv(target.slug_es) ? toolPath(locale, target) : undefined;
 }
 
-function isIndexable(tool: ToolSpec, locale: Locale): boolean {
-  return tool.indexable && tool.launch && !disabledByEnv(tool.slug_es) && contentReady(locale, tool.slug_es);
-}
-
-/** Un alias apunta a la página canónica de su herramienta (y a sus versiones en cada idioma). */
-function canonicalSlug(tool: ToolSpec, locale: Locale): string {
-  const target = tool.canonical_of ? toolBySlugEs(tool.canonical_of) : undefined;
-  return slugOf(target ?? tool, locale);
-}
-
-function alternates(locale: Locale, slug: string) {
-  const alt = alternatePaths(locale, slug);
-  const base = webUrl();
-  return {
-    canonical: `${base}${alt[locale]}`,
-    languages: { es: `${base}${alt.es}`, en: `${base}${alt.en}`, "x-default": `${base}${alt.es}` },
-  };
-}
-
 export async function generateMetadata({ params, searchParams }: Params): Promise<Metadata> {
-  const { locale: raw, slug } = await params;
-  const locale = raw as Locale;
-  const text = await pageText(locale, slug);
-  // La página llama a notFound() (o redirige): sin metadatos propios, al hidratar salía el título de la portada.
-  if (!text) return notFoundMetadata(locale);
-  if (text.kind === "tool") {
-    return {
-      title: text.title,
-      description: text.description,
-      alternates: alternates(locale, canonicalSlug(text.tool, locale)),
-      robots: isIndexable(text.tool, locale) ? undefined : { index: false, follow: true },
-      openGraph: openGraph(locale, text.title, text.description),
-    };
-  }
-  if (text.kind === "category") {
-    return {
-      title: text.title,
-      description: text.description,
-      alternates: alternates(locale, slug),
-      openGraph: openGraph(locale, text.title, text.description),
-    };
-  }
-  const { key } = text;
-  if (key === "convertirArchivo") {
-    // 7.22: la página se indexa; un enlace con una conversión (?de=bmp&a=ico), exista o no, lleva noindex y no apunta
-    // con canonical a la página: noindex y canonical juntos son señales contrarias. Otros parámetros (utm_…) no cuentan.
-    const search = await searchParams;
-    const tf = await getTranslations({ locale, namespace: "fileConverter" });
-    const route = converterRoute(search);
-    const shared = search.de !== undefined || search.a !== undefined;
-    const title = route ? tf("routeTitle", { from: formatName(route.from), to: formatName(route.to) }) : text.title!;
-    return {
-      title,
-      description: text.description,
-      openGraph: openGraph(locale, title, text.description),
-      ...(shared ? { robots: { index: false, follow: true } } : { alternates: alternates(locale, slug) }),
-    };
-  }
-  return {
-    ...(text.title ? { title: text.title, openGraph: openGraph(locale, text.title, text.description) } : {}),
-    ...(text.description ? { description: text.description } : {}),
-    alternates: alternates(locale, slug),
-    robots: PRIVATE_PAGES.includes(key) ? { index: false, follow: false } : undefined,
-  };
+  const { locale, slug } = await params;
+  return slugMetadata(locale as Locale, slug, await searchParams);
 }
 
 /** Herramientas con un límite propio del plan (9.3) que se enseña en su tabla. */
@@ -315,48 +243,27 @@ export default async function SlugPage({ params, searchParams }: Params) {
     const fix = slug !== tool.slug_es && !disabledByEnv(slug) ? toolBySlugEs(slug) : undefined;
     return fix ? toolPath(locale, fix) : undefined;
   };
-  const url = `${webUrl()}${toolPath(locale, tool)}`;
   const category = CATEGORIES.find((c) => c.id === tool.category);
   const categoryName = category ? (locale === "en" ? category.en : category.es) : null;
   // Migas Inicio › categoría › herramienta (D-271): la categoría lleva a su apartado.
   const categoryHref = category && CATEGORY_PAGES[category.id] ? categoryPath(locale, category.id) : null;
-  // Pase de 24 h (D-273): las herramientas que usan mucho servidor cuestan 1 €; el resto, nada.
-  const paid = tool.where !== "client" && (tool.cost_class !== "light" || Boolean(tool.needs_video));
+  // Pase de 24 h (D-273 y D-281): con la misma regla que la API, no solo por la clase de coste.
+  const paid = passPricing(clientSpec(tool, locale)) !== "free";
   const faq = content?.faq ?? [
     { q: tf("privacyQ"), a: tool.where === "client" ? tf("privacyClient") : tf("privacyServer") },
     { q: tf("freeQ"), a: paid ? tf("freeAPaid") : tf("freeA") },
     ...(tool.inputs.includes("pdf") ? [{ q: tf("passwordQ"), a: tf("passwordA") }] : []),
   ];
-  const jsonLd = [
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name,
-      description: summaryOf(tool, locale),
-      url,
-      applicationCategory: "UtilitiesApplication",
-      operatingSystem: "Web",
-      offers: { "@type": "Offer", price: paid ? "1.00" : "0", priceCurrency: "EUR" },
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: t("breadcrumbHome"), item: `${webUrl()}/${locale}` },
-        ...(categoryHref
-          ? [{ "@type": "ListItem", position: 2, name: categoryName, item: `${webUrl()}${categoryHref}` }]
-          : []),
-        { "@type": "ListItem", position: categoryHref ? 3 : 2, name, item: url },
-      ],
-    },
+  const crumbs = [
+    { name: t("breadcrumbHome"), href: `/${locale}` },
+    ...(categoryHref && categoryName ? [{ name: categoryName, href: categoryHref }] : []),
+    { name, href: toolPath(locale, tool) },
   ];
+  const tm = await getTranslations({ locale, namespace: "meta" });
+  const jsonLd = toolJsonLd({ tool, locale, crumbs, faq, passName: tm("passOffer") });
   return (
     <div className={`mx-auto px-4 py-8 ${WIDE_TOOLS.includes(tool.slug_es) ? "max-w-7xl" : "max-w-4xl"}`}>
-      <script
-        type="application/ld+json"
-        nonce={nonce}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-      />
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       <header
         className="tool-hero relative mb-1 overflow-hidden rounded-3xl border px-5 py-4 sm:px-6"
         style={categoryColor(tool.category)}

@@ -94,13 +94,15 @@ test("al compartir un enlace sale su imagen, en su idioma y con lo que dice la p
       "Herramientas PDF y conversor de archivos gratis | ",
       /^Herramientas PDF y conversor de archivos gratis · Une, divide/,
     ],
-    ["/en/compress-pdf", "Compress PDF | ", /^Compress PDF · Make your PDFs smaller/],
-    ["/es/herramientas-pdf", "Herramientas PDF | ", /^Herramientas PDF · /],
+    // El título del buscador amplía el nombre («Compress PDF online…»); la imagen dice el nombre y el resumen.
+    ["/en/compress-pdf", "Compress PDF online", /^Compress PDF · Make your PDFs smaller/],
+    ["/es/herramientas-pdf", "Herramientas PDF online: ", /^Herramientas PDF · /],
     ["/es/ayuda", "Ayuda | ", /^Ayuda · /],
   ] as const) {
     await page.goto(path);
     await expect(og("title")).toHaveAttribute("content", new RegExp(`^${title.replace(/[|]/g, "\\|")}`));
     await expect(og("locale")).toHaveAttribute("content", path.startsWith("/en") ? "en_GB" : "es_ES");
+    await expect(og("url")).toHaveAttribute("content", new RegExp(`^https?://[^/]+${path}$`));
     await expect(og("image:alt")).toHaveAttribute("content", alt);
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
     const res = await page.request.get((await og("image").getAttribute("content"))!);
