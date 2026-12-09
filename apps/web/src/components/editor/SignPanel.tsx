@@ -5,7 +5,7 @@
 // (PAdES, D-188), dentro de un campo de firma vacío del PDF si se elige uno (hacer-pdf-rellenable, D-196).
 import type { FormInfo } from "@conversor/client-tools";
 import { parsePageRanges } from "@conversor/client-tools/ranges";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
@@ -15,6 +15,7 @@ import { getConfig } from "@/lib/runtime";
 import { runServerJob } from "@/lib/server-job";
 import { STICKY_PANEL_LG } from "@/lib/sticky-bar";
 
+import { FileField } from "../FileField";
 import { solveTurnstile } from "../turnstile";
 import { SignatureDialog, toPngDataUrl } from "./SignatureDialog";
 
@@ -131,8 +132,11 @@ export function SignPanel({
   const t = useTranslations("signPdf");
   const [drawingSeal, setDrawingSeal] = useState(false);
   const [mode, setMode] = useState<"insertar" | "digital">("insertar");
-  const [options, setOptions] = useState<DigitalOptions>(DEFAULTS);
-  const [repeat, setRepeat] = useState("todas");
+  // En inglés, «last» y «all» (las dos se entienden igual): la etiqueta dice «last, first or a number» y el campo
+  // enseñaba «ultima» y «todas».
+  const en = useLocale() === "en";
+  const [options, setOptions] = useState<DigitalOptions>(() => (en ? { ...DEFAULTS, pagina: "last" } : DEFAULTS));
+  const [repeat, setRepeat] = useState(en ? "all" : "todas");
   const [p12, setP12] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [p12Error, setP12Error] = useState<string | null>(null);
@@ -249,15 +253,7 @@ export function SignPanel({
                 </>
               ) : (
                 <>
-                  <label className="flex flex-col gap-1">
-                    {t("ownFile")}
-                    <input
-                      className="field"
-                      type="file"
-                      accept=".p12,.pfx"
-                      onChange={(e) => setP12(e.target.files?.[0] ?? null)}
-                    />
-                  </label>
+                  <FileField label={t("ownFile")} labelClassName="" accept=".p12,.pfx" file={p12} onFile={setP12} />
                   <label className="flex flex-col gap-1">
                     {t("ownPassword")}
                     <input

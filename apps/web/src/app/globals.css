@@ -2199,6 +2199,36 @@ label.btn:has(input:focus-visible) {
   outline-offset: 3px;
 }
 
+/* Campo de un archivo dentro de un formulario (FileField): botón de la web y el nombre elegido al lado, en lugar del
+   selector nativo, que escribía «Choose File / No file chosen» en el idioma del navegador. */
+.file-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.file-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  min-width: 0;
+}
+
+.file-field-name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-field label[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* ——— Entrar y crear cuenta (D-276): el formulario y, al lado, lo que da la cuenta sobre tinta ——— */
 .auth {
   display: grid;

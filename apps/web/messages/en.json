@@ -120,6 +120,8 @@
     "dropTitle": "Drop your files here",
     "dropOr": "or",
     "choose": "Choose files",
+    "chooseFile": "Choose file",
+    "noFileChosen": "No file chosen",
     "clientNotice": "Your file never leaves your device.",
     "serverNotice": "Deleted within {hours, plural, one {# hour} other {# hours}}.",
     "hybridNotice": "In your browser whenever possible; if the server is needed, it is deleted within {hours, plural, one {# hour} other {# hours}}.",
