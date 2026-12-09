@@ -207,7 +207,11 @@ test("lote C de F3: imagen a texto sin IA, imagen a Excel con la IA opcional y t
   await page.goto("/es/imagen-a-texto");
   await expect(page.getByRole("heading", { name: "Imagen a texto" })).toBeVisible();
   await expect(page.locator("[data-ai-panel]")).toHaveCount(0);
-  await expect(page.locator('input[type="file"]').first()).toHaveAttribute("accept", ".jpg,.png,.webp,.tiff,.bmp,.gif");
+  await expect(page.locator('input[type="file"]').first()).toHaveAttribute(
+    "accept",
+    // Con los alias que el servidor ya entendía (D-332).
+    ".jpg,.png,.webp,.tiff,.bmp,.gif,.jpeg,.tif",
+  );
   await expect(page.getByLabel("Idiomas del texto")).toHaveValue("spa, eng");
   await expect(page.getByLabel("Salida")).toHaveValue("txt");
   await expect(
@@ -227,7 +231,11 @@ test("lote C de F3: imagen a texto sin IA, imagen a Excel con la IA opcional y t
   await expect(page.locator("[data-ai-panel]")).toContainText("Las herramientas de IA necesitan una cuenta gratuita.");
   await ia.uncheck();
   await expect(page.locator("[data-ai-panel]")).toHaveCount(0);
-  await expect(page.locator('input[type="file"]').first()).toHaveAttribute("accept", ".jpg,.png,.webp,.tiff,.bmp,.gif");
+  await expect(page.locator('input[type="file"]').first()).toHaveAttribute(
+    "accept",
+    // Con los alias que el servidor ya entendía (D-332).
+    ".jpg,.png,.webp,.tiff,.bmp,.gif,.jpeg,.tif",
+  );
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.getByLabel("Formato")).toHaveValue("xlsx");
   await expect(page.getByLabel("Hojas")).toHaveValue("una_por_tabla");
@@ -244,7 +252,11 @@ test("lote C de F3: imagen a texto sin IA, imagen a Excel con la IA opcional y t
   await page.goto("/en/receipt-to-excel");
   await expect(page.getByRole("heading", { name: "Receipt to Excel" })).toBeVisible();
   await expect(page.locator("[data-ai-panel]")).toContainText("AI tools need a free account.");
-  await expect(page.locator('input[type="file"]').first()).toHaveAttribute("accept", ".jpg,.png,.webp,.tiff,.bmp,.gif");
+  await expect(page.locator('input[type="file"]').first()).toHaveAttribute(
+    "accept",
+    // Con los alias que el servidor ya entendía (D-332).
+    ".jpg,.png,.webp,.tiff,.bmp,.gif,.jpeg,.tif",
+  );
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.getByLabel("Format")).toHaveValue("xlsx");
   await expect(page.getByLabel("CSV rows")).toHaveCount(0);
@@ -275,7 +287,7 @@ test("lote E de F3: traducir subtítulos y resumir reunión, con sus opciones y 
   await expect(page.locator("[data-ai-panel]")).toContainText("Las herramientas de IA necesitan una cuenta gratuita.");
   await expect(page.locator('input[type="file"]').first()).toHaveAttribute(
     "accept",
-    ".srt,.vtt,.ass,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.aiff,.wma,.amr,.mp4,.mov,.mkv,.webm,.avi",
+    ".srt,.vtt,.ass,.mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.aiff,.wma,.amr,.mp4,.mov,.mkv,.webm,.avi,.oga,.aif,.ssa",
   );
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/); // contenido sin revisar (D-15)
   await expect(page.getByLabel("Traducir al")).toHaveValue("es");
@@ -296,7 +308,7 @@ test("lote E de F3: traducir subtítulos y resumir reunión, con sus opciones y 
   await expect(page.locator("[data-ai-panel]")).toContainText("Las herramientas de IA necesitan una cuenta gratuita.");
   await expect(page.locator('input[type="file"]').first()).toHaveAttribute(
     "accept",
-    ".mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.aiff,.wma,.amr,.mp4,.mov,.mkv,.webm,.avi",
+    ".mp3,.wav,.ogg,.opus,.m4a,.aac,.flac,.aiff,.wma,.amr,.mp4,.mov,.mkv,.webm,.avi,.oga,.aif",
   );
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.getByLabel("Idioma de la reunión")).toHaveValue("auto");
