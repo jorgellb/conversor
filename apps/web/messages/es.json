@@ -1775,7 +1775,7 @@
     "page": "Página {n}",
     "addPage": "Añadir una página",
     "properties": "Propiedades del campo",
-    "noSelection": "Elige un campo para cambiar sus propiedades. Con Mayúsculas eliges varios para alinearlos.",
+    "noSelection": "Elige un campo para cambiar sus propiedades. Con Mayúsculas (o «Elegir varios») eliges varios para alinearlos.",
     "savingServer": "Añadiendo los campos de firma…",
     "save": "Guardar el formulario",
     "count": "{n, plural, one {# campo} other {# campos}}",
@@ -1817,8 +1817,11 @@
     "emptyName": "Hay un campo sin nombre.",
     "tooManySignatures": "Como mucho 50 campos de firma por formulario.",
     "signedWarning": "Este PDF está firmado digitalmente: al guardar el formulario las firmas dejan de ser válidas. Añade los campos antes de firmar.",
-    "keyboardHint": "Con el teclado: Tab va de un campo a otro, las flechas lo mueven (Mayúsculas, de 10 en 10; Alt, cambian el tamaño), Supr lo borra y Ctrl+Z deshace. Un botón de campo pulsado con Intro pone el campo en el centro de la primera página.",
-    "touchHint": "En pantalla táctil: elige un tipo de campo en la barra y toca o arrastra sobre la página para colocarlo; toca un campo para elegirlo, arrástralo para moverlo y usa el cuadradito de su esquina para cambiar el tamaño. Los botones del final de la barra deshacen, duplican y borran."
+    "keyboardHint": "Con el teclado: Tab va de un campo a otro, las flechas lo mueven (Mayúsculas, de 10 en 10; Alt, cambian el tamaño), Supr lo borra, Escape quita la selección, Mayúsculas + Intro lo añade a la selección o lo quita y Ctrl+Z deshace. Un botón de campo pulsado con Intro pone el campo en el centro de la primera página.",
+    "touchHint": "En pantalla táctil: elige un tipo de campo en la barra y toca o arrastra sobre la página para colocarlo; toca un campo para elegirlo, arrástralo para moverlo y usa el cuadradito de su esquina para cambiar el tamaño. Con «Elegir varios», cada toque añade o quita un campo. Fuera de los campos, desliza para bajar por la página. Los botones del final de la barra deshacen, duplican y borran.",
+    "pickSeveral": "Elegir varios",
+    "fieldDeleted": "{n, plural, one {Se ha borrado el campo {name}} other {Se han borrado # campos}}",
+    "selectionCleared": "Sin selección"
   },
   "signPdf": {
     "panel": "Firma",

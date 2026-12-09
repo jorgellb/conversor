@@ -1,5 +1,7 @@
 "use client";
 
+import { cornerZone } from "@/lib/canvas-keys";
+
 import { bbox, RESIZABLE, textHeight, type Obj } from "./model";
 
 const FONT_FAMILY = { sans: "NotoSansEditor", serif: "NotoSerifEditor", mono: "NotoMonoEditor" } as const;
@@ -252,6 +254,8 @@ export function ObjectView({ obj, editing, redaction = false }: { obj: Obj; edit
  */
 export function SelectionView({ obj, zone = 9 }: { obj: Obj; zone?: number }) {
   if (obj.type === "line" || obj.type === "arrow") {
+    // En una línea corta, las dos zonas no se comen el trazo (que es lo que se arrastra para moverla).
+    const r = Math.max(5, Math.min(zone / 2, Math.hypot(obj.x2 - obj.x1, obj.y2 - obj.y1) / 3));
     return (
       <g>
         {(["p1", "p2"] as const).map((handle) => {
@@ -259,7 +263,7 @@ export function SelectionView({ obj, zone = 9 }: { obj: Obj; zone?: number }) {
           return (
             <g key={handle} style={{ cursor: "crosshair" }}>
               <circle cx={cx} cy={cy} r={5} fill="#fff" stroke="#c9620a" strokeWidth={1.5} pointerEvents="none" />
-              <circle data-handle={handle} cx={cx} cy={cy} r={Math.max(5, zone / 2)} fill="transparent" />
+              <circle data-handle={handle} cx={cx} cy={cy} r={r} fill="transparent" />
             </g>
           );
         })}
@@ -268,7 +272,7 @@ export function SelectionView({ obj, zone = 9 }: { obj: Obj; zone?: number }) {
   }
   const box = bbox(obj);
   const resizable = RESIZABLE.includes(obj.type);
-  const half = Math.max(4.5, zone / 2);
+  const hit = cornerZone([box.x + box.width + 3.5, box.y + box.height + 3.5], box, Math.max(9, zone));
   return (
     <g pointerEvents="none">
       <rect
@@ -286,10 +290,10 @@ export function SelectionView({ obj, zone = 9 }: { obj: Obj; zone?: number }) {
           <rect x={box.x + box.width - 1} y={box.y + box.height - 1} width={9} height={9} fill="#c9620a" />
           <rect
             data-handle="resize"
-            x={box.x + box.width + 3.5 - half}
-            y={box.y + box.height + 3.5 - half}
-            width={half * 2}
-            height={half * 2}
+            x={hit.x}
+            y={hit.y}
+            width={hit.width}
+            height={hit.height}
             fill="transparent"
             pointerEvents="all"
             style={{ cursor: "nwse-resize" }}

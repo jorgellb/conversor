@@ -1775,7 +1775,7 @@
     "page": "Page {n}",
     "addPage": "Add a page",
     "properties": "Field properties",
-    "noSelection": "Choose a field to change its properties. Hold Shift to choose several and align them.",
+    "noSelection": "Choose a field to change its properties. Hold Shift (or use “Choose several”) to choose several and align them.",
     "savingServer": "Adding the signature fields…",
     "save": "Save the form",
     "count": "{n, plural, one {# field} other {# fields}}",
@@ -1817,8 +1817,11 @@
     "emptyName": "There is a field without a name.",
     "tooManySignatures": "At most 50 signature fields per form.",
     "signedWarning": "This PDF is digitally signed: saving the form invalidates the signatures. Add the fields before signing.",
-    "keyboardHint": "With the keyboard: Tab moves between fields, the arrows move them (Shift, 10 at a time; Alt, resize), Delete removes and Ctrl+Z undoes. A field button pressed with Enter puts the field in the centre of the first page.",
-    "touchHint": "On a touch screen: choose a field type in the bar and tap or drag on the page to place it; tap a field to select it, drag it to move it and use the small square in its corner to resize it. The buttons at the end of the bar undo, duplicate and delete."
+    "keyboardHint": "With the keyboard: Tab moves between fields, the arrows move them (Shift, 10 at a time; Alt, resize), Delete removes, Escape clears the selection, Shift + Enter adds the field to the selection or removes it and Ctrl+Z undoes. A field button pressed with Enter puts the field in the centre of the first page.",
+    "touchHint": "On a touch screen: choose a field type in the bar and tap or drag on the page to place it; tap a field to select it, drag it to move it and use the small square in its corner to resize it. With “Choose several”, each tap adds or removes a field. Away from the fields, swipe to scroll the page. The buttons at the end of the bar undo, duplicate and delete.",
+    "pickSeveral": "Choose several",
+    "fieldDeleted": "{n, plural, one {Field {name} deleted} other {# fields deleted}}",
+    "selectionCleared": "No selection"
   },
   "signPdf": {
     "panel": "Signature",

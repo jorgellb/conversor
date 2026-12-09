@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BIG_STEP, canvasKeyAction, handleZone, roundBox, SMALL_STEP } from "../src/lib/canvas-keys";
+import { BIG_STEP, canvasKeyAction, cornerZone, handleZone, roundBox, SMALL_STEP } from "../src/lib/canvas-keys";
 
 describe("teclado de los editores sobre lienzo", () => {
   it("las flechas mueven un punto y, con Mayúsculas, diez", () => {
@@ -70,5 +70,12 @@ describe("teclado de los editores sobre lienzo", () => {
     expect(handleZone(1, true)).toBe(32);
     // Una página de 595 pt que ocupa 390 px en el móvil: cada píxel mide 1,53 pt.
     expect(handleZone(595 / 390, true)).toBeCloseTo(48.8, 1);
+  });
+
+  it("la zona del asa sale hacia fuera y en un objeto pequeño no lo tapa entero", () => {
+    // Un campo grande: la zona queda centrada en la esquina.
+    expect(cornerZone([200, 100], { width: 160, height: 60 }, 24)).toEqual({ x: 188, y: 88, width: 24, height: 24 });
+    // Una casilla de 12 pt con una zona de 48: entra 4 pt en la casilla y el resto queda fuera.
+    expect(cornerZone([112, 112], { width: 12, height: 12 }, 48)).toEqual({ x: 108, y: 108, width: 48, height: 48 });
   });
 });

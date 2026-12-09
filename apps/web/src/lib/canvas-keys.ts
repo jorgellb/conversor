@@ -85,3 +85,19 @@ export function roundBox(box: { x: number; y: number; width: number; height: num
 export function handleZone(unit: number, coarse: boolean): number {
   return (coarse ? 32 : 24) * unit;
 }
+
+/**
+ * Rectángulo que se pulsa para el asa de la esquina inferior derecha de un objeto de `width` × `height`, con el asa en
+ * `[cx, cy]`: mide `zone` de lado, pero hacia dentro del objeto entra como mucho un tercio de su tamaño. Si no, en un
+ * objeto pequeño (una casilla, una marca ✓) con el dedo, el asa lo tapaba entero y ya no se podía mover, solo
+ * redimensionar.
+ */
+export function cornerZone(
+  [cx, cy]: [number, number],
+  { width, height }: { width: number; height: number },
+  zone: number,
+): { x: number; y: number; width: number; height: number } {
+  const inX = Math.min(zone / 2, width / 3);
+  const inY = Math.min(zone / 2, height / 3);
+  return { x: cx - inX, y: cy - inY, width: zone, height: zone };
+}
