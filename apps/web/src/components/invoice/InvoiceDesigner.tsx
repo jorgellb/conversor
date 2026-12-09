@@ -265,6 +265,10 @@ export function InvoiceDesigner({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ url: string; name: string } | null>(null);
   const resultRef = useRef<HTMLAnchorElement>(null);
+  // Con el teclado: «Añadir línea» lleva a la descripción de la nueva y «Quitar» deja el foco en «Añadir línea»
+  // (el botón quitado desaparecía y el foco se iba al principio de la página).
+  const linesRef = useRef<HTMLFieldSetElement>(null);
+  const addLineRef = useRef<HTMLButtonElement>(null);
   const turnstileBox = useRef<HTMLDivElement>(null);
   const [format, setFormat] = useState<Format>("facturx");
   const [profile, setProfile] = useState<(typeof PROFILES)[number]>("en16931");
@@ -1040,7 +1044,7 @@ export function InvoiceDesigner({
           </label>
           {partyFields("issuer")}
           {partyFields("customer")}
-          <fieldset className="flex flex-col gap-2">
+          <fieldset ref={linesRef} className="flex flex-col gap-2">
             <legend className="mb-1 font-semibold">{t("lines")}</legend>
             {rows.map((r, i) => (
               <fieldset key={r.uid} className="flex flex-wrap items-end gap-2 rounded border p-2" data-line={i}>
@@ -1110,10 +1114,13 @@ export function InvoiceDesigner({
                 </label>
                 <button
                   type="button"
-                  className="btn-secondary btn px-2"
+                  className="btn-secondary btn min-w-9 px-2"
                   aria-label={t("removeLine", { n: i + 1 })}
                   disabled={rows.length === 1}
-                  onClick={() => setRows((rs) => rs.filter((x) => x.uid !== r.uid))}
+                  onClick={() => {
+                    setRows((rs) => rs.filter((x) => x.uid !== r.uid));
+                    addLineRef.current?.focus();
+                  }}
                 >
                   ✕
                 </button>
@@ -1121,9 +1128,16 @@ export function InvoiceDesigner({
             ))}
             <div>
               <button
+                ref={addLineRef}
                 type="button"
                 className="btn-secondary btn"
-                onClick={() => setRows((rs) => [...rs, newRow(rs.at(-1)?.vat ?? 21)])}
+                onClick={() => {
+                  setRows((rs) => [...rs, newRow(rs.at(-1)?.vat ?? 21)]);
+                  setTimeout(() => {
+                    const lines = linesRef.current?.querySelectorAll("[data-line]");
+                    lines?.[lines.length - 1]?.querySelector("input")?.focus();
+                  }, 0);
+                }}
               >
                 {t("addLine")}
               </button>
