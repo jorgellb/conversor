@@ -72,7 +72,19 @@ export function FileSources({
   const [note, setNote] = useState("");
   const turnstileBox = useRef<HTMLDivElement>(null);
   const linkInput = useRef<HTMLInputElement>(null);
+  const linkForm = useRef<HTMLFormElement>(null);
+  const linkChip = useRef<HTMLButtonElement>(null);
+  const cancelLink = useRef<HTMLButtonElement>(null);
   const abort = useRef<AbortController | null>(null);
+  // Mientras se descarga un enlace, el campo se desactiva y «Añadir» pasa a «Cancelar»: el foco se perdía en el <body>.
+  // Ahora va a «Cancelar», y al acabar vuelve al campo (si ha fallado) o a «Enlace» (si el archivo ya está en la lista).
+  const refocus = useRef<"cancel" | "input" | "chip" | null>(null);
+  useEffect(() => {
+    const target = refocus.current;
+    if (!target) return;
+    refocus.current = null;
+    (target === "cancel" ? cancelLink : target === "input" ? linkInput : linkChip).current?.focus();
+  });
 
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -122,6 +134,9 @@ export function FileSources({
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
+    // Solo se mueve el foco si estaba en el campo del enlace (no al pegar un enlace en cualquier sitio de la página).
+    const fromForm = !!linkForm.current?.contains(document.activeElement);
+    if (fromForm) refocus.current = "cancel";
     setNote("");
     setBusy(t("linkBusy"));
     setDownloading(true);
@@ -131,9 +146,11 @@ export function FileSources({
       if (deliver([file])) {
         setLink("");
         setLinkOpen(false);
-      }
+        if (fromForm) refocus.current = "chip";
+      } else if (fromForm) refocus.current = "input";
     } catch (err) {
       if (!controller.signal.aborted) setNote(explain(err));
+      if (fromForm) refocus.current = "input";
     } finally {
       if (abort.current === controller) {
         abort.current = null;
@@ -275,6 +292,7 @@ export function FileSources({
         )}
         {available.link && (
           <button
+            ref={linkChip}
             type="button"
             className="source-chip"
             aria-expanded={linkOpen}
@@ -299,6 +317,7 @@ export function FileSources({
       </div>
       {available.link && (
         <form
+          ref={linkForm}
           id={`${id}-link`}
           className="source-link"
           hidden={!linkOpen}
@@ -327,7 +346,12 @@ export function FileSources({
               aria-describedby={`${id}-note`}
             />
             {downloading ? (
-              <button type="button" className="btn-secondary btn" onClick={() => abort.current?.abort()}>
+              <button
+                ref={cancelLink}
+                type="button"
+                className="btn-secondary btn"
+                onClick={() => abort.current?.abort()}
+              >
                 {t("linkCancel")}
               </button>
             ) : (
