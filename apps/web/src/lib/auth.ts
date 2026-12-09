@@ -1,5 +1,6 @@
 // Better Auth (2): correo y contraseña, enlace mágico, Google opcional, administración y JWT para la API.
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { admin, jwt, magicLink } from "better-auth/plugins";
 import { Pool } from "pg";
@@ -14,6 +15,7 @@ import {
   resetMail,
   verifyMail,
 } from "./auth-mails";
+import { noticeAfterRequest, noticeAfterUserUpdate } from "./auth-notices";
 import { sendMail, sendNotice } from "./mail";
 import { SITE_NAME } from "./site";
 
@@ -65,10 +67,28 @@ function build() {
         },
       },
       // Primero se confirma desde el correo de siempre y después desde el nuevo: con la sesión sola no se cambia (D-279).
+      // Al confirmar el nuevo, aviso a la dirección antigua (`databaseHooks` más abajo).
       changeEmail: {
         enabled: true,
         sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
           await sendMail(user.email, changeEmailMail(url, newEmail));
+        },
+      },
+    },
+    // Avisos de seguridad sin gancho propio en Better Auth (`auth-notices.ts`): no tocan la respuesta ni esperan al SMTP.
+    // Contraseña cambiada desde el perfil: tras `/change-password` con respuesta correcta.
+    hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        noticeAfterRequest(ctx);
+      }),
+    },
+    // Fin de un cambio de correo: justo después de guardar la dirección nueva en `/verify-email`.
+    databaseHooks: {
+      user: {
+        update: {
+          after: async (user, ctx) => {
+            noticeAfterUserUpdate(user, ctx);
+          },
         },
       },
     },
