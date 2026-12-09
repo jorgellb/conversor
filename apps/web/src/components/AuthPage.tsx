@@ -77,6 +77,7 @@ export function AuthPage({ mode, limits = [] }: { mode: "signIn" | "signUp"; lim
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setStatus("busy");
     const res = signIn
       ? await authClient.signIn.email({ email, password, callbackURL: account })

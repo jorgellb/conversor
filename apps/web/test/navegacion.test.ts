@@ -20,6 +20,22 @@ describe("selector de idioma", () => {
   });
 });
 
+describe("foco", () => {
+  it("la hoja del menú devuelve el foco a «Menú» cuando ya no está inerte, no en el mismo momento de cerrarla", () => {
+    const menu = read("components/MegaMenu.tsx");
+    // El único sitio que enfoca el botón es la limpieza del efecto que quita `inert`, y después de quitarlo.
+    expect(menu.match(/\[data-mm-toggle\]"\)\?\.focus\(\)/g)).toHaveLength(1);
+    expect(menu).toMatch(/el\.inert = false;[\s\S]*?refocusToggle\.current[\s\S]*?\[data-mm-toggle\]"\)\?\.focus\(\)/);
+  });
+
+  it("el botón de entrar no se deshabilita mientras espera (perdía el foco al fallar)", () => {
+    const parts = read("components/AuthParts.tsx");
+    expect(parts).toMatch(/disabled=\{!ready\}/);
+    expect(parts).toMatch(/aria-disabled=\{busy \|\| undefined\}/);
+    expect(parts).toMatch(/if \(busy\) e\.preventDefault\(\)/);
+  });
+});
+
 describe("estrella de favoritas de las tarjetas", () => {
   it("mide 36 px (era de 18 × 20, encima del enlace de la tarjeta) sin agrandar la tarjeta", () => {
     expect(read("components/ToolExplorer.tsx")).toMatch(/className="-m-2 grid h-9 w-9 place-items-center/);

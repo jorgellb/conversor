@@ -118,13 +118,19 @@ export function PasswordField({
 export function SubmitButton({ busy, children }: { busy: boolean; children: React.ReactNode }) {
   // Sin JavaScript todavía, enviar el formulario solo recargaría la página y borraría lo escrito (D-283).
   const ready = useHydrated();
+  // Mientras espera no se deshabilita: un botón deshabilitado pierde el foco y, si el servidor respondía con un error, el
+  // foco se quedaba en el cuerpo de la página. Con aria-disabled sigue enfocado y el clic (o Enter) no vuelve a enviar.
   return (
     <button
       className="btn btn-lg auth-submit"
       type="submit"
-      disabled={busy || !ready}
+      disabled={!ready}
+      aria-disabled={busy || undefined}
       aria-busy={busy}
       data-waiting={!ready || undefined}
+      onClick={(e) => {
+        if (busy) e.preventDefault();
+      }}
     >
       {busy && <span className="auth-spinner" aria-hidden="true" />}
       {children}

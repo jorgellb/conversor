@@ -36,6 +36,7 @@ export function PasswordPage({ mode }: { mode: "forgot" | "reset" }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (status === "busy" || (!forgot && token === null)) return;
     setStatus("busy");
     const res = forgot
       ? await authClient.requestPasswordReset({
