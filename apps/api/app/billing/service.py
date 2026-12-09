@@ -6,11 +6,11 @@ import json
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from core import mails
 from core.errors import AppError, ErrorCode
 from core.jobs import Owner
 from core.models import Invoice, Order, Pass, PaymentEvent, Profile
@@ -145,6 +145,8 @@ def refund(session: Session, settings: Settings, provider: PaymentProvider | Non
         provider.refund(order.provider_capture_id, str(order.id), price(settings))
     order.status = "refunded"
     order.refunded_at = utcnow()
+    # Quien devuelve avisa por correo después de guardar (`send_receipts`), igual que el recibo (D-306).
+    session.info.setdefault(REFUNDED_NOW, []).append(order.id)
     p = session.scalar(select(Pass).where(Pass.order_id == order.id))
     if p is not None and p.revoked_at is None:
         p.revoked_at = utcnow()
@@ -243,56 +245,138 @@ def invoice_json(i: Invoice) -> dict:
 
 
 PAID_NOW = "pedidos_pagados_ahora"
-MADRID = ZoneInfo("Europe/Madrid")
-MONTHS = {"es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
-                 "noviembre", "diciembre"],
-          "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-                 "November", "December"]}
+REFUNDED_NOW = "pedidos_devueltos_ahora"
 
 
 def until_text(when: datetime, locale: str) -> str:
     """«el 5 de diciembre de 2026 a las 14:30 (hora peninsular)»: la hora de la web, que es española, y dicho cuál es."""
-    t = when.astimezone(MADRID)
-    if locale == "en":
-        return f"{t.day} {MONTHS['en'][t.month - 1]} {t.year} at {t:%H:%M} (mainland Spain time)"
-    return f"el {t.day} de {MONTHS['es'][t.month - 1]} de {t.year} a las {t:%H:%M} (hora peninsular)"
+    return mails.when(when, locale)
+
+
+def amount_text(cents: int, currency: str, locale: str) -> str:
+    """«1,00 €» o «€1.00»."""
+    value = f"{cents // 100}.{cents % 100:02d}"
+    if currency != "EUR":
+        return f"{value.replace('.', ',') if locale != 'en' else value} {currency}"
+    return f"€{value}" if locale == "en" else f"{value.replace('.', ',')} €"
 
 
 def send_receipts(session: Session, settings: Settings) -> None:
-    """Recibos de los pedidos que esta petición ha pasado a pagados. Se llama después del commit."""
+    """Recibos de los pedidos que esta petición ha pasado a pagados y avisos de los que ha devuelto. Se llama después
+    del commit."""
     for order_id in session.info.pop(PAID_NOW, []):
         order = session.get(Order, order_id)
         if order is None or order.status != "paid":
             continue
         p = session.scalars(select(Pass).where(Pass.order_id == order.id)).first()
-        receipt_mail(settings, order, p.expires_at if p else None)
+        invoice = session.scalars(select(Invoice).where(Invoice.order_id == order.id, Invoice.rectifies_id.is_(None))).first()
+        receipt_mail(settings, order, p.expires_at if p else None, invoice.number if invoice else None)
+    for order_id in session.info.pop(REFUNDED_NOW, []):
+        order = session.get(Order, order_id)
+        if order is None or order.status != "refunded":
+            continue
+        rect = session.scalars(select(Invoice).where(Invoice.order_id == order.id, Invoice.rectifies_id.is_not(None))).first()
+        refund_mail(settings, order, rect.number if rect else None)
 
 
-def receipt_mail(settings: Settings, order: Order, until: datetime | None = None) -> None:
-    """Confirmación del pase: hasta cuándo dura, dónde está la factura (la vista «compras» de la cuenta, el mismo
-    apartado en los dos idiomas) y que no se renueva. Si falla, el pago sigue siendo válido."""
-    from core.external import send_mail
+RECEIPT = {
+    "es": {
+        "subject": "{site}: tu pase de {hours} horas está activo",
+        "active": "Gracias. Tu pase ya está activo: todas las herramientas avanzadas {span}.",
+        "until": "hasta {until}",
+        "for": "durante {hours} horas",
+        "paid": "Has pagado {amount}, IVA incluido, con PayPal.",
+        "invoice": "Ver la factura {number}",
+        "invoice_plain": "Ver la factura",
+        "renew": "No es una suscripción: no se renueva ni se vuelve a cobrar.",
+        "why": "Te llega porque has comprado un pase con tu cuenta de {site}. Si algo no cuadra con el pago, escríbenos "
+               "en {contact}",
+        "account": "cuenta",
+        "contact": "contacto",
+    },
+    "en": {
+        "subject": "{site}: your {hours}-hour pass is active",
+        "active": "Thank you. Your pass is active: every advanced tool {span}.",
+        "until": "until {until}",
+        "for": "for {hours} hours",
+        "paid": "You paid {amount}, VAT included, with PayPal.",
+        "invoice": "View invoice {number}",
+        "invoice_plain": "View the invoice",
+        "renew": "It is not a subscription: it does not renew and you will not be charged again.",
+        "why": "You are receiving this because you bought a pass with your {site} account. If anything about the "
+               "payment looks wrong, write to us at {contact}",
+        "account": "account",
+        "contact": "contact",
+    },
+}
+REFUND = {
+    "es": {
+        "subject": "{site}: se ha devuelto el importe de tu pase",
+        "done": "Se ha devuelto el importe de tu pase de {hours} horas ({amount}) a través de PayPal, a la cuenta o la "
+                "tarjeta con la que pagaste. Según el banco, puede tardar unos días en verse.",
+        "revoked": "El pase se ha retirado de tu cuenta.",
+        "invoice": "Ver la factura rectificativa {number}",
+        "invoice_plain": "Ver la factura rectificativa",
+    },
+    "en": {
+        "subject": "{site}: your pass has been refunded",
+        "done": "The amount of your {hours}-hour pass ({amount}) has been refunded through PayPal, to the account or "
+                "card you paid with. Depending on your bank, it may take a few days to show.",
+        "revoked": "The pass has been removed from your account.",
+        "invoice": "View corrective invoice {number}",
+        "invoice_plain": "View the corrective invoice",
+    },
+}
+
+
+def _send_order_mail(settings: Settings, order: Order, mail: mails.Mail, what: str) -> None:
+    from core import external
 
     to = order.email or order.payer_email
     if not to:
         return
-    base = settings.PUBLIC_WEB_URL.rstrip("/")
-    if order.locale == "en":
-        subject = f"{settings.APP_NAME}: your {order.hours}-hour pass is active"
-        span = f"until {until_text(until, 'en')}" if until else f"for {order.hours} hours"
-        body = (f"Thank you. Your pass is active: every advanced tool {span}.\n\n"
-                f"Your invoice is in your account: {base}/en/account#compras\n\n"
-                "It is not a subscription: it does not renew and you will not be charged again.\n")
-    else:
-        subject = f"{settings.APP_NAME}: tu pase de {order.hours} horas está activo"
-        span = f"hasta {until_text(until, 'es')}" if until else f"durante {order.hours} horas"
-        body = (f"Gracias. Tu pase ya está activo: todas las herramientas avanzadas {span}.\n\n"
-                f"Tienes la factura en tu cuenta: {base}/es/cuenta#compras\n\n"
-                "No es una suscripción: no se renueva ni se vuelve a cobrar.\n")
     try:
-        send_mail(settings.SMTP_URL, settings.MAIL_FROM, [to], subject, body)
+        mails.send(external.send_mail, settings.SMTP_URL, settings.MAIL_FROM, settings.APP_NAME, [to], mail)
     except Exception:  # noqa: BLE001 — el correo es una cortesía
-        log.warning("No se pudo enviar el recibo del pedido %s", order.id)
+        log.warning("No se pudo enviar el %s del pedido %s", what, order.id)
+
+
+def receipt_mail(settings: Settings, order: Order, until: datetime | None = None, invoice: str | None = None) -> None:
+    """Confirmación del pase: hasta cuándo dura, cuánto se ha pagado, dónde está la factura (la vista «compras» de la
+    cuenta, el mismo apartado en los dos idiomas) y que no se renueva. Si falla, el pago sigue siendo válido."""
+    locale = "en" if order.locale == "en" else "es"
+    t = RECEIPT[locale]
+    web = settings.PUBLIC_WEB_URL.rstrip("/")
+    span = t["until"].format(until=until_text(until, locale)) if until else t["for"].format(hours=order.hours)
+    blocks: list[mails.Block] = [
+        mails.P(t["active"].format(span=span)),
+        mails.P(t["paid"].format(amount=amount_text(order.total_cents, order.currency, locale))),
+        mails.Button(t["invoice"].format(number=invoice) if invoice else t["invoice_plain"],
+                     f"{web}/{locale}/{t['account']}#compras"),
+        mails.P(t["renew"]),
+    ]
+    contact = f"{web}/{locale}/{t['contact']}"
+    note = mails.Note(t["why"].format(site=settings.APP_NAME, contact=contact), (contact,))
+    mail = mails.compose(locale, settings.APP_NAME, web, t["subject"].format(site=settings.APP_NAME, hours=order.hours),
+                         blocks, [note])
+    _send_order_mail(settings, order, mail, "recibo")
+
+
+def refund_mail(settings: Settings, order: Order, invoice: str | None = None) -> None:
+    """Aviso de la devolución (desde /admin o desde PayPal): cuánto vuelve, que el pase se retira y la rectificativa."""
+    locale = "en" if order.locale == "en" else "es"
+    t, r = RECEIPT[locale], REFUND[locale]
+    web = settings.PUBLIC_WEB_URL.rstrip("/")
+    blocks: list[mails.Block] = [
+        mails.P(r["done"].format(hours=order.hours, amount=amount_text(order.total_cents, order.currency, locale))),
+        mails.P(r["revoked"]),
+        mails.Button(r["invoice"].format(number=invoice) if invoice else r["invoice_plain"],
+                     f"{web}/{locale}/{t['account']}#compras"),
+    ]
+    contact = f"{web}/{locale}/{t['contact']}"
+    note = mails.Note(t["why"].format(site=settings.APP_NAME, contact=contact), (contact,))
+    mail = mails.compose(locale, settings.APP_NAME, web, r["subject"].format(site=settings.APP_NAME), blocks, [note])
+    _send_order_mail(settings, order, mail, "aviso de devolución")
 
 
 def parse_event(body: bytes) -> dict:

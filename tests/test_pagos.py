@@ -29,8 +29,8 @@ def mails(monkeypatch):
     from core import external
 
     sent: list[dict] = []
-    monkeypatch.setattr(external, "send_mail", lambda smtp_url, mail_from, to, subject, body: sent.append(
-        {"to": to, "subject": subject, "body": body}))
+    monkeypatch.setattr(external, "send_mail", lambda smtp_url, mail_from, to, subject, body, **kw: sent.append(
+        {"to": to, "subject": subject, "body": body, **kw}))
     return sent
 
 
@@ -89,6 +89,12 @@ def test_purchase_grants_pass_issues_invoice_and_unlocks_heavy(api, pase, user_t
     assert len(mails) == 1 and mails[0]["to"] == [f"{uid}@ejemplo.test"]
     assert "/es/cuenta#compras" in mails[0]["body"] and "hasta el " in mails[0]["body"] and "(hora peninsular)" in mails[0]["body"]
     assert "no se renueva" in mails[0]["body"]
+    # Cuánto se ha pagado y el número de la factura; la versión HTML dice lo mismo y lleva su idioma.
+    invoice_number = api.get("/v1/billing/invoices", headers=headers).json()["invoices"][0]["number"]
+    assert "Has pagado 1,00 €, IVA incluido, con PayPal." in mails[0]["body"]
+    assert f"Ver la factura {invoice_number}:\nhttps://ejemplo.test/es/cuenta#compras" in mails[0]["body"]
+    assert '<html lang="es">' in mails[0]["html"] and 'href="https://ejemplo.test/es/cuenta#compras"' in mails[0]["html"]
+    assert mails[0]["subject"] == "Producto Demo: tu pase de 24 horas está activo" and mails[0]["reply_to"] is None
     until = datetime.fromisoformat(result["pass_until"])
     assert timedelta(hours=23, minutes=59) < until - datetime.now(timezone.utc) <= timedelta(hours=24)
     assert api.get("/v1/me", headers=headers).json()["plan"] == "pro"
@@ -180,7 +186,7 @@ def test_invoice_chain_hash_and_immutability(api, pase, user_token, services):
     engine.dispose()
 
 
-def test_admin_refund_revokes_pass_and_issues_rectifying(api, pase, user_token):
+def test_admin_refund_revokes_pass_and_issues_rectifying(api, pase, user_token, mails):
     uid, headers = _user(user_token)
     order = _buy(api, headers)
     admin = auth(user_token(role="admin"))
@@ -188,6 +194,12 @@ def test_admin_refund_revokes_pass_and_issues_rectifying(api, pase, user_token):
     done = api.post(f"/v1/admin/billing/orders/{order['order_id']}/refund", headers=admin)
     assert done.status_code == 200 and done.json()["status"] == "refunded" and done.json()["rectifying_invoice"].startswith("R")
     assert api.post(f"/v1/admin/billing/orders/{order['order_id']}/refund", headers=admin).status_code == 409
+    # Quien compró se entera: cuánto vuelve, que el pase se retira y su rectificativa (un aviso, no dos).
+    assert [m["subject"] for m in mails] == ["Producto Demo: tu pase de 24 horas está activo",
+                                             "Producto Demo: se ha devuelto el importe de tu pase"]
+    notice = mails[1]
+    assert notice["to"] == [f"{uid}@ejemplo.test"] and "(1,00 €)" in notice["body"] and "se ha retirado" in notice["body"]
+    assert f"Ver la factura rectificativa {done.json()['rectifying_invoice']}:\nhttps://ejemplo.test/es/cuenta#compras" in notice["body"]
     assert api.get("/v1/me", headers=headers).json()["plan"] == "free"
     invoices = api.get("/v1/billing/invoices", headers=headers).json()["invoices"]
     rect = next(i for i in invoices if i["rectifies_id"])
