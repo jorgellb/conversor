@@ -5,11 +5,11 @@
     "KML to GPX turns places and routes from Google Earth or Google My Maps into GPX, the format understood by handheld GPS units, Garmin, Suunto or Coros watches, bike computers and apps such as Komoot, Wikiloc, OsmAnd or Organic Maps. It is the way to take into the field a route you drew on the map.",
     "Points (Placemark with Point) become waypoints with their name, description and elevation, and lines become tracks with all their segments, including those inside a MultiGeometry or a folder. Google Earth gx:Track tracks keep the time of each point.",
     "GPX has no polygons: the areas you drew on the map are not included and we tell you how many were left out. A KML's styles, icons and photos have no place in GPX either. We read KML 2.2 and also the older 2.0 and 2.1.",
-    "The KML is converted on our server and the GPX is written with gpxpy in version 1.1. XML files (GPX and KML) are read without loading DTDs or external entities, out-of-range coordinates are discarded and there is a limit of 2 million points and 50 MB per file. You can convert up to 20 files at once and download them in a ZIP."
+    "The KML is converted on our server and the GPX is written with gpxpy in version 1.1. XML files (GPX and KML) are read without loading DTDs or external entities, out-of-range coordinates are discarded and there is a limit of 1 million points and 25 MB per file. You can convert up to 20 files at once (5 without an account) and download them in a ZIP."
   ],
   "steps": [
     "Upload one or more .kml files.",
-    "Wait for the conversion.",
+    "Press “Start” and wait for the conversion.",
     "Download the GPX and load it onto your GPS or app."
   ],
   "faq": [

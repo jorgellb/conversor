@@ -3,13 +3,13 @@
   "reviewed": false,
   "intro": [
     "Mapa de alturas a STL convierte una imagen en escala de grises en un relieve 3D en el que cada píxel es una altura: lo blanco sube y lo negro se queda en la base. Sirve para maquetas de terreno a partir de modelos de elevación, texturas, placas con relieve y moldes.",
-    "Elige el ancho en milímetros, la altura máxima del relieve y el grosor de la base. La resolución fija cuántos píxeles por milímetro se usan; con imágenes grandes, se reduce lo necesario para no pasar del límite de triángulos de tu plan. Puedes invertirlo para que suba lo oscuro.",
-    "El resultado es un sólido cerrado con la base plana, listo para imprimir. Los modelos de elevación del IGN o de otros servicios suelen exportarse como imagen de 16 bits; pásalos antes a escala de grises de 8 bits y ajusta el contraste para aprovechar todo el rango de alturas.",
+    "Elige el ancho en milímetros, la altura máxima del relieve y el grosor de la base. La resolución fija cuántos píxeles por milímetro se usan; con imágenes grandes, se reduce lo necesario para no pasar del límite de triángulos de tu plan. En «Opciones adicionales» puedes invertirlo para que suba lo oscuro y pedir 3MF u OBJ en lugar de STL.",
+    "El resultado es un sólido cerrado con la base plana, listo para imprimir. Los modelos de elevación del IGN o de otros servicios suelen exportarse como imagen de 16 bits: se admiten tal cual, y su rango real de valores se reparte entre la base y la altura máxima, así que no hace falta pasarlos antes a 8 bits.",
     "Admite PNG, JPG, WebP, BMP, GIF y TIFF, hasta cinco imágenes por tarea. Cada una se procesa en un proceso aislado de nuestro servidor de la Unión Europea y se borra al caducar."
   ],
   "steps": [
     "Sube la imagen en escala de grises.",
-    "Elige el ancho, la altura y la base.",
+    "Elige el ancho, la altura y la base, y pulsa «Empezar».",
     "Descarga el STL."
   ],
   "faq": [
@@ -23,11 +23,15 @@
     },
     {
       "q": "¿Por qué sale escalonado?",
-      "a": "Porque la imagen es de 8 bits (256 niveles). Suaviza la imagen o usa una resolución menor."
+      "a": "Porque la imagen es de 8 bits (256 niveles). Suaviza la imagen, usa una resolución menor o sube el original de 16 bits si lo tienes."
     },
     {
       "q": "¿Puedo usar una foto normal?",
       "a": "Sí, pero el relieve seguirá la luminosidad de la foto, no su forma real; para fotos suele quedar mejor una litofanía."
+    },
+    {
+      "q": "¿Qué resolución elijo?",
+      "a": "5 píxeles por milímetro sobran para una boquilla de 0,4 mm; bájala para relieves muy grandes."
     }
   ]
 }

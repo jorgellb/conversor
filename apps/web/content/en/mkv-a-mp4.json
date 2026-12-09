@@ -9,7 +9,7 @@
   ],
   "steps": [
     "Upload one or more MKV videos.",
-    "Press convert: it is copied or re-encoded depending on the codecs.",
+    "Press “Start”: it is copied or re-encoded depending on the codecs.",
     "Download the MP4 or the ZIP with all of them."
   ],
   "faq": [
@@ -23,7 +23,7 @@
     },
     {
       "q": "Are subtitles kept?",
-      "a": "No: subtitles embedded in the MKV are not copied to the MP4. You can generate or convert them with the subtitle tools."
+      "a": "No: subtitles embedded in the MKV are not copied to the MP4, and only the first audio track is kept; the result note tells you. You can generate or convert them with the subtitle tools."
     }
   ]
 }

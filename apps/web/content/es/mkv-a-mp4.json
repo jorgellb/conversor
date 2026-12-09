@@ -9,7 +9,7 @@
   ],
   "steps": [
     "Sube uno o varios vídeos MKV.",
-    "Pulsa convertir: se copia o se recodifica según los códecs.",
+    "Pulsa «Empezar»: se copia o se recodifica según los códecs.",
     "Descarga el MP4 o el ZIP con todos."
   ],
   "faq": [
@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Se conservan los subtítulos?",
-      "a": "No: los subtítulos incrustados en el MKV no se copian al MP4. Puedes generarlos o convertirlos con las herramientas de subtítulos."
+      "a": "No: los subtítulos incrustados en el MKV no se copian al MP4, y de las pistas de audio solo se conserva la primera; la nota del resultado te avisa. Puedes generarlos o convertirlos con las herramientas de subtítulos."
     }
   ]
 }

@@ -9,7 +9,7 @@
   ],
   "steps": [
     "Upload a .md or a ZIP with the .md and its images.",
-    "Choose the Markdown flavor, whether to add a table of contents and whether to number headings.",
+    "Choose the Markdown flavor, whether to add a table of contents and whether to number headings, and press “Start”.",
     "Download the Word document."
   ],
   "faq": [

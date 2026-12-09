@@ -5,11 +5,11 @@
     "MIDI to PDF turns MIDI files into a PDF score, with staves, bars, notes and rests. It is for seeing and studying the music in a MIDI, printing it to play or getting a first version of the score that you can polish later in a notation program.",
     "We use MuseScore, the free notation program, which imports the MIDI, quantises the rhythm (fitting notes to the nearest note values), splits each channel into an instrument with its own staff and chooses clefs and key signature. Each MIDI track appears as an instrument with its name.",
     "A MIDI stores when each note sounds, not how it is written, so the transcription is automatic: there may be syncopated rhythms written oddly, extra ties or enharmonics different from what a musician would write. Pieces recorded by playing a keyboard live usually need more touching up than MIDI made in a sequencer.",
-    "The conversion runs on our server, with MuseScore as a separate program, without a display and with limited time and memory. You can convert up to 20 MIDI files at once."
+    "The conversion runs on our server, with MuseScore as a separate program, without a display and with limited time and memory. Each MIDI can be up to 2 MB and 30 minutes of music, and you can convert several at once: up to 5 without an account, 20 with one and 100 with the 24-hour pass."
   ],
   "steps": [
     "Upload one or more MIDI files.",
-    "Wait for the transcription.",
+    "Press “Start” and wait for the transcription.",
     "Download the PDF score."
   ],
   "faq": [

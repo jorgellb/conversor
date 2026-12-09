@@ -3,13 +3,13 @@
   "reviewed": false,
   "intro": [
     "MOBI a EPUB convierte libros electrónicos en formato MOBI a EPUB para leerlos en casi cualquier lector: Kobo, PocketBook, Tolino, los móviles y tabletas con Apple Books, Google Play Libros o Lithium, y el ordenador con Calibre o Thorium. EPUB es el formato estándar de los libros electrónicos y el que abren casi todos los lectores y aplicaciones, así que pasar tus libros MOBI a EPUB te permite leerlos fuera del ecosistema de Amazon.",
-    "Para pasar de MOBI a EPUB usamos Calibre, el programa libre de referencia para libros electrónicos, que conserva los capítulos, el índice, la portada, las imágenes, los estilos y los metadatos (título, autor, idioma y editorial). Si quieres, puedes poner otro título u otro autor en las opciones avanzadas, por ejemplo cuando el libro lleva el nombre del archivo en lugar del título real.",
+    "Para pasar de MOBI a EPUB usamos Calibre, el programa libre de referencia para libros electrónicos, que conserva los capítulos, el índice, la portada, las imágenes, los estilos y los metadatos (título, autor, idioma y editorial). Si quieres, puedes poner otro título u otro autor en «Opciones adicionales», por ejemplo cuando el libro lleva el nombre del archivo en lugar del título real. El libro sale en EPUB 3; allí mismo puedes desmarcarlo para obtener EPUB 2, que entienden los lectores antiguos.",
     "Antes de convertir revisamos el MOBI: que no sea un archivo dañado, que no enlace archivos de fuera del propio libro y que no tenga DRM. Los libros comprados con protección contra copia no se pueden convertir, y te lo decimos sin intentarlo; los libros sin DRM, los de dominio público y los que has creado tú se convierten sin problema.",
     "La conversión a EPUB se hace en nuestro servidor, con Calibre como programa aparte, sin conexión a internet y con tiempo y memoria limitados. Puedes convertir varios libros MOBI a la vez y descargarlos en un ZIP; se borran cuando caducan."
   ],
   "steps": [
     "Sube uno o varios libros MOBI.",
-    "Si quieres, cambia el título o el autor en las opciones avanzadas.",
+    "Si quieres, cambia el título o el autor en «Opciones adicionales», y pulsa «Empezar».",
     "Descarga el libro en EPUB o el ZIP."
   ],
   "faq": [

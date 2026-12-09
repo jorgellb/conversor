@@ -9,7 +9,7 @@
   ],
   "steps": [
     "Upload the .tex or a ZIP with the whole project.",
-    "Wait for it to compile.",
+    "Press “Start” and wait for it to compile.",
     "Download the PDF (or the log, if there are errors)."
   ],
   "faq": [
