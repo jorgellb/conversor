@@ -91,3 +91,56 @@ test("los enlaces no precargan páginas que se generan en cada visita", () => {
   );
   expect(direct).toEqual([]);
 });
+
+// Lo que va en el JS de entrada de todas las páginas (cabecera, plantilla de herramienta, portada, 404): ni Better Auth
+// (se carga después de hidratar, para el enlace de la cuenta y al pedir el token) ni fflate ni las librerías de las
+// vistas de una sola herramienta, que van con next/dynamic o import() (Lighthouse 1.3).
+const TEMPLATE_HEAVY = [
+  "better-auth",
+  "@better-auth",
+  "@better-fetch/fetch",
+  "fflate",
+  "three",
+  "konva",
+  "react-konva",
+  "mermaid",
+  "katex",
+  "@tiptap",
+  "@embedpdf",
+  "marked",
+  "mammoth",
+  "docx",
+  "qr-code-styling",
+  "pkijs",
+  "node-forge",
+  "@uppy/core",
+];
+const isClient = (path: string) => /^\s*(?:\/\/[^\n]*\n\s*)*["']use client["']/.test(readFileSync(path, "utf8"));
+
+/** Primera librería pesada a la que se llega de forma estática desde el código de cliente que cuelga de `start`. */
+function clientHeavyPath(start: string): string | null {
+  const queue: [string, string, boolean][] = [[start, start, isClient(start)]];
+  const seen = new Set([start]);
+  while (queue.length) {
+    const [path, trail, client] = queue.shift()!;
+    for (const spec of imports(path)) {
+      const heavy = TEMPLATE_HEAVY.find((h) => spec === h || spec.startsWith(`${h}/`));
+      if (heavy && client) return `${trail} > ${heavy}`;
+      const next = resolveImport(path, spec);
+      if (next && !seen.has(next)) {
+        seen.add(next);
+        queue.push([next, `${trail} > ${next}`, client || isClient(next)]);
+      }
+    }
+  }
+  return null;
+}
+
+test("la plantilla de todas las páginas no carga de entrada Better Auth, fflate ni las librerías de las vistas", () => {
+  const entries = ["layout.tsx", "page.tsx", "not-found.tsx", "[slug]/page.tsx"].map((p) =>
+    join(SRC, "app/[locale]", p),
+  );
+  expect(entries.map(clientHeavyPath).filter(Boolean)).toEqual([]);
+  // La prueba ve de verdad el grafo: la vista de la cuenta, que va aparte, sí carga Better Auth.
+  expect(clientHeavyPath(join(SRC, "components/AccountPage.tsx"))).toContain("better-auth");
+});
