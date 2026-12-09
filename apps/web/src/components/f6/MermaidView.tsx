@@ -276,7 +276,7 @@ export function MermaidView({ spec }: { spec: ClientSpec }) {
         </section>
       </div>
 
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-[calc(var(--header-h)_+_1rem)] lg:self-start">
         <section aria-label={t("preview")} className="card flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">{t("preview")}</h2>

@@ -866,6 +866,7 @@
     "tool_date": "Fecha de hoy",
     "color": "Color",
     "fill": "Relleno",
+    "fillColor": "Color del relleno",
     "strokeWidth": "Grosor",
     "font": "Fuente",
     "size": "Tamaño",
@@ -1601,10 +1602,15 @@
   },
   "chatPdf": {
     "document": "Documento",
-    "choose": "Elige un PDF",
+    "choose": "Elige un PDF o suéltalo aquí",
+    "pick": "Elegir el PDF",
+    "change": "Cambiar de PDF",
     "prepareNote": "Preparar el documento no gasta peticiones de IA; cada pregunta gasta una.",
     "prepare": "Preparar el documento",
     "preparing": "Preparando el documento…",
+    "needFile": "Elige un PDF para empezar.",
+    "needAi": "Para prepararlo, completa antes lo que pide el recuadro de IA de arriba.",
+    "cancelled": "Has cancelado la preparación; no se ha gastado ninguna petición.",
     "failed": "No se ha podido completar. Inténtalo de nuevo.",
     "conversation": "Conversación",
     "ready": "Listo para preguntar sobre «{name}» (páginas {pages}).",
@@ -1615,6 +1621,13 @@
     "thinking": "Pensando…",
     "pages": "Páginas: {pages}",
     "question": "Tu pregunta",
+    "enterHint": "Intro envía la pregunta; Mayúsculas + Intro hace un salto de línea.",
+    "empty": "Pregunta lo que quieras sobre el documento. Pulsa un ejemplo para ponerlo en el cuadro:",
+    "suggestions": {
+      "about": "¿De qué trata el documento?",
+      "dates": "¿Qué fechas o plazos aparecen?",
+      "summary": "Resume los puntos principales."
+    },
     "ask": "Preguntar",
     "asking": "Respondiendo…",
     "another": "Otro documento",
@@ -1646,7 +1659,7 @@
     "undo": "Deshacer",
     "duplicate": "Duplicar",
     "delete": "Borrar",
-    "drawHint": "Haz clic o arrastra sobre la página para colocar el campo.",
+    "drawHint": "Pulsa o arrastra sobre la página para colocar el campo.",
     "xfa": "Este PDF tenía un formulario XFA, que no es compatible: al guardar se quita y quedan los campos AcroForm.",
     "found": "{n, plural, one {Hay # campo sugerido} other {Hay # campos sugeridos}} (en naranja): revísalos antes de guardar.",
     "foundNone": "No se han encontrado líneas ni casillas vacías.",
@@ -1705,7 +1718,8 @@
     "emptyName": "Hay un campo sin nombre.",
     "tooManySignatures": "Como mucho 50 campos de firma por formulario.",
     "signedWarning": "Este PDF está firmado digitalmente: al guardar el formulario las firmas dejan de ser válidas. Añade los campos antes de firmar.",
-    "keyboardHint": "Con el teclado: Tab va de un campo a otro, las flechas lo mueven (Mayúsculas, de 10 en 10; Alt, cambian el tamaño), Supr lo borra y Ctrl+Z deshace. Un botón de campo pulsado con Intro pone el campo en el centro de la primera página."
+    "keyboardHint": "Con el teclado: Tab va de un campo a otro, las flechas lo mueven (Mayúsculas, de 10 en 10; Alt, cambian el tamaño), Supr lo borra y Ctrl+Z deshace. Un botón de campo pulsado con Intro pone el campo en el centro de la primera página.",
+    "touchHint": "En pantalla táctil: elige un tipo de campo en la barra y toca o arrastra sobre la página para colocarlo; toca un campo para elegirlo, arrástralo para moverlo y usa el cuadradito de su esquina para cambiar el tamaño. Los botones del final de la barra deshacen, duplican y borran."
   },
   "signPdf": {
     "panel": "Firma",
@@ -1881,6 +1895,12 @@
     "redo": "Cambiar la firma",
     "preview": "Tu firma",
     "needSignature": "Falta la firma.",
+    "missingToSign": "Para firmar aún falta: {items}.",
+    "missing": {
+      "code": "escribir el código de 6 cifras de tu correo",
+      "signature": "dibujar o escribir tu firma",
+      "consent": "marcar la casilla de conformidad"
+    },
     "legal": "Tu firma lleva el sello de la plataforma: acredita la integridad del documento, la fecha y que se firmó desde tu correo. No es una firma electrónica cualificada.",
     "sign": "Firmar",
     "decline": "Rechazar",
@@ -2167,7 +2187,7 @@
     "toFront": "Traer al frente",
     "masks": {
       "rect": "Rectángulo",
-      "ellipse": "Círculo u óvalo",
+      "ellipse": "Elipse",
       "corazon": "Corazón",
       "estrella": "Estrella",
       "arco": "Arco"
@@ -2216,7 +2236,7 @@
     "stickers": "Adornos",
     "shapes": {
       "rect": "Rectángulo",
-      "ellipse": "Óvalo",
+      "ellipse": "Elipse",
       "line": "Línea"
     },
     "background": "Fondo de la cara: {face}",

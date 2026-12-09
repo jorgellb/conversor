@@ -866,6 +866,7 @@
     "tool_date": "Today's date",
     "color": "Colour",
     "fill": "Fill",
+    "fillColor": "Fill colour",
     "strokeWidth": "Width",
     "font": "Font",
     "size": "Size",
@@ -1601,10 +1602,15 @@
   },
   "chatPdf": {
     "document": "Document",
-    "choose": "Choose a PDF",
+    "choose": "Choose a PDF or drop it here",
+    "pick": "Choose the PDF",
+    "change": "Change the PDF",
     "prepareNote": "Preparing the document uses no AI requests; each question uses one.",
     "prepare": "Prepare the document",
     "preparing": "Preparing the document…",
+    "needFile": "Choose a PDF to start.",
+    "needAi": "To prepare it, first complete what the AI box above asks for.",
+    "cancelled": "You cancelled the preparation; no request was used.",
     "failed": "It could not be completed. Please try again.",
     "conversation": "Conversation",
     "ready": "Ready to answer questions about “{name}” (pages {pages}).",
@@ -1615,6 +1621,13 @@
     "thinking": "Thinking…",
     "pages": "Pages: {pages}",
     "question": "Your question",
+    "enterHint": "Enter sends the question; Shift + Enter adds a new line.",
+    "empty": "Ask anything about the document. Press an example to put it in the box:",
+    "suggestions": {
+      "about": "What is the document about?",
+      "dates": "Which dates or deadlines appear?",
+      "summary": "Summarise the main points."
+    },
     "ask": "Ask",
     "asking": "Answering…",
     "another": "Another document",
@@ -1646,7 +1659,7 @@
     "undo": "Undo",
     "duplicate": "Duplicate",
     "delete": "Delete",
-    "drawHint": "Click or drag on the page to place the field.",
+    "drawHint": "Click, tap or drag on the page to place the field.",
     "xfa": "This PDF had an XFA form, which is not supported: it is removed on saving and the AcroForm fields remain.",
     "found": "{n, plural, one {There is # suggested field} other {There are # suggested fields}} (in orange): review them before saving.",
     "foundNone": "No empty lines or boxes were found.",
@@ -1705,7 +1718,8 @@
     "emptyName": "There is a field without a name.",
     "tooManySignatures": "At most 50 signature fields per form.",
     "signedWarning": "This PDF is digitally signed: saving the form invalidates the signatures. Add the fields before signing.",
-    "keyboardHint": "With the keyboard: Tab moves between fields, the arrows move them (Shift, 10 at a time; Alt, resize), Delete removes and Ctrl+Z undoes. A field button pressed with Enter puts the field in the centre of the first page."
+    "keyboardHint": "With the keyboard: Tab moves between fields, the arrows move them (Shift, 10 at a time; Alt, resize), Delete removes and Ctrl+Z undoes. A field button pressed with Enter puts the field in the centre of the first page.",
+    "touchHint": "On a touch screen: choose a field type in the bar and tap or drag on the page to place it; tap a field to select it, drag it to move it and use the small square in its corner to resize it. The buttons at the end of the bar undo, duplicate and delete."
   },
   "signPdf": {
     "panel": "Signature",
@@ -1881,6 +1895,12 @@
     "redo": "Change the signature",
     "preview": "Your signature",
     "needSignature": "The signature is missing.",
+    "missingToSign": "To sign, you still need to: {items}.",
+    "missing": {
+      "code": "enter the 6-digit code from your email",
+      "signature": "draw or type your signature",
+      "consent": "tick the consent box"
+    },
     "legal": "Your signature carries the platform seal: it proves the integrity of the document, the date and that it was signed from your email. It is not a qualified electronic signature.",
     "sign": "Sign",
     "decline": "Decline",
@@ -2167,7 +2187,7 @@
     "toFront": "Bring to front",
     "masks": {
       "rect": "Rectangle",
-      "ellipse": "Circle or oval",
+      "ellipse": "Ellipse",
       "corazon": "Heart",
       "estrella": "Star",
       "arco": "Arch"
@@ -2216,7 +2236,7 @@
     "stickers": "Stickers",
     "shapes": {
       "rect": "Rectangle",
-      "ellipse": "Oval",
+      "ellipse": "Ellipse",
       "line": "Line"
     },
     "background": "Background of side: {face}",

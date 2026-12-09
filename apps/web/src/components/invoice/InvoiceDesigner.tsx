@@ -1238,7 +1238,7 @@ export function InvoiceDesigner({
         </div>
 
         <aside
-          className="card flex flex-col gap-3 self-start p-4 text-sm lg:sticky lg:top-4"
+          className="card flex flex-col gap-3 self-start p-4 text-sm lg:sticky lg:top-[calc(var(--header-h)_+_1rem)]"
           aria-label={t("preview")}
           data-invoice-preview
         >

@@ -1220,8 +1220,12 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
                         d={s.path}
                         fill={s.color}
                         fillRule={s.evenodd ? "evenodd" : "nonzero"}
-                        stroke="rgba(0,0,0,0.3)"
-                        strokeWidth={3}
+                        // Del color del texto, como en la tarjeta: un contorno negro no se veía en la nota negra
+                        // con el tema oscuro.
+                        stroke="currentColor"
+                        strokeOpacity={0.45}
+                        strokeWidth={4}
+                        strokeLinejoin="round"
                       />
                     </svg>
                   </button>

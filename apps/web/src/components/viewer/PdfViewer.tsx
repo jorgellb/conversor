@@ -707,7 +707,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
     <div className="flex flex-col gap-3">
       {/* Fija arriba solo desde sm: en un móvil la barra ocupa cuatro filas (un tercio de la pantalla) y tapaba la lectura. */}
       <div
-        className="card z-20 flex flex-wrap items-center gap-2 p-2 text-sm sm:sticky sm:top-0"
+        className="card z-20 flex flex-wrap items-center gap-2 p-2 text-sm sm:sticky sm:top-[var(--header-h)]"
         role="toolbar"
         aria-label={t("toolbar")}
         style={{ background: "var(--bg)" }}

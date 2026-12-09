@@ -337,7 +337,11 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
             </div>
           )}
           {loading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/60 dark:bg-black/40">
+            // Velo del tema (D-274): el blanco fijo no seguía al tema ni a su contraste.
+            <div
+              className="absolute inset-0 flex items-center justify-center"
+              style={{ background: "color-mix(in srgb, var(--bg) 70%, transparent)" }}
+            >
               <p role="status">{t("loading")}</p>
             </div>
           )}

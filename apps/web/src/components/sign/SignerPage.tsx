@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api, ApiError } from "@/lib/api-client";
 import { getConfig } from "@/lib/runtime";
+import { missingToSign } from "@/lib/sign-missing";
 
 import { SignatureDialog, type PreparedImage } from "../editor/SignatureDialog";
 import { solveTurnstile } from "../turnstile";
@@ -173,6 +174,7 @@ export function SignerPage() {
       ? new Date(iso).toLocaleString(locale === "en" ? "en-GB" : "es-ES", { dateStyle: "medium", timeStyle: "short" })
       : "";
   const closed = ["declined", "cancelled", "expired", "failed"].includes(r.status);
+  const missing = missingToSign({ code, hasSignature: image !== null, consent });
 
   return (
     <div className="flex flex-col gap-5" data-request-status={r.status} data-signer-status={s.status}>
@@ -279,11 +281,22 @@ export function SignerPage() {
           </label>
           <p className="muted text-sm">{t("legal")}</p>
           <div ref={box} aria-live="polite" />
+          {/* «Firmar» se desactivaba sin decir por qué: se dice qué falta, junto al botón y asociado a él. */}
+          {missing.length > 0 && (
+            <p id="firmar-falta" className="muted text-sm">
+              {t("missingToSign", {
+                items: new Intl.ListFormat(locale, { type: "conjunction" }).format(
+                  missing.map((m) => t(`missing.${m}`)),
+                ),
+              })}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               className="btn"
-              disabled={busy || code.length !== 6 || !image || !consent}
+              disabled={busy || missing.length > 0}
+              aria-describedby={missing.length > 0 ? "firmar-falta" : undefined}
               onClick={() => void sign()}
             >
               {t("sign")}
@@ -304,12 +317,15 @@ export function SignerPage() {
                   onChange={(e) => setReason(e.target.value)}
                 />
               </label>
-              <p className="muted text-sm">{t("declineCode")}</p>
+              <p id="rechazar-falta" className="muted text-sm">
+                {t("declineCode")}
+              </p>
               <div>
                 <button
                   type="button"
                   className="btn-secondary btn"
                   disabled={busy || code.length !== 6}
+                  aria-describedby="rechazar-falta"
                   onClick={() => void decline()}
                 >
                   {t("confirmDecline")}
