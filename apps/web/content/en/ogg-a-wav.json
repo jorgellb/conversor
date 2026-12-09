@@ -4,13 +4,13 @@
   "intro": [
     "OGG to WAV converts OGG and OPUS audio into uncompressed WAV files. The typical case is WhatsApp and Telegram voice notes, recordings from some phone apps and music in Vorbis: many audio editors, dictation programs, mixing desks and older devices cannot open those formats, while WAV is recognised by almost any program. Files with the .oga extension are accepted too.",
     "The conversion runs on our server with FFmpeg. Before converting, it checks that the file really is an OGG or OPUS, that it has an audio track and that its duration fits your plan. The WAV comes out as 16-bit PCM, the standard format of CDs and most editors, at 44.1 kHz or at 48 kHz, the usual rate for video. The channels can stay as in the original or be turned into mono or stereo.",
-    "Under more options you can normalize the volume, which brings it to about −16 LUFS, the usual level for the web and podcasts; it helps with voice notes recorded very quietly. Tags from the original file, such as the title or the author, are not copied to the WAV. If you upload several files you get one WAV for each and a ZIP with all of them.",
+    "Under “More options” you can normalize the volume, which brings it to about −16 LUFS, the usual level for the web and podcasts; it helps with voice notes recorded very quietly. Tags from the original file, such as the title or the author, are not copied to the WAV. If you upload several files you get one WAV for each and a ZIP with all of them.",
     "Bear in mind that WAV does not compress: one minute in stereo at 44.1 kHz takes about 10 MB, many times more than the original OGG. Nor does it bring back quality: the sound is the same as in the OGG, just in a format that is easier to edit."
   ],
   "steps": [
     "Upload one or more OGG or OPUS files.",
     "Choose the sample rate and the channels and, if you like, normalize the volume.",
-    "Download the WAV of each file or the ZIP with all of them."
+    "Press “Start” and download the WAV of each file or the ZIP with all of them."
   ],
   "faq": [
     {

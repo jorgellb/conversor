@@ -10,7 +10,7 @@
   "steps": [
     "Sube uno o varios audios OGG u OPUS.",
     "Elige la frecuencia de muestreo y los canales y, si quieres, normaliza el volumen.",
-    "Descarga el WAV de cada audio o el ZIP con todos."
+    "Pulsa «Empezar» y descarga el WAV de cada audio o el ZIP con todos."
   ],
   "faq": [
     {

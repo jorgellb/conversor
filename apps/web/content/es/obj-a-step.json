@@ -3,15 +3,15 @@
   "reviewed": false,
   "intro": [
     "OBJ a STEP convierte archivos OBJ a STEP, el formato de intercambio que abre cualquier programa de CAD, en el servidor y sin instalar nada. Sirve, por ejemplo, para llevar un modelo de Blender a un programa de CAD para ensamblarlo con otras piezas.",
-    "OBJ es la malla de intercambio de Blender, ZBrush, SketchUp y la mayoría de programas de modelado. Aquí se convierte a STEP.",
+    "OBJ es la malla de intercambio de Blender, ZBrush, SketchUp y la mayoría de programas de modelado. El OBJ no guarda unidades: se toma en milímetros salvo que indiques otras en «Unidades del original», y el STEP sale siempre en milímetros. En las opciones adicionales puedes aplicar además una escala, por ejemplo 0,5 para reducirlo a la mitad.",
     "Cada triángulo del OBJ pasa a ser una cara plana de un sólido STEP facetado: el programa de CAD lo abre, lo mide y lo ensambla, pero no recupera cilindros ni curvas, así que no se puede editar como un modelo paramétrico. Como mucho 50 000 triángulos; si tu malla tiene más, redúcela antes con Reducir polígonos.",
-    "Cada archivo se convierte en un proceso aislado con su memoria y su tiempo acotados en nuestro servidor de la Unión Europea, hasta cinco archivos por tarea, y se borra al caducar. Puedes elegir las unidades del OBJ y aplicar una escala antes de crear el STEP.",
-    "Para llevar un modelo de Blender a un programa de CAD para ensamblarlo con otras piezas, conviene revisar el STEP antes de usarlo: ábrelo en tu visor o en el laminador, comprueba que las piezas y sus medidas son las del OBJ y, si algo sale de lado o demasiado facetado, vuelve a convertirlo con otras opciones. La nota del resultado resume las piezas, los triángulos y lo que se ha hecho con el OBJ."
+    "Cada archivo se convierte en un proceso aislado con su memoria y su tiempo acotados en nuestro servidor de la Unión Europea, hasta cinco archivos por tarea, y se borra al caducar. Es una conversión pesada: necesita el pase de 24 horas, un pago único de 1 € con PayPal.",
+    "Antes de usar el STEP, ábrelo en tu programa de CAD y comprueba que las medidas son las del OBJ; si sale diez o mil veces más grande o más pequeño, vuelve a convertirlo indicando las unidades del original. Los colores, los materiales y los nombres de las piezas del OBJ no pasan al STEP: cada pieza llega como un sólido facetado, o como una superficie si su malla no está cerrada. La nota del resultado resume los triángulos y lo que se ha hecho con el OBJ."
   ],
   "steps": [
     "Sube uno o varios archivos OBJ.",
     "Elige, si hace falta, las unidades o la escala.",
-    "Descarga el STEP."
+    "Pulsa «Empezar» y descarga el STEP."
   ],
   "faq": [
     {
@@ -20,11 +20,11 @@
     },
     {
       "q": "¿Se conservan los colores del OBJ?",
-      "a": "Los colores de las piezas y caras del OBJ pasan al STEP si es 3MF, OBJ o GLB; el STL no guarda colores."
+      "a": "No. El STEP recibe solo la geometría: los colores, los materiales y los nombres de las piezas se pierden. Si los necesitas para imprimir, usa OBJ a 3MF."
     },
     {
       "q": "¿Qué pasa con las medidas del OBJ?",
-      "a": "OpenCascade pasa las medidas del OBJ a milímetros en el STEP, que es lo que esperan los laminadores y los programas de CAD."
+      "a": "El STEP sale siempre en milímetros. Como el OBJ no guarda unidades, se toma en milímetros salvo que elijas otras en «Unidades del original»."
     }
   ]
 }

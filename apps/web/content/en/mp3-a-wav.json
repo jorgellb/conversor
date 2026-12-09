@@ -4,13 +4,13 @@
   "intro": [
     "MP3 to WAV converts songs, recordings and podcasts in MP3 into WAV, the uncompressed format required by many editing programs, DJ gear, samplers, phone systems and dictation or CD burning apps. You can convert a single MP3 or several at once.",
     "The WAV you get is 16-bit PCM at the sample rate you choose: 44.1 kHz, the CD rate, or 48 kHz, the one used in video and in many studios. You can keep the channels as they are in the MP3, mix them down to mono, useful for speech or for systems that only accept one channel, or force stereo. FFmpeg does the conversion on our server, after checking that the file is an MP3 with an audio track and measuring its duration.",
-    "Among the extra options is normalizing the volume to about −16 LUFS, the usual level for the web and podcasts, which raises recordings that are too quiet and lowers those that are too loud. The MP3's ID3 tags, such as the title, the artist or the cover art, are not carried over to the WAV. With several files you get each WAV separately and a ZIP with all of them.",
+    "Under “More options” you can normalize the volume to about −16 LUFS, the usual level for the web and podcasts. It raises recordings that are too quiet and lowers those that are too loud. The MP3's ID3 tags, such as the title, the artist or the cover art, are not carried over to the WAV. With several files you get each WAV separately and a ZIP with all of them.",
     "Going from MP3 to WAV does not improve the sound: the MP3 already threw away part of the information when it was compressed, and the WAV keeps what is left as it is, without losing any more. What changes is the size, which grows a lot: one minute in stereo at 44.1 kHz takes about 10 MB."
   ],
   "steps": [
     "Upload one or more MP3 files.",
     "Choose the sample rate, 44.1 or 48 kHz, and the channels.",
-    "Download the WAV or the ZIP with all of them."
+    "Press “Start” and download the WAV or the ZIP with all of them."
   ],
   "faq": [
     {

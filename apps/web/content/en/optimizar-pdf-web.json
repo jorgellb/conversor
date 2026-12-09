@@ -4,7 +4,7 @@
   "intro": [
     "Optimize PDF for web linearises the document: it reorders its objects so that everything needed to display the first page sits at the start of the file. When someone opens the PDF from a link, the browser can show the cover while the rest is still downloading, instead of waiting for the whole file. Some readers call this “fast web view”.",
     "It is useful for catalogues, annual reports, restaurant menus or manuals you publish on your site and that weigh several megabytes. Linearisation is done with qpdf and changes nothing you can see: text, images, links and bookmarks stay the same.",
-    "Linearising does not reduce the size; it may even add a few kilobytes for the extra tables. If you also want the file lighter, turn on “Compress first” under more options: the balanced level of Compress PDF is applied and that version is only used if it is smaller than the original.",
+    "Linearising does not reduce the size; it may even add a few kilobytes for the extra tables. If you also want the file lighter, turn on “Compress first” under “More options”: the balanced level of Compress PDF is applied and that version is only used if it is smaller than the original.",
     "For progressive loading to work, the server that hosts the PDF has to support range requests, which almost every current web server and content delivery network does."
   ],
   "faq": [

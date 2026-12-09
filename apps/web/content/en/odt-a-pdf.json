@@ -3,8 +3,8 @@
   "reviewed": false,
   "intro": [
     "ODT to PDF converts OpenDocument Text files, the format of LibreOffice Writer, Apache OpenOffice and many public administrations, into a PDF ready to send, print or submit online. The recipient will see it just as you do, even without any word processor installed.",
-    "Because ODT is the native format of LibreOffice, the engine we use on the server, the conversion is especially faithful: styles, tables, footnotes, tables of contents, headers and footers are kept. The document's headings become PDF bookmarks so readers can jump between chapters, and form fields remain fillable; you can turn both off under more options.",
-    "If the document has review comments and you want them visible, turn on \"Comments in margin\": it works the same way with the comments in an ODT. For documents that have to be preserved or handed in to a public body, choose PDF/A-2b; to make them work well with screen readers, tagged PDF/UA.",
+    "Because ODT is the native format of LibreOffice, the engine we use on the server, the conversion is especially faithful: styles, tables, footnotes, tables of contents, headers and footers are kept. The document's headings become PDF bookmarks so readers can jump between chapters, and form fields remain fillable; you can turn both off under “More options”.",
+    "If the document has review comments and you want them visible, turn on “Comments in margin” under “More options”. For documents that have to be preserved or handed in to a public body, choose PDF/A-2b; to make them work well with screen readers, tagged PDF/UA.",
     "You can limit the result to some pages, lower the image resolution to make it lighter and type the password of an encrypted ODT, which is not stored. Several files can be converted together, each with its own PDF."
   ],
   "faq": [

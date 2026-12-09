@@ -3,13 +3,13 @@
   "reviewed": false,
   "intro": [
     "MP4 a WebM convierte tus vídeos MP4 en WebM. WebM es el formato abierto de la web: lo reproducen Chrome, Firefox, Edge y Android sin complementos, y pesa poco con la misma calidad. Es el que conviene para incrustar un vídeo en una página o subirlo a sitios que lo prefieren.",
-    "Primero se mira qué códecs lleva el vídeo. Si el MP4 ya lleva VP9 o AV1 con sonido Opus, se copia tal cual en segundos. Lo habitual es que lleve H.264 y AAC, y entonces se recodifica a VP9 con sonido Opus con una calidad constante pensada para que no se note la diferencia. Cuando no hace falta recodificar, la conversión tarda segundos aunque el vídeo dure una hora, y la imagen y el sonido son idénticos a los del original.",
-    "La recodificación usa una calidad constante, no una tasa fija: las escenas sencillas ocupan poco y las de mucho movimiento conservan el detalle. El vídeo resultante mantiene la resolución, los fotogramas por segundo y el giro del original. Los metadatos globales del archivo, como la fecha, la ubicación GPS o la aplicación que lo grabó, se quitan para que no compartas más de lo que quieres.",
-    "Pasar MP4 a WebM necesita el pase de 24 horas (1 €): vídeos de hasta una hora y 1 GB, hasta cinco a la vez, con un ZIP con todos al final. Se procesan en nuestro servidor de la Unión Europea y se borran automáticamente cuando caducan."
+    "Primero se mira qué códecs lleva el vídeo. Si el MP4 ya lleva VP8, VP9 o AV1 con sonido Opus o Vorbis, se copia tal cual en segundos. Lo habitual es que lleve H.264 y AAC, y entonces se recodifica a VP9 con sonido Opus con una calidad constante pensada para que no se note la diferencia. Cuando no hace falta recodificar, la conversión tarda segundos aunque el vídeo dure una hora, y la imagen y el sonido son idénticos a los del original.",
+    "La recodificación usa una calidad constante, no una tasa fija: las escenas sencillas ocupan poco y las de mucho movimiento conservan el detalle. El vídeo resultante mantiene la resolución, los fotogramas por segundo y el giro del original. Los metadatos globales del archivo, como la fecha, la ubicación GPS o la aplicación que lo grabó, se quitan para que no compartas más de lo que quieres. Solo va la primera pista de sonido. Los vídeos en HEVC (H.265), el formato de muchos móviles, solo se convierten si el servidor tiene activada su decodificación; si no, verás un aviso.",
+    "Pasar MP4 a WebM necesita el pase de 24 horas (1 €): hasta cinco vídeos a la vez, de hasta 1 GB cada uno y una hora de vídeo en total por tarea, con un ZIP con todos al final. Se procesan en nuestro servidor de la Unión Europea y se borran automáticamente cuando caducan."
   ],
   "steps": [
     "Sube uno o varios vídeos MP4.",
-    "Pulsa convertir: se copia o se recodifica según los códecs.",
+    "Pulsa «Empezar»: se copia o se recodifica según los códecs.",
     "Descarga el WebM o el ZIP con todos."
   ],
   "faq": [
@@ -19,7 +19,7 @@
     },
     {
       "q": "¿Por qué hace falta el pase?",
-      "a": "Porque convertir vídeo MP4 exige mucho tiempo de procesador. Las herramientas ligeras, como las de audio, imágenes y documentos, siguen siendo gratis."
+      "a": "Porque convertir vídeo MP4 exige mucho tiempo de procesador. Las herramientas ligeras, como la mayoría de las de audio, imágenes y documentos, siguen siendo gratis."
     },
     {
       "q": "¿Se conservan los subtítulos?",
