@@ -104,6 +104,9 @@ export async function loadPdf(
   try {
     const doc = await PDFDocument.load(file.bytes, { password, updateMetadata: false, preserveXFA: opts.preserveXFA });
     if (password) dropStaleXrefStreams(doc);
+    // pdf-lib abre sin quejarse un PDF sin árbol de páginas y falla después, con un error suyo que llegaba como «Algo ha
+    // fallado»: se recorre aquí para que sea «archivo dañado», con su salida a reparar-pdf.
+    doc.getPageCount();
     return doc;
   } catch (err) {
     const text = String((err as Error)?.message);

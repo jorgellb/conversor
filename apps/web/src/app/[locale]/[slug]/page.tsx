@@ -247,7 +247,8 @@ function LimitsTable({
         <tr>
           <td className="py-1" />
           {plans.map((p) => (
-            <th key={p} scope="col" className="py-1">
+            // En el móvil, «Pase 24 h» se partía en dos líneas y las cifras iban pegadas a la columna de al lado.
+            <th key={p} scope="col" className="whitespace-nowrap py-1 pl-3">
               {t(p)}
             </th>
           ))}
@@ -260,7 +261,7 @@ function LimitsTable({
               {t(key)}
             </th>
             {plans.map((p) => (
-              <td key={p} className="py-1">
+              <td key={p} className="py-1 pl-3">
                 {value(PLANS[p] as Record<string, unknown>)}
               </td>
             ))}
@@ -305,6 +306,8 @@ export default async function SlugPage({ params, searchParams }: Params) {
     (x) => x.slug_es !== tool.slug_es && x.inputs.length > 0 && !disabledByEnv(x.slug_es) && !x.canonical_of,
   )
     .filter((x) => tool.outputs.some((o) => x.inputs.includes(o)))
+    // Las relacionadas, delante: «Seguir con otra herramienta» enseña solo las primeras.
+    .sort((a, b) => Number(tool.related.includes(b.slug_es)) - Number(tool.related.includes(a.slug_es)))
     .map((x) => ({ slug: x.slug_es, name: nameOf(x, locale), href: toolPath(locale, x), inputs: x.inputs }));
   // Adónde llevar un PDF que no ha podido procesarse (D-300): no a la propia herramienta ni a una apagada.
   const fixTool = (slug: string) => {
@@ -357,7 +360,7 @@ export default async function SlugPage({ params, searchParams }: Params) {
         className="tool-hero relative mb-1 overflow-hidden rounded-3xl border px-5 py-4 sm:px-6"
         style={categoryColor(tool.category)}
       >
-        <nav aria-label="Breadcrumb" className="muted relative mb-2 text-xs">
+        <nav aria-label={t("breadcrumbLabel")} className="muted relative mb-2 text-xs">
           <Link href={`/${locale}`}>{t("breadcrumbHome")}</Link> ›{" "}
           {categoryHref && (
             <>
@@ -479,15 +482,18 @@ export default async function SlugPage({ params, searchParams }: Params) {
             ))}
           </ol>
         </section>
-        <section>
-          <h2 className="mb-3 text-2xl font-bold">{t("formats")}</h2>
-          <p>
-            {t("input")}: {formats || "—"}
-          </p>
-          <p>
-            {t("output")}: {tool.outputs.map((e) => e.toUpperCase()).join(", ") || "—"}
-          </p>
-        </section>
+        {/* Sin archivos de entrada ni de salida (generar-contrasena), «Entrada: — · Salida: —» no decía nada. */}
+        {(formats || tool.outputs.length > 0) && (
+          <section>
+            <h2 className="mb-3 text-2xl font-bold">{t("formats")}</h2>
+            <p>
+              {t("input")}: {formats || "—"}
+            </p>
+            <p>
+              {t("output")}: {tool.outputs.map((e) => e.toUpperCase()).join(", ") || "—"}
+            </p>
+          </section>
+        )}
         {tool.where !== "client" && (
           <section>
             <h2 className="mb-3 text-2xl font-bold">{t("limits")}</h2>

@@ -9,7 +9,7 @@ import { billingConfig, needsPass, passState } from "@/lib/billing";
 import { cancelBrowser, ClientToolError, prepareBrowser, runInBrowser } from "@/lib/client-runner";
 import { useEarlyInput } from "@/lib/early-input";
 import { handOff, takeHandOff } from "@/lib/handoff";
-import { extOf, formatSize, stemOf } from "@/lib/file-name";
+import { extOf, formatSize, nameParts } from "@/lib/file-name";
 import { existingToken, identityToken } from "@/lib/identity";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
@@ -118,6 +118,9 @@ export interface NextTool {
   inputs: string[];
 }
 
+/** «Seguir con otra herramienta» enseña primero estas (las relacionadas van delante); el resto, al pedirlo. */
+const FOLLOW_UPS_SHOWN = 12;
+
 const BROWSER_IMAGE = new Set(["jpg", "jpeg", "png", "webp", "gif", "bmp"]);
 
 /** Límites del plan que el pase amplía (D-300): tareas del día, tamaño, archivos por tarea y páginas o minutos. */
@@ -201,12 +204,26 @@ export function ToolRunner({
   const [askPassword, setAskPassword] = useState<{ name: string; wrong: boolean } | null>(null);
   const [passwordValue, setPasswordValue] = useState("");
   const [dragging, setDragging] = useState(false);
-  const [copied, setCopied] = useState<number | null>(null);
+  const [allFollowUps, setAllFollowUps] = useState(false);
+  const firstMoreRef = useRef<HTMLButtonElement>(null);
+  // Valor copiado (contraseña generada, código leído…) o que no se ha podido copiar; vuelve a «Copiar» pasados 4 s.
+  const [copied, setCopied] = useState<{ index: number; ok: boolean } | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), 4000);
+    return () => clearTimeout(timer);
+  }, [copied]);
   const turnstileBox = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   // Cada ejecución tiene su número: lo que llegue de una cancelada o anterior no toca la página.
   const runRef = useRef(0);
   const resultRef = useRef<HTMLHeadingElement>(null);
+  const chooserRef = useRef<HTMLInputElement>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const remedyRef = useRef<HTMLButtonElement>(null);
+  // A dónde va el foco cuando desaparece el botón que se ha pulsado (quitar el último archivo, cancelar, empezar de
+  // nuevo): sin esto se quedaba en el <body> y con el teclado había que volver a recorrer la página desde arriba.
+  const focusNext = useRef<"chooser" | "start" | null>(null);
   const noFiles = spec.inputs.length === 0;
   // Herramientas de IA (6.6): cuenta, modelo disponible, peticiones y consentimiento antes de poder empezar. Si la IA es
   // una opción (imagen-a-excel, D-161) y está apagada, la herramienta funciona como cualquier otra.
@@ -270,8 +287,16 @@ export function ToolRunner({
     [spec.inputs, spec.maxFiles, spec.slug, spec.where, t],
   );
 
+  /** El selector de archivos o, en las que no reciben archivos, el botón de empezar. */
+  const focusChooser = () => {
+    focusNext.current = noFiles ? "start" : "chooser";
+  };
+
   const removeFile = (i: number) => {
+    // Con el último archivo desaparece la lista: el foco vuelve a «Elegir archivos». Con más, lo lleva FileList.
+    if (files.length === 1) focusChooser();
     setFiles(files.filter((_, j) => j !== i));
+    setFileNote("");
     setState({ kind: "idle" });
   };
 
@@ -288,6 +313,7 @@ export function ToolRunner({
     abortRef.current?.abort();
     cancelBrowser(spec.slug);
     forgetJob(spec.slug);
+    focusNext.current = "start";
     setState({ kind: "idle" });
   }
 
@@ -298,6 +324,10 @@ export function ToolRunner({
       if (runRef.current === run) setState(next);
     };
     setAskPassword(null);
+    // El aviso de un archivo que no valía era de antes: no se queda junto al resultado.
+    setFileNote("");
+    setCopied(null);
+    setAllFollowUps(false);
     // Desde ya, antes de la primera espera: un doble clic no lanza dos tareas.
     show({ kind: "running", phase: { kind: "local", progress: 0 } });
     const controller = new AbortController();
@@ -421,9 +451,21 @@ export function ToolRunner({
   }, [spec.slug, spec.where]);
 
   // El resultado recibe el foco: el botón «Empezar» lo pierde al desactivarse y un lector de pantalla no se enteraba.
+  // Con un error, el aviso se lee solo (role="alert") y el foco, si se había perdido (Chromium lo pasa al <body> al
+  // desactivar el botón; Firefox lo deja en él), va a lo que lo arregla o a «Empezar» para volver a intentarlo.
   useEffect(() => {
     if (state.kind === "done") resultRef.current?.focus();
+    else if (state.kind === "error") {
+      const at = document.activeElement;
+      if (!at || at === document.body || at === startRef.current) (remedyRef.current ?? startRef.current)?.focus();
+    }
   }, [state.kind]);
+  useEffect(() => {
+    const target = focusNext.current;
+    if (!target) return;
+    focusNext.current = null;
+    (target === "chooser" ? chooserRef.current : startRef.current)?.focus();
+  });
 
   // Las direcciones locales de los resultados ocupan memoria mientras no se sueltan (con margen para una descarga en curso).
   useEffect(() => {
@@ -518,6 +560,11 @@ export function ToolRunner({
     state.kind === "done" && state.files.length > 0
       ? nextTools.filter((nt) => nt.inputs.includes(extOf(state.files[0].name)))
       : [];
+  // Con un PDF eran casi 80 botones seguidos: primero unos pocos y el resto al pedirlo, con el foco en el primero nuevo.
+  const shownFollowUps = allFollowUps ? followUps : followUps.slice(0, FOLLOW_UPS_SHOWN);
+  useEffect(() => {
+    if (allFollowUps) firstMoreRef.current?.focus();
+  }, [allFollowUps]);
   const outputSize =
     state.kind === "done"
       ? state.files.filter((f) => !f.name.endsWith(".zip") || state.files.length === 1).reduce((n, f) => n + f.size, 0)
@@ -570,6 +617,7 @@ export function ToolRunner({
           <label className="btn cursor-pointer">
             {t("choose")}
             <input
+              ref={chooserRef}
               type="file"
               className="sr-only"
               accept={accept}
@@ -589,7 +637,10 @@ export function ToolRunner({
             </p>
           )}
           <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>
-            {spec.where === "client" ? t("clientNotice") : t("serverNotice", { hours: retentionHours })}
+            {/* Las híbridas trabajan casi siempre en el navegador: «Se borra en 1 hora» a secas hacía creer que se subía. */}
+            {spec.where === "client"
+              ? t("clientNotice")
+              : t(spec.where === "hybrid" ? "hybridNotice" : "serverNotice", { hours: retentionHours })}
           </p>
           {fileNote && (
             <p role="alert" className="checkout-error text-sm">
@@ -613,6 +664,7 @@ export function ToolRunner({
           }}
           onRemove={removeFile}
           onClear={() => {
+            focusChooser();
             setFiles([]);
             setRanges(new Map());
             setFileNote("");
@@ -724,6 +776,7 @@ export function ToolRunner({
 
       <div className="flex flex-wrap items-center gap-3">
         <button
+          ref={startRef}
           type="button"
           className={state.kind === "done" ? "btn-secondary btn" : "btn"}
           disabled={running || (!noFiles && files.length === 0) || missingRequired || (isAi && !ai.ready)}
@@ -739,9 +792,21 @@ export function ToolRunner({
       </div>
       <div ref={turnstileBox} aria-live="polite" />
 
+      {/* Al lector de pantalla, solo el cambio de fase (subiendo, en cola, procesando): con el porcentaje dentro de la zona
+          viva repetía «Procesando… 12 %, 13 %, 14 %…». El porcentaje está en la barra. La zona está siempre en la página:
+          una que aparece ya con su texto no siempre se anuncia. */}
+      <p role="status" className="sr-only">
+        {state.kind === "running"
+          ? state.phase.kind === "upload"
+            ? t("uploadStarted")
+            : state.phase.kind === "queued"
+              ? t("queued")
+              : t("running")
+          : ""}
+      </p>
       {running && (
-        <div role="status" aria-live="polite" className="flex flex-col gap-2">
-          <span>{statusText}</span>
+        <div className="flex flex-col gap-2">
+          <span aria-hidden="true">{statusText}</span>
           <progress
             className="w-full"
             max={1}
@@ -761,10 +826,12 @@ export function ToolRunner({
             void start(next);
           }}
         >
+          {/* La etiqueta dice siempre de qué archivo es la contraseña; al equivocarse, antes la cambiaba por el aviso. */}
+          <p role="alert" className="w-full text-sm">
+            {askPassword.wrong ? te("WRONG_PASSWORD") : te("PASSWORD_REQUIRED")}
+          </p>
           <label className="flex flex-1 flex-col gap-1">
-            <span role="alert">
-              {askPassword.wrong ? te("WRONG_PASSWORD") : t("passwordFor", { name: askPassword.name })}
-            </span>
+            <span className="text-sm font-medium">{t("passwordFor", { name: askPassword.name })}</span>
             {/* El cuadro sale al pedir la contraseña: se escribe en él directamente. */}
             <input
               className="field"
@@ -772,6 +839,7 @@ export function ToolRunner({
               autoComplete="off"
               // oxlint-disable-next-line jsx-a11y/no-autofocus
               autoFocus
+              aria-invalid={askPassword.wrong || undefined}
               value={passwordValue}
               onChange={(e) => setPasswordValue(e.target.value)}
             />
@@ -787,7 +855,7 @@ export function ToolRunner({
         <div className="tool-failure" data-tool-failure={failure.code}>
           <p role="alert">{failureText}</p>
           {remedy && (
-            <button type="button" className="btn-secondary btn" onClick={remedy.run}>
+            <button ref={remedyRef} type="button" className="btn-secondary btn" onClick={remedy.run}>
               {remedy.label}
             </button>
           )}
@@ -809,15 +877,23 @@ export function ToolRunner({
                     type="button"
                     className="btn-secondary btn"
                     onClick={() => {
-                      void navigator.clipboard.writeText(value);
-                      setCopied(i);
+                      // Sin portapapeles (página sin HTTPS, permiso denegado) antes decía «Copiado» igualmente.
+                      void (navigator.clipboard?.writeText(value) ?? Promise.reject(new Error("clipboard"))).then(
+                        () => setCopied({ index: i, ok: true }),
+                        () => setCopied({ index: i, ok: false }),
+                      );
                     }}
                   >
-                    {copied === i ? t("copied") : t("copy")}
+                    {copied?.index === i && copied.ok ? t("copied") : t("copy")}
                   </button>
                 </li>
               ))}
             </ul>
+          )}
+          {state.display && (
+            <p role="status" className={copied && !copied.ok ? "checkout-error text-sm" : "sr-only"}>
+              {copied ? (copied.ok ? t("copied") : t("copyFailed")) : ""}
+            </p>
           )}
           {state.files.length > 0 && state.inputSize > 0 && (
             <p className="muted text-sm">
@@ -839,8 +915,8 @@ export function ToolRunner({
                   <span className="result-file-name">
                     {/* Si no cabe, se recorta el nombre y no la extensión. */}
                     <span title={f.name}>
-                      <span>{stemOf(f.name)}</span>
-                      <span>{f.name.slice(stemOf(f.name).length)}</span>
+                      <span>{nameParts(f.name)[0]}</span>
+                      <span>{nameParts(f.name)[1]}</span>
                     </span>
                     <span className="muted text-sm">{formatSize(f.size, locale)}</span>
                   </span>
@@ -896,9 +972,10 @@ export function ToolRunner({
             <details>
               <summary className="cursor-pointer font-medium">{t("continueWith")}</summary>
               <div className="mt-2 flex flex-wrap gap-2">
-                {followUps.map((nt) => (
+                {shownFollowUps.map((nt, i) => (
                   <button
                     key={nt.slug}
+                    ref={i === FOLLOW_UPS_SHOWN ? firstMoreRef : undefined}
                     type="button"
                     className="btn-secondary btn"
                     onClick={() => void continueWith(nt, state.files[0])}
@@ -906,6 +983,11 @@ export function ToolRunner({
                     {nt.name}
                   </button>
                 ))}
+                {shownFollowUps.length < followUps.length && (
+                  <button type="button" className="btn-secondary btn" onClick={() => setAllFollowUps(true)}>
+                    {t("moreFollowUps", { count: followUps.length - shownFollowUps.length })}
+                  </button>
+                )}
               </div>
             </details>
           )}
@@ -926,6 +1008,7 @@ export function ToolRunner({
             className="btn-secondary btn self-start"
             onClick={() => {
               forgetJob(spec.slug);
+              focusChooser();
               setFiles([]);
               setRanges(new Map());
               setFileNote("");
