@@ -357,7 +357,7 @@ export default async function SlugPage({ params, searchParams }: Params) {
         className="tool-hero relative mb-1 overflow-hidden rounded-3xl border px-5 py-4 sm:px-6"
         style={categoryColor(tool.category)}
       >
-        <nav aria-label="Breadcrumb" className="muted relative mb-2 text-xs">
+        <nav aria-label={t("breadcrumbLabel")} className="muted relative mb-2 text-xs">
           <Link href={`/${locale}`}>{t("breadcrumbHome")}</Link> ›{" "}
           {categoryHref && (
             <>

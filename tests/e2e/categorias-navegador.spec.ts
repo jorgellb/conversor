@@ -27,7 +27,7 @@ test("el menú lleva a cada apartado y el apartado lista y filtra sus herramient
 
 test("las migas de una herramienta llevan a su apartado, y el idioma al apartado equivalente", async ({ page }) => {
   await page.goto("/es/comprimir-pdf");
-  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "PDF" }).click();
+  await page.getByRole("navigation", { name: "Ruta de navegación" }).getByRole("link", { name: "PDF" }).click();
   await expect(page).toHaveURL(/\/es\/herramientas-pdf$/);
   await page.goto("/es/herramientas-3d");
   await page.getByRole("link", { name: "English" }).click();
