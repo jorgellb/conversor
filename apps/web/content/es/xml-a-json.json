@@ -4,8 +4,8 @@
   "intro": [
     "XML a JSON convierte documentos XML en JSON fácil de usar desde JavaScript, Python o cualquier API. Es útil para trabajar con facturas electrónicas, catálogos, fuentes RSS, exportaciones de sistemas de gestión o respuestas SOAP sin escribir un analizador de XML.",
     "La conversión sigue una convención conocida: cada elemento es una clave, los atributos llevan «@» delante (@schemeID), el texto de un elemento que también tiene atributos o hijos va en «#text» y los elementos que se repiten se agrupan en una lista. Un elemento vacío es null. Los espacios de nombres conservan su prefijo, así que un elemento cbc:ID de una factura UBL sigue llamándose cbc:ID.",
-    "Por seguridad, el XML se lee sin cargar nada externo: los DTD y las entidades externas, que permiten leer archivos del servidor (los ataques XXE), y las entidades que se expanden en cadena, que pueden agotar la memoria, se rechazan con un mensaje. Hay además límites de tamaño, de número de elementos y de profundidad.",
-    "Por defecto, todos los valores se quedan como texto, porque en XML no hay tipos y un código como 00123 no debe perder sus ceros. Si lo prefieres, puedes convertir a número y a true o false los textos que lo son claramente. El JSON sale con sangría y en UTF-8, para archivos de hasta 25 MB y 20 por tanda."
+    "Por seguridad, el XML se lee sin cargar nada externo: los DTD externos y las entidades externas, que permiten leer archivos del servidor (los ataques XXE), y las entidades que se expanden en cadena, que pueden agotar la memoria, se rechazan con un mensaje. Hay además límites de tamaño, de número de elementos y de profundidad.",
+    "Por defecto, todos los valores se quedan como texto, porque en XML no hay tipos y un código como 00123 no debe perder sus ceros. Si lo prefieres, puedes convertir a número y a true o false los textos que lo son claramente. El JSON sale con sangría y en UTF-8, para archivos de hasta 25 MB y 20 por tanda con cuenta (5 sin ella)."
   ],
   "steps": [
     "Sube uno o varios archivos .xml.",

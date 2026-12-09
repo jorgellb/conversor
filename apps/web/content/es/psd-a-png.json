@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Necesito el PNG en JPG o WEBP?",
-      "a": "Convierte después el resultado con Convertir imagen, que cambia el formato y permite ajustar la calidad o el tamaño."
+      "a": "Convierte después el resultado con Convertir imagen, que cambia el formato y, en JPG, WEBP y AVIF, permite ajustar la calidad."
     }
   ]
 }

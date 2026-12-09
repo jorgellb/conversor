@@ -5,11 +5,11 @@
     "Excel a ODS convierte libros de Microsoft Excel, tanto los .xlsx actuales como los .xls de Excel 97-2003, en hojas de cálculo OpenDocument (.ods). Es el formato abierto y normalizado (ISO/IEC 26300) que usan LibreOffice y Collabora y que piden muchas administraciones públicas para entregar documentación.",
     "Convertimos con LibreOffice Calc, que conserva las hojas, las fórmulas, los formatos de número, fecha y moneda, los estilos de celda, las celdas combinadas, los anchos de columna, los filtros, la validación de datos y la mayoría de los gráficos. Las fórmulas se traducen a las funciones de LibreOffice y siguen calculándose.",
     "Hay elementos propios de Excel que no tienen equivalente exacto: las segmentaciones de datos, algunos tipos de gráfico recientes o las funciones más nuevas de matrices dinámicas pueden quedar con otro aspecto o mostrar un error en LibreOffice. Si el libro es para imprimir o enviar sin cambios, Excel a PDF es más seguro.",
-    "LibreOffice se ejecuta en nuestro servidor sin acceso a internet, sin macros y con un perfil propio para cada trabajo. Admite hasta 20 libros por tanda; con varios, descargas cada ODS y un ZIP con todos."
+    "LibreOffice se ejecuta en nuestro servidor sin acceso a internet, sin macros y con un perfil propio para cada trabajo. Admite hasta 20 libros por tanda con cuenta (5 sin ella); con varios, descargas cada ODS y un ZIP con todos."
   ],
   "steps": [
     "Sube uno o varios libros .xlsx o .xls.",
-    "Espera a que LibreOffice los convierta.",
+    "Pulsa «Empezar» y espera a que LibreOffice los convierta.",
     "Descarga cada .ods o el ZIP."
   ],
   "faq": [
