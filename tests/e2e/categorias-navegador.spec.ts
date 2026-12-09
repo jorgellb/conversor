@@ -82,8 +82,15 @@ test("en móvil el botón Menú abre una hoja con cada categoría como acordeón
   await expect(page).toHaveURL(/\/es\/gpx-a-kml$/);
   await expect(menu).toBeHidden();
   await page.getByRole("button", { name: "Menú" }).tap();
+  await expect(page.getByRole("button", { name: "Cerrar el menú" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
+  // El foco vuelve a «Menú» (se quedaba en el cuerpo: el botón aún estaba inerte al enfocarlo).
+  await expect(page.getByRole("button", { name: "Menú" })).toBeFocused();
+  await page.getByRole("button", { name: "Menú" }).tap();
+  await page.getByRole("button", { name: "Cerrar el menú" }).tap();
+  await expect(menu).toBeHidden();
+  await expect(page.getByRole("button", { name: "Menú" })).toBeFocused();
   await ctx.close();
 });
 

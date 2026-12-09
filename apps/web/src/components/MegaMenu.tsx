@@ -152,6 +152,13 @@ export function MegaMenu({
   const navRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | undefined>(undefined);
+  // Al cerrar la hoja con Escape o con la X, el foco vuelve a «Menú». Hay que esperar a que deje de estar inerte: antes se
+  // enfocaba en el mismo momento, el botón aún no se podía enfocar y el foco se quedaba en el cuerpo de la página.
+  const refocusToggle = useRef(false);
+  const closeDrawer = () => {
+    refocusToggle.current = true;
+    setDrawer(false);
+  };
 
   const isDesktop = () => window.matchMedia(DESKTOP).matches;
   const schedule = useCallback((next: string | null, ms: number) => {
@@ -174,8 +181,7 @@ export function MegaMenu({
       window.clearTimeout(timer.current);
       if (drawer) {
         setOpen(null);
-        setDrawer(false);
-        document.querySelector<HTMLButtonElement>("[data-mm-toggle]")?.focus();
+        closeDrawer();
       } else if (open) {
         const id = open;
         setOpen(null);
@@ -219,6 +225,10 @@ export function MegaMenu({
         el.inert = false;
       });
       mq.removeEventListener("change", onChange);
+      if (refocusToggle.current) {
+        refocusToggle.current = false;
+        document.querySelector<HTMLButtonElement>("[data-mm-toggle]")?.focus();
+      }
     };
   }, [drawer]);
 
@@ -240,16 +250,7 @@ export function MegaMenu({
       >
         <div className="mm-sheet-head">
           <span className="display text-lg font-extrabold">{labels.title}</span>
-          <button
-            ref={closeRef}
-            type="button"
-            className="mm-close"
-            aria-label={labels.close}
-            onClick={() => {
-              setDrawer(false);
-              document.querySelector<HTMLButtonElement>("[data-mm-toggle]")?.focus();
-            }}
-          >
+          <button ref={closeRef} type="button" className="mm-close" aria-label={labels.close} onClick={closeDrawer}>
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path
                 d="M6 6l12 12M18 6 6 18"
