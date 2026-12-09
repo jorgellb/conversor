@@ -4,17 +4,20 @@ import Link from "@/components/Link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { otherLanguagePath } from "@/lib/language-path";
+
 export function LanguageSwitch({
-  map,
+  slugs,
   label,
   ariaLabel,
 }: {
-  map: Record<string, string>;
+  /** Slug de cada página de este idioma → el del otro (lib/site.ts, `languageSlugs`). */
+  slugs: Record<string, string>;
   label: string;
   ariaLabel: string;
 }) {
   const pathname = usePathname() || "/es";
-  const target = map[pathname.replace(/\/$/, "")] ?? (pathname.startsWith("/en") ? "/es" : "/en");
+  const target = otherLanguagePath(pathname, slugs);
   // Con los parámetros que haya (la conversión elegida en convertir-archivo, la búsqueda…), leídos al montar: useSearchParams
   // obligaría a renderizar la cabecera en el navegador.
   const [query, setQuery] = useState("");

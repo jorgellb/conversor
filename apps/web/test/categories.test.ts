@@ -10,9 +10,10 @@ import {
   CATEGORY_PAGES,
   categoryOfSlug,
   categoryPath,
-  languageMap,
+  languageSlugs,
   STATIC_PAGES,
 } from "../src/lib/site";
+import { otherLanguagePath } from "../src/lib/language-path";
 
 // Apartados de categoría (D-271): cada categoría tiene su página, enlazada desde el menú, y la portada ya no lista
 // todas las herramientas.
@@ -53,15 +54,41 @@ describe("apartados de categoría", () => {
   }
 
   it("el selector de idioma y hreflang llevan de un apartado a su equivalente", () => {
-    const map = languageMap();
+    const es = languageSlugs("es");
+    const en = languageSlugs("en");
     for (const id of ids) {
-      expect(map[categoryPath("es", id)]).toBe(categoryPath("en", id));
-      expect(map[categoryPath("en", id)]).toBe(categoryPath("es", id));
+      expect(otherLanguagePath(categoryPath("es", id), es)).toBe(categoryPath("en", id));
+      expect(otherLanguagePath(categoryPath("en", id), en)).toBe(categoryPath("es", id));
       expect(alternatePaths("es", CATEGORY_PAGES[id].es)).toEqual({
         es: categoryPath("es", id),
         en: categoryPath("en", id),
       });
     }
+  });
+
+  it("el selector de idioma lleva cada página a la suya con el mapa corto de slugs, que es el de antes", () => {
+    for (const locale of ["es", "en"] as const) {
+      const other = locale === "es" ? "en" : "es";
+      const slugs = languageSlugs(locale);
+      // Cada herramienta y página fija, igual que con el mapa de rutas completo (y su hreflang).
+      for (const tool of TOOLS) {
+        const from = `/${locale}/${locale === "es" ? tool.slug_es : tool.slug_en}`;
+        expect(otherLanguagePath(from, slugs)).toBe(`/${other}/${other === "es" ? tool.slug_es : tool.slug_en}`);
+      }
+      for (const page of Object.values(STATIC_PAGES)) {
+        expect(otherLanguagePath(`/${locale}/${page[locale]}`, slugs)).toBe(`/${other}/${page[other]}`);
+        expect(alternatePaths(locale, page[locale])[other]).toBe(`/${other}/${page[other]}`);
+      }
+      // La portada (con o sin barra), lo que no existe y las rutas de varios tramos van a la otra portada.
+      expect(otherLanguagePath(`/${locale}`, slugs)).toBe(`/${other}`);
+      expect(otherLanguagePath(`/${locale}/`, slugs)).toBe(`/${other}`);
+      expect(otherLanguagePath(`/${locale}/no-existe`, slugs)).toBe(`/${other}`);
+      expect(otherLanguagePath(`/${locale}/constructor`, slugs)).toBe(`/${other}`);
+      expect(otherLanguagePath(`/${locale}/pdf/a/excel`, slugs)).toBe(`/${other}`);
+    }
+    expect(otherLanguagePath("/es/unir-pdf/", languageSlugs("es"))).toBe("/en/merge-pdf");
+    // Solo el idioma de la página y sin «/es/» delante: es la mitad o menos del mapa de rutas de los dos idiomas.
+    expect(JSON.stringify(languageSlugs("es")).length).toBeLessThan(14_000);
   });
 
   it("sus textos no viajan a todas las páginas (se leen en el servidor, D-197)", () => {

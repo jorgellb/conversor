@@ -12,7 +12,7 @@ import { LanguageSwitch } from "./LanguageSwitch";
 import { MegaMenu, MenuToggle, type MegaMenuItem } from "./MegaMenu";
 import { SiteSearch } from "./SiteSearch";
 
-export async function Header({ locale, languageMap }: { locale: Locale; languageMap: Record<string, string> }) {
+export async function Header({ locale, languageSlugs }: { locale: Locale; languageSlugs: Record<string, string> }) {
   const t = await getTranslations({ locale, namespace: "nav" });
   const home = await getTranslations({ locale, namespace: "home" });
   const items: MegaMenuItem[] = CATEGORIES.filter((cat) => CATEGORY_PAGES[cat.id]).map((cat) => ({
@@ -65,7 +65,7 @@ export async function Header({ locale, languageMap }: { locale: Locale; language
             {t("pricing")}
           </Link>
           <span className="hidden sm:inline">{account}</span>
-          <LanguageSwitch map={languageMap} label={t("language")} ariaLabel={t("languageLabel")} />
+          <LanguageSwitch slugs={languageSlugs} label={t("language")} ariaLabel={t("languageLabel")} />
           <MenuToggle label={t("menu")} />
         </div>
       </nav>

@@ -39,15 +39,36 @@ export const VIEW_NAMESPACES = [
   "help",
   "contact",
   "legalPage",
+  // El buscador de la portada (ToolExplorer) y los dos conversores: la cabecera y las demás páginas los leen en el
+  // servidor, y pasaban a todas las páginas (unos 5,7 KB).
+  "home",
+  "fileConverter",
+  "converter",
+] as const;
+
+/**
+ * Textos que solo lee el servidor (getTranslations): no hace falta mandarlos a ninguna página. Eran unos 6 KB de cada
+ * HTML (precios, crear PDF, la ayuda de HEIC, las preguntas y límites de la herramienta, la 404, los metadatos y el pie).
+ * test/mensajes-cliente.test.ts comprueba que ningún componente de cliente los usa.
+ */
+export const SERVER_ONLY_NAMESPACES = [
+  "pricing",
+  "createPdf",
+  "heic",
+  "faq",
+  "limits",
+  "notFound",
+  "meta",
+  "footer",
 ] as const;
 
 export type ViewNamespace = (typeof VIEW_NAMESPACES)[number];
 
 type Messages = Record<string, unknown>;
 
-/** Los mensajes sin los de las vistas, más `extra`. */
+/** Los mensajes sin los de las vistas ni los del servidor, más `extra`. */
 export function pickMessages(all: Messages, extra: readonly string[] = []): Messages {
-  const skip = new Set<string>(VIEW_NAMESPACES.filter((ns) => !extra.includes(ns)));
+  const skip = new Set<string>([...VIEW_NAMESPACES.filter((ns) => !extra.includes(ns)), ...SERVER_ONLY_NAMESPACES]);
   return Object.fromEntries(Object.entries(all).filter(([key]) => !skip.has(key)));
 }
 

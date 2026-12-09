@@ -16,7 +16,7 @@ import { pickMessages } from "@/components/ViewMessages";
 import { routing, type Locale } from "@/i18n/routing";
 import { openGraph } from "@/lib/page-text";
 import { PRE_HYDRATION_SCRIPT } from "@/lib/pre-hydration";
-import { languageMap, SITE_NAME, webUrl } from "@/lib/site";
+import { languageSlugs, SITE_NAME, webUrl } from "@/lib/site";
 
 // Titulares y cifras (D-297): Fraunces variable (peso y tamaño óptico), solo el juego latino, desde el propio dominio.
 // next/font la precarga y ajusta la serif de reserva a sus medidas, para que el titular no salte al llegar la fuente.
@@ -74,7 +74,7 @@ export default async function LocaleLayout({
           {t("skip")}
         </a>
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <Header locale={locale as Locale} languageMap={languageMap()} />
+          <Header locale={locale as Locale} languageSlugs={languageSlugs(locale as Locale)} />
           <main id="contenido" className="flex-1">
             {children}
           </main>

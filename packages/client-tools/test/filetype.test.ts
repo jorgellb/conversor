@@ -56,6 +56,14 @@ describe("lectura por tramos", () => {
       names: ["mimetype", "content.xml"],
       mimetype: "application/vnd.oasis.opendocument.text",
     });
+    // «mimetype» comprimido (lo hacen algunos programas): fflate se carga entonces, con import().
+    const deflated = zipSync({
+      mimetype: [new TextEncoder().encode("application/vnd.oasis.opendocument.spreadsheet"), { level: 9 }],
+      "content.xml": new Uint8Array(4),
+    });
+    expect((await zipEntries(reader(deflated), deflated.length))?.mimetype).toBe(
+      "application/vnd.oasis.opendocument.spreadsheet",
+    );
     const broken = Uint8Array.from([0x50, 0x4b, 0x03, 0x04, ...new Uint8Array(60)]);
     expect(await detectType(reader(broken), broken.length, "docx")).toEqual({ ext: "zip", family: "zip" });
   });

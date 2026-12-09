@@ -8,6 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { recent } from "@/lib/prefs";
 import { findTools, vocabulary } from "@/lib/search";
+import { loadSearchIndex, type SearchIndex } from "@/lib/search-client";
 import type { SearchTool } from "@/lib/search-index";
 
 import { OWN_PERMISSIONS } from "./PageLink";
@@ -27,20 +28,6 @@ export type SiteSearchLabels = {
   recent: string;
   inBrowser: string;
 };
-
-type Index = { tools: SearchTool[]; popular: string[] };
-
-const indexes = new Map<string, Promise<Index>>();
-function loadIndex(locale: string): Promise<Index> {
-  const pending = indexes.get(locale);
-  if (pending) return pending;
-  const next: Promise<Index> = fetch(`/api/search/${locale}`).then((r) =>
-    r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
-  );
-  indexes.set(locale, next);
-  next.catch(() => indexes.delete(locale));
-  return next;
-}
 
 /** Escribiendo en un campo, «/» es una barra; en un editor de texto enriquecido, tampoco se le quita Ctrl+K. */
 function editing(target: EventTarget | null): { field: boolean; rich: boolean } {
@@ -62,7 +49,7 @@ export function SiteSearch({ locale, labels }: { locale: string; labels: SiteSea
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const [index, setIndex] = useState<Index | null>(null);
+  const [index, setIndex] = useState<SearchIndex | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -71,7 +58,7 @@ export function SiteSearch({ locale, labels }: { locale: string; labels: SiteSea
 
   const load = useCallback(() => {
     setFailed(false);
-    loadIndex(locale).then(setIndex, () => setFailed(true));
+    loadSearchIndex(locale).then(setIndex, () => setFailed(true));
   }, [locale]);
 
   const open = useCallback(() => {
@@ -138,7 +125,7 @@ export function SiteSearch({ locale, labels }: { locale: string; labels: SiteSea
         onClick={open}
         aria-haspopup="dialog"
         aria-label={labels.open}
-        onPointerEnter={() => void loadIndex(locale).catch(() => undefined)}
+        onPointerEnter={() => void loadSearchIndex(locale).catch(() => undefined)}
       >
         <SearchIcon />
         <span className="site-search-text" aria-hidden="true">

@@ -1880,6 +1880,14 @@ html:not(.animado) .anim-parpadeo {
   content: attr(data-glyph);
 }
 
+/* Hueco con el alto de un texto que aún no ha llegado (sin que el texto esté en la página para leerlo o buscarlo). */
+.space-text {
+  visibility: hidden;
+}
+.space-text::before {
+  content: attr(data-text);
+}
+
 /* 24 px de alto por enlace: lo mínimo para acertar con el dedo (WCAG 2.5.8); antes quedaban a 22 px uno de otro. */
 .home-dir-list a {
   display: flex;

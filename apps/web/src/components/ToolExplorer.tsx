@@ -1,11 +1,12 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { PageLink } from "@/components/PageLink";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useEarlyInput } from "@/lib/early-input";
 import { findTools, vocabulary } from "@/lib/search";
+import { loadSearchIndex } from "@/lib/search-client";
 import { favorites, frequent, recent, toggleFavorite } from "@/lib/prefs";
 
 export interface ToolLink {
@@ -43,7 +44,10 @@ export function FavoriteStar({ slug, name }: { slug: string; name: string }) {
   );
 }
 
-function List({ title, items }: { title: string; items: ToolLink[] }) {
+/** Lo que el buscador de la portada necesita de cada herramienta (`slug` es el español: el de las listas guardadas). */
+type ExplorerTool = Pick<ToolLink, "slug" | "href" | "name" | "summary">;
+
+function List({ title, items }: { title: string; items: ExplorerTool[] }) {
   if (!items.length) return null;
   return (
     <section className="mt-4">
@@ -61,26 +65,51 @@ function List({ title, items }: { title: string; items: ToolLink[] }) {
   );
 }
 
-/** Buscador y listas personales (8.1), guardadas en el navegador. */
-export function ToolExplorer({ tools }: { tools: ToolLink[] }) {
+/**
+ * Buscador y listas personales (8.1), guardadas en el navegador. Las herramientas no van en el HTML de la portada (eran
+ * 65 KB de los datos de React, y su vocabulario se calculaba al hidratar): se piden a /api/search, como el buscador de
+ * la cabecera, al acercarse al campo, al escribir o si hay listas que enseñar.
+ */
+export function ToolExplorer() {
   const t = useTranslations("home");
+  const nav = useTranslations("nav");
+  const locale = useLocale();
   const [query, setQuery] = useState("");
   useEarlyInput();
   const [prefs, setPrefs] = useState<{ fav: string[]; rec: string[]; freq: string[] }>({ fav: [], rec: [], freq: [] });
+  const [tools, setTools] = useState<ExplorerTool[] | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const sync = () => setPrefs({ fav: favorites(), rec: recent(), freq: frequent() });
     sync();
     window.addEventListener("conversor:prefs", sync);
     return () => window.removeEventListener("conversor:prefs", sync);
   }, []);
-  const bySlug = useMemo(() => new Map(tools.map((tool) => [tool.slug, tool])), [tools]);
-  const pick = (slugs: string[]) => slugs.map((s) => bySlug.get(s)).filter((x): x is ToolLink => Boolean(x));
-  const vocab = useMemo(() => vocabulary(tools), [tools]);
+  const load = useCallback(() => {
+    setFailed(false);
+    loadSearchIndex(locale).then(
+      (index) =>
+        setTools(
+          index.tools.map((tool) => ({ slug: tool.id, href: tool.href, name: tool.name, summary: tool.summary })),
+        ),
+      () => setFailed(true),
+    );
+  }, [locale]);
+  const wanted = Boolean(query.trim()) || prefs.fav.length + prefs.rec.length + prefs.freq.length > 0;
+  useEffect(() => {
+    if (wanted && !tools) load();
+  }, [wanted, tools, load]);
+  const list = useMemo(() => tools ?? [], [tools]);
+  const bySlug = useMemo(() => new Map(list.map((tool) => [tool.slug, tool])), [list]);
+  const pick = (slugs: string[]) => slugs.map((s) => bySlug.get(s)).filter((x): x is ExplorerTool => Boolean(x));
+  const vocab = useMemo(() => vocabulary(list), [list]);
   // Con erratas corregidas (D-312), como el buscador de la cabecera.
   const { tools: results, corrected } = useMemo(
-    () => (query.trim() ? findTools(query, tools, 12, vocab) : { tools: [] as ToolLink[], corrected: null }),
-    [query, tools, vocab],
+    () => (query.trim() ? findTools(query, list, 12, vocab) : { tools: [] as ExplorerTool[], corrected: null }),
+    [query, list, vocab],
   );
+  // Mientras llegan las herramientas no se dice «ninguna»: se dice que se están cargando (o que no se ha podido).
+  const status = !query.trim() ? "" : failed ? nav("searchError") : !tools ? nav("searchLoading") : "";
   return (
     <div>
       <label htmlFor="buscar" className="sr-only">
@@ -106,14 +135,21 @@ export function ToolExplorer({ tools }: { tools: ToolLink[] }) {
           placeholder={t("searchPlaceholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onFocus={() => !tools && load()}
+          onPointerEnter={() => void loadSearchIndex(locale).catch(() => undefined)}
           autoComplete="off"
         />
       </div>
       {/* El aviso de «ninguna», en una región que está siempre en la página: si aparece ya con el texto dentro, no
           siempre se anuncia. */}
       <p className={query.trim() && results.length === 0 ? "muted mt-3" : "sr-only"} role="status">
-        {query.trim() && results.length === 0 ? t("noResults") : ""}
+        {status || (query.trim() && results.length === 0 ? t("noResults") : "")}
       </p>
+      {query.trim() && failed && (
+        <button type="button" className="btn-secondary btn btn-sm mt-2" onClick={load}>
+          {nav("searchRetry")}
+        </button>
+      )}
       {query.trim() && results.length > 0 && (
         <ul className="mt-3 flex flex-col gap-1" aria-live="polite">
           {corrected && (

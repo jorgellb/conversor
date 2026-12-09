@@ -21,8 +21,8 @@ import {
   PassCheckout,
   PasswordPage,
   SignerPage,
+  ToolRunner,
 } from "./LazyViews";
-import { ToolRunner } from "./ToolRunner";
 import { ContactPage } from "./ContactPage";
 import { CreatePdfPage } from "./CreatePdfPage";
 import { HelpPage } from "./HelpPage";
@@ -122,7 +122,9 @@ export async function StaticPage({
       }));
       return wrap(
         <FileSourcesProvider available={fileSources()}>
-          <ConverterPage tools={tools} />
+          <ViewMessages namespaces={["converter"]}>
+            <ConverterPage tools={tools} />
+          </ViewMessages>
         </FileSourcesProvider>,
       );
     }
@@ -164,7 +166,9 @@ export async function StaticPage({
       );
       return wrap(
         <FileSourcesProvider available={fileSources()}>
-          <FileConverter routes={routes} basePath={pagePath(locale, "convertirArchivo")} />
+          <ViewMessages namespaces={["fileConverter"]}>
+            <FileConverter routes={routes} basePath={pagePath(locale, "convertirArchivo")} />
+          </ViewMessages>
         </FileSourcesProvider>,
       );
     }

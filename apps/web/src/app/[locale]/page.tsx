@@ -3,6 +3,7 @@ import { PageLink } from "@/components/PageLink";
 
 import { CategoryIcon, categoryColor } from "@/components/art/CategoryIcon";
 import { FavoriteStar, ToolExplorer, type ToolLink } from "@/components/ToolExplorer";
+import { ViewMessages } from "@/components/ViewMessages";
 import { POPULAR } from "@/lib/search-index";
 import type { Locale } from "@/i18n/routing";
 import { disabledByEnv } from "@/lib/flags";
@@ -125,7 +126,10 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             <h1 className="home-title">{t("heroTitle")}</h1>
             <p className="home-lead">{t("heroText")}</p>
             <div className="home-search">
-              <ToolExplorer tools={links} />
+              {/* Los textos de la portada solo los usa en el navegador el buscador: no van a las demás páginas. */}
+              <ViewMessages namespaces={["home"]}>
+                <ToolExplorer />
+              </ViewMessages>
             </div>
             <p className="home-quick">
               <span className="muted">{t("quickLabel")}</span>
