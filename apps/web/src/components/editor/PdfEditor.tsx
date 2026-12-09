@@ -1389,8 +1389,10 @@ export function PdfEditor({
           />
         </label>
         <span className={STICKY_BAR_END} style={{ background: "var(--bg)", borderColor: "var(--line)" }}>
-          {/* Lo que con el ratón es un doble clic, con el dedo es un botón a la vista en el borde de la barra. */}
-          {polygon && (
+          {/* Lo que con el ratón es un doble clic, con el dedo es un botón a la vista en el borde de la barra. Sale al
+              elegir la herramienta (desactivado hasta el tercer vértice) y no al empezar a dibujar: si no, la barra
+              cambiaba de alto con el primer toque y la página se movía bajo el dedo. */}
+          {(tool === "polygon" || polygon) && (
             <button
               type="button"
               className="btn px-2 py-1 text-sm"
@@ -1440,7 +1442,7 @@ export function PdfEditor({
       )}
       <p className="muted text-sm pointer-coarse:hidden">{t("keyboardHint")}</p>
       <p className="muted hidden text-sm pointer-coarse:block">{t("touchHint")}</p>
-      <p className="sr-only" role="status">
+      <p className="sr-only" role="status" data-canvas-status>
         {said}
       </p>
       {mode === "editar" && <p className="muted text-sm">{t("noRewrite")}</p>}
