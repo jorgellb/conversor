@@ -641,7 +641,10 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
           >
             <label className="flex flex-1 flex-col gap-1">
               {askPassword === "WRONG_PASSWORD" ? te("WRONG_PASSWORD") : tt("passwordFor", { name: file.name })}
+              {/* El cuadro aparece al elegir un PDF cifrado: el foco va a él (se quedaba en la página). */}
               <input
+                // oxlint-disable-next-line jsx-a11y/no-autofocus
+                autoFocus
                 className="field"
                 type="password"
                 autoComplete="off"
