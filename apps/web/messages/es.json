@@ -2618,6 +2618,7 @@
     "methods": "Pagas con tu cuenta de PayPal o con tarjeta a través de PayPal. No vemos ni guardamos los datos de tu tarjeta.",
     "termsNote": "Al pagar aceptas las <terms>condiciones del pase</terms>.",
     "invoiceNote": "Recibirás una factura simplificada. Si necesitas factura completa con NIF, añade tus <link>datos de facturación</link> antes de pagar.",
+    "invoiceNoteFull": "Recibirás factura completa a nombre de {name}. Puedes revisar tus <link>datos de facturación</link> antes de pagar.",
     "paidUntil": "Tu pase está activo hasta el {date}.",
     "paidText": "Ya puedes usar todas las herramientas avanzadas. La factura está en tu cuenta.",
     "backToTool": "Volver a la herramienta",

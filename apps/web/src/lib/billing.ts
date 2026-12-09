@@ -35,6 +35,14 @@ export async function passState(): Promise<PassState> {
 
 export { needsPass } from "./pass";
 
+/**
+ * Qué decir tras capturar el pago. La API responde `paid`, `pending` (PayPal lo revisa y lo confirmará por su aviso) o
+ * `failed` (PayPal lo rechazó: no se cobra y se puede probar con otra tarjeta o cuenta). Un rechazo no es una revisión.
+ */
+export function captureOutcome(status: string): "paid" | "failed" | "pending" {
+  return status === "paid" ? "paid" : status === "failed" ? "failed" : "pending";
+}
+
 export function formatEuros(cents: number, locale: string): string {
   return new Intl.NumberFormat(locale === "en" ? "en-IE" : "es-ES", {
     style: "currency",

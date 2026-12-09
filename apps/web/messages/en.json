@@ -2618,6 +2618,7 @@
     "methods": "You pay with your PayPal account or by card through PayPal. We never see or store your card details.",
     "termsNote": "By paying you accept the <terms>pass terms</terms>.",
     "invoiceNote": "You will get a simplified invoice. If you need a full invoice with your tax ID, add your <link>billing details</link> before paying.",
+    "invoiceNoteFull": "You will get a full invoice in the name of {name}. You can check your <link>billing details</link> before paying.",
     "paidUntil": "Your pass is active until {date}.",
     "paidText": "You can now use every advanced tool. The invoice is in your account.",
     "backToTool": "Back to the tool",
