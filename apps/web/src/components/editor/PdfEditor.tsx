@@ -1195,17 +1195,37 @@ export function PdfEditor({
 
   const draftPolygon = polygon ? pages[polygon.page]?.objects.find((o) => o.id === polygon.id) : undefined;
   const polygonVertexCount = draftPolygon?.type === "polygon" ? polygonVertices(draftPolygon.points).length : 0;
-  const showStroke =
-    ["rect", "ellipse", "line", "arrow", "polygon", "ink"].includes(tool) ||
-    (selectedObj && ["rect", "ellipse", "line", "arrow", "polygon", "ink"].includes(selectedObj.type));
-  const showText = ["text", "date"].includes(tool) || selectedObj?.type === "text";
-  const showFill =
-    ["rect", "ellipse", "polygon", "whiteout"].includes(tool) ||
-    (selectedObj && ["rect", "ellipse", "polygon", "whiteout"].includes(selectedObj.type));
+  // Los controles de estilo de la barra aparecían y desaparecían con la herramienta y con lo elegido: al elegir un
+  // texto la barra ganaba una fila (o unos píxeles en el móvil) y la página se movía bajo el dedo. Ahora los de formas
+  // (relleno y grosor) y los de texto comparten un hueco con el ancho del grupo mayor: se ve el grupo que aplica (el
+  // de formas si no aplica ninguno), con lo que no aplica desactivado. Cada grupo está si alguna herramienta del modo
+  // lo usa.
+  const usesStyle = (types: string[]) => tools.some((tl) => types.includes(tl));
+  const appliesStyle = (types: string[]) =>
+    types.includes(tool) || Boolean(selectedObj && types.includes(selectedObj.type));
+  const STROKED = ["rect", "ellipse", "line", "arrow", "polygon", "ink"];
+  const FILLED = ["rect", "ellipse", "polygon", "whiteout"];
+  const TEXTUAL = ["text", "date"];
+  const showStroke = usesStyle(STROKED);
+  const showText = usesStyle(TEXTUAL);
+  const showFill = usesStyle(FILLED);
+  const strokeOn = appliesStyle(STROKED);
+  const textOn = appliesStyle(TEXTUAL);
+  const fillOn = appliesStyle(FILLED);
+  const showShape = showFill || showStroke;
+  const textGroup = showText && (textOn || !showShape);
+  const polygonActive = tool === "polygon" || Boolean(polygon);
+  const editableText = Boolean(
+    !polygon && selectedObj && (selectedObj.type === "text" || selectedObj.type === "note") && !editing,
+  );
+  // Tapar en redactar-pdf ya tiene su propia ayuda, siempre a la vista.
+  const showWhiteoutHint = tools.includes("whiteout") && mode !== "redactar";
+  const toolHint = tool === "polygon" ? "polygon" : tool === "whiteout" && showWhiteoutHint ? "whiteout" : null;
 
   return (
-    // Sin anclaje de desplazamiento: al cerrar el cuadro de texto la barra pierde la fila de estilos, el navegador
-    // movía la página para compensar y, en el móvil, el toque en otra herramienta (Firma) caía fuera del botón.
+    // Sin anclaje de desplazamiento: cuando la barra perdía la fila de estilos al cerrar el cuadro de texto, el
+    // navegador movía la página para compensar y, en el móvil, el toque en otra herramienta (Firma) caía fuera del
+    // botón. La barra ya no cambia de alto, pero lo que hay encima de las páginas aún puede (avisos, errores).
     <div className="flex flex-col gap-4" style={{ overflowAnchor: "none" }}>
       <input
         ref={imageInput}
@@ -1288,94 +1308,109 @@ export function PdfEditor({
             onChange={(e) => changeStyle({ color: e.target.value.toUpperCase() })}
           />
         </label>
-        {showFill && (
-          <span className="flex items-center gap-1 text-sm whitespace-nowrap">
-            <label className="flex items-center gap-1">
-              <input
-                type="checkbox"
-                checked={style.fill !== null}
-                onChange={(e) => changeStyle({ fill: e.target.checked ? "#FFFFFF" : null })}
-              />
-              {t("fill")}
-            </label>
-            {/* Una etiqueta con dos campos solo nombra el primero: el color del relleno se quedaba sin nombre. */}
-            {style.fill !== null && (
-              <input
-                type="color"
-                aria-label={t("fillColor")}
-                value={style.fill}
-                onChange={(e) => changeStyle({ fill: e.target.value.toUpperCase() })}
-              />
+        {(showShape || showText) && (
+          <span className="grid [&>*]:[grid-area:1/1]">
+            {showShape && (
+              <span className={`flex items-center gap-2 ${textGroup ? "invisible" : ""}`}>
+                {showFill && (
+                  <span className="flex items-center gap-1 text-sm whitespace-nowrap">
+                    <label className="flex items-center gap-1 has-disabled:opacity-50">
+                      <input
+                        type="checkbox"
+                        checked={style.fill !== null}
+                        disabled={!fillOn}
+                        onChange={(e) => changeStyle({ fill: e.target.checked ? "#FFFFFF" : null })}
+                      />
+                      {t("fill")}
+                    </label>
+                    {/* Una etiqueta con dos campos solo nombra el primero: el color del relleno se quedaba sin nombre. */}
+                    <input
+                      type="color"
+                      aria-label={t("fillColor")}
+                      value={style.fill ?? "#FFFFFF"}
+                      className="disabled:opacity-50"
+                      disabled={!fillOn || style.fill === null}
+                      onChange={(e) => changeStyle({ fill: e.target.value.toUpperCase() })}
+                    />
+                  </span>
+                )}
+                {showStroke && (
+                  <label className="flex items-center gap-1 text-sm whitespace-nowrap has-disabled:opacity-50">
+                    {t("strokeWidth")}
+                    <input
+                      className="field w-16"
+                      type="number"
+                      min={0.5}
+                      max={30}
+                      step={0.5}
+                      value={style.strokeWidth}
+                      disabled={!strokeOn}
+                      onChange={(e) => changeStyle({ strokeWidth: Number(e.target.value) || 1 })}
+                    />
+                  </label>
+                )}
+              </span>
+            )}
+            {showText && (
+              <span className={`flex items-center gap-2 ${textGroup ? "" : "invisible"}`}>
+                <select
+                  className="field w-auto disabled:opacity-50"
+                  aria-label={t("font")}
+                  value={style.font}
+                  disabled={!textOn}
+                  onChange={(e) => changeStyle({ font: e.target.value as Style["font"] })}
+                >
+                  <option value="sans">Sans</option>
+                  <option value="serif">Serif</option>
+                  <option value="mono">Mono</option>
+                </select>
+                <input
+                  className="field w-16 disabled:opacity-50"
+                  type="number"
+                  min={4}
+                  max={200}
+                  aria-label={t("size")}
+                  value={style.size}
+                  disabled={!textOn}
+                  onChange={(e) => changeStyle({ size: Number(e.target.value) || 12 })}
+                />
+                <button
+                  type="button"
+                  aria-pressed={style.bold}
+                  title={t("bold")}
+                  disabled={!textOn}
+                  className={`${style.bold ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
+                  onClick={() => changeStyle({ bold: !style.bold })}
+                >
+                  {/* Como en las herramientas: «B» no está en «Negrita». */}
+                  <b aria-hidden>B</b>
+                  <span className="sr-only">{t("bold")}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={style.italic}
+                  title={t("italic")}
+                  disabled={!textOn}
+                  className={`${style.italic ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
+                  onClick={() => changeStyle({ italic: !style.italic })}
+                >
+                  <i aria-hidden>I</i>
+                  <span className="sr-only">{t("italic")}</span>
+                </button>
+                <select
+                  className="field w-auto disabled:opacity-50"
+                  aria-label={t("align")}
+                  value={style.align}
+                  disabled={!textOn}
+                  onChange={(e) => changeStyle({ align: e.target.value as Style["align"] })}
+                >
+                  <option value="left">{t("alignLeft")}</option>
+                  <option value="center">{t("alignCenter")}</option>
+                  <option value="right">{t("alignRight")}</option>
+                </select>
+              </span>
             )}
           </span>
-        )}
-        {showStroke && (
-          <label className="flex items-center gap-1 text-sm whitespace-nowrap">
-            {t("strokeWidth")}
-            <input
-              className="field w-16"
-              type="number"
-              min={0.5}
-              max={30}
-              step={0.5}
-              value={style.strokeWidth}
-              onChange={(e) => changeStyle({ strokeWidth: Number(e.target.value) || 1 })}
-            />
-          </label>
-        )}
-        {showText && (
-          <>
-            <select
-              className="field w-auto"
-              aria-label={t("font")}
-              value={style.font}
-              onChange={(e) => changeStyle({ font: e.target.value as Style["font"] })}
-            >
-              <option value="sans">Sans</option>
-              <option value="serif">Serif</option>
-              <option value="mono">Mono</option>
-            </select>
-            <input
-              className="field w-16"
-              type="number"
-              min={4}
-              max={200}
-              aria-label={t("size")}
-              value={style.size}
-              onChange={(e) => changeStyle({ size: Number(e.target.value) || 12 })}
-            />
-            <button
-              type="button"
-              aria-pressed={style.bold}
-              title={t("bold")}
-              className={`${style.bold ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
-              onClick={() => changeStyle({ bold: !style.bold })}
-            >
-              {/* Como en las herramientas: «B» no está en «Negrita». */}
-              <b aria-hidden>B</b>
-              <span className="sr-only">{t("bold")}</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={style.italic}
-              title={t("italic")}
-              className={`${style.italic ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
-              onClick={() => changeStyle({ italic: !style.italic })}
-            >
-              <i aria-hidden>I</i>
-              <span className="sr-only">{t("italic")}</span>
-            </button>
-            <select
-              className="field w-auto"
-              aria-label={t("align")}
-              value={style.align}
-              onChange={(e) => changeStyle({ align: e.target.value as Style["align"] })}
-            >
-              <option value="left">{t("alignLeft")}</option>
-              <option value="center">{t("alignCenter")}</option>
-              <option value="right">{t("alignRight")}</option>
-            </select>
-          </>
         )}
         <label className="flex items-center gap-1 text-sm whitespace-nowrap">
           {t("opacity")}
@@ -1389,27 +1424,34 @@ export function PdfEditor({
           />
         </label>
         <span className={STICKY_BAR_END} style={{ background: "var(--bg)", borderColor: "var(--line)" }}>
-          {/* Lo que con el ratón es un doble clic, con el dedo es un botón a la vista en el borde de la barra. Sale al
-              elegir la herramienta (desactivado hasta el tercer vértice) y no al empezar a dibujar: si no, la barra
-              cambiaba de alto con el primer toque y la página se movía bajo el dedo. */}
-          {(tool === "polygon" || polygon) && (
-            <button
-              type="button"
-              className="btn px-2 py-1 text-sm"
-              onClick={finishPolygon}
-              disabled={polygonVertexCount < 3}
-            >
-              {t("closePolygon")}
-            </button>
-          )}
-          {!polygon && selectedObj && (selectedObj.type === "text" || selectedObj.type === "note") && !editing && (
-            <button
-              type="button"
-              className="btn-secondary btn px-2 py-1 text-sm"
-              onClick={() => setEditing(selectedObj.id)}
-            >
-              {t("editText")}
-            </button>
+          {/* Lo que con el ratón es un doble clic, con el dedo es un botón a la vista en el borde de la barra:
+              «Cerrar el polígono» desde que se elige la herramienta (desactivado hasta el tercer vértice) y, si no,
+              «Editar el texto». Los dos en el mismo hueco, que tiene siempre el ancho del mayor: al aparecer uno u otro
+              la barra no cambia de alto y la página no se mueve bajo el dedo. En el móvil, donde la barra es una sola
+              fila, el hueco solo está cuando alguno de los dos sirve. */}
+          {(tools.includes("polygon") || tools.includes("text") || tools.includes("note")) && (
+            <span className={`grid [&>*]:[grid-area:1/1] ${polygonActive || editableText ? "" : "max-sm:hidden"}`}>
+              {tools.includes("polygon") && (
+                <button
+                  type="button"
+                  className={`btn px-2 py-1 text-sm ${polygonActive ? "" : "invisible"}`}
+                  onClick={finishPolygon}
+                  disabled={polygonVertexCount < 3}
+                >
+                  {t("closePolygon")}
+                </button>
+              )}
+              {(tools.includes("text") || tools.includes("note")) && (
+                <button
+                  type="button"
+                  className={`btn-secondary btn px-2 py-1 text-sm ${polygonActive ? "invisible" : ""}`}
+                  onClick={() => selectedObj && setEditing(selectedObj.id)}
+                  disabled={!editableText}
+                >
+                  {t("editText")}
+                </button>
+              )}
+            </span>
           )}
           <button
             type="button"
@@ -1431,17 +1473,23 @@ export function PdfEditor({
           </button>
         </span>
       </div>
-      {tool === "whiteout" && mode !== "redactar" && <p className="muted text-sm">{t("whiteoutHint")}</p>}
       {mode === "redactar" && <p className="muted text-sm">{t("redactHint")}</p>}
-      {/* Las ayudas dependen del puntero principal: la que no toca se oculta del todo (también al lector). */}
-      {tool === "polygon" && (
-        <>
-          <p className="muted text-sm pointer-coarse:hidden">{t("polygonHint")}</p>
-          <p className="muted hidden text-sm pointer-coarse:block">{t("polygonHintTouch")}</p>
-        </>
-      )}
-      <p className="muted text-sm pointer-coarse:hidden">{t("keyboardHint")}</p>
-      <p className="muted hidden text-sm pointer-coarse:block">{t("touchHint")}</p>
+      {/* Las ayudas dependen del puntero principal: la que no toca se oculta del todo (también al lector). La de la
+          herramienta elegida (tapar, polígono) ocupa el hueco de la general, en la misma celda y con las que no tocan
+          invisibles: la página no se mueve al elegir la herramienta ni al soltarla. */}
+      <div className="muted grid text-sm [&>*]:[grid-area:1/1]">
+        <p className={`pointer-coarse:hidden ${toolHint ? "invisible" : ""}`}>{t("keyboardHint")}</p>
+        <p className={`hidden pointer-coarse:block ${toolHint ? "invisible" : ""}`}>{t("touchHint")}</p>
+        {showWhiteoutHint && <p className={toolHint === "whiteout" ? "" : "invisible"}>{t("whiteoutHint")}</p>}
+        {tools.includes("polygon") && (
+          <>
+            <p className={`pointer-coarse:hidden ${toolHint === "polygon" ? "" : "invisible"}`}>{t("polygonHint")}</p>
+            <p className={`hidden pointer-coarse:block ${toolHint === "polygon" ? "" : "invisible"}`}>
+              {t("polygonHintTouch")}
+            </p>
+          </>
+        )}
+      </div>
       <p className="sr-only" role="status" data-canvas-status>
         {said}
       </p>
