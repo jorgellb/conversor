@@ -112,6 +112,16 @@ describe("cortar-paginas-por-la-mitad (A.4)", () => {
     expect(firstHalfX.slice(0, 2)).toEqual([400, 0]);
     expect(visibleText[0]).toContain("P1");
   });
+
+  it("con un número impar de páginas dice que faltan caras, no que «tiene un número de caras par»", async () => {
+    const run = runClientTool("cortar-paginas-por-la-mitad", [await makePdf("f.pdf", 3)], {
+      corte: "vertical",
+      orden: "izq_der",
+      respetar_portadas: false,
+      deshacer_folleto: true,
+    });
+    await expect(run).rejects.toThrow(/número par de páginas.*este tiene 3/);
+  });
 });
 
 describe("imprimir-pdf (A.4)", () => {
