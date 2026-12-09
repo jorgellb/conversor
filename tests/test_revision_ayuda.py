@@ -126,6 +126,17 @@ def test_word_mode_label_says_what_it_does():
         assert "vectoriales como imágenes" not in text and "vector graphics as images" not in text, path
 
 
+def test_hub_mode_labels_fit_every_format():
+    # convertir-desde-pdf: «Modo» vale para documentos, presentaciones y hojas; la etiqueta no puede ser solo la de Word.
+    modo = _registry_json()["convertir-desde-pdf"]["options_schema"]["properties"]["modo"]
+    assert set(modo["x-show-if"]["formato"]) == {"docx", "odt", "rtf", "pptx", "odp", "xlsx", "ods", "txt"}
+    label = modo["x-labels"]["editable_imagenes"]
+    for words in ("doble resolución", "presentaciones", "hoja aparte"):
+        assert words in label["es"], words
+    for words in ("double resolution", "presentations", "separate sheet"):
+        assert words in label["en"], words
+
+
 # --- Contraseña en el servidor: pdf-a-txt, girar-pdf y pdf-a-jpg (y sus hermanas) --------------------------------------
 
 

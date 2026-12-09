@@ -21335,8 +21335,8 @@
                 "es": "Editable"
               },
               "editable_imagenes": {
-                "en": "Editable, with images at double resolution",
-                "es": "Editable, con imágenes a doble resolución"
+                "en": "Editable, with the images: at double resolution in documents, the page as background in presentations and on a separate sheet in spreadsheets",
+                "es": "Editable, con las imágenes: a doble resolución en documentos, la página de fondo en presentaciones y en una hoja aparte en hojas de cálculo"
               },
               "fiel": {
                 "en": "Faithful layout (harder to edit)",
