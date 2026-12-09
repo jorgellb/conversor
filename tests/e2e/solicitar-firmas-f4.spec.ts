@@ -255,6 +255,10 @@ test("firmar-documento: pide el código, firma con la firma escrita y espera a l
   await expect(page.getByText("Luis — firmado")).toBeVisible();
   const sign = page.getByRole("button", { name: "Firmar", exact: true });
   await expect(sign).toBeDisabled();
+  // Dice qué falta, asociado al botón.
+  await expect(sign).toHaveAccessibleDescription(
+    "Para firmar aún falta: escribir el código de 6 cifras de tu correo, dibujar o escribir tu firma y marcar la casilla de conformidad.",
+  );
   await page.getByRole("button", { name: "Enviar el código" }).click();
   await expect(page.getByText("Revisa tu correo")).toBeVisible();
   await page.getByLabel("Código").fill("12a3456");
@@ -266,7 +270,9 @@ test("firmar-documento: pide el código, firma con la firma escrita y espera a l
   await dialog.getByRole("button", { name: "Usar la firma" }).click();
   await expect(page.getByRole("img", { name: "Tu firma" })).toBeVisible();
   await expect(sign).toBeDisabled(); // falta el consentimiento
+  await expect(page.getByText("Para firmar aún falta: marcar la casilla de conformidad.")).toBeVisible();
   await page.getByRole("checkbox", { name: /Acepto firmar electrónicamente/ }).check();
+  await expect(page.getByText(/Para firmar aún falta/)).toHaveCount(0);
   await sign.click();
   await expect(
     page.getByText("Ya has firmado. Recibirás el documento firmado por correo cuando firmen todos."),

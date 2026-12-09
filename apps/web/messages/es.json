@@ -1861,6 +1861,12 @@
     "redo": "Cambiar la firma",
     "preview": "Tu firma",
     "needSignature": "Falta la firma.",
+    "missingToSign": "Para firmar aún falta: {items}.",
+    "missing": {
+      "code": "escribir el código de 6 cifras de tu correo",
+      "signature": "dibujar o escribir tu firma",
+      "consent": "marcar la casilla de conformidad"
+    },
     "legal": "Tu firma lleva el sello de la plataforma: acredita la integridad del documento, la fecha y que se firmó desde tu correo. No es una firma electrónica cualificada.",
     "sign": "Firmar",
     "decline": "Rechazar",

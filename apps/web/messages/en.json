@@ -1861,6 +1861,12 @@
     "redo": "Change the signature",
     "preview": "Your signature",
     "needSignature": "The signature is missing.",
+    "missingToSign": "To sign, you still need to: {items}.",
+    "missing": {
+      "code": "enter the 6-digit code from your email",
+      "signature": "draw or type your signature",
+      "consent": "tick the consent box"
+    },
     "legal": "Your signature carries the platform seal: it proves the integrity of the document, the date and that it was signed from your email. It is not a qualified electronic signature.",
     "sign": "Sign",
     "decline": "Decline",
