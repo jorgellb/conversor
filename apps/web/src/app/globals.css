@@ -3043,8 +3043,29 @@ label.btn:has(input:focus-visible) {
   color: var(--fg);
 }
 
-.pricing-table td {
+.pricing-table td,
+.pricing-table thead th {
   font-variant-numeric: tabular-nums;
+  /* En el móvil, «100 MB» y «Pase 24 h» se partían en dos líneas; las filas se ajustan en su primera columna. */
+  white-space: nowrap;
+}
+
+/* La última fila sin línea debajo también en su cabecera (antes, una raya solo bajo la primera columna). */
+.pricing-table tr:last-child th {
+  border-bottom: 0;
+}
+
+.pricing-more summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pricing-more summary:hover {
+  color: var(--fg);
+}
+
+.pricing-more ul {
+  margin-top: 0.25rem;
 }
 
 .pricing-cats {

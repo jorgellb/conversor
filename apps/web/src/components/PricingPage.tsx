@@ -139,7 +139,21 @@ export async function PricingPage({ locale, plans }: { locale: Locale; plans: Re
                     <Link href={toolPath(locale, x)}>{nameOf(x, locale)}</Link>
                   </li>
                 ))}
-                {c.tools.length > 8 && <li className="muted">{t("andMore", { n: c.tools.length - 8 })}</li>}
+                {/* «y 7 más» era un texto sin salida: no había forma de saber cuáles eran. Ahora se despliegan. */}
+                {c.tools.length > 8 && (
+                  <li>
+                    <details className="pricing-more">
+                      <summary>{t("andMore", { n: c.tools.length - 8 })}</summary>
+                      <ul>
+                        {c.tools.slice(8).map((x) => (
+                          <li key={x.slug_es}>
+                            <Link href={toolPath(locale, x)}>{nameOf(x, locale)}</Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  </li>
+                )}
               </ul>
             </div>
           ))}
