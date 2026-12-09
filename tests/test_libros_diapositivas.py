@@ -86,6 +86,19 @@ def test_calibre_conversion_args_and_drm_refusal(make_ctx, tmp_path, monkeypatch
     assert err.value.detail == "libro_drm"
 
 
+@pytest.mark.parametrize("slug", ["epub-a-pdf", "mobi-a-pdf", "azw3-a-pdf"])
+def test_book_to_pdf_refuses_drm_before_calibre(slug, make_ctx, tmp_path, monkeypatch):
+    # Antes Calibre fallaba con un error genérico; ahora se dice que es el DRM, como en epub-a-mobi y compañía.
+    from tools.office import libros
+
+    monkeypatch.setattr(libros, "run_engine", lambda *a, **k: pytest.fail("Calibre no debería arrancar"))
+    adept = '<encryption><EncryptedData><EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/></EncryptedData></encryption>'
+    book = _epub(tmp_path, "d.epub", adept) if slug == "epub-a-pdf" else _mobi(tmp_path, 2).rename(tmp_path / f"x.{slug[:4]}")
+    with pytest.raises(ToolError) as err:
+        run(slug, make_ctx(slug, [book]))
+    assert (err.value.code, err.value.detail) == ("UNSUPPORTED_FORMAT", "libro_drm")
+
+
 def _slides_pdf(tmp_path: Path, pages: int = 3) -> bytes:
     pdf = pikepdf.new()
     for _ in range(pages):
@@ -297,3 +310,12 @@ def test_books_with_real_calibre(make_ctx, tmp_path, monkeypatch):
                 assert not [n for n in zf.namelist() if "cover" in n.lower() and n.endswith((".jpg", ".jpeg", ".png"))], target
                 text = "".join(zf.read(n).decode("utf-8", "replace") for n in zf.namelist() if n.endswith((".html", ".xhtml", ".htm")))
             assert "Había una vez un conversor." in text, (target, epub3)
+
+
+def test_epub_version_option_only_where_the_output_is_epub():
+    # La casilla «EPUB 3» solo cambia algo con salida EPUB: en epub-a-mobi y epub-a-azw3 no se enseña.
+    from core.registry import load_registry
+
+    registry = load_registry()
+    for slug, shown in (("mobi-a-epub", True), ("azw3-a-epub", True), ("epub-a-mobi", False), ("epub-a-azw3", False)):
+        assert ("epub3" in registry.get(slug).options.model_fields) is shown, slug

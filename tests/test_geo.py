@@ -222,3 +222,25 @@ def test_kml_without_namespace_nan_and_uppercase_names(make_ctx, tmp_path):
 def test_csv_rows_with_extra_fields_are_skipped(make_ctx, tmp_path):
     out = run("csv-a-kml", make_ctx("csv-a-kml", [_write(tmp_path, "c.csv", "nombre,lat,lon\nA,40,1,-3,2\nB,41,-3\n")]))
     assert out[0]["note"].startswith("1 punto(s)") and "1 fila(s) sin coordenadas" in out[0]["note"]
+
+
+def test_kml_line_color_is_the_blue_in_aabbggrr_order(make_ctx, tmp_path):
+    # KML guarda los colores al revés (aabbggrr): «ff2f6fd6» salía naranja (#D66F2F) en Google Earth.
+    text = Path(run("gpx-a-kml", make_ctx("gpx-a-kml", [_write(tmp_path, "p.gpx", GPX)]))[0]["path"]).read_text()
+    assert "<color>ffd66f2f</color>" in text and "<color>55d66f2f</color>" in text
+
+
+def test_size_and_points_messages_follow_the_limits(monkeypatch, make_ctx, tmp_path):
+    from core.errors import message
+    from tools.utils import deportes, geo
+
+    monkeypatch.setattr(geo, "MAX_BYTES", 1048576)
+    with pytest.raises(ToolError) as err:
+        geo._read(_write(tmp_path, "grande.gpx", b" " * 1048577))
+    assert err.value.code == "LIMIT_EXCEEDED"
+    assert message("LIMIT_EXCEEDED", "es", err.value.detail) == "El archivo pasa de 1 MB, el máximo para esta herramienta."
+    monkeypatch.undo()
+    assert geo.MAX_BYTES == 25 * 1048576 and deportes.MAX_BYTES == 50 * 1048576
+    assert geo.MAX_POINTS == 1_000_000 and "1 millón" in message("LIMIT_EXCEEDED", "es", "geo_too_many_points")
+    assert deportes.MAX_POINTS == 2_000_000 and "2 millones" in message("LIMIT_EXCEEDED", "es", "sport_too_many_points")
+    assert "1 million" in message("LIMIT_EXCEEDED", "en", "geo_too_many_points")

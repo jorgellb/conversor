@@ -20,7 +20,7 @@ from tools.pdf.common import with_batch_zip
 from tools.utils.geo import _safe_xml, _time, _valid
 
 MAX_BYTES = 50 * 1024 * 1024
-MAX_POINTS = 2_000_000
+MAX_POINTS = 2_000_000  # el mensaje sport_too_many_points de core/errors.py dice «2 millones»
 TCX_NS = "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"
 TPX_NS = "http://www.garmin.com/xmlschemas/TrackPointExtension/v2"
 SEMICIRCLE = 180 / 2**31
@@ -52,7 +52,7 @@ class Track:
 
 def _read(path: Path) -> bytes:
     if path.stat().st_size > MAX_BYTES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Archivo de más de 50 MB")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"geo_file_too_big:>{MAX_BYTES // 1048576}")
     return path.read_bytes()
 
 
@@ -88,7 +88,7 @@ def read_tcx(raw: bytes) -> tuple[list[Track], int]:
                 continue
             total += 1
             if total > MAX_POINTS:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, "geo_too_many_points")
+                raise ToolError(ErrorCode.LIMIT_EXCEEDED, "sport_too_many_points")
             sensors = {}
             hr = _float(tp.findtext(f"{q('HeartRateBpm')}/{q('Value')}"))
             cad = _float(tp.findtext(q("Cadence")))
@@ -134,7 +134,7 @@ def fit_records(raw: bytes) -> list[dict]:
             if row:
                 rows.append(row)
                 if len(rows) > MAX_POINTS:
-                    raise ToolError(ErrorCode.LIMIT_EXCEEDED, "geo_too_many_points")
+                    raise ToolError(ErrorCode.LIMIT_EXCEEDED, "sport_too_many_points")
         return rows
     except ToolError:
         raise

@@ -95,7 +95,12 @@ export async function cortarMitad(files: InFile[], o: CortarMitadOptions, progre
     let order = parts;
     if (o.deshacer_folleto) {
       // Las mitades salen en orden de imposición; se devuelven al orden de lectura (A.4).
-      if (parts.length % 4) throw new ToolError("INVALID_OPTIONS", "Un folleto escaneado tiene un número de caras par");
+      // Cada hoja del folleto se escanea por sus dos caras: con un número impar de páginas falta (o sobra) una cara.
+      if (parts.length % 4)
+        throw new ToolError(
+          "INVALID_OPTIONS",
+          `Para deshacer un folleto, el PDF tiene que tener un número par de páginas (cada hoja escaneada por las dos caras); este tiene ${total}`,
+        );
       const logical = bookletOrder(parts.length);
       const reading: typeof parts = new Array(parts.length);
       logical.forEach(([left, right], side) => {

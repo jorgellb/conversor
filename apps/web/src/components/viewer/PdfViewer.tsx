@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
 import { askViewer, askWorker, ClientToolError } from "@/lib/client-runner";
+import { acceptOf, extOf } from "@/lib/file-name";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { identityToken } from "@/lib/identity";
 import { recordUse } from "@/lib/prefs";
@@ -40,11 +41,6 @@ type Status =
   | { kind: "converting"; phase: Phase }
   | { kind: "ready" }
   | { kind: "error"; code: string };
-
-function extOf(name: string): string {
-  const e = name.split(".").pop()?.toLowerCase() ?? "";
-  return e === "jpeg" ? "jpg" : e === "tif" ? "tiff" : e;
-}
 
 function ViewerPage({
   docId,
@@ -341,7 +337,7 @@ export function PdfViewer({ spec, nextTools }: { spec: ClientSpec; nextTools: Ne
   const turnstileBox = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const docRef = useRef<ViewDoc | null>(null);
-  const accept = spec.inputs.map((e) => `.${e}`).join(",");
+  const accept = acceptOf(spec.inputs);
 
   const closeDoc = useCallback(() => {
     if (docRef.current) void askViewer("__close", { docId: docRef.current.id }).catch(() => undefined);

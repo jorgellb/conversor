@@ -32,7 +32,6 @@ W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 A = "http://schemas.openxmlformats.org/drawingml/2006/main"
 S = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
-MAX_CHARS = 400_000  # texto que se traduce en una tarea (unas 150 páginas)
 MAX_PART = 16 * 1024 * 1024
 MAX_PARSED = 24 * 1024 * 1024
 LETTER = re.compile(r"[^\W\d_]", re.UNICODE)
@@ -287,11 +286,8 @@ def sources(doc: Document, batch_chars: int) -> tuple[list[str], dict[str, list[
         if src != para.source():
             para.groups = [[t for g in para.groups for t in g]]
         unique.setdefault(src, []).append(para)
-    total = sum(len(s) for s in unique)
     if not unique:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "ai_empty")
-    if total > MAX_CHARS:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{total} caracteres; como mucho {MAX_CHARS}")
     return list(unique), unique
 
 
@@ -315,7 +311,13 @@ def run(ctx: ToolContext) -> list[dict]:
     keep = [line.strip() for line in (o.glosario or "").splitlines() if line.strip()][:50]
 
     def make() -> dict:
-        ctx.ai.budget.ensure(len(translator.plan(items)))
+        # El tope real es el de peticiones por tarea del plan (unos 14 000 caracteres por petición; con 20, unos 288 000):
+        # el antiguo de 400 000 caracteres no se alcanzaba nunca. Se dice antes con un mensaje que no habla de páginas,
+        # que aquí no se pueden elegir.
+        need, top = len(translator.plan(items)), ctx.ai.budget.max_task
+        if need > top:
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"ai_doc:{need}>{top}")
+        ctx.ai.budget.ensure(need)
         out = translator.translate(items, o.destino, None if o.origen == "auto" else o.origen, keep,
                                    progress=lambda f: ctx.report(0.1 + 0.8 * f, None), markup=True)
         return {"traducciones": out, "model": (ctx.ai.models_used or [""])[-1]}

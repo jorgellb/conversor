@@ -209,7 +209,15 @@ FORMAT_LABELS = {"docx": ("Word (DOCX)", "Word (DOCX)"), "xlsx": ("Excel (XLSX)"
 LIGHT_FORMATS = {"jpg", "png", "webp", "tiff", "svg"}
 # Textos de A.9 para las opciones que comparten varios formatos.
 LABEL_OVERRIDES = {"color": {"color": ("RGB, 24 bits", "RGB, 24-bit"), "cmyk": ("CMYK, 32 bits (JPG y TIFF)", "CMYK, 32-bit (JPG and TIFF)"),
-                             "gris": ("Gris, 8 bits", "Greyscale, 8-bit"), "bn": ("Blanco y negro, 1 bit (PNG y TIFF)", "Black and white, 1-bit (PNG and TIFF)")}}
+                             "gris": ("Gris, 8 bits", "Greyscale, 8-bit"), "bn": ("Blanco y negro, 1 bit (PNG y TIFF)", "Black and white, 1-bit (PNG and TIFF)")},
+                   # «Modo» lo comparten Word, ODT y RTF con PowerPoint, ODP, Excel y ODS, y editable_imagenes hace algo
+                   # distinto en cada grupo: las etiquetas de pdf-a-word («a doble resolución») no valían para los demás.
+                   "modo": {"editable": ("Editable", "Editable"),
+                            "editable_imagenes": ("Editable, con las imágenes: a doble resolución en documentos, la página de fondo en "
+                                                  "presentaciones y en una hoja aparte en hojas de cálculo",
+                                                  "Editable, with the images: at double resolution in documents, the page as background "
+                                                  "in presentations and on a separate sheet in spreadsheets"),
+                            "fiel": ("Fiel al diseño (se edita peor)", "Faithful layout (harder to edit)")}}
 
 
 def _target_options() -> dict[str, type[BaseModel]]:

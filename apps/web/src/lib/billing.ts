@@ -33,6 +33,15 @@ export async function passState(): Promise<PassState> {
   return { signedIn: true, active: res.active, expiresAt: res.expires_at };
 }
 
+/**
+ * Si la tarea de pago no se puede lanzar porque falta el pase (D-273). Se mira antes de subir nada, como ToolRunner, en
+ * las vistas que mandan su archivo a una herramienta de pago (el OCR del escáner y del copiador de texto).
+ */
+export async function passMissing(): Promise<boolean> {
+  const cfg = await billingConfig().catch(() => null);
+  return !!cfg?.required && !(await passState().catch(() => null))?.active;
+}
+
 export { needsPass } from "./pass";
 
 /**

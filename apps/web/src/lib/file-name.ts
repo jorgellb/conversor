@@ -1,4 +1,5 @@
 // Nombre, extensión y tamaño de un archivo tal como se enseñan en la página (ToolRunner y la lista de archivos, D-316).
+import { normalizeExt, withAliases } from "@conversor/client-tools/filetype";
 
 /** El nombre sin la extensión (con ella si no tiene, o si es todo extensión, como «.htaccess»). */
 export function stemOf(name: string): string {
@@ -19,9 +20,19 @@ export function nameParts(name: string, tail = 8): [string, string] {
   return [chars.slice(0, -tail).join(""), chars.slice(-tail).join("") + ext];
 }
 
+/**
+ * La extensión con los mismos alias que el servidor (core/filetype.py): «.ssa» es «ass», «.yml» es «yaml», «.htm» es
+ * «html»… Antes solo se traducían jpeg y tif, y un .ssa se rechazaba en ass-a-srt aunque el servidor lo admite.
+ */
 export function extOf(name: string): string {
-  const e = name.split(".").pop()?.toLowerCase() ?? "";
-  return e === "jpeg" ? "jpg" : e === "tif" ? "tiff" : e;
+  return normalizeExt(name.split(".").pop() ?? "");
+}
+
+/** El `accept` del selector de archivos para unos formatos, con sus alias (si no, el .ssa ni se podía elegir). */
+export function acceptOf(inputs: readonly string[]): string {
+  return withAliases(inputs)
+    .map((e) => `.${e}`)
+    .join(",");
 }
 
 export function formatSize(bytes: number, locale: string): string {

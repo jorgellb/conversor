@@ -9,7 +9,7 @@ import { billingConfig, needsPass, passState } from "@/lib/billing";
 import { cancelBrowser, ClientToolError, prepareBrowser, runInBrowser } from "@/lib/client-runner";
 import { useEarlyInput } from "@/lib/early-input";
 import { handOff, takeHandOff } from "@/lib/handoff";
-import { extOf, formatSize, nameParts } from "@/lib/file-name";
+import { acceptOf, extOf, formatSize, nameParts } from "@/lib/file-name";
 import { existingToken, identityToken } from "@/lib/identity";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
@@ -236,7 +236,7 @@ export function ToolRunner({
     const v = values[k];
     return v === undefined || v === null || (typeof v === "string" && !v.trim());
   });
-  const accept = spec.inputs.map((e) => `.${e}`).join(",");
+  const accept = acceptOf(spec.inputs);
 
   useEarlyInput();
   const presetKey = JSON.stringify(preset ?? {});

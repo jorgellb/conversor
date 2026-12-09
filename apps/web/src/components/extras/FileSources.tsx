@@ -5,10 +5,12 @@
 // llegue pintada y no mueva la página al cargar; las claves y el código de cada servicio se piden al pulsar.
 // La llevan las herramientas, los conversores y los editores y visores mientras esperan su archivo (D-299): la fila
 // comprueba el formato de lo que trae, y también recoge lo que se pega con Ctrl+V.
+import { withAliases } from "@conversor/client-tools/filetype";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
+import { extOf } from "@/lib/file-name";
 import { identityToken } from "@/lib/identity";
 import { importFromUrl, normalizeLink } from "@/lib/import-url";
 import { getConfig } from "@/lib/runtime";
@@ -23,11 +25,6 @@ const ICONS = {
 
 const IMAGES = new Set(["png", "jpg", "webp", "gif", "bmp", "tiff", "avif", "heic", "heif", "svg", "ico"]);
 const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
-
-function extOf(name: string): string {
-  const ext = name.split(".").pop()?.toLowerCase() ?? "";
-  return ext === "jpeg" ? "jpg" : ext === "tif" ? "tiff" : ext;
-}
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
   return (
@@ -223,13 +220,13 @@ export function FileSources({
     fromCloud("Dropbox", async () => {
       const [config, cloud] = await Promise.all([getConfig(), import("@/lib/cloud")]);
       if (!config.dropbox) throw new Error("Dropbox");
-      return cloud.chooseFromDropbox(config.dropbox.appKey, accept, multiple);
+      return cloud.chooseFromDropbox(config.dropbox.appKey, withAliases(accept), multiple);
     });
   const onedrive = () =>
     fromCloud("OneDrive", async () => {
       const [config, cloud] = await Promise.all([getConfig(), import("@/lib/cloud")]);
       if (!config.onedrive) throw new Error("OneDrive");
-      return cloud.pickFromOneDrive(config.onedrive.clientId, accept, multiple, (url) => download(url));
+      return cloud.pickFromOneDrive(config.onedrive.clientId, withAliases(accept), multiple, (url) => download(url));
     });
 
   // Ctrl+V: los archivos copiados entran como los elegidos, y un enlace pegado fuera de un campo se descarga como al

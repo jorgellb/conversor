@@ -94,7 +94,7 @@ def test_batch_tools_declare_the_zip():
     tools = _registry_json()
     for slug in ("imagenes-a-pdf", "png-a-pdf", "jpg-a-pdf", "webp-a-pdf", "gif-a-pdf", "bmp-a-pdf", "tiff-a-pdf",
                  "eliminar-paginas-pdf", "organizar-pdf", "numerar-paginas-pdf", "marca-de-agua-pdf",
-                 "png-a-jpg", "webp-a-jpg", "comprimir-imagen", "redimensionar-imagen"):
+                 "png-a-jpg", "webp-a-jpg", "comprimir-imagen", "redimensionar-imagen", "cambiar-unidades-stl"):
         assert "zip" in tools[slug]["outputs"], slug
         assert tools[slug]["outputs"][0] != "zip", slug  # la salida principal sigue siendo la primera
 
@@ -124,6 +124,17 @@ def test_word_mode_label_says_what_it_does():
     for path in (ROOT / "apps/web/content").glob("*/*.json"):
         text = path.read_text(encoding="utf-8")
         assert "vectoriales como imágenes" not in text and "vector graphics as images" not in text, path
+
+
+def test_hub_mode_labels_fit_every_format():
+    # convertir-desde-pdf: «Modo» vale para documentos, presentaciones y hojas; la etiqueta no puede ser solo la de Word.
+    modo = _registry_json()["convertir-desde-pdf"]["options_schema"]["properties"]["modo"]
+    assert set(modo["x-show-if"]["formato"]) == {"docx", "odt", "rtf", "pptx", "odp", "xlsx", "ods", "txt"}
+    label = modo["x-labels"]["editable_imagenes"]
+    for words in ("doble resolución", "presentaciones", "hoja aparte"):
+        assert words in label["es"], words
+    for words in ("double resolution", "presentations", "separate sheet"):
+        assert words in label["en"], words
 
 
 # --- Contraseña en el servidor: pdf-a-txt, girar-pdf y pdf-a-jpg (y sus hermanas) --------------------------------------
@@ -191,3 +202,20 @@ def test_pdf_to_jpg_of_a_locked_pdf(make_ctx, tmp_path):
     assert err.value.code == "PASSWORD_REQUIRED"
     out = run("pdf-a-jpg", make_ctx("pdf-a-jpg", [locked], {}, {"contrasena": PASSWORD}))
     assert out[0]["name"].endswith(".jpg") and Path(out[0]["path"]).stat().st_size > 0
+
+
+# --- plans.yaml: sin share_days, que nadie leía (la caducidad de compartir-pdf la fija routers/share.py) ----------------
+
+
+def test_plans_have_no_dead_share_days_and_old_rows_still_load():
+    import yaml
+
+    from core.plans import PlanLimits, load_plans_file
+
+    raw = yaml.safe_load((ROOT / "config/plans.yaml").read_text(encoding="utf-8"))["plans"]
+    assert all("share_days" not in limits for limits in raw.values())
+    assert set(raw["free"]) == set(PlanLimits.model_fields) - {"id"}  # cada límite del YAML se lee
+    # Las filas de `plans` sembradas antes aún llevan share_days: se ignora sin romper la carga (core/jobs.py).
+    row = {**raw["pro"], "share_days": 7}
+    assert PlanLimits(id="pro", **row).retention_hours == 24
+    assert load_plans_file(ROOT / "config/plans.yaml")["free"].retention_hours == 24

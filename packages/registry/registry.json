@@ -70,7 +70,6 @@
       "ai_pages_task": 0,
       "tts_chars_task": 0,
       "retention_hours": 1,
-      "share_days": 0,
       "priority": 9
     },
     "free": {
@@ -91,7 +90,6 @@
       "ai_pages_task": 30,
       "tts_chars_task": 20000,
       "retention_hours": 24,
-      "share_days": 0,
       "priority": 5
     },
     "pro": {
@@ -112,7 +110,6 @@
       "ai_pages_task": 150,
       "tts_chars_task": 300000,
       "retention_hours": 24,
-      "share_days": 7,
       "priority": 0
     }
   },
@@ -17754,7 +17751,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "epub-a-mobi, epub-a-azw3, mobi-a-epub y azw3-a-epub (F6-C, D-237): título y autor nuevos (opcionales) y EPUB [3] | 2.",
+        "description": "epub-a-mobi y epub-a-azw3 (F6-C, D-237): título y autor nuevos (opcionales).",
         "properties": {
           "titulo": {
             "default": "",
@@ -17776,16 +17773,6 @@
             "x-title": {
               "en": "Author (leave empty to keep it)",
               "es": "Autor (déjalo vacío para conservarlo)"
-            }
-          },
-          "epub3": {
-            "default": true,
-            "title": "EPUB 3 (desmarcado, EPUB 2 para lectores antiguos)",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "EPUB 3 (unticked, EPUB 2 for old readers)",
-              "es": "EPUB 3 (desmarcado, EPUB 2 para lectores antiguos)"
             }
           }
         },
@@ -17828,7 +17815,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "epub-a-mobi, epub-a-azw3, mobi-a-epub y azw3-a-epub (F6-C, D-237): título y autor nuevos (opcionales) y EPUB [3] | 2.",
+        "description": "epub-a-mobi y epub-a-azw3 (F6-C, D-237): título y autor nuevos (opcionales).",
         "properties": {
           "titulo": {
             "default": "",
@@ -17850,16 +17837,6 @@
             "x-title": {
               "en": "Author (leave empty to keep it)",
               "es": "Autor (déjalo vacío para conservarlo)"
-            }
-          },
-          "epub3": {
-            "default": true,
-            "title": "EPUB 3 (desmarcado, EPUB 2 para lectores antiguos)",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "EPUB 3 (unticked, EPUB 2 for old readers)",
-              "es": "EPUB 3 (desmarcado, EPUB 2 para lectores antiguos)"
             }
           }
         },
@@ -17902,7 +17879,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "epub-a-mobi, epub-a-azw3, mobi-a-epub y azw3-a-epub (F6-C, D-237): título y autor nuevos (opcionales) y EPUB [3] | 2.",
+        "description": "mobi-a-epub y azw3-a-epub: además, EPUB [3] | 2. Con salida MOBI o AZW3 la casilla no hacía nada y no se enseña.",
         "properties": {
           "titulo": {
             "default": "",
@@ -17937,7 +17914,7 @@
             }
           }
         },
-        "title": "LibroFormatoOptions",
+        "title": "LibroAEpubOptions",
         "type": "object"
       }
     },
@@ -17976,7 +17953,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "epub-a-mobi, epub-a-azw3, mobi-a-epub y azw3-a-epub (F6-C, D-237): título y autor nuevos (opcionales) y EPUB [3] | 2.",
+        "description": "mobi-a-epub y azw3-a-epub: además, EPUB [3] | 2. Con salida MOBI o AZW3 la casilla no hacía nada y no se enseña.",
         "properties": {
           "titulo": {
             "default": "",
@@ -18011,7 +17988,7 @@
             }
           }
         },
-        "title": "LibroFormatoOptions",
+        "title": "LibroAEpubOptions",
         "type": "object"
       }
     },
@@ -21355,8 +21332,8 @@
                 "es": "Editable"
               },
               "editable_imagenes": {
-                "en": "Editable, with images at double resolution",
-                "es": "Editable, con imágenes a doble resolución"
+                "en": "Editable, with the images: at double resolution in documents, the page as background in presentations and on a separate sheet in spreadsheets",
+                "es": "Editable, con las imágenes: a doble resolución en documentos, la página de fondo en presentaciones y en una hoja aparte en hojas de cálculo"
               },
               "fiel": {
                 "en": "Faithful layout (harder to edit)",
@@ -37071,38 +37048,9 @@
               "en": "Scale",
               "es": "Escala"
             }
-          },
-          "piezas": {
-            "default": "mantener",
-            "enum": [
-              "mantener",
-              "fusionar",
-              "separar"
-            ],
-            "title": "Piezas",
-            "type": "string",
-            "x-advanced": true,
-            "x-labels": {
-              "fusionar": {
-                "en": "Merge into one",
-                "es": "Fusionarlas en una"
-              },
-              "mantener": {
-                "en": "Keep them if the format allows it",
-                "es": "Mantenerlas si el formato lo admite"
-              },
-              "separar": {
-                "en": "One file per part (ZIP)",
-                "es": "Un archivo por pieza (ZIP)"
-              }
-            },
-            "x-title": {
-              "en": "Parts",
-              "es": "Piezas"
-            }
           }
         },
-        "title": "MeshOptions",
+        "title": "MeshOptionsSinPiezas",
         "type": "object"
       }
     },
@@ -37403,38 +37351,9 @@
               "en": "Scale",
               "es": "Escala"
             }
-          },
-          "piezas": {
-            "default": "mantener",
-            "enum": [
-              "mantener",
-              "fusionar",
-              "separar"
-            ],
-            "title": "Piezas",
-            "type": "string",
-            "x-advanced": true,
-            "x-labels": {
-              "fusionar": {
-                "en": "Merge into one",
-                "es": "Fusionarlas en una"
-              },
-              "mantener": {
-                "en": "Keep them if the format allows it",
-                "es": "Mantenerlas si el formato lo admite"
-              },
-              "separar": {
-                "en": "One file per part (ZIP)",
-                "es": "Un archivo por pieza (ZIP)"
-              }
-            },
-            "x-title": {
-              "en": "Parts",
-              "es": "Piezas"
-            }
           }
         },
-        "title": "MeshOptions",
+        "title": "MeshOptionsSinPiezas",
         "type": "object"
       }
     },
@@ -38043,38 +37962,9 @@
               "en": "Scale",
               "es": "Escala"
             }
-          },
-          "piezas": {
-            "default": "mantener",
-            "enum": [
-              "mantener",
-              "fusionar",
-              "separar"
-            ],
-            "title": "Piezas",
-            "type": "string",
-            "x-advanced": true,
-            "x-labels": {
-              "fusionar": {
-                "en": "Merge into one",
-                "es": "Fusionarlas en una"
-              },
-              "mantener": {
-                "en": "Keep them if the format allows it",
-                "es": "Mantenerlas si el formato lo admite"
-              },
-              "separar": {
-                "en": "One file per part (ZIP)",
-                "es": "Un archivo por pieza (ZIP)"
-              }
-            },
-            "x-title": {
-              "en": "Parts",
-              "es": "Piezas"
-            }
           }
         },
-        "title": "MeshOptions",
+        "title": "MeshOptionsSinPiezas",
         "type": "object"
       }
     },
@@ -38375,38 +38265,9 @@
               "en": "Scale",
               "es": "Escala"
             }
-          },
-          "piezas": {
-            "default": "mantener",
-            "enum": [
-              "mantener",
-              "fusionar",
-              "separar"
-            ],
-            "title": "Piezas",
-            "type": "string",
-            "x-advanced": true,
-            "x-labels": {
-              "fusionar": {
-                "en": "Merge into one",
-                "es": "Fusionarlas en una"
-              },
-              "mantener": {
-                "en": "Keep them if the format allows it",
-                "es": "Mantenerlas si el formato lo admite"
-              },
-              "separar": {
-                "en": "One file per part (ZIP)",
-                "es": "Un archivo por pieza (ZIP)"
-              }
-            },
-            "x-title": {
-              "en": "Parts",
-              "es": "Piezas"
-            }
           }
         },
-        "title": "MeshOptions",
+        "title": "MeshOptionsSinPiezas",
         "type": "object"
       }
     },
@@ -38707,38 +38568,9 @@
               "en": "Scale",
               "es": "Escala"
             }
-          },
-          "piezas": {
-            "default": "mantener",
-            "enum": [
-              "mantener",
-              "fusionar",
-              "separar"
-            ],
-            "title": "Piezas",
-            "type": "string",
-            "x-advanced": true,
-            "x-labels": {
-              "fusionar": {
-                "en": "Merge into one",
-                "es": "Fusionarlas en una"
-              },
-              "mantener": {
-                "en": "Keep them if the format allows it",
-                "es": "Mantenerlas si el formato lo admite"
-              },
-              "separar": {
-                "en": "One file per part (ZIP)",
-                "es": "Un archivo por pieza (ZIP)"
-              }
-            },
-            "x-title": {
-              "en": "Parts",
-              "es": "Piezas"
-            }
           }
         },
-        "title": "MeshOptions",
+        "title": "MeshOptionsSinPiezas",
         "type": "object"
       }
     },
@@ -39170,35 +39002,6 @@
               "es": "Escala"
             }
           },
-          "piezas": {
-            "default": "mantener",
-            "enum": [
-              "mantener",
-              "fusionar",
-              "separar"
-            ],
-            "title": "Piezas",
-            "type": "string",
-            "x-advanced": true,
-            "x-labels": {
-              "fusionar": {
-                "en": "Merge into one",
-                "es": "Fusionarlas en una"
-              },
-              "mantener": {
-                "en": "Keep them",
-                "es": "Mantenerlas"
-              },
-              "separar": {
-                "en": "One file per part (ZIP)",
-                "es": "Un archivo por pieza (ZIP)"
-              }
-            },
-            "x-title": {
-              "en": "Parts",
-              "es": "Piezas"
-            }
-          },
           "conservar_ejes": {
             "default": false,
             "title": "Conservar los ejes (no girar de Z vertical a Y vertical)",
@@ -39210,7 +39013,7 @@
             }
           }
         },
-        "title": "MeshGlbOptions",
+        "title": "MeshGlbOptionsSinPiezas",
         "type": "object"
       }
     },
@@ -40348,7 +40151,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "7.18 (F7-A, D-244): unidades de origen [automáticas] y destino [mm], escala [1] y piezas [mantener].",
+        "description": "Las de 7.18 más conservar los ejes hacia USDZ, VRML y X3D, que van con Y vertical: sin marcar, Z vertical pasa a Y\nvertical, como en GLB. Un OBJ no dice su eje y se toma Z vertical, pero el que exporta Blender ya trae Y vertical.",
         "properties": {
           "unidades_origen": {
             "default": "auto",
@@ -40433,37 +40236,18 @@
               "es": "Escala"
             }
           },
-          "piezas": {
-            "default": "mantener",
-            "enum": [
-              "mantener",
-              "fusionar",
-              "separar"
-            ],
-            "title": "Piezas",
-            "type": "string",
+          "conservar_ejes": {
+            "default": false,
+            "title": "Conservar los ejes (no girar de Z vertical a Y vertical)",
+            "type": "boolean",
             "x-advanced": true,
-            "x-labels": {
-              "fusionar": {
-                "en": "Merge into one",
-                "es": "Fusionarlas en una"
-              },
-              "mantener": {
-                "en": "Keep them if the format allows it",
-                "es": "Mantenerlas si el formato lo admite"
-              },
-              "separar": {
-                "en": "One file per part (ZIP)",
-                "es": "Un archivo por pieza (ZIP)"
-              }
-            },
             "x-title": {
-              "en": "Parts",
-              "es": "Piezas"
+              "en": "Keep the axes (do not turn Z-up into Y-up)",
+              "es": "Conservar los ejes (no girar de Z vertical a Y vertical)"
             }
           }
         },
-        "title": "MeshOptions",
+        "title": "MeshToYUpOptionsSinPiezas",
         "type": "object"
       }
     },
@@ -40689,7 +40473,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "7.18 (F7-A, D-244): unidades de origen [automáticas] y destino [mm], escala [1] y piezas [mantener].",
+        "description": "Las de 7.18 más conservar los ejes hacia USDZ, VRML y X3D, que van con Y vertical: sin marcar, Z vertical pasa a Y\nvertical, como en GLB. Un OBJ no dice su eje y se toma Z vertical, pero el que exporta Blender ya trae Y vertical.",
         "properties": {
           "unidades_origen": {
             "default": "auto",
@@ -40774,37 +40558,18 @@
               "es": "Escala"
             }
           },
-          "piezas": {
-            "default": "mantener",
-            "enum": [
-              "mantener",
-              "fusionar",
-              "separar"
-            ],
-            "title": "Piezas",
-            "type": "string",
+          "conservar_ejes": {
+            "default": false,
+            "title": "Conservar los ejes (no girar de Z vertical a Y vertical)",
+            "type": "boolean",
             "x-advanced": true,
-            "x-labels": {
-              "fusionar": {
-                "en": "Merge into one",
-                "es": "Fusionarlas en una"
-              },
-              "mantener": {
-                "en": "Keep them if the format allows it",
-                "es": "Mantenerlas si el formato lo admite"
-              },
-              "separar": {
-                "en": "One file per part (ZIP)",
-                "es": "Un archivo por pieza (ZIP)"
-              }
-            },
             "x-title": {
-              "en": "Parts",
-              "es": "Piezas"
+              "en": "Keep the axes (do not turn Z-up into Y-up)",
+              "es": "Conservar los ejes (no girar de Z vertical a Y vertical)"
             }
           }
         },
-        "title": "MeshOptions",
+        "title": "MeshToYUpOptionsSinPiezas",
         "type": "object"
       }
     },
@@ -40843,7 +40608,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "7.18 (F7-A, D-244): unidades de origen [automáticas] y destino [mm], escala [1] y piezas [mantener].",
+        "description": "Las de 7.18 más conservar los ejes hacia USDZ, VRML y X3D, que van con Y vertical: sin marcar, Z vertical pasa a Y\nvertical, como en GLB. Un OBJ no dice su eje y se toma Z vertical, pero el que exporta Blender ya trae Y vertical.",
         "properties": {
           "unidades_origen": {
             "default": "auto",
@@ -40928,37 +40693,18 @@
               "es": "Escala"
             }
           },
-          "piezas": {
-            "default": "mantener",
-            "enum": [
-              "mantener",
-              "fusionar",
-              "separar"
-            ],
-            "title": "Piezas",
-            "type": "string",
+          "conservar_ejes": {
+            "default": false,
+            "title": "Conservar los ejes (no girar de Z vertical a Y vertical)",
+            "type": "boolean",
             "x-advanced": true,
-            "x-labels": {
-              "fusionar": {
-                "en": "Merge into one",
-                "es": "Fusionarlas en una"
-              },
-              "mantener": {
-                "en": "Keep them if the format allows it",
-                "es": "Mantenerlas si el formato lo admite"
-              },
-              "separar": {
-                "en": "One file per part (ZIP)",
-                "es": "Un archivo por pieza (ZIP)"
-              }
-            },
             "x-title": {
-              "en": "Parts",
-              "es": "Piezas"
+              "en": "Keep the axes (do not turn Z-up into Y-up)",
+              "es": "Conservar los ejes (no girar de Z vertical a Y vertical)"
             }
           }
         },
-        "title": "MeshOptions",
+        "title": "MeshToYUpOptionsSinPiezas",
         "type": "object"
       }
     },
@@ -40997,7 +40743,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "7.18 (F7-A, D-244): unidades de origen [automáticas] y destino [mm], escala [1] y piezas [mantener].",
+        "description": "Las de 7.18 más conservar los ejes hacia USDZ, VRML y X3D, que van con Y vertical: sin marcar, Z vertical pasa a Y\nvertical, como en GLB. Un OBJ no dice su eje y se toma Z vertical, pero el que exporta Blender ya trae Y vertical.",
         "properties": {
           "unidades_origen": {
             "default": "auto",
@@ -41110,9 +40856,19 @@
               "en": "Parts",
               "es": "Piezas"
             }
+          },
+          "conservar_ejes": {
+            "default": false,
+            "title": "Conservar los ejes (no girar de Z vertical a Y vertical)",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Keep the axes (do not turn Z-up into Y-up)",
+              "es": "Conservar los ejes (no girar de Z vertical a Y vertical)"
+            }
           }
         },
-        "title": "MeshOptions",
+        "title": "MeshToYUpOptions",
         "type": "object"
       }
     },
@@ -41766,6 +41522,11 @@
             "minimum": 0.001,
             "title": "Factor (1 = igual, 2 = el doble)",
             "type": "number",
+            "x-show-if": {
+              "modo": [
+                "factor"
+              ]
+            },
             "x-title": {
               "en": "Factor (1 = same, 2 = double)",
               "es": "Factor (1 = igual, 2 = el doble)"
@@ -41799,6 +41560,11 @@
                 "es": "Z (alto)"
               }
             },
+            "x-show-if": {
+              "modo": [
+                "medida"
+              ]
+            },
             "x-title": {
               "en": "Axis of the size",
               "es": "Eje de la medida"
@@ -41810,6 +41576,11 @@
             "minimum": 0.01,
             "title": "Medida final (mm)",
             "type": "number",
+            "x-show-if": {
+              "modo": [
+                "medida"
+              ]
+            },
             "x-title": {
               "en": "Final size (mm)",
               "es": "Medida final (mm)"
@@ -41822,6 +41593,11 @@
             "title": "Factor extra en X",
             "type": "number",
             "x-advanced": true,
+            "x-show-if": {
+              "modo": [
+                "factor"
+              ]
+            },
             "x-title": {
               "en": "Extra factor in X",
               "es": "Factor extra en X"
@@ -41834,6 +41610,11 @@
             "title": "Factor extra en Y",
             "type": "number",
             "x-advanced": true,
+            "x-show-if": {
+              "modo": [
+                "factor"
+              ]
+            },
             "x-title": {
               "en": "Extra factor in Y",
               "es": "Factor extra en Y"
@@ -41846,6 +41627,11 @@
             "title": "Factor extra en Z",
             "type": "number",
             "x-advanced": true,
+            "x-show-if": {
+              "modo": [
+                "factor"
+              ]
+            },
             "x-title": {
               "en": "Extra factor in Z",
               "es": "Factor extra en Z"
@@ -41946,7 +41732,8 @@
         "stl"
       ],
       "outputs": [
-        "stl"
+        "stl",
+        "zip"
       ],
       "phase": "F7",
       "launch": true,
@@ -44023,8 +43810,8 @@
       "slug_en": "extract-gcode-thumbnail",
       "name_es": "Extraer miniatura de G-code",
       "name_en": "Extract G-code thumbnail",
-      "summary_es": "Saca las miniaturas que el laminador guarda dentro del G-code o del bgcode, en PNG.",
-      "summary_en": "Extract the thumbnails the slicer stores inside the G-code or bgcode, as PNG.",
+      "summary_es": "Saca las miniaturas que el laminador guarda dentro del G-code o del bgcode, en PNG (o en JPG si están guardadas así).",
+      "summary_en": "Extract the thumbnails the slicer stores inside the G-code or bgcode, as PNG (or JPG if they are stored that way).",
       "category": "3d",
       "where": "server",
       "worker_group": "mesh",

@@ -10,6 +10,7 @@ import codecs
 import html
 import posixpath
 import re
+import struct
 import zipfile
 from pathlib import Path
 from urllib.parse import unquote
@@ -174,6 +175,38 @@ def toc_to_front(path: Path, title: str) -> int:
     return count
 
 
+FONT_OBFUSCATION = ("http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC")
+
+
+def has_drm(path: Path, ext: str) -> bool:
+    """DRM de un EPUB (encryption.xml con algo más que fuentes ofuscadas), un MOBI o un AZW3 (cifrado PalmDOC)."""
+    if ext == "epub":
+        try:
+            with zipfile.ZipFile(path) as zf:
+                # Los nombres sin distinguir mayúsculas y el XML con su codificación (D-243).
+                names = {n.lower(): n for n in zf.namelist()}
+                if "meta-inf/rights.xml" in names:
+                    return True
+                if "meta-inf/encryption.xml" not in names:
+                    return False
+                enc = decode_text(zf.read(names["meta-inf/encryption.xml"]))
+        except zipfile.BadZipFile:
+            return False
+        algorithms = [a or b for a, b in re.findall(r"""Algorithm\s*=\s*(?:"([^"]+)"|'([^']+)')""", enc)]
+        return any(a not in FONT_OBFUSCATION for a in algorithms)
+    with open(path, "rb") as f:
+        header = f.read(78 + 8)
+        if len(header) < 86 or header[60:68] not in (b"BOOKMOBI", b"TEXtREAd"):
+            raise ToolError(ErrorCode.CORRUPT_FILE, "MOBI o AZW3 no válido")
+        (offset,) = struct.unpack(">I", header[78:82])  # el primer registro, tras los 78 bytes de la cabecera PDB
+        f.seek(offset)
+        record0 = f.read(16)
+    if len(record0) < 14:
+        raise ToolError(ErrorCode.CORRUPT_FILE, "MOBI o AZW3 no válido")
+    (encryption,) = struct.unpack(">H", record0[12:14])
+    return encryption != 0
+
+
 def run(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     outputs = []
@@ -183,6 +216,9 @@ def run(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(ctx.inputs), None)
         ext = (inp.ext or Path(inp.name).suffix.lstrip(".")).lower()
         check_book(inp.path, ext)
+        # Como en libros_formato: un libro con DRM se dice antes de llamar a Calibre, que fallaba con un error genérico.
+        if ext in ("epub", "mobi", "azw3") and has_drm(inp.path, ext):
+            raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "libro_drm")
         work = ctx.work / f"libro-{n}"
         work.mkdir(parents=True, exist_ok=True)
         src = work / f"libro.{ext}"

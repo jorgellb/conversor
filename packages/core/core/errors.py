@@ -96,6 +96,9 @@ DETAILS: dict[str, dict[str, str]] = {
     # «ai_task:25>20»: peticiones que necesita el documento y máximo por tarea (6.3).
     "ai_task": {"es": "Este documento necesitaría {need} peticiones de IA y tu plan permite {max} por tarea: elige un rango de páginas más corto.",
                 "en": "This document would need {need} AI requests and your plan allows {max} per task: choose a shorter page range."},
+    # «ai_doc:25>20»: peticiones que necesita un Word, Excel o PowerPoint para traducirse y máximo por tarea (6.3).
+    "ai_doc": {"es": "Este documento necesitaría {need} peticiones de IA y tu plan permite {max} por tarea: divídelo en partes más pequeñas y tradúcelas por separado.",
+               "en": "This document would need {need} AI requests and your plan allows {max} per task: split it into smaller parts and translate them separately."},
     # «ai_files:25>20»: peticiones (una por archivo, ticket-a-excel) y máximo por tarea (6.3).
     "ai_files": {"es": "Estos archivos necesitarían {need} peticiones de IA (una por archivo) y tu plan permite {max} por tarea: sube menos a la vez.",
                  "en": "These files would need {need} AI requests (one per file) and your plan allows {max} per task: upload fewer at once."},
@@ -257,7 +260,9 @@ DETAILS: dict[str, dict[str, str]] = {
                        "en": "The signature points to a document that is not inside: upload it with the signature to Verify signature."},
     "verify_two_files": {"es": "Con dos archivos, uno debe ser la firma (.csig, .p7m, .p7s o .xsig) y el otro, el documento firmado.",
                          "en": "With two files, one must be the signature (.csig, .p7m, .p7s or .xsig) and the other the signed document."},
-    "geo_too_many_points": {"es": "El mapa tiene más de 2 millones de puntos.", "en": "The map has more than 2 million points."},
+    "geo_too_many_points": {"es": "El mapa tiene más de 1 millón de puntos.", "en": "The map has more than 1 million points."},
+    "sport_too_many_points": {"es": "La actividad tiene más de 2 millones de puntos.", "en": "The activity has more than 2 million points."},
+    "geo_file_too_big": {"es": "El archivo pasa de {max} MB, el máximo para esta herramienta.", "en": "The file is over {max} MB, the maximum for this tool."},
     "geo_empty": {"es": "El archivo no tiene ningún punto, línea ni polígono válido.", "en": "The file has no valid point, line or polygon."},
     "geo_no_columns": {"es": "No se encuentran las columnas de latitud y longitud: indícalas en las opciones avanzadas.",
                        "en": "The latitude and longitude columns were not found: set them in the advanced options."},

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { nameParts, stemOf } from "../src/lib/file-name";
+import { acceptOf, extOf, nameParts, stemOf } from "../src/lib/file-name";
 
 describe("nameParts: el nombre se recorta por el medio", () => {
   it("con un nombre corto, todo el nombre y la extensión, como antes", () => {
@@ -23,5 +23,25 @@ describe("nameParts: el nombre se recorta por el medio", () => {
     expect(head + tail).toBe(name);
     expect(tail.endsWith(".jpg")).toBe(true);
     expect(stemOf(name).startsWith(head)).toBe(true);
+  });
+});
+
+describe("extOf y acceptOf: los alias de extensión, como en el servidor", () => {
+  it("traduce los alias que conoce core/filetype.py, no solo jpeg y tif", () => {
+    expect(extOf("Episodio 1.SSA")).toBe("ass");
+    expect(extOf("config.yml")).toBe("yaml");
+    expect(extOf("pagina.htm")).toBe("html");
+    expect(extOf("notas.markdown")).toBe("md");
+    expect(extOf("toma.aif")).toBe("aiff");
+    expect(extOf("voz.oga")).toBe("ogg");
+    expect(extOf("foto.jpeg")).toBe("jpg");
+    expect(extOf("escaneo.tif")).toBe("tiff");
+    expect(extOf("informe.pdf")).toBe("pdf");
+  });
+
+  it("el selector de archivos deja elegir también los alias (ass-a-srt acepta .ssa)", () => {
+    expect(acceptOf(["ass"])).toBe(".ass,.ssa");
+    expect(acceptOf(["srt", "vtt", "ass"])).toBe(".srt,.vtt,.ass,.ssa");
+    expect(acceptOf(["pdf"])).toBe(".pdf");
   });
 });

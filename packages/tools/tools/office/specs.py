@@ -138,10 +138,15 @@ class EscribirOptions(BaseModel):
 
 
 class LibroFormatoOptions(BaseModel):
-    """epub-a-mobi, epub-a-azw3, mobi-a-epub y azw3-a-epub (F6-C, D-237): título y autor nuevos (opcionales) y EPUB [3] | 2."""
+    """epub-a-mobi y epub-a-azw3 (F6-C, D-237): título y autor nuevos (opcionales)."""
 
     titulo: str = opt("", "Título (déjalo vacío para conservarlo)", "Title (leave empty to keep it)", max_length=200, advanced=True)
     autor: str = opt("", "Autor (déjalo vacío para conservarlo)", "Author (leave empty to keep it)", max_length=200, advanced=True)
+
+
+class LibroAEpubOptions(LibroFormatoOptions):
+    """mobi-a-epub y azw3-a-epub: además, EPUB [3] | 2. Con salida MOBI o AZW3 la casilla no hacía nada y no se enseña."""
+
     epub3: bool = opt(True, "EPUB 3 (desmarcado, EPUB 2 para lectores antiguos)", "EPUB 3 (unticked, EPUB 2 for old readers)", advanced=True)
 
 
@@ -336,7 +341,8 @@ SPECS: list[ToolSpec] = [
     *[office(f"{a}-a-{b}", f"{a}-to-{b}", f"{la} a {lb}", f"{la} to {lb}", (a,),
              f"Convierte libros {la} a {lb} para leerlos en {'Kindle' if b in ('mobi', 'azw3') else 'cualquier lector de EPUB'}.",
              f"Convert {la} books to {lb} to read them on {'Kindle' if b in ('mobi', 'azw3') else 'any EPUB reader'}.",
-             options=LibroFormatoOptions, impl="tools.office.libros_formato:run", secret_fields=(), outputs=(b, "zip"), phase="F6",
+             options=LibroAEpubOptions if b == "epub" else LibroFormatoOptions, impl="tools.office.libros_formato:run",
+             secret_fields=(), outputs=(b, "zip"), phase="F6",
              queue_kind="heavy", related=(f"{a}-a-pdf", f"{b}-a-pdf") if b != "epub" else (f"{a}-a-pdf", "epub-a-pdf"))
       for a, b, la, lb in (("epub", "mobi", "EPUB", "MOBI"), ("epub", "azw3", "EPUB", "AZW3"), ("mobi", "epub", "MOBI", "EPUB"),
                            ("azw3", "epub", "AZW3", "EPUB"))],

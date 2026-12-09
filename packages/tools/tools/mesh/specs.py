@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, create_model
 
 from core.options import opt
 from core.registry import NoOptions, ToolSpec
@@ -44,6 +44,14 @@ class MeshAxesOptions(MeshOptions):
 class MeshAxesStlOptions(MeshStlOptions):
     conservar_ejes: bool = opt(False, "Conservar los ejes del original (no girar de Y vertical a Z vertical)",
                                "Keep the original axes (do not turn Y-up into Z-up)", advanced=True)
+
+
+class MeshToYUpOptions(MeshOptions):
+    """Las de 7.18 más conservar los ejes hacia USDZ, VRML y X3D, que van con Y vertical: sin marcar, Z vertical pasa a Y
+    vertical, como en GLB. Un OBJ no dice su eje y se toma Z vertical, pero el que exporta Blender ya trae Y vertical."""
+
+    conservar_ejes: bool = opt(False, "Conservar los ejes (no girar de Z vertical a Y vertical)", "Keep the axes (do not turn Z-up into Y-up)",
+                               advanced=True)
 
 
 class MeshGlbOptions(BaseModel):
@@ -87,14 +95,27 @@ WHAT = {
 }
 
 
+_WITHOUT_PARTS: dict[type[BaseModel], type[BaseModel]] = {}
+
+
+def _without_parts(model: type[BaseModel]) -> type[BaseModel]:
+    """Las mismas opciones sin «Piezas»: un STL siempre se lee como una sola pieza (no guarda objetos), así que mantener,
+    fusionar o separar no cambiaba nada (D-284: solo opciones que se cumplen). Para separar está separar-piezas."""
+    if model not in _WITHOUT_PARTS:
+        fields = {name: (info.annotation, info) for name, info in model.model_fields.items() if name != "piezas"}
+        _WITHOUT_PARTS[model] = create_model(f"{model.__name__}SinPiezas", __base__=BaseModel, __doc__=model.__doc__, **fields)
+    return _WITHOUT_PARTS[model]
+
+
 def mesh(src: str, dst: str, related: tuple[str, ...], slug_es: str | None = None, slug_en: str | None = None,
          name_es: str | None = None, name_en: str | None = None, summary_es: str | None = None, summary_en: str | None = None,
          options: type[BaseModel] | None = None) -> ToolSpec:
     a, b = NAMES[src], NAMES[dst]
+    options = options or _options(src, dst)
     return ToolSpec(
         slug_es=slug_es or f"{src}-a-{dst}", slug_en=slug_en or f"{src}-to-{dst}", name_es=name_es or f"{a} a {b}",
         name_en=name_en or f"{a} to {b}", category="3d", where="server", inputs=(src,), outputs=(dst, "zip"),
-        options=options or _options(src, dst), worker_group="mesh", cost_class="light",
+        options=_without_parts(options) if src == "stl" else options, worker_group="mesh", cost_class="light",
         impl="tools.mesh.convert:run", precheck="tools.mesh.recuento:precheck", launch=True, phase="F7", time_limit=600,
         max_files=10,
         summary_es=summary_es or f"Convierte modelos {a} a {b}, {WHAT[dst][0]}, con unidades y escala.",
@@ -106,6 +127,8 @@ def _options(src: str, dst: str) -> type[BaseModel]:
         return MeshGlbOptions
     if src in Y_UP:
         return MeshAxesStlOptions if dst == "stl" else MeshAxesOptions
+    if dst in Y_UP:
+        return MeshToYUpOptions
     return MeshStlOptions if dst == "stl" else MeshOptions
 
 
@@ -195,14 +218,15 @@ class EscalarOptions(BaseModel):
 
     modo: Literal["factor", "medida"] = opt("factor", "Escalar por", "Scale by", labels={
         "factor": ("Un factor", "A factor"), "medida": ("Una medida final", "A final size")})
-    factor: float = opt(1.0, "Factor (1 = igual, 2 = el doble)", "Factor (1 = same, 2 = double)", ge=0.001, le=1000)
-    eje: Literal["mayor", "x", "y", "z"] = opt("mayor", "Eje de la medida", "Axis of the size", labels={
+    factor: float = opt(1.0, "Factor (1 = igual, 2 = el doble)", "Factor (1 = same, 2 = double)", ge=0.001, le=1000,
+                        show_if={"modo": ("factor",)})
+    eje: Literal["mayor", "x", "y", "z"] = opt("mayor", "Eje de la medida", "Axis of the size", show_if={"modo": ("medida",)}, labels={
         "mayor": ("El lado más largo", "The longest side"), "x": ("X (ancho)", "X (width)"), "y": ("Y (fondo)", "Y (depth)"),
         "z": ("Z (alto)", "Z (height)")})
-    medida_mm: float = opt(100.0, "Medida final (mm)", "Final size (mm)", ge=0.01, le=100000)
-    escala_x: float = opt(1.0, "Factor extra en X", "Extra factor in X", ge=0.001, le=1000, advanced=True)
-    escala_y: float = opt(1.0, "Factor extra en Y", "Extra factor in Y", ge=0.001, le=1000, advanced=True)
-    escala_z: float = opt(1.0, "Factor extra en Z", "Extra factor in Z", ge=0.001, le=1000, advanced=True)
+    medida_mm: float = opt(100.0, "Medida final (mm)", "Final size (mm)", ge=0.01, le=100000, show_if={"modo": ("medida",)})
+    escala_x: float = opt(1.0, "Factor extra en X", "Extra factor in X", ge=0.001, le=1000, advanced=True, show_if={"modo": ("factor",)})
+    escala_y: float = opt(1.0, "Factor extra en Y", "Extra factor in Y", ge=0.001, le=1000, advanced=True, show_if={"modo": ("factor",)})
+    escala_z: float = opt(1.0, "Factor extra en Z", "Extra factor in Z", ge=0.001, le=1000, advanced=True, show_if={"modo": ("factor",)})
     unidades_origen: Literal["auto", "mm", "cm", "m", "in"] = _origin()
     formato_salida: Literal["mismo", "stl", "3mf", "obj"] = _fmt()
 
@@ -283,7 +307,7 @@ SPECS += [
     op("cambiar-unidades-stl", "change-stl-units", "Cambiar unidades de STL", "Change STL units", UnidadesOptions,
        "Pasa un STL de pulgadas, centímetros o metros a milímetros (o al revés) para que el laminador lo abra a su tamaño.",
        "Turn an STL from inches, centimetres or metres into millimetres (or back) so the slicer opens it at its size.",
-       ("escalar-modelo-3d", "stl-a-3mf"), inputs=("stl",), outputs=("stl",)),
+       ("escalar-modelo-3d", "stl-a-3mf"), inputs=("stl",), outputs=("stl", "zip")),
     op("cortar-modelo-3d", "cut-3d-model", "Cortar modelo 3D", "Cut 3D model", CortarOptions,
        "Corta un modelo 3D por un plano y tapa la sección, para imprimir piezas grandes en partes o quitar una base.",
        "Cut a 3D model by a plane and cap the section, to print large parts in pieces or remove a base.", ("separar-piezas", "unir-modelos")),
@@ -463,8 +487,8 @@ SPECS += [
        "Draw a G-code's toolpaths, of one layer or all of them, as a PNG or SVG image.", ("analizar-gcode", "extraer-miniatura-gcode")),
     gc("extraer-miniatura-gcode", "extract-gcode-thumbnail", "Extraer miniatura de G-code", "Extract G-code thumbnail", ("gcode", "bgcode"),
        ("png", "jpg"), NoOptions, "run_thumbnails",
-       "Saca las miniaturas que el laminador guarda dentro del G-code o del bgcode, en PNG.",
-       "Extract the thumbnails the slicer stores inside the G-code or bgcode, as PNG.", ("gcode-a-imagen", "extraer-gcode-3mf")),
+       "Saca las miniaturas que el laminador guarda dentro del G-code o del bgcode, en PNG (o en JPG si están guardadas así).",
+       "Extract the thumbnails the slicer stores inside the G-code or bgcode, as PNG (or JPG if they are stored that way).", ("gcode-a-imagen", "extraer-gcode-3mf")),
     gc("extraer-gcode-3mf", "extract-gcode-3mf", "Extraer G-code de 3MF", "Extract G-code from 3MF", ("3mf",), ("gcode", "png"), ExtraerGcode3mfOptions,
        "run_gcode_3mf", "Saca el G-code y las miniaturas de cada placa de un .gcode.3mf de Bambu Studio u OrcaSlicer.",
        "Extract the G-code and thumbnails of each plate from a Bambu Studio or OrcaSlicer .gcode.3mf.", ("analizar-gcode", "extraer-miniatura-gcode")),
