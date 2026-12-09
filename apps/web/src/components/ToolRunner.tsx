@@ -11,7 +11,7 @@ import { useEarlyInput } from "@/lib/early-input";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { acceptOf, extOf, formatSize, nameParts } from "@/lib/file-name";
 import { existingToken, identityToken } from "@/lib/identity";
-import { pageDefault } from "@/lib/option-defaults";
+import { isPageDefault } from "@/lib/option-defaults";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { applicationRole } from "@/lib/roles";
@@ -247,7 +247,7 @@ export function ToolRunner({
       const remembered = Object.entries(rememberedOptions(spec.slug)).filter(([k, value]) => {
         const p = properties[k];
         // Una opción quitada o un valor que ya no existe haría fallar la tarea.
-        return p && (!p.enum || p.enum.includes(value as never)) && (v[k] ?? null) === pageDefault(p, locale);
+        return p && (!p.enum || p.enum.includes(value as never)) && isPageDefault(p, v[k], locale);
       });
       return { ...v, ...Object.fromEntries(remembered), ...JSON.parse(presetKey) };
     });
