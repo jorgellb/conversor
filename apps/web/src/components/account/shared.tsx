@@ -89,13 +89,12 @@ export function ConfirmButton({
   ariaLabel?: string;
   question: string;
   yes: string;
-  /** El botón que no hace nada; por defecto «No, déjalo». */
-  no?: string;
+  /** El botón que no hace nada («No, déjalo»). Lo traduce quien lo usa: el panel de administración no carga `account`. */
+  no: string;
   onConfirm: () => void;
   disabled?: boolean;
   beforeOpen?: () => boolean;
 }) {
-  const t = useTranslations("account");
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -150,7 +149,7 @@ export function ConfirmButton({
           {yes}
         </button>
         <button ref={cancel} type="button" className="btn-secondary btn btn-sm" onClick={() => setOpen(false)}>
-          {no ?? t("confirmNo")}
+          {no}
         </button>
       </div>
     </div>
@@ -304,6 +303,7 @@ export function JobItem({
             ariaLabel={`${live ? t("cancelTask") : t("deleteFiles")}: ${tool?.name ?? job.tool}`}
             question={live ? t("cancelConfirm") : t("deleteFilesConfirm")}
             yes={live ? t("cancelYes") : t("deleteYes")}
+            no={t("confirmNo")}
             onConfirm={() => onDelete(job)}
           >
             {live ? t("cancelTask") : t("deleteFiles")}

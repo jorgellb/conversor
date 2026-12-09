@@ -93,6 +93,7 @@ export function SharedView({ tools }: { tools: ToolMap }) {
                               ariaLabel={`${t("revoke")}: ${s.filename}`}
                               question={t("revokeConfirm", { name: s.filename })}
                               yes={t("revokeYes")}
+                              no={t("confirmNo")}
                               onConfirm={() => void revoke(s)}
                             >
                               {t("revoke")}

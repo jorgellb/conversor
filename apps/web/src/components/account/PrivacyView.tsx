@@ -119,6 +119,7 @@ export function PrivacyView({
             disabled={busy}
             question={t("clearFilesConfirm")}
             yes={t("deleteYes")}
+            no={t("confirmNo")}
             onConfirm={() => clear("files")}
           >
             {t("clearFiles")}
@@ -128,6 +129,7 @@ export function PrivacyView({
             disabled={busy}
             question={t("clearHistoryConfirm")}
             yes={t("clearHistoryYes")}
+            no={t("confirmNo")}
             onConfirm={() => clear("history")}
           >
             {t("clearHistory")}
@@ -151,6 +153,7 @@ export function PrivacyView({
             beforeOpen={canDelete}
             question={t("deleteConfirm")}
             yes={t("deleteAccountYes")}
+            no={t("confirmNo")}
             onConfirm={onDelete}
           >
             {t("delete")}
