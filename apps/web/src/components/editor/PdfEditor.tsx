@@ -6,12 +6,15 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
+import { canvasKeyAction, handleZone, roundBox, type CanvasAction } from "@/lib/canvas-keys";
 import { askWorker, runInBrowser } from "@/lib/client-runner";
 import { errorText, toolErrorParts } from "@/lib/error-text";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { STICKY_BAR_END, STICKY_BAR_ROW, STICKY_BAR_TOP, STICKY_PANEL_LG, stickyBarRef } from "@/lib/sticky-bar";
+import { useCanvasArea } from "@/lib/use-canvas-area";
+import { useCoarsePointer } from "@/lib/use-coarse-pointer";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import {
   findMatches,
@@ -24,10 +27,16 @@ import {
 import type { NextTool } from "../ToolRunner";
 import {
   bbox,
+  centeredObj,
+  closePolygonIn,
+  closesPolygon,
   formatToday,
   moveObj,
   newId,
   paperSize,
+  polygonVertices,
+  RESIZABLE,
+  resizeBy,
   resizeObj,
   rotateObj90,
   shownSize,
@@ -117,13 +126,6 @@ const ICON: Record<Tool, string> = {
   underline: "U̲",
   strikeout: "S̶",
 };
-/** Dirección de cada flecha del teclado, en puntos de la página (y hacia abajo). */
-const ARROWS: Record<string, [number, number]> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-};
 const KEEP_TOOL: Tool[] = [
   "rect",
   "ellipse",
@@ -138,6 +140,12 @@ const KEEP_TOOL: Tool[] = [
   "underline",
   "strikeout",
 ];
+
+/** Si el objeto cambia de tamaño con el ratón (asa de la esquina o extremos de una línea) y, así, con Alt + flechas. */
+const canResize = (o: Obj) => RESIZABLE.includes(o.type) || o.type === "line" || o.type === "arrow";
+
+/** Ancho máximo de una página en pantalla (`max-w-[900px]`). */
+const PAGE_MAX_WIDTH = 900;
 
 function svgPoint(e: React.PointerEvent<SVGSVGElement> | React.MouseEvent<SVGSVGElement>): [number, number] {
   const svg = e.currentTarget;
@@ -200,6 +208,9 @@ export function PdfEditor({
   const [paper, setPaper] = useState({ size: "A4", orientation: "vertical" });
   const [saveMode, setSaveMode] = useState<"editable" | "aplanado">("editable");
   const drag = useRef<Drag | null>(null);
+  // Un toque en un hueco de la página quita la selección al levantar el dedo, no al apoyarlo: si el gesto acaba
+  // desplazando la página (pointercancel), la selección se queda.
+  const clearOnUp = useRef(false);
   const imageInput = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState(false);
   // El botón «Guardar PDF» se desactiva mientras guarda y el foco se perdía: al terminar va a la descarga.
@@ -228,6 +239,20 @@ export function PdfEditor({
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<Match[] | null>(null);
   const [patterns, setPatterns] = useState<PatternName[]>(["dni", "nie", "iban", "email", "telefono"]);
+  // Polígono que se está dibujando (vértice a vértice) y lo que se anuncia al lector de pantalla tras una tecla.
+  const [polygon, setPolygon] = useState<{ page: number; id: string } | null>(null);
+  const [said, setSaid] = useState("");
+  const coarse = useCoarsePointer();
+  // Con «Seleccionar y mover» la página se desplaza con el dedo salvo si el toque empieza en un objeto o un asa.
+  const area = useCanvasArea(
+    (target) =>
+      !editing && Boolean(target.closest("[data-handle]") || (tool === "select" && target.closest("[data-id]"))),
+  );
+  /** Zona útil de las asas de una página, en sus puntos: 24 px de pantalla, 32 con el dedo. */
+  const zoneOf = (page: EditorPage) => {
+    const W = shownSize(page).width;
+    return handleZone(area.width ? W / Math.min(PAGE_MAX_WIDTH, area.width) : 1, coarse);
+  };
 
   const open = useCallback(async (f: File, pw: Record<string, string> = {}) => {
     setFile(f);
@@ -288,6 +313,8 @@ export function PdfEditor({
   };
 
   const undo = useCallback(() => {
+    drag.current = null;
+    setPolygon(null);
     setHistory((h) => {
       if (!h.length) return h;
       setPages(h[h.length - 1]);
@@ -314,46 +341,126 @@ export function PdfEditor({
     setSelected(null);
   }, [pages, selected]);
 
-  const nudgeSelected = useCallback(
-    ([dx, dy]: [number, number], step: number, record: boolean) => {
-      if (!selected) return;
-      const page = pages[selected.page];
-      if (!page) return;
-      const next = pages.map((p, i) =>
-        i === selected.page
-          ? { ...p, objects: p.objects.map((o) => (o.id === selected.id ? moveObj(o, dx * step, dy * step) : o)) }
-          : p,
-      );
-      // Una tecla mantenida es un solo paso para «Deshacer».
-      if (record) setHistory((h) => [...h.slice(-49), pages]);
-      setPages(next);
-    },
-    [pages, selected],
-  );
+  /** Tipo de un objeto con el nombre de su herramienta («Rectángulo», «Área para redactar»…). */
+  const objectKind = (o: Obj) =>
+    t(mode === "redactar" && o.type === "whiteout" ? "tool_redact" : (`tool_${o.type}` as "tool_rect"));
 
+  /** Nombre accesible de un objeto del lienzo: su tipo, el principio de su texto si lo tiene y la página. */
+  const objectLabel = (o: Obj, pageIndex: number) => {
+    const text = o.type === "text" || o.type === "note" ? o.text.trim().replace(/\s+/g, " ").slice(0, 40) : "";
+    return text
+      ? t("objectLabelText", { kind: objectKind(o), text, page: pageIndex + 1 })
+      : t("objectLabel", { kind: objectKind(o), page: pageIndex + 1 });
+  };
+
+  /** Lleva el foco a un objeto (o a su página si no queda ninguno) cuando React ya lo ha pintado. */
+  const focusObject = (id: string | null, pageKey?: string) => {
+    requestAnimationFrame(() => {
+      const el = id ? document.querySelector<SVGElement>(`[data-obj="${id}"]`) : null;
+      (el ?? (pageKey ? document.getElementById(`pagina-${pageKey}`) : null))?.focus();
+    });
+  };
+
+  /**
+   * Aplica a un objeto una acción del teclado (lib/canvas-keys: mover, cambiar el tamaño, borrar, quitar la selección
+   * o editar el texto) y la anuncia. `fromObject`: el foco estaba en el objeto; si se borra, pasa al siguiente.
+   */
+  const applyKey = (pageIndex: number, id: string, action: CanvasAction, fromObject: boolean) => {
+    const page = pages[pageIndex];
+    const obj = page?.objects.find((o) => o.id === id);
+    if (!page || !obj) return;
+    switch (action.kind) {
+      case "move":
+      case "resize": {
+        const next = action.kind === "move" ? moveObj(obj, action.dx, action.dy) : resizeBy(obj, action.dw, action.dh);
+        // Una tecla mantenida es un solo paso para «Deshacer».
+        if (action.first) setHistory((h) => [...h.slice(-49), pages]);
+        setPages(
+          pages.map((p, i) =>
+            i === pageIndex ? { ...p, objects: p.objects.map((o) => (o.id === id ? next : o)) } : p,
+          ),
+        );
+        setSelected({ page: pageIndex, id });
+        const box = roundBox(bbox(next));
+        setSaid(action.kind === "move" ? t("objectMoved", box) : t("objectResized", box));
+        return;
+      }
+      case "delete": {
+        const at = page.objects.findIndex((o) => o.id === id);
+        const neighbour = page.objects[at + 1] ?? page.objects[at - 1];
+        setHistory((h) => [...h.slice(-49), pages]);
+        setPages(pages.map((p, i) => (i === pageIndex ? { ...p, objects: p.objects.filter((o) => o.id !== id) } : p)));
+        setSelected(null);
+        setSaid(t("objectDeleted", { kind: objectKind(obj) }));
+        if (fromObject) focusObject(neighbour?.id ?? null, page.key);
+        return;
+      }
+      case "deselect":
+        setSelected(null);
+        setSaid(t("selectionCleared"));
+        return;
+      case "edit":
+        setSelected({ page: pageIndex, id });
+        setEditing(id);
+    }
+  };
+
+  /** Termina el polígono en curso con los vértices puestos (con menos de tres, se descarta). */
+  const finishPolygon = () => {
+    if (!polygon) return;
+    drag.current = null;
+    setPolygon(null);
+    const next = closePolygonIn(pages, polygon);
+    setPages(next);
+    if (next[polygon.page]?.objects.some((o) => o.id === polygon.id)) {
+      setSelected({ page: polygon.page, id: polygon.id });
+      setSaid(t("polygonClosed"));
+    }
+  };
+
+  /** Escape mientras se dibuja: el polígono desaparece y «Deshacer» no guarda el paso de empezarlo. */
+  const cancelPolygon = () => {
+    if (!polygon) return;
+    drag.current = null;
+    setPolygon(null);
+    setHistory((h) => h.slice(0, -1));
+    setPages(
+      pages.map((p, i) => (i === polygon.page ? { ...p, objects: p.objects.filter((o) => o.id !== polygon.id) } : p)),
+    );
+  };
+
+  // Teclas fuera de los objetos: Ctrl+Z, terminar o cancelar el polígono y, con el foco en la barra (tras colocar una
+  // firma, por ejemplo), mover lo elegido. Cuando el foco está en un objeto, su propio onKeyDown ya lo ha atendido.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (editing) {
         if (e.key === "Escape") setEditing(null);
         return;
       }
       const target = e.target as HTMLElement;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
-      if ((e.key === "Delete" || e.key === "Backspace") && selected) {
-        e.preventDefault();
-        deleteSelected();
-      } else if (ARROWS[e.key] && selected && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        // Con el teclado se coloca lo elegido (una firma o una imagen aparecen en el centro): 1 punto, o 10 con Mayús.
-        e.preventDefault();
-        nudgeSelected(ARROWS[e.key], e.shiftKey ? 10 : 1, !e.repeat);
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.closest("dialog")) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         undo();
+        return;
       }
+      if (polygon && (e.key === "Enter" || e.key === "Escape")) {
+        e.preventDefault();
+        if (e.key === "Enter") finishPolygon();
+        else cancelPolygon();
+        return;
+      }
+      if (!selected || !selectedObj) return;
+      // Intro no: en la barra es el botón con el foco.
+      const action = canvasKeyAction(e, { resizable: canResize(selectedObj) });
+      if (!action) return;
+      e.preventDefault();
+      applyKey(selected.page, selected.id, action, false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing, selected, deleteSelected, undo, nudgeSelected]);
+  });
 
   /** Aplica el estilo al objeto seleccionado además de guardarlo para los siguientes. */
   const changeStyle = (patch: Partial<Style>) => {
@@ -406,6 +513,34 @@ export function PdfEditor({
     setSelected({ page: pageIndex, id: obj.id });
     if (edit) setEditing(obj.id);
     if (!KEEP_TOOL.includes(tool)) setTool("select");
+  };
+
+  /**
+   * Teclado (WCAG 2.1.1): un botón de herramienta pulsado con Intro o Espacio pone su objeto en el centro de la página
+   * actual, elegido y con el foco, para moverlo con las flechas; un texto o una nota se abren para escribir. Como en el
+   * diseñador de formularios. Devuelve `false` si la herramienta no coloca nada así (elegir, mano alzada, imagen, firma).
+   */
+  const placeCentered = (tl: Tool): boolean => {
+    const pageIndex = Math.min(current, pages.length - 1);
+    const page = pages[pageIndex];
+    if (!page) return false;
+    const { width: W, height: H } = shownSize(page);
+    const obj = centeredObj(tl, W, H, style, {
+      id: newId(),
+      today: formatToday(locale),
+      redactColor: mode === "redactar" ? redactColor : undefined,
+    });
+    if (!obj) return false;
+    setObjects(pageIndex, (objs) => [...objs, obj]);
+    setSelected({ page: pageIndex, id: obj.id });
+    setTool("select");
+    if (obj.type === "note" || (obj.type === "text" && !obj.text)) setEditing(obj.id);
+    else {
+      setEditing(null);
+      focusObject(obj.id);
+    }
+    setSaid(t("objectPlaced", { kind: objectKind(obj), page: pageIndex + 1 }));
+    return true;
   };
 
   const placeImage = (img: PreparedImage) => {
@@ -462,8 +597,10 @@ export function PdfEditor({
         setHistory((h) => [...h.slice(-49), pages]);
         drag.current = { mode: "move", page: pageIndex, id: obj.id, start: [x, y], orig: obj };
         e.currentTarget.setPointerCapture(e.pointerId);
-      } else {
+      } else if (e.pointerType === "mouse") {
         setSelected(null);
+      } else {
+        clearOnUp.current = true;
       }
       return;
     }
@@ -530,7 +667,15 @@ export function PdfEditor({
         setDialog(tool);
         return;
       case "polygon": {
-        const draft = page.objects.find((o) => o.id === drag.current?.id && o.type === "polygon");
+        const draft =
+          polygon?.page === pageIndex
+            ? page.objects.find((o) => o.id === polygon.id && o.type === "polygon")
+            : undefined;
+        // Pulsar otra vez el primer vértice lo cierra: con el dedo no hay doble clic.
+        if (draft?.type === "polygon" && closesPolygon(draft.points, [x, y], zoneOf(page) / 2)) {
+          finishPolygon();
+          return;
+        }
         if (draft && draft.type === "polygon") {
           setObjects(
             pageIndex,
@@ -555,8 +700,11 @@ export function PdfEditor({
             strokeWidth: style.strokeWidth,
             ...base,
           };
-          setHistory((h) => [...h.slice(-49), pages]);
-          setPages(pages.map((p, i) => (i === pageIndex ? { ...p, objects: [...p.objects, obj] } : p)));
+          // Un polígono a medias en otra página se termina antes de empezar este.
+          const before = polygon ? closePolygonIn(pages, polygon) : pages;
+          setHistory((h) => [...h.slice(-49), before]);
+          setPages(before.map((p, i) => (i === pageIndex ? { ...p, objects: [...p.objects, obj] } : p)));
+          setPolygon({ page: pageIndex, id });
           drag.current = { mode: "draft", page: pageIndex, id, start: [x, y], orig: obj };
         }
         return;
@@ -677,6 +825,10 @@ export function PdfEditor({
   };
 
   const onPointerUp = (pageIndex: number) => () => {
+    if (clearOnUp.current) {
+      clearOnUp.current = false;
+      setSelected(null);
+    }
     const d = drag.current;
     if (!d || d.page !== pageIndex || d.orig.type === "polygon") return;
     drag.current = null;
@@ -689,24 +841,6 @@ export function PdfEditor({
       return;
     }
     setSelected({ page: pageIndex, id: d.id });
-  };
-
-  const finishPolygon = (pageIndex: number) => () => {
-    const d = drag.current;
-    if (!d || d.orig.type !== "polygon") return;
-    drag.current = null;
-    setObjects(
-      pageIndex,
-      (objs) =>
-        objs.flatMap((o) => {
-          if (o.id !== d.id || o.type !== "polygon") return [o];
-          const points = o.points
-            .slice(0, -1)
-            .filter((p, i, arr) => i === 0 || Math.hypot(p[0] - arr[i - 1][0], p[1] - arr[i - 1][1]) > 1);
-          return points.length >= 3 ? [{ ...o, points }] : [];
-        }),
-      false,
-    );
   };
 
   const pageOp = (index: number, op: "up" | "down" | "rotate" | "delete" | "blank") => {
@@ -1059,6 +1193,8 @@ export function PdfEditor({
     );
   }
 
+  const draftPolygon = polygon ? pages[polygon.page]?.objects.find((o) => o.id === polygon.id) : undefined;
+  const polygonVertexCount = draftPolygon?.type === "polygon" ? polygonVertices(draftPolygon.points).length : 0;
   const showStroke =
     ["rect", "ellipse", "line", "arrow", "polygon", "ink"].includes(tool) ||
     (selectedObj && ["rect", "ellipse", "line", "arrow", "polygon", "ink"].includes(selectedObj.type));
@@ -1125,7 +1261,11 @@ export function PdfEditor({
               title={name}
               aria-pressed={tool === tl}
               className={`${tool === tl ? "btn" : "btn-secondary btn"} min-w-9 px-2 py-1`}
-              onClick={() => {
+              onClick={(e) => {
+                // Pulsado con el teclado (o el lector de pantalla), pone el objeto en el centro de la página; si había
+                // un polígono a medias, solo lo termina (las dos cosas parten de las mismas páginas).
+                if (polygon) finishPolygon();
+                else if (e.detail === 0 && placeCentered(tl)) return;
                 setTool(tl);
                 setEditing(null);
                 if (tl === "image") imageInput.current?.click();
@@ -1249,6 +1389,28 @@ export function PdfEditor({
           />
         </label>
         <span className={STICKY_BAR_END} style={{ background: "var(--bg)", borderColor: "var(--line)" }}>
+          {/* Lo que con el ratón es un doble clic, con el dedo es un botón a la vista en el borde de la barra. Sale al
+              elegir la herramienta (desactivado hasta el tercer vértice) y no al empezar a dibujar: si no, la barra
+              cambiaba de alto con el primer toque y la página se movía bajo el dedo. */}
+          {(tool === "polygon" || polygon) && (
+            <button
+              type="button"
+              className="btn px-2 py-1 text-sm"
+              onClick={finishPolygon}
+              disabled={polygonVertexCount < 3}
+            >
+              {t("closePolygon")}
+            </button>
+          )}
+          {!polygon && selectedObj && (selectedObj.type === "text" || selectedObj.type === "note") && !editing && (
+            <button
+              type="button"
+              className="btn-secondary btn px-2 py-1 text-sm"
+              onClick={() => setEditing(selectedObj.id)}
+            >
+              {t("editText")}
+            </button>
+          )}
           <button
             type="button"
             className="btn-secondary btn px-2 py-1"
@@ -1271,7 +1433,18 @@ export function PdfEditor({
       </div>
       {tool === "whiteout" && mode !== "redactar" && <p className="muted text-sm">{t("whiteoutHint")}</p>}
       {mode === "redactar" && <p className="muted text-sm">{t("redactHint")}</p>}
-      {tool === "polygon" && <p className="muted text-sm">{t("polygonHint")}</p>}
+      {/* Las ayudas dependen del puntero principal: la que no toca se oculta del todo (también al lector). */}
+      {tool === "polygon" && (
+        <>
+          <p className="muted text-sm pointer-coarse:hidden">{t("polygonHint")}</p>
+          <p className="muted hidden text-sm pointer-coarse:block">{t("polygonHintTouch")}</p>
+        </>
+      )}
+      <p className="muted text-sm pointer-coarse:hidden">{t("keyboardHint")}</p>
+      <p className="muted hidden text-sm pointer-coarse:block">{t("touchHint")}</p>
+      <p className="sr-only" role="status" data-canvas-status>
+        {said}
+      </p>
       {mode === "editar" && <p className="muted text-sm">{t("noRewrite")}</p>}
       {imageError && (
         <p role="alert" className="text-sm text-danger">
@@ -1583,9 +1756,10 @@ export function PdfEditor({
           />
         )}
 
-        <div className="flex flex-1 flex-col items-center gap-6">
+        <div ref={area.ref} className="flex flex-1 flex-col items-center gap-6">
           {pages.map((page, i) => {
             const { width: W, height: H } = shownSize(page);
+            const zone = zoneOf(page);
             const sideways = page.rotate === 90 || page.rotate === 270;
             const fields =
               form && page.source !== null && page.rotate === 0
@@ -1599,6 +1773,8 @@ export function PdfEditor({
                 style={{ aspectRatio: `${W} / ${H}` }}
                 role="group"
                 aria-label={t("page", { n: i + 1 })}
+                // Recibe el foco al borrar con el teclado el último objeto de la página.
+                tabIndex={-1}
               >
                 {page.image && (
                   <img
@@ -1615,16 +1791,24 @@ export function PdfEditor({
                     }}
                   />
                 )}
+                {/* Con «Seleccionar y mover», el dedo desplaza la página fuera de los objetos (useCanvasArea); al
+                    dibujar, no. */}
                 <svg
+                  data-lienzo
                   viewBox={`0 0 ${W} ${H}`}
-                  className="absolute inset-0 h-full w-full touch-none"
+                  className={`absolute inset-0 h-full w-full ${tool === "select" ? "touch-manipulation" : "touch-none"}`}
                   style={{ cursor: tool === "select" ? "default" : "crosshair" }}
                   onPointerDown={onPointerDown(i)}
                   onPointerMove={onPointerMove(i)}
                   onPointerUp={onPointerUp(i)}
+                  // El navegador cancela el puntero si el gesto pasa a desplazar la página: se cierra el arrastre.
+                  onPointerCancel={() => {
+                    clearOnUp.current = false;
+                    onPointerUp(i)();
+                  }}
                   onDoubleClick={(e) => {
                     if (tool === "polygon") {
-                      finishPolygon(i)();
+                      finishPolygon();
                       return;
                     }
                     const id = (e.target as Element).closest("[data-id]")?.getAttribute("data-id");
@@ -1648,10 +1832,47 @@ export function PdfEditor({
                       pointerEvents="none"
                     />
                   ))}
+                  {/* Cada objeto se elige con Tab (al recibir el foco) y se mueve, cambia de tamaño o se borra con el
+                      teclado (lib/canvas-keys), como los campos del diseñador de formularios. */}
                   {page.objects.map((obj) => (
-                    <ObjectView key={obj.id} obj={obj} editing={editing === obj.id} redaction={mode === "redactar"} />
+                    <g
+                      key={obj.id}
+                      data-obj={obj.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={objectLabel(obj, i)}
+                      aria-pressed={selected?.page === i && selected.id === obj.id}
+                      onFocus={() => {
+                        setCurrent(i);
+                        if (selected?.page !== i || selected.id !== obj.id) setSelected({ page: i, id: obj.id });
+                      }}
+                      onKeyDown={(e) => {
+                        if (editing === obj.id) return;
+                        const action = canvasKeyAction(e, {
+                          resizable: canResize(obj),
+                          editable: obj.type === "text" || obj.type === "note",
+                        });
+                        if (!action) return;
+                        e.preventDefault();
+                        applyKey(i, obj.id, action, true);
+                      }}
+                    >
+                      <ObjectView obj={obj} editing={editing === obj.id} redaction={mode === "redactar"} />
+                    </g>
                   ))}
-                  {selected?.page === i && selectedObj && !editing && <SelectionView obj={selectedObj} />}
+                  {selected?.page === i && selectedObj && !editing && <SelectionView obj={selectedObj} zone={zone} />}
+                  {/* El primer vértice del polígono en curso: pulsarlo lo cierra. */}
+                  {polygon?.page === i && draftPolygon?.type === "polygon" && (
+                    <circle
+                      cx={draftPolygon.points[0][0]}
+                      cy={draftPolygon.points[0][1]}
+                      r={zone / 4}
+                      fill={polygonVertexCount >= 3 ? "#c9620a" : "#fff"}
+                      stroke="#c9620a"
+                      strokeWidth={zone / 16}
+                      pointerEvents="none"
+                    />
+                  )}
                   {page.objects
                     .filter((o) => o.id === editing)
                     .map((obj) => {

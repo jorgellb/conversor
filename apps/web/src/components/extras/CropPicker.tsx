@@ -99,7 +99,9 @@ export function CropPicker({
         className="relative cursor-crosshair touch-none select-none self-start"
         style={{ width: width, height }}
         data-crop-preview
-        role="application"
+        // Una imagen con nombre: con el teclado (y el lector de pantalla) los márgenes se escriben en sus campos de las
+        // opciones, que este recuadro rellena. Antes era role="application" sin foco ni teclas, que no lleva a nada.
+        role="img"
         aria-label={t("label")}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);

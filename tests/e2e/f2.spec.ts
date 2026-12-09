@@ -96,7 +96,10 @@ test("montar-pdf: mover páginas entre documentos y guardar cada uno", async ({ 
   const dos = page.locator('[data-column="dos"]');
   await expect(uno.locator("[data-card]")).toHaveCount(3, { timeout: 30_000 });
   await expect(dos.locator("[data-card]")).toHaveCount(1);
-  await uno.locator('[data-card="uno.pdf#3"]').getByLabel("Mover a…").selectOption({ label: "dos" });
+  await uno
+    .locator('[data-card="uno.pdf#3"]')
+    .getByLabel("Mover uno.pdf · 3 a otro documento")
+    .selectOption({ label: "dos" });
   await expect(dos.locator("[data-card]")).toHaveCount(2);
   await dos.locator('[data-card="dos.pdf#1"]').getByRole("button", { name: "Girar 90°" }).click();
   await page.getByRole("button", { name: "Guardar los documentos" }).click();

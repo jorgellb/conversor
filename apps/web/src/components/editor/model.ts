@@ -204,6 +204,146 @@ export function toEditObject(obj: Obj): EditObject {
   return rest as EditObject;
 }
 
+/** Objetos que cambian de tamaño con el asa de la esquina (y con Alt + flechas). */
+export const RESIZABLE: Obj["type"][] = [
+  "text",
+  "rect",
+  "ellipse",
+  "whiteout",
+  "image",
+  "check",
+  "cross",
+  "highlight",
+  "underline",
+  "strikeout",
+];
+
+/**
+ * Alt + flechas: cambia el tamaño como el asa de la esquina; en una línea o una flecha mueve su extremo final (lo que
+ * hace su segunda asa).
+ */
+export function resizeBy(obj: Obj, dw: number, dh: number): Obj {
+  if (obj.type === "line" || obj.type === "arrow") return { ...obj, x2: obj.x2 + dw, y2: obj.y2 + dh };
+  if (!RESIZABLE.includes(obj.type)) return obj;
+  const box = bbox(obj);
+  return resizeObj(obj, box.width + dw, box.height + dh);
+}
+
+/**
+ * Polígono en curso: los vértices puestos más el que sigue al puntero. Se cierra al pulsar cerca del primero (lo
+ * que se hace con el dedo, donde no hay doble clic) si ya tiene tres vértices; `radius` en unidades de la página.
+ */
+export function closesPolygon(points: [number, number][], [x, y]: [number, number], radius: number): boolean {
+  const placed = points.slice(0, -1);
+  if (placed.length < 3) return false;
+  return Math.hypot(x - placed[0][0], y - placed[0][1]) <= radius;
+}
+
+/** Vértices definitivos de un polígono en curso: sin el que sigue al puntero ni los repetidos (el doble clic). */
+export function polygonVertices(points: [number, number][]): [number, number][] {
+  return points
+    .slice(0, -1)
+    .filter((p, i, arr) => i === 0 || Math.hypot(p[0] - arr[i - 1][0], p[1] - arr[i - 1][1]) > 1);
+}
+
+/** Las páginas con el polígono en curso terminado (o quitado, si no llega a tres vértices). */
+export function closePolygonIn(pages: EditorPage[], draft: { page: number; id: string }): EditorPage[] {
+  return pages.map((p, i) =>
+    i !== draft.page
+      ? p
+      : {
+          ...p,
+          objects: p.objects.flatMap((o) => {
+            if (o.id !== draft.id || o.type !== "polygon") return [o];
+            const points = polygonVertices(o.points);
+            return points.length >= 3 ? [{ ...o, points }] : [];
+          }),
+        },
+  );
+}
+
+/**
+ * Objeto nuevo en el centro de una página de W × H, para colocarlo con el teclado (un botón de herramienta pulsado con
+ * Intro o Espacio, como en el diseñador de formularios): luego se mueve con las flechas. `null` si la herramienta no
+ * crea nada así (elegir, mano alzada, imagen y firma, que tienen su propio camino).
+ */
+export function centeredObj(
+  tool: Tool,
+  W: number,
+  H: number,
+  style: Style,
+  { id, today, redactColor }: { id: string; today: string; redactColor?: string },
+): Obj | null {
+  const cx = W / 2;
+  const cy = H / 2;
+  const box = (w: number, h: number) => ({ x: cx - w / 2, y: cy - h / 2, width: w, height: h });
+  const shape = { stroke: style.color, fill: style.fill, strokeWidth: style.strokeWidth, opacity: style.opacity };
+  const text = {
+    font: style.font,
+    size: style.size,
+    color: style.color,
+    bold: style.bold,
+    italic: style.italic,
+    opacity: style.opacity,
+  };
+  // El texto no tiene alto: lo da el número de líneas.
+  const line = (w: number) => ({ x: cx - w / 2, y: cy - style.size * 0.6, width: w });
+  switch (tool) {
+    case "text":
+      return { id, type: "text", ...line(220), text: "", align: style.align, ...text };
+    case "date":
+      return { id, type: "text", ...line(style.size * 7), text: today, align: "left", ...text };
+    case "note":
+      return { id, type: "note", x: cx - 10, y: cy - 10, text: "", color: "#FFD54F" };
+    case "check":
+    case "cross": {
+      const size = Math.max(10, style.size);
+      return { id, type: tool, x: cx - size / 2, y: cy - size / 2, size, color: style.color };
+    }
+    case "rect":
+    case "ellipse":
+      return { id, type: tool, ...box(160, 80), ...shape };
+    case "whiteout":
+      return { id, type: "whiteout", ...box(160, 40), color: redactColor ?? style.fill ?? "#FFFFFF" };
+    case "highlight":
+    case "underline":
+    case "strikeout":
+      return {
+        id,
+        type: tool,
+        ...box(160, 18),
+        color: tool === "highlight" && style.color === "#000000" ? "#FFEB3B" : style.color,
+        opacity: tool === "highlight" ? Math.min(style.opacity, 0.5) : style.opacity,
+      };
+    case "line":
+    case "arrow":
+      return {
+        id,
+        type: tool,
+        x1: cx - 60,
+        y1: cy,
+        x2: cx + 60,
+        y2: cy,
+        stroke: style.color,
+        strokeWidth: style.strokeWidth,
+        opacity: style.opacity,
+      };
+    case "polygon": {
+      // Un pentágono de 50 puntos de radio con un vértice arriba, con su caja centrada (la punta sube más de lo que
+      // bajan los vértices de abajo).
+      const r = 50;
+      const shift = (r - r * Math.cos(Math.PI / 5)) / 2;
+      const points = Array.from({ length: 5 }, (_, i): [number, number] => {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        return [Math.round((cx + r * Math.cos(a)) * 100) / 100, Math.round((cy + shift + r * Math.sin(a)) * 100) / 100];
+      });
+      return { id, type: "polygon", points, ...shape };
+    }
+    default:
+      return null;
+  }
+}
+
 export function formatToday(locale: string): string {
   return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "es-ES", {
     day: "2-digit",

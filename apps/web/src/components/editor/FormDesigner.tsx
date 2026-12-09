@@ -16,6 +16,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
+import { canvasKeyAction, cornerZone, handleZone, roundBox } from "@/lib/canvas-keys";
 import { askWorker, runInBrowser } from "@/lib/client-runner";
 import { detailText, errorText, toolErrorParts } from "@/lib/error-text";
 import { takeHandOff } from "@/lib/handoff";
@@ -25,6 +26,8 @@ import type { ClientSpec } from "@/lib/registry";
 import { getConfig } from "@/lib/runtime";
 import { runServerJob } from "@/lib/server-job";
 import { STICKY_BAR_END, STICKY_BAR_ROW, STICKY_BAR_TOP, stickyBarRef } from "@/lib/sticky-bar";
+import { useCanvasArea } from "@/lib/use-canvas-area";
+import { useCoarsePointer } from "@/lib/use-coarse-pointer";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { FileSources } from "../extras/FileSources";
@@ -86,6 +89,8 @@ type Status =
 
 interface Drag {
   moved?: boolean;
+  /** Pulsado con Mayúsculas (o con «Elegir varios») sobre uno ya elegido: si no se arrastra, sale de la selección. */
+  toggleOff?: boolean;
   mode: "move" | "resize" | "draw";
   page: number;
   start: [number, number];
@@ -186,8 +191,18 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
   const [detecting, setDetecting] = useState(false);
   const [found, setFound] = useState<number | null>(null);
   const [signed, setSigned] = useState(false);
+  // «Elegir varios»: cada toque o Intro añade o quita un campo de la selección (Mayúsculas no existe en el dedo).
+  const [multi, setMulti] = useState(false);
+  // Lo que se anuncia al lector de pantalla tras una tecla.
+  const [said, setSaid] = useState("");
   const drag = useRef<Drag | null>(null);
+  // Un toque en un hueco de la página quita la selección al levantar el dedo, no al apoyarlo: si el gesto acaba
+  // desplazando la página (pointercancel), la selección se queda y sus propiedades siguen a la vista.
+  const clearOnUp = useRef(false);
   const turnstileBox = useRef<HTMLDivElement>(null);
+  const coarse = useCoarsePointer();
+  // Sin herramienta de campo, la página se desplaza con el dedo salvo si el toque empieza en un campo o en su asa.
+  const area = useCanvasArea((target) => Boolean(target.closest("[data-handle]") || target.closest("[data-field]")));
   const resultLink = useFocusWhenLost<HTMLAnchorElement>(status.kind === "done" ? status : null);
 
   const open = useCallback(async (f: File, pw: Record<string, string> = {}) => {
@@ -332,44 +347,77 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
     setKind("select");
   }
 
-  /** Teclado (8.3): flechas mueven (Mayúsculas: 10 pt; Alt: cambian el tamaño), Supr borra. */
+  /**
+   * Teclado (8.3, lib/canvas-keys): flechas mueven (Mayúsculas: 10 pt; Alt: cambian el tamaño), Supr borra, Escape quita
+   * la selección (y «Elegir varios») y Mayúsculas + Intro o Espacio (o Intro con «Elegir varios») añade o quita el campo
+   * de la selección. Si el campo con el foco está entre los elegidos, se mueven todos los de su página, como al
+   * arrastrar.
+   */
   function onFieldKey(e: React.KeyboardEvent, id: string) {
     const item = items.find((i) => i.id === id);
     if (!item) return;
-    if (e.key === "Delete" || e.key === "Backspace") {
+    if ((e.key === "Enter" || e.key === " ") && (e.shiftKey || multi) && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
-      deleteSelected();
+      // Sin «Elegir varios», Mayúsculas + Intro lo enciende con este campo elegido: Tab ya no suelta la selección e
+      // Intro añade o quita los siguientes.
+      const next = !selected.includes(id) ? [...selected, id] : multi ? selected.filter((x) => x !== id) : selected;
+      setMulti(true);
+      setSelected(next);
+      setSaid(t("picked", { n: next.length }));
       return;
     }
-    const step = e.shiftKey ? 10 : 1;
-    const delta: Record<string, [number, number]> = {
-      ArrowLeft: [-step, 0],
-      ArrowRight: [step, 0],
-      ArrowUp: [0, -step],
-      ArrowDown: [0, step],
-    };
-    const move = delta[e.key];
-    if (!move || item.locked) return;
+    const action = canvasKeyAction(e, { resizable: true });
+    if (!action) return;
     e.preventDefault();
+    if (action.kind === "delete") {
+      const targets = selected.includes(id) ? selected : [id];
+      const gone = items.filter((i) => targets.includes(i.id));
+      const page = items.filter((i) => i.page === item.page);
+      // El foco pasa al campo siguiente de la página que no se borra (o al anterior).
+      const at = page.findIndex((i) => i.id === id);
+      const next = [...page.slice(at + 1), ...page.slice(0, at).reverse()].find((i) => !targets.includes(i.id));
+      commit(
+        items.filter((i) => !targets.includes(i.id)),
+        [...removed, ...gone.filter((i) => i.existing).map((i) => i.existing!)],
+      );
+      setSelected([]);
+      setSaid(t("fieldDeleted", { n: gone.length, name: item.name }));
+      requestAnimationFrame(() => {
+        const el = next ? document.querySelector<SVGElement>(`[data-field="${next.id}"]`) : null;
+        (el ?? document.getElementById(`formulario-pagina-${item.page}`))?.focus();
+      });
+      return;
+    }
+    if (action.kind === "deselect") {
+      setSelected([]);
+      setMulti(false);
+      setSaid(t("selectionCleared"));
+      return;
+    }
+    if (action.kind === "edit") return;
+    if (item.locked) return;
+    const targets = selected.includes(id) ? selected : [id];
+    if (!selected.includes(id)) setSelected([id]);
     const P = pages[item.page];
-    commit(
-      items.map((i) => {
-        if (i.id !== id) return i;
-        if (e.altKey)
-          return {
-            ...i,
-            width: Math.max(6, Math.min(P.width - i.x, i.width + move[0])),
-            height: Math.max(6, Math.min(P.height - i.y, i.height + move[1])),
-            moved: true,
-          };
-        return {
-          ...i,
-          x: Math.max(0, Math.min(P.width - i.width, i.x + move[0])),
-          y: Math.max(0, Math.min(P.height - i.height, i.y + move[1])),
-          moved: true,
-        };
-      }),
-    );
+    const next = items.map((i) => {
+      if (!targets.includes(i.id) || i.locked || i.page !== item.page) return i;
+      if (action.kind === "resize") {
+        const width = Math.max(6, Math.min(P.width - i.x, i.width + action.dw));
+        const height = Math.max(6, Math.min(P.height - i.y, i.height + action.dh));
+        return { ...i, width, height: i.type === "checkbox" ? width : height, moved: true };
+      }
+      return {
+        ...i,
+        x: Math.max(0, Math.min(P.width - i.width, i.x + action.dx)),
+        y: Math.max(0, Math.min(P.height - i.height, i.y + action.dy)),
+        moved: true,
+      };
+    });
+    // Una tecla mantenida es un solo paso para «Deshacer».
+    if (action.first) commit(next);
+    else setItems(next);
+    const moved = next.find((i) => i.id === id)!;
+    setSaid(t("position", roundBox(moved)));
   }
 
   // --- Ratón y táctil ---
@@ -388,12 +436,14 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
       return;
     }
     if (!id) {
-      setSelected([]);
+      if (e.pointerType === "mouse") setSelected([]);
+      else clearOnUp.current = true;
       return;
     }
     const item = items.find((i) => i.id === id);
     if (!item) return;
-    const next = e.shiftKey
+    const additive = e.shiftKey || multi;
+    const next = additive
       ? selected.includes(id)
         ? selected
         : [...selected, id]
@@ -401,11 +451,12 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
         ? selected
         : [id];
     setSelected(next);
+    const toggleOff = additive && !handle && selected.includes(id);
     if (item.locked && !handle) {
-      drag.current = null;
+      drag.current = toggleOff ? { mode: "move", page, start: [x, y], orig: items, id, toggleOff } : null;
       return;
     }
-    drag.current = { mode: handle ? "resize" : "move", page, start: [x, y], orig: items, id };
+    drag.current = { mode: handle ? "resize" : "move", page, start: [x, y], orig: items, id, toggleOff };
   };
 
   const onPointerMove = (page: number) => (e: React.PointerEvent<SVGSVGElement>) => {
@@ -416,6 +467,8 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
     const [x, y] = [Math.max(0, Math.min(P.width, rx)), Math.max(0, Math.min(P.height, ry))];
     const [dx, dy] = [x - d.start[0], y - d.start[1]];
     if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true;
+    // Un campo bloqueado no se mueve, ni arrastra a los demás elegidos.
+    if (d.mode === "move" && d.orig.find((i) => i.id === d.id)?.locked) return;
     setItems(
       d.orig.map((i) => {
         if (d.mode === "draw" && i.id === d.id) {
@@ -446,9 +499,18 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
   };
 
   const onPointerUp = () => () => {
+    if (clearOnUp.current) {
+      clearOnUp.current = false;
+      setSelected([]);
+    }
     const d = drag.current;
     drag.current = null;
     if (!d) return;
+    if (d.toggleOff && !d.moved) {
+      // Un toque sin arrastrar sobre uno ya elegido lo quita de la selección.
+      setSelected((sel) => sel.filter((x) => x !== d.id));
+      return;
+    }
     if (d.mode === "draw") {
       // Un clic sin arrastrar crea el campo con su tamaño de siempre.
       const next = items.map((i) => {
@@ -783,6 +845,18 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
           </button>
         ))}
         <span className="mx-1 h-6 w-px" style={{ background: "var(--line)" }} />
+        {/* Lo que con el ratón es Mayúsculas + clic: con el dedo cada toque añade o quita un campo de la selección. */}
+        <button
+          type="button"
+          aria-pressed={multi}
+          className={`${multi ? "btn" : "btn-secondary btn"} px-2 py-1 text-sm`}
+          onClick={() => {
+            setMulti(!multi);
+            setKind("select");
+          }}
+        >
+          {t("pickSeveral")}
+        </button>
         <button
           type="button"
           className="btn-secondary btn px-2 py-1 text-sm"
@@ -833,6 +907,9 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
           (también para el lector de pantalla). */}
       <p className="muted text-sm pointer-coarse:hidden">{t("keyboardHint")}</p>
       <p className="muted hidden text-sm pointer-coarse:block">{t("touchHint")}</p>
+      <p className="sr-only" role="status" data-canvas-status>
+        {said}
+      </p>
       {found !== null && (
         <p className="card flex flex-wrap items-center gap-2 p-3 text-sm" role="status">
           {found ? t("found", { n: found }) : t("foundNone")}
@@ -868,92 +945,115 @@ export function FormDesigner({ spec, startBlank = false }: { spec: ClientSpec; s
       )}
 
       <div className="flex flex-col gap-4 lg:flex-row">
-        <div className="flex flex-1 flex-col items-center gap-6">
-          {pages.map((page, index) => (
-            <div
-              key={page.key}
-              className="relative w-full max-w-[900px] overflow-hidden bg-white shadow"
-              style={{ aspectRatio: `${page.width} / ${page.height}` }}
-              role="group"
-              aria-label={t("page", { n: index + 1 })}
-            >
-              {page.image && (
-                <img
-                  src={page.image}
-                  alt=""
-                  draggable={false}
-                  className="pointer-events-none absolute inset-0 h-full w-full select-none"
-                />
-              )}
-              <svg
-                viewBox={`0 0 ${page.width} ${page.height}`}
-                className="absolute inset-0 h-full w-full touch-none"
-                style={{ cursor: kind === "select" ? "default" : "crosshair" }}
-                onPointerDown={onPointerDown(index)}
-                onPointerMove={onPointerMove(index)}
-                onPointerUp={onPointerUp()}
-                onPointerCancel={onPointerUp()}
+        <div ref={area.ref} className="flex flex-1 flex-col items-center gap-6">
+          {pages.map((page, index) => {
+            // Zona útil del asa: 24 px de pantalla (32 con el dedo) en puntos de esta página.
+            const zone = handleZone(area.width ? page.width / Math.min(900, area.width) : 1, coarse);
+            return (
+              <div
+                key={page.key}
+                id={`formulario-pagina-${index}`}
+                className="relative w-full max-w-[900px] overflow-hidden bg-white shadow"
+                style={{ aspectRatio: `${page.width} / ${page.height}` }}
+                role="group"
+                aria-label={t("page", { n: index + 1 })}
+                // Recibe el foco al borrar con el teclado el último campo de la página.
+                tabIndex={-1}
               >
-                {items
-                  .filter((i) => i.page === index)
-                  .map((i) => {
-                    const on = selected.includes(i.id);
-                    const color = i.suggested
-                      ? "rgba(214,120,0,0.9)"
-                      : i.type === "signature"
-                        ? "rgba(120,40,200,0.85)"
-                        : "rgba(0,90,220,0.85)";
-                    return (
-                      <g
-                        key={i.id}
-                        data-field={i.id}
-                        style={{ cursor: i.locked ? "not-allowed" : "move" }}
-                        tabIndex={0}
-                        role="button"
-                        aria-label={`${t(`kind_${i.type === "text" && i.multiline ? "multiline" : i.type}`)}: ${i.name}`}
-                        aria-pressed={on}
-                        onFocus={() => {
-                          if (!selected.includes(i.id)) setSelected([i.id]);
-                        }}
-                        onKeyDown={(e) => onFieldKey(e, i.id)}
-                      >
-                        <rect
-                          x={i.x}
-                          y={i.y}
-                          width={i.width}
-                          height={i.height}
-                          fill={i.suggested ? "rgba(255,170,0,0.15)" : "rgba(0,110,255,0.12)"}
-                          stroke={color}
-                          strokeWidth={on ? 1.6 : 0.8}
-                          strokeDasharray={i.suggested || i.locked ? "3 2" : undefined}
-                        />
-                        <text
-                          x={i.x + 2}
-                          y={i.y + Math.min(i.height - 2, 9)}
-                          fontSize={Math.min(8, Math.max(5, i.height - 3))}
-                          fill={color}
-                          pointerEvents="none"
+                {page.image && (
+                  <img
+                    src={page.image}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 h-full w-full select-none"
+                  />
+                )}
+                {/* Sin herramienta de campo el dedo desplaza la página fuera de los campos (useCanvasArea); al
+                  colocar uno, no. */}
+                <svg
+                  data-lienzo
+                  viewBox={`0 0 ${page.width} ${page.height}`}
+                  className={`absolute inset-0 h-full w-full ${kind === "select" ? "touch-manipulation" : "touch-none"}`}
+                  style={{ cursor: kind === "select" ? "default" : "crosshair" }}
+                  onPointerDown={onPointerDown(index)}
+                  onPointerMove={onPointerMove(index)}
+                  onPointerUp={onPointerUp()}
+                  onPointerCancel={() => {
+                    clearOnUp.current = false;
+                    onPointerUp()();
+                  }}
+                >
+                  {items
+                    .filter((i) => i.page === index)
+                    .map((i) => {
+                      const on = selected.includes(i.id);
+                      const color = i.suggested
+                        ? "rgba(214,120,0,0.9)"
+                        : i.type === "signature"
+                          ? "rgba(120,40,200,0.85)"
+                          : "rgba(0,90,220,0.85)";
+                      return (
+                        <g
+                          key={i.id}
+                          data-field={i.id}
+                          style={{ cursor: i.locked ? "not-allowed" : "move" }}
+                          tabIndex={0}
+                          role="button"
+                          aria-label={`${t(`kind_${i.type === "text" && i.multiline ? "multiline" : i.type}`)}: ${i.name}`}
+                          aria-pressed={on}
+                          onFocus={() => {
+                            // Recorrer con Tab elige cada campo, salvo con «Elegir varios» (o tras Mayúsculas + Intro):
+                            // entonces Intro añade o quita el campo con el foco.
+                            if (!multi && !selected.includes(i.id)) setSelected([i.id]);
+                          }}
+                          onKeyDown={(e) => onFieldKey(e, i.id)}
                         >
-                          {ICON[i.type === "text" && i.multiline ? "multiline" : i.type]} {i.name}
-                        </text>
-                        {on && !i.locked && (
                           <rect
-                            data-handle=""
-                            x={i.x + i.width - 4}
-                            y={i.y + i.height - 4}
-                            width={8}
-                            height={8}
-                            fill="#fff"
+                            x={i.x}
+                            y={i.y}
+                            width={i.width}
+                            height={i.height}
+                            fill={i.suggested ? "rgba(255,170,0,0.15)" : "rgba(0,110,255,0.12)"}
                             stroke={color}
-                            style={{ cursor: "nwse-resize" }}
+                            strokeWidth={on ? 1.6 : 0.8}
+                            strokeDasharray={i.suggested || i.locked ? "3 2" : undefined}
                           />
-                        )}
-                      </g>
-                    );
-                  })}
-              </svg>
-            </div>
-          ))}
+                          <text
+                            x={i.x + 2}
+                            y={i.y + Math.min(i.height - 2, 9)}
+                            fontSize={Math.min(8, Math.max(5, i.height - 3))}
+                            fill={color}
+                            pointerEvents="none"
+                          >
+                            {ICON[i.type === "text" && i.multiline ? "multiline" : i.type]} {i.name}
+                          </text>
+                          {on && !i.locked && (
+                            <>
+                              <rect
+                                x={i.x + i.width - 4}
+                                y={i.y + i.height - 4}
+                                width={8}
+                                height={8}
+                                fill="#fff"
+                                stroke={color}
+                                pointerEvents="none"
+                              />
+                              {/* La zona que se pulsa es mayor que el cuadradito que se ve. */}
+                              <rect
+                                data-handle=""
+                                {...cornerZone([i.x + i.width, i.y + i.height], i, Math.max(8, zone))}
+                                fill="transparent"
+                                style={{ cursor: "nwse-resize" }}
+                              />
+                            </>
+                          )}
+                        </g>
+                      );
+                    })}
+                </svg>
+              </div>
+            );
+          })}
           {!file && (
             <button
               type="button"
