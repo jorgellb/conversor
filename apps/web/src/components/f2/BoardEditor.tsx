@@ -48,6 +48,8 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ name: string; url: string }[] | null>(null);
   const [error, setError] = useState<ErrorParts | null>(null);
+  // Lo que se anuncia al lector de pantalla al cambiar una página de sitio.
+  const [said, setSaid] = useState("");
   // El botón de guardar se desactiva mientras trabaja y el foco se perdía: al terminar va a la primera descarga.
   const firstResult = useFocusWhenLost<HTMLAnchorElement>(result);
 
@@ -95,16 +97,39 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
   const update = (col: string, fn: (cards: Card[]) => Card[]) =>
     setColumns((cols) => cols.map((c) => (c.id === col ? { ...c, cards: fn(c.cards) } : c)));
 
-  /** Cambia una página de sitio dentro de su documento: arrastrar no funciona en el móvil ni con el teclado. */
-  const shift = (col: string, key: string, by: -1 | 1) =>
-    update(col, (cards) => {
-      const at = cards.findIndex((x) => x.key === key);
-      const to = at + by;
-      if (at < 0 || to < 0 || to >= cards.length) return cards;
-      const next = [...cards];
+  /** Nombre de una página para el lector de pantalla y los botones: el que se ve bajo la miniatura. */
+  const cardName = (card: Card) => `${sources[card.file]?.file.name ?? ""} · ${card.page + 1}`;
+
+  /**
+   * Lleva el foco a un control de una página cuando React ya la ha pintado (en su nuevo sitio). Si el botón quedó
+   * desactivado (la página llegó arriba o abajo del todo), al de al lado.
+   */
+  const focusCard = (key: string, control: string, fallback?: string) => {
+    requestAnimationFrame(() => {
+      const card = document.querySelector(`[data-card-key="${key}"]`);
+      const wanted = card?.querySelector<HTMLElement>(`[data-control="${control}"]:not(:disabled)`);
+      const other = fallback ? card?.querySelector<HTMLElement>(`[data-control="${fallback}"]:not(:disabled)`) : null;
+      (wanted ?? other)?.focus();
+    });
+  };
+
+  /**
+   * Cambia una página de sitio dentro de su documento: arrastrar no funciona en el móvil ni con el teclado. El foco se
+   * queda en la misma página y se anuncia su nuevo puesto.
+   */
+  const shift = (col: string, card: Card, by: -1 | 1) => {
+    const cards = columns.find((c) => c.id === col)?.cards ?? [];
+    const at = cards.findIndex((x) => x.key === card.key);
+    const to = at + by;
+    if (at < 0 || to < 0 || to >= cards.length) return;
+    update(col, (cs) => {
+      const next = [...cs];
       [next[at], next[to]] = [next[to], next[at]];
       return next;
     });
+    setSaid(t("movedTo", { name: cardName(card), n: to + 1, count: cards.length }));
+    focusCard(card.key, by < 0 ? "up" : "down", by < 0 ? "down" : "up");
+  };
 
   function moveCard(from: { col: string; key: string }, toCol: string, beforeKey: string | null) {
     setColumns((cols) => {
@@ -219,11 +244,13 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
               {col.cards.map((card, index) => {
                 const src = sources[card.file];
                 const size = src?.pages[card.page] ?? { width: 1, height: 1 };
+                const name = cardName(card);
                 return (
                   <li
                     key={card.key}
                     draggable
                     data-card={`${src?.file.name}#${card.page + 1}`}
+                    data-card-key={card.key}
                     onDragStart={() => setDrag({ col: col.id, key: card.key })}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => {
@@ -255,25 +282,27 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
                       <button
                         type="button"
                         className="btn-secondary btn min-h-6 px-2 py-0.5 text-xs"
-                        aria-label={t("moveUp")}
+                        aria-label={t("moveUp", { name })}
+                        data-control="up"
                         disabled={index === 0}
-                        onClick={() => shift(col.id, card.key, -1)}
+                        onClick={() => shift(col.id, card, -1)}
                       >
                         ↑
                       </button>
                       <button
                         type="button"
                         className="btn-secondary btn min-h-6 px-2 py-0.5 text-xs"
-                        aria-label={t("moveDown")}
+                        aria-label={t("moveDown", { name })}
+                        data-control="down"
                         disabled={index === col.cards.length - 1}
-                        onClick={() => shift(col.id, card.key, 1)}
+                        onClick={() => shift(col.id, card, 1)}
                       >
                         ↓
                       </button>
                       <button
                         type="button"
                         className="btn-secondary btn min-h-6 px-2 py-0.5 text-xs"
-                        aria-label={t("rotate")}
+                        aria-label={t("rotate", { name })}
                         onClick={() =>
                           update(col.id, (cs) =>
                             cs.map((x) => (x.key === card.key ? { ...x, rotate: ((x.rotate + 90) % 360) as Rot } : x)),
@@ -285,7 +314,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
                       <button
                         type="button"
                         className="btn-secondary btn min-h-6 px-2 py-0.5 text-xs"
-                        aria-label={t("duplicate")}
+                        aria-label={t("duplicate", { name })}
                         onClick={() =>
                           update(col.id, (cs) =>
                             cs.flatMap((x) => (x.key === card.key ? [x, { ...x, key: uid("p") }] : [x])),
@@ -297,18 +326,31 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
                       <button
                         type="button"
                         className="btn-secondary btn min-h-6 px-2 py-0.5 text-xs"
-                        aria-label={t("deletePage")}
-                        onClick={() => update(col.id, (cs) => cs.filter((x) => x.key !== card.key))}
+                        aria-label={t("deletePage", { name })}
+                        data-control="delete"
+                        onClick={() => {
+                          // El foco pasa a la página siguiente (o a la anterior) en lugar de perderse.
+                          const neighbour = col.cards[index + 1] ?? col.cards[index - 1];
+                          update(col.id, (cs) => cs.filter((x) => x.key !== card.key));
+                          setSaid(t("deleted", { name }));
+                          if (neighbour) focusCard(neighbour.key, "delete");
+                        }}
                       >
                         ✕
                       </button>
                       {columns.length > 1 && (
                         <select
                           className="field min-h-6 w-auto px-1 py-0 text-xs"
-                          aria-label={t("moveTo")}
+                          aria-label={t("moveToLabel", { name })}
+                          data-control="move-to"
                           value=""
                           onChange={(e) => {
-                            if (e.target.value) moveCard({ col: col.id, key: card.key }, e.target.value, null);
+                            const target = columns.find((c) => c.id === e.target.value);
+                            if (!target) return;
+                            moveCard({ col: col.id, key: card.key }, target.id, null);
+                            setSaid(t("movedToDoc", { name, doc: target.name }));
+                            // La página sigue teniendo el foco, ahora al final del otro documento.
+                            focusCard(card.key, "move-to");
                           }}
                         >
                           <option value="">{t("moveTo")}</option>
@@ -329,6 +371,9 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
           </section>
         ))}
       </div>
+      <p className="sr-only" role="status">
+        {said}
+      </p>
       {columns.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
           <button
