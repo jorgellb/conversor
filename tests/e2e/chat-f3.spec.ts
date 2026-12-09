@@ -130,15 +130,30 @@ test("chat-pdf: prepara el documento, responde por trozos con las páginas y man
   const prepare = page.getByRole("button", { name: "Preparar el documento", exact: true });
   await page.locator("[data-chat-file]").setInputFiles({ name: "acta.pdf", mimeType: "application/pdf", buffer: PDF });
   await expect(prepare).toBeDisabled(); // falta el consentimiento
+  // Y dice por qué.
+  await expect(prepare).toHaveAccessibleDescription(
+    "Para prepararlo, completa antes lo que pide el recuadro de IA de arriba.",
+  );
   await page.locator("[data-ai-consent]").check();
   await prepare.click();
   await expect(page.locator("[data-chat-ready]")).toContainText("Listo para preguntar sobre «acta.pdf» (páginas 1–3).");
   const input = page.locator("[data-chat-input]");
+  // El foco va al cuadro de la pregunta; un ejemplo solo se escribe en él (cada pregunta gasta una petición).
+  await expect(input).toBeFocused();
+  await page.getByRole("button", { name: "¿De qué trata el documento?" }).click();
+  await expect(input).toHaveValue("¿De qué trata el documento?");
+  await expect(input).toBeFocused();
+  expect(asked).toHaveLength(0);
   await input.fill("¿Cuándo vence el contrato?");
   await input.press("Enter");
   const answer = page.locator('[data-chat-message="assistant"]').last();
   await expect(answer).toContainText("El contrato vence el 31 de marzo de 2027 (pág. 2).");
   await expect(answer.locator("[data-chat-pages]")).toHaveText("Páginas: 2");
+  // El lector de pantalla oye la respuesta entera al terminar, no cada trozo.
+  await expect(page.getByRole("status").filter({ hasText: "Respuesta: El contrato vence" })).toHaveText(
+    "Respuesta: El contrato vence el 31 de marzo de 2027 (pág. 2). Páginas: 2",
+  );
+  await expect(page.getByRole("button", { name: "¿De qué trata el documento?" })).toHaveCount(0);
   expect(asked[0]).toMatchObject({
     job_id: "c1",
     message: "¿Cuándo vence el contrato?",
@@ -147,6 +162,7 @@ test("chat-pdf: prepara el documento, responde por trozos con las páginas y man
   });
   await input.fill("¿Y quién lo firma?");
   await page.getByRole("button", { name: "Preguntar", exact: true }).click();
+  await expect(input).toBeFocused(); // el botón se desactiva mientras responde y el foco no se pierde
   await expect(page.locator('[data-chat-message="assistant"]')).toHaveCount(2);
   expect(asked[1]).toMatchObject({
     history: [
