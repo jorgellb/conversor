@@ -1,10 +1,28 @@
 // Defectos encontrados al revisar los textos de ayuda (2026-12-09): el orden de organizar-pdf, los ZIP que no declaraba el
 // registro y la contraseña escrita en las opciones de las herramientas que también van al servidor.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { runClientTool } from "../src/index";
 import { parsePageOrder } from "../src/ranges";
 import { makePdf, widths } from "./helpers";
+import { JPEG_40x20, PNG_30x30, b64 } from "./images.fixture";
+
+type Tool = {
+  slug_es: string;
+  outputs: string[];
+  options_schema: { properties: Record<string, { default?: unknown }> };
+};
+const REGISTRY: Tool[] = JSON.parse(
+  readFileSync(path.join(import.meta.dirname, "..", "..", "registry", "registry.json"), "utf-8"),
+).tools;
+
+function defaults(slug: string): Record<string, unknown> {
+  const tool = REGISTRY.find((t) => t.slug_es === slug)!;
+  return Object.fromEntries(Object.entries(tool.options_schema.properties).map(([k, p]) => [k, p.default ?? null]));
+}
 
 describe("organizar-pdf: el orden admite rangos", () => {
   it("despliega los rangos, también hacia atrás, y respeta repeticiones", () => {
@@ -34,5 +52,36 @@ describe("organizar-pdf: el orden admite rangos", () => {
     await expect(
       runClientTool("organizar-pdf", [file], { orden: "1-9", invertir: false, intercalar: false }),
     ).rejects.toMatchObject({ code: "INVALID_OPTIONS" });
+  });
+});
+
+describe("las que devuelven un ZIP con varios archivos lo declaran en el registro", () => {
+  const pdfTools: [string, Record<string, unknown>][] = [
+    ["eliminar-paginas-pdf", { paginas: "1" }],
+    ["organizar-pdf", {}],
+    ["numerar-paginas-pdf", {}],
+    ["marca-de-agua-pdf", {}],
+  ];
+  it.each(pdfTools)("%s", async (slug, extra) => {
+    const files = [await makePdf("a.pdf", 2), await makePdf("b.pdf", 2)];
+    const res = await runClientTool(slug, files, { ...defaults(slug), ...extra });
+    expect(res.outputs.some((o) => o.name.endsWith(".zip"))).toBe(true);
+    expect(REGISTRY.find((t) => t.slug_es === slug)!.outputs).toContain("zip");
+  });
+
+  it.each(["imagenes-a-pdf", "jpg-a-pdf", "png-a-pdf"])("%s sin unir", async (slug) => {
+    const files =
+      slug === "png-a-pdf"
+        ? [
+            { name: "a.png", bytes: b64(PNG_30x30) },
+            { name: "b.png", bytes: b64(PNG_30x30) },
+          ]
+        : [
+            { name: "a.jpg", bytes: b64(JPEG_40x20) },
+            { name: "b.jpg", bytes: b64(JPEG_40x20) },
+          ];
+    const res = await runClientTool(slug, files, { ...defaults(slug), unir: false });
+    expect(res.outputs.map((o) => o.name.split(".").pop())).toEqual(["pdf", "pdf", "zip"]);
+    expect(REGISTRY.find((t) => t.slug_es === slug)!.outputs).toEqual(["pdf", "zip"]);
   });
 });

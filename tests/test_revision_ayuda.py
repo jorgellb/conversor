@@ -85,3 +85,27 @@ def test_txt_without_ocr_names_the_ocr_tool(make_ctx, tmp_path):
     src = _blank_pdf(tmp_path / "escaneado.pdf")
     note = run("pdf-a-txt", make_ctx("pdf-a-txt", [src], {"ocr_si_no_hay_texto": False}))[0]["note"]
     assert "«OCR de PDF»" in note and "ocr-pdf" not in note
+
+
+# --- Las que devuelven un ZIP con varios archivos lo declaran en el registro ---------------------------------------------
+
+
+def test_batch_tools_declare_the_zip():
+    tools = _registry_json()
+    for slug in ("imagenes-a-pdf", "png-a-pdf", "jpg-a-pdf", "webp-a-pdf", "gif-a-pdf", "bmp-a-pdf", "tiff-a-pdf",
+                 "eliminar-paginas-pdf", "organizar-pdf", "numerar-paginas-pdf", "marca-de-agua-pdf",
+                 "png-a-jpg", "webp-a-jpg", "comprimir-imagen", "redimensionar-imagen"):
+        assert "zip" in tools[slug]["outputs"], slug
+        assert tools[slug]["outputs"][0] != "zip", slug  # la salida principal sigue siendo la primera
+
+
+def test_images_to_pdf_on_the_server_gives_the_zip_it_declares(make_ctx, tmp_path):
+    from PIL import Image
+
+    files = []
+    for name in ("a.png", "b.png"):
+        Image.new("RGB", (40, 30), "white").save(tmp_path / name)
+        files.append(tmp_path / name)
+    out = run("png-a-pdf", make_ctx("png-a-pdf", files, {"unir": False}))
+    assert [Path(o["name"]).suffix for o in out] == [".pdf", ".pdf", ".zip"]
+    assert {Path(o["name"]).suffix.lstrip(".") for o in out} <= set(_registry_json()["png-a-pdf"]["outputs"])

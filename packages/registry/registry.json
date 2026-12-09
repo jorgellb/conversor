@@ -582,7 +582,8 @@
         "pdf"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -705,7 +706,8 @@
         "pdf"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -776,7 +778,8 @@
         "pdf"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -1080,7 +1083,8 @@
         "jpg"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -4003,7 +4007,8 @@
         "webp"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -4323,7 +4328,8 @@
         "gif"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -4643,7 +4649,8 @@
         "bmp"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -4963,7 +4970,8 @@
         "tiff"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F2",
       "launch": true,
@@ -5288,7 +5296,8 @@
         "tiff"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -5609,7 +5618,8 @@
         "jpg"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -5930,7 +5940,8 @@
         "png"
       ],
       "outputs": [
-        "pdf"
+        "pdf",
+        "zip"
       ],
       "phase": "F1",
       "launch": true,
@@ -7083,7 +7094,8 @@
         "png"
       ],
       "outputs": [
-        "jpg"
+        "jpg",
+        "zip"
       ],
       "phase": "F5",
       "launch": true,
@@ -7154,7 +7166,8 @@
         "webp"
       ],
       "outputs": [
-        "jpg"
+        "jpg",
+        "zip"
       ],
       "phase": "F5",
       "launch": true,
@@ -7229,7 +7242,8 @@
       "outputs": [
         "jpg",
         "png",
-        "webp"
+        "webp",
+        "zip"
       ],
       "phase": "F5",
       "launch": true,
@@ -7340,7 +7354,8 @@
       "outputs": [
         "jpg",
         "png",
-        "webp"
+        "webp",
+        "zip"
       ],
       "phase": "F5",
       "launch": true,
