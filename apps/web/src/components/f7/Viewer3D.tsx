@@ -1,39 +1,32 @@
 "use client";
 // visor-3d (7.20, F7-H, D-257): STL, OBJ+MTL, 3MF, PLY, GLB/glTF y AMF con three.js, sin subir nada. Órbita, vistas,
 // rejilla y medidas de la caja, alambre, sección por un plano, color, medir entre dos puntos y captura PNG.
+// three.js no viaja con la página: llega con la vista (`useThreeView`) al elegir el primer modelo, y todo lo que lo usa
+// lo toma de ella (`view.three`, `view.model3d`).
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
-import * as THREE from "three";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type * as THREE from "three";
 
 import { recordUse } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 
-import {
-  addEnvironment,
-  canvasPng,
-  eachMaterial,
-  formatMm,
-  frameCamera,
-  isModel,
-  loadModel,
-  ModelError,
-  overrideColor,
-  placeOnFloor,
-  type LoadedModel,
-  type ViewAngle,
-} from "./model3d";
-import { useThreeView } from "./useThreeView";
+import type { LoadedModel } from "./model3d";
+import { canvasPng, formatMm, isModel, ModelError, type ViewAngle } from "./model-files";
+import { preloadThree, useThreeView } from "./useThreeView";
 
 type Axis = "x" | "y" | "z";
 const ANGLES: ViewAngle[] = ["isometrico", "frontal", "superior", "lateral"];
 
 export function Viewer3D({ spec }: { spec: ClientSpec }) {
   const t = useTranslations("visor3d");
+  const te = useTranslations("errors");
   const locale = useLocale();
   const [files, setFiles] = useState<File[]>([]);
   const [current, setCurrent] = useState(0);
   const [model, setModel] = useState<LoadedModel | null>(null);
-  const { mountRef, view, failed } = useThreeView(model ? t("canvasModel", { name: model.name }) : t("canvasEmpty"));
+  const { mountRef, view, failed, offline, start } = useThreeView(
+    model ? t("canvasModel", { name: model.name }) : t("canvasEmpty"),
+  );
   const [box, setBox] = useState<THREE.Box3 | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -48,27 +41,38 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
   const [distance, setDistance] = useState<number | null>(null);
   const [status, setStatus] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const helpers = useRef<THREE.Group>(new THREE.Group());
-  const measure = useRef<{ points: THREE.Vector3[]; group: THREE.Group }>({ points: [], group: new THREE.Group() });
-  const plane = useRef(new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0));
+  // Rejilla y caja, marcas de la medida y plano de la sección: objetos de three.js, que se crean con la vista.
+  const parts = useMemo(
+    () =>
+      view && {
+        helpers: new view.three.Group(),
+        marks: new view.three.Group(),
+        plane: new view.three.Plane(new view.three.Vector3(-1, 0, 0), 0),
+      },
+    [view],
+  );
+  const points = useRef<THREE.Vector3[]>([]);
 
   const models = files.filter((f) => isModel(f.name));
+  // Hay modelo elegido pero three.js aún no ha llegado: se ve el mismo velo de «abriendo».
+  const waiting = models.length > 0 && !view && !failed && !offline;
 
   // Abrir el modelo elegido.
   useEffect(() => {
-    if (!view) return;
+    if (!view || !parts) return;
     const main = models[current];
     if (!main) return;
+    const { three, model3d } = view;
     let cancelled = false;
     setLoading(true);
     setError("");
     setDistance(null);
     // Una medida no puede unir puntos de dos modelos (D-260).
-    measure.current.points = [];
-    measure.current.group.clear();
+    points.current = [];
+    parts.marks.clear();
     (async () => {
       try {
-        const loaded = await loadModel(
+        const loaded = await model3d.loadModel(
           main,
           files.filter((f) => f !== main),
           { missing: (name) => t("missing", { name }), ktx2: t("ktx2") },
@@ -78,7 +82,7 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
           loaded.dispose();
           return;
         }
-        const placed = placeOnFloor(loaded.root);
+        const placed = model3d.placeOnFloor(loaded.root);
         setModel((old) => {
           if (old) {
             view.scene.remove(old.root);
@@ -89,10 +93,10 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
         view.scene.add(loaded.root);
         // El entorno (para los materiales metálicos) se calcula con el primer modelo, no al abrir la página: en un
         // equipo sin GPU tarda y bloqueaba la página vacía.
-        if (!view.scene.environment) await addEnvironment(view.scene, view.renderer).catch(() => undefined);
+        if (!view.scene.environment) await model3d.addEnvironment(view.scene, view.renderer).catch(() => undefined);
         setBox(placed);
-        frameCamera(view.camera, placed, "isometrico");
-        view.controls.target.copy(placed.getCenter(new THREE.Vector3()));
+        model3d.frameCamera(view.camera, placed, "isometrico");
+        view.controls.target.copy(placed.getCenter(new three.Vector3()));
         view.controls.update();
         view.invalidate();
         setStatus(t("opened", { name: main.name }));
@@ -113,13 +117,19 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
       cancelled = true;
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, files, current, up]);
+  }, [view, parts, files, current, up]);
+
+  // Sin three.js no hay nada que abrir: se dice que ha fallado la red, y elegir el modelo de nuevo lo vuelve a intentar.
+  useEffect(() => {
+    if (offline) setError(te("NETWORK"));
+  }, [offline, te]);
 
   // Rejilla, caja con medidas y marcas de medición.
   useEffect(() => {
-    if (!view || !box) return;
-    const group = helpers.current;
-    group.remove(measure.current.group);
+    if (!view || !parts || !box) return;
+    const { three } = view;
+    const group = parts.helpers;
+    group.remove(parts.marks);
     group.traverse((o) => {
       const helper = o as THREE.LineSegments;
       if (helper.geometry) helper.geometry.dispose();
@@ -128,23 +138,23 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
     });
     group.clear();
     view.scene.add(group);
-    const size = box.getSize(new THREE.Vector3());
+    const size = box.getSize(new three.Vector3());
     if (grid) {
       const span = Math.max(size.x, size.z) * 1.6;
       const step = span > 1000 ? 100 : span > 200 ? 10 : span > 40 ? 5 : 1;
       const cells = Math.max(2, Math.ceil(span / step));
-      const gridHelper = new THREE.GridHelper(cells * step, cells, 0x9ca3af, 0xd1d5db);
+      const gridHelper = new three.GridHelper(cells * step, cells, 0x9ca3af, 0xd1d5db);
       gridHelper.position.y = box.min.y - size.y * 0.001;
       group.add(gridHelper);
     }
-    if (showBox) group.add(new THREE.Box3Helper(box, 0xe67610));
-    group.add(measure.current.group);
+    if (showBox) group.add(new three.Box3Helper(box, 0xe67610));
+    group.add(parts.marks);
     view.invalidate();
-  }, [view, box, grid, showBox]);
+  }, [view, parts, box, grid, showBox]);
 
   useEffect(() => {
     if (!model || !view) return;
-    eachMaterial(model.root, (m) => {
+    view.model3d.eachMaterial(model.root, (m) => {
       (m as THREE.MeshStandardMaterial).wireframe = wireframe;
     });
     view.invalidate();
@@ -152,8 +162,8 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
 
   useEffect(() => {
     if (!model || !view) return;
-    overrideColor(model.root, color || null);
-    eachMaterial(model.root, (m) => {
+    view.model3d.overrideColor(model.root, color || null);
+    view.model3d.eachMaterial(model.root, (m) => {
       (m as THREE.MeshStandardMaterial).wireframe = wireframe;
     });
     view.invalidate();
@@ -162,30 +172,30 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
 
   // Sección: el plano deja ver lo que queda por debajo de la posición elegida en el eje.
   useEffect(() => {
-    if (!model || !view || !box) return;
+    if (!model || !view || !parts || !box) return;
+    const { three } = view;
     const axis = section
-      ? new THREE.Vector3(section === "x" ? -1 : 0, section === "y" ? -1 : 0, section === "z" ? -1 : 0)
+      ? new three.Vector3(section === "x" ? -1 : 0, section === "y" ? -1 : 0, section === "z" ? -1 : 0)
       : null;
     if (axis) {
       const lo = box.min[section as Axis],
         hi = box.max[section as Axis];
-      plane.current.normal.copy(axis);
-      plane.current.constant = lo + ((hi - lo) * sectionAt) / 100;
+      parts.plane.set(axis, lo + ((hi - lo) * sectionAt) / 100);
     }
-    eachMaterial(model.root, (m) => {
+    view.model3d.eachMaterial(model.root, (m) => {
       const data = m.userData as { side?: THREE.Side };
       data.side ??= m.side; // se devuelve al quitar la sección
-      m.clippingPlanes = axis ? [plane.current] : null;
-      m.side = axis ? THREE.DoubleSide : data.side;
+      m.clippingPlanes = axis ? [parts.plane] : null;
+      m.side = axis ? three.DoubleSide : data.side;
       m.needsUpdate = true;
     });
     view.invalidate();
-  }, [model, view, box, section, sectionAt, color]);
+  }, [model, view, parts, box, section, sectionAt, color]);
 
   const setAngle = useCallback(
     (angle: ViewAngle) => {
       if (!view || !box) return;
-      const center = frameCamera(view.camera, box, angle);
+      const center = view.model3d.frameCamera(view.camera, box, angle);
       view.controls.target.copy(center);
       view.controls.update();
       view.invalidate();
@@ -195,7 +205,8 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
 
   // Medir: dos clics sobre el modelo (sin arrastrar) dan la distancia entre los puntos.
   useEffect(() => {
-    if (!view || !model || !measuring) return;
+    if (!view || !parts || !model || !measuring) return;
+    const { three } = view;
     const canvas = view.renderer.domElement;
     let downAt: [number, number] | null = null;
     const down = (e: PointerEvent) => {
@@ -204,43 +215,44 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
     const upHandler = (e: PointerEvent) => {
       if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
       const rect = canvas.getBoundingClientRect();
-      const pointer = new THREE.Vector2(
+      const pointer = new three.Vector2(
         ((e.clientX - rect.left) / rect.width) * 2 - 1,
         -((e.clientY - rect.top) / rect.height) * 2 + 1,
       );
-      const ray = new THREE.Raycaster();
+      const ray = new three.Raycaster();
       ray.setFromCamera(pointer, view.camera);
       const hit = ray
         .intersectObject(model.root, true)
-        .find((h) => !section || plane.current.distanceToPoint(h.point) >= 0);
+        .find((h) => !section || parts.plane.distanceToPoint(h.point) >= 0);
       if (!hit) return;
-      const m = measure.current;
-      if (m.points.length >= 2) {
-        m.points = [];
-        m.group.traverse((o) => {
+      const marks = parts.marks;
+      if (points.current.length >= 2) {
+        points.current = [];
+        marks.traverse((o) => {
           const obj = o as THREE.Mesh;
           obj.geometry?.dispose();
           (obj.material as THREE.Material | undefined)?.dispose?.();
         });
-        m.group.clear();
+        marks.clear();
       }
-      m.points.push(hit.point.clone());
-      const radius = Math.max(box!.getSize(new THREE.Vector3()).length() / 300, 0.05);
-      const dot = new THREE.Mesh(
-        new THREE.SphereGeometry(radius, 12, 8),
-        new THREE.MeshBasicMaterial({ color: 0xdc2626, depthTest: false }),
+      const chosen = points.current;
+      chosen.push(hit.point.clone());
+      const radius = Math.max(box!.getSize(new three.Vector3()).length() / 300, 0.05);
+      const dot = new three.Mesh(
+        new three.SphereGeometry(radius, 12, 8),
+        new three.MeshBasicMaterial({ color: 0xdc2626, depthTest: false }),
       );
       dot.renderOrder = 10;
       dot.position.copy(hit.point);
-      m.group.add(dot);
-      if (m.points.length === 2) {
-        const line = new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(m.points),
-          new THREE.LineBasicMaterial({ color: 0xdc2626, depthTest: false }),
+      marks.add(dot);
+      if (chosen.length === 2) {
+        const line = new three.Line(
+          new three.BufferGeometry().setFromPoints(chosen),
+          new three.LineBasicMaterial({ color: 0xdc2626, depthTest: false }),
         );
         line.renderOrder = 10;
-        m.group.add(line);
-        const d = m.points[0].distanceTo(m.points[1]);
+        marks.add(line);
+        const d = chosen[0].distanceTo(chosen[1]);
         setDistance(d);
         setStatus(t("distance", { value: formatMm(d, locale) }));
       } else setDistance(null);
@@ -252,15 +264,15 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointerup", upHandler);
     };
-  }, [view, model, measuring, box, section, locale, t]);
+  }, [view, parts, model, measuring, box, section, locale, t]);
 
   useEffect(() => {
     if (measuring) return;
-    measure.current.points = [];
-    measure.current.group.clear();
+    points.current = [];
+    parts?.marks.clear();
     setDistance(null);
     view?.invalidate();
-  }, [measuring, view]);
+  }, [measuring, view, parts]);
 
   async function capture() {
     if (!view || !model) return;
@@ -282,16 +294,28 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
       return;
     }
     setFiles(chosen);
+    setError("");
+    start();
     setCurrent(0);
     setSection("");
     setMeasuring(false);
   }
 
-  const size = box?.getSize(new THREE.Vector3());
+  // Lo mismo que Box3.getSize, sin three.js: la caja de un modelo abierto nunca está vacía.
+  const size = box && { x: box.max.x - box.min.x, y: box.max.y - box.min.y, z: box.max.z - box.min.z };
+  // Acercarse a «Abrir» o arrastrar un archivo adelanta la descarga de three.js (sin crear aún el lienzo).
+  const warmUp = () => void preloadThree().catch(() => undefined);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn" onClick={() => fileRef.current?.click()} data-visor-open>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => fileRef.current?.click()}
+          onPointerEnter={warmUp}
+          onFocus={warmUp}
+          data-visor-open
+        >
           {t("open")}
         </button>
         <input
@@ -324,6 +348,7 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
       <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
         <div
           className="card relative h-[min(70vh,40rem)] min-h-80 overflow-hidden p-0"
+          onDragEnter={warmUp}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
@@ -331,12 +356,12 @@ export function Viewer3D({ spec }: { spec: ClientSpec }) {
           }}
         >
           <div ref={mountRef} className="h-full w-full" data-visor-canvas />
-          {!model && !loading && !failed && (
+          {!model && !loading && !waiting && !failed && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
               <p className="muted">{t("drop")}</p>
             </div>
           )}
-          {loading && (
+          {(loading || waiting) && !failed && (
             // Velo del tema (D-274): el blanco fijo no seguía al tema ni a su contraste.
             <div
               className="absolute inset-0 flex items-center justify-center"

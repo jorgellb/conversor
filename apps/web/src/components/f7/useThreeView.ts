@@ -1,94 +1,85 @@
 "use client";
-// Lienzo de three.js con órbita para los visores (D-257): pinta solo cuando algo cambia (no a 60 fps sin motivo) y se
-// adapta al tamaño de su contenedor.
-import { useEffect, useRef, useState } from "react";
-import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+// Lienzo de three.js con órbita para los visores (D-257), cargado bajo demanda. La página trae solo el caparazón (botón,
+// zona para soltar, controles y el recuadro vacío del lienzo); three.js llega con `import()` cuando el visor lo pide con
+// `start()`, al elegir un modelo, y el lienzo se monta entonces dentro del mismo recuadro, sin mover nada. Antes se
+// cargaba al abrir la página: unos 170 KB comprimidos y una tarea larga de casi 200 ms en un móvil, sin modelo aún.
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { addLights } from "./model3d";
+import type { ThreeView } from "./three-runtime";
 
-export interface ThreeView {
-  renderer: THREE.WebGLRenderer;
-  scene: THREE.Scene;
-  camera: THREE.PerspectiveCamera;
-  controls: OrbitControls;
-  /** Pide un repintado (se junta con los demás del mismo fotograma). */
-  invalidate: () => void;
+export type { ThreeView };
+
+type Runtime = typeof import("./three-runtime");
+let runtime: Promise<Runtime> | null = null;
+
+/**
+ * Empieza a descargar three.js sin crear el lienzo: al acercar el puntero o el foco a «Abrir», o al arrastrar un archivo,
+ * para que el modelo se vea antes. Un fallo de red no se queda guardado: el siguiente intento lo vuelve a pedir.
+ */
+export function preloadThree(): Promise<Runtime> {
+  runtime ??= import("./three-runtime").catch((err: unknown) => {
+    runtime = null;
+    throw err;
+  });
+  return runtime;
 }
 
 /**
  * `label` nombra el lienzo: es él quien recibe el foco (flechas para desplazar la vista, D-260), y un lector de
  * pantalla anunciaba un lienzo sin nombre dentro de la imagen con nombre que lo envolvía.
+ *
+ * `failed`: el navegador no da WebGL. `offline`: no se ha podido descargar three.js; `start()` lo vuelve a intentar.
  */
 export function useThreeView(label: string): {
   mountRef: React.RefObject<HTMLDivElement | null>;
   view: ThreeView | null;
   failed: boolean;
+  offline: boolean;
+  start: () => void;
 } {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [view, setView] = useState<ThreeView | null>(null);
   const [failed, setFailed] = useState(false);
+  const [offline, setOffline] = useState(false);
+  // Cuántas veces se ha pedido el lienzo: 0 mientras no haga falta; sube de nuevo solo tras un fallo de red.
+  const [attempt, setAttempt] = useState(0);
+  const pending = useRef(false);
+
+  const start = useCallback(() => {
+    if (pending.current) return;
+    pending.current = true;
+    setOffline(false);
+    setAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     const mount = mountRef.current;
-    if (!mount) return;
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    } catch {
-      setFailed(true);
-      return;
-    }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.localClippingEnabled = true;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.domElement.className = "block h-full w-full touch-none";
-    mount.appendChild(renderer.domElement);
-    const scene = new THREE.Scene();
-    addLights(scene);
-    const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 10000);
-    camera.position.set(200, 160, 200);
-    const controls = new OrbitControls(camera, renderer.domElement);
-    // También con el teclado: el lienzo se puede enfocar y las flechas desplazan la vista (D-260).
-    renderer.domElement.tabIndex = 0;
-    controls.listenToKeyEvents(renderer.domElement);
-    controls.keyPanSpeed = 20;
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.12;
-    let frame = 0;
-    const draw = () => {
-      frame = 0;
-      // Con amortiguación, la órbita sigue moviéndose unos fotogramas después de soltar.
-      const moving = controls.update();
-      renderer.render(scene, camera);
-      if (moving) invalidate();
-    };
-    const invalidate = () => {
-      if (!frame) frame = requestAnimationFrame(draw);
-    };
-    controls.addEventListener("change", invalidate);
-    const resize = () => {
-      const { clientWidth: w, clientHeight: h } = mount;
-      if (!w || !h) return;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      invalidate();
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(mount);
-    resize();
-    setView({ renderer, scene, camera, controls, invalidate });
+    if (!attempt || !mount) return;
+    let cancelled = false;
+    let dispose: (() => void) | undefined;
+    preloadThree().then(
+      ({ createThreeView }) => {
+        if (cancelled) return;
+        const created = createThreeView(mount);
+        if (!created) {
+          setFailed(true);
+          return;
+        }
+        dispose = created.dispose;
+        setView(created.view);
+      },
+      () => {
+        if (cancelled) return;
+        pending.current = false;
+        setOffline(true);
+      },
+    );
     return () => {
-      observer.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-      controls.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      renderer.domElement.remove();
+      cancelled = true;
+      dispose?.();
       setView(null);
     };
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     const canvas = view?.renderer.domElement;
@@ -97,5 +88,5 @@ export function useThreeView(label: string): {
     canvas.setAttribute("aria-label", label);
   }, [view, label]);
 
-  return { mountRef, view, failed };
+  return { mountRef, view, failed, offline, start };
 }

@@ -2,27 +2,17 @@
 // render-modelo-3d (7.20, F7-H, D-257): una imagen PNG de cada modelo con three.js en el navegador. Un único
 // renderizador fuera de pantalla (con alfa para el fondo transparente) del tamaño pedido; el modelo se encuadra desde el
 // ángulo elegido. WebGL en un OffscreenCanvas dentro de un worker no sirve aquí: el 3MF y el AMF necesitan DOMParser.
+// three.js no viaja con la página: va en `render-model.ts`, que se pide al elegir los modelos (o al acercarse a los
+// botones) y, como tarde, al pulsar «Renderizar».
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import * as THREE from "three";
-import { zipSync } from "three/examples/jsm/libs/fflate.module.js";
 
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 
 import { OptionsForm, defaultsOf } from "../OptionsForm";
-import {
-  addEnvironment,
-  addLights,
-  canvasPng,
-  frameCamera,
-  isModel,
-  loadModel,
-  ModelError,
-  overrideColor,
-  placeOnFloor,
-  type ViewAngle,
-} from "./model3d";
+import { isModel, ModelError } from "./model-files";
+import type { RenderOptions } from "./render-model";
 
 type Values = Record<string, unknown>;
 interface Rendered {
@@ -31,52 +21,24 @@ interface Rendered {
   bytes: Uint8Array;
 }
 
-export interface RenderOptions {
-  tamano: number;
-  angulo: ViewAngle;
-  fondo: "transparente" | "blanco" | "color";
-  color_fondo: string;
-  color_modelo: "original" | "propio";
-  color: string;
-  eje_vertical: "auto" | "y" | "z";
+type RenderLib = typeof import("./render-model");
+let renderLib: Promise<RenderLib> | null = null;
+
+/** El trozo con three.js, una sola vez; un fallo de red no se queda guardado y el siguiente intento lo vuelve a pedir. */
+function loadRenderer(): Promise<RenderLib> {
+  renderLib ??= import("./render-model").catch((err: unknown) => {
+    renderLib = null;
+    throw err;
+  });
+  return renderLib;
 }
 
-/** Pinta un modelo ya cargado en un lienzo de `size` px y devuelve el PNG. */
-export async function renderToPng(root: THREE.Object3D, o: RenderOptions): Promise<Uint8Array> {
-  const size = Math.max(64, Math.min(2048, Number(o.tamano) || 1024));
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  let renderer: THREE.WebGLRenderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
-  } catch {
-    throw new ModelError("NO_WEBGL");
-  }
-  try {
-    renderer.setPixelRatio(1);
-    renderer.setSize(size, size, false);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    const scene = new THREE.Scene();
-    if (o.fondo !== "transparente")
-      scene.background = new THREE.Color(o.fondo === "blanco" ? "#ffffff" : o.color_fondo);
-    addLights(scene);
-    await addEnvironment(scene, renderer);
-    scene.add(root);
-    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 10000);
-    frameCamera(camera, new THREE.Box3().setFromObject(root, true), o.angulo, 1.05);
-    renderer.setClearColor(0x000000, 0);
-    renderer.render(scene, camera);
-    scene.remove(root);
-    return new Uint8Array(await (await canvasPng(canvas)).arrayBuffer());
-  } finally {
-    renderer.dispose();
-    renderer.forceContextLoss();
-  }
-}
+const warmUp = () => void loadRenderer().catch(() => undefined);
 
 export function RenderModelView({ spec }: { spec: ClientSpec }) {
   const t = useTranslations("visor3d");
   const tt = useTranslations("tool");
+  const te = useTranslations("errors");
   const locale = useLocale() as "es" | "en";
   const properties = spec.schema.properties;
   const [values, setValues] = useState<Values>(() => defaultsOf(properties));
@@ -109,6 +71,15 @@ export function RenderModelView({ spec }: { spec: ClientSpec }) {
     const o = values as unknown as RenderOptions;
     setRunning(0);
     setErrors([]);
+    let lib: RenderLib;
+    try {
+      lib = await loadRenderer();
+    } catch {
+      setErrors([te("NETWORK")]);
+      setRunning(null);
+      return;
+    }
+    const { loadModel, overrideColor, placeOnFloor, renderToPng, zipSync } = lib;
     const done: Rendered[] = [];
     const failed: string[] = [];
     for (const [i, main] of models.entries()) {
@@ -171,13 +142,21 @@ export function RenderModelView({ spec }: { spec: ClientSpec }) {
       <div className="flex flex-col gap-4">
         <div
           className="card flex flex-col gap-3 p-4"
+          onDragEnter={warmUp}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
             setFiles(Array.from(e.dataTransfer.files).slice(0, spec.maxFiles ?? 20));
           }}
         >
-          <button type="button" className="btn" onClick={() => fileRef.current?.click()} data-render-open>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => fileRef.current?.click()}
+            onPointerEnter={warmUp}
+            onFocus={warmUp}
+            data-render-open
+          >
             {t("openModels")}
           </button>
           <input
@@ -191,6 +170,7 @@ export function RenderModelView({ spec }: { spec: ClientSpec }) {
             onChange={(e) => {
               setFiles(Array.from(e.target.files ?? []).slice(0, spec.maxFiles ?? 20));
               e.target.value = "";
+              warmUp();
             }}
           />
           <p className="muted text-sm">{models.length ? t("chosen", { n: models.length }) : t("formats")}</p>
@@ -211,6 +191,8 @@ export function RenderModelView({ spec }: { spec: ClientSpec }) {
           className="btn"
           disabled={!models.length || running !== null}
           onClick={() => void run()}
+          onPointerEnter={warmUp}
+          onFocus={warmUp}
           data-render-run
         >
           {running !== null ? t("rendering", { pct: Math.round(running * 100) }) : t("render")}
