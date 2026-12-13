@@ -1,0 +1,188 @@
+/*
+ * Generado por scripts/subset_fonts.py: no lo edites a mano (el rango y el porqué están allí).
+ *
+ * Fuentes del editor (editar-pdf, escribir-pdf, crear-collage y crear-tarjeta): las mismas Noto que se incrustan en el
+ * archivo (A.0). En pantalla, un WOFF2 latino de unos 30 KiB; la TTF completa, la que lee la exportación, queda de
+ * respaldo solo para lo que el WOFF2 no tiene (los dos `unicode-range` no se pisan), así que no se descarga mientras
+ * el texto no lleve, por ejemplo, griego o cirílico.
+ */
+
+@font-face {
+  font-family: "NotoSansEditor";
+  src: url("/fonts/NotoSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0180-0191, U+0193-0217, U+021C-02BA, U+02BD-02C5, U+02C8, U+02CA-02D7, U+02DE-02FF, U+0305, U+0309, U+030D-0326, U+0329-052F, U+10FB, U+1AB0-1ACE, U+1C80-1C88, U+1D00-1FFE, U+2070-209C, U+20F0-2112, U+2114-2115, U+2118-2121, U+2123-2125, U+2127-212D, U+212F-214F, U+2183-2189, U+2C60-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB6B, U+FB05-FB06, U+FE00, U+FE20-FE2F, U+FFFC, U+10780-107BA, U+1DF00-1DF1E;
+}
+
+@font-face {
+  font-family: "NotoSansEditor";
+  src: url("/fonts/NotoSans-Regular.latin-v1.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-017F, U+0192, U+0218-021B, U+02BB-02BC, U+02C6-02C7, U+02C9, U+02D8-02DD, U+0300-0304, U+0306-0308, U+030A-030C, U+0327-0328, U+2000-206F, U+20A0-20C0, U+2113, U+2116-2117, U+2122, U+2126, U+212E, U+2150-215F, U+2212, U+25CC, U+FB00-FB04, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "NotoSansEditor";
+  src: url("/fonts/NotoSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0180-0191, U+0193-0217, U+021C-02BA, U+02BD-02C5, U+02C8, U+02CA-02D7, U+02DE-02FF, U+0305, U+0309, U+030D-0326, U+0329-052F, U+10FB, U+1AB0-1ACE, U+1C80-1C88, U+1D00-1FFE, U+2070-209C, U+20F0-2112, U+2114-2115, U+2118-2121, U+2123-2125, U+2127-212D, U+212F-214F, U+2183-2189, U+2C60-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB6B, U+FB05-FB06, U+FE00, U+FE20-FE2F, U+FFFC, U+10780-107BA, U+1DF00-1DF1E;
+}
+
+@font-face {
+  font-family: "NotoSansEditor";
+  src: url("/fonts/NotoSans-Bold.latin-v1.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-017F, U+0192, U+0218-021B, U+02BB-02BC, U+02C6-02C7, U+02C9, U+02D8-02DD, U+0300-0304, U+0306-0308, U+030A-030C, U+0327-0328, U+2000-206F, U+20A0-20C0, U+2113, U+2116-2117, U+2122, U+2126, U+212E, U+2150-215F, U+2212, U+25CC, U+FB00-FB04, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "NotoSansEditor";
+  src: url("/fonts/NotoSans-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0180-0191, U+0193-0217, U+021C-02BA, U+02BD-02C5, U+02C8, U+02CA-02D7, U+02DE-02FF, U+0305, U+0309, U+030D-0326, U+0329-052F, U+1AB0-1ACE, U+1C80-1C88, U+1D00-1FFE, U+2070-209C, U+20F0-2112, U+2114-2115, U+2118-2121, U+2123-2125, U+2127-212D, U+212F-214F, U+2184-2189, U+2C60-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB6B, U+FB05-FB06, U+FE00, U+FE20-FE2F, U+FFFC, U+10780-107BA, U+1DF00-1DF1E;
+}
+
+@font-face {
+  font-family: "NotoSansEditor";
+  src: url("/fonts/NotoSans-Italic.latin-v1.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-017F, U+0192, U+0218-021B, U+02BB-02BC, U+02C6-02C7, U+02C9, U+02D8-02DD, U+0300-0304, U+0306-0308, U+030A-030C, U+0327-0328, U+2000-206F, U+20A0-20C0, U+2113, U+2116-2117, U+2122, U+2126, U+212E, U+2150-215F, U+2212, U+25CC, U+FB00-FB04, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "NotoSansEditor";
+  src: url("/fonts/NotoSans-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0180-0191, U+0193-0217, U+021C-02BA, U+02BD-02C5, U+02C8, U+02CA-02D7, U+02DE-02FF, U+0305, U+0309, U+030D-0326, U+0329-052F, U+1AB0-1ACE, U+1C80-1C88, U+1D00-1FFE, U+2070-209C, U+20F0-2112, U+2114-2115, U+2118-2121, U+2123-2125, U+2127-212D, U+212F-214F, U+2184-2189, U+2C60-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB6B, U+FB05-FB06, U+FE00, U+FE20-FE2F, U+FFFC, U+10780-107BA, U+1DF00-1DF1E;
+}
+
+@font-face {
+  font-family: "NotoSansEditor";
+  src: url("/fonts/NotoSans-BoldItalic.latin-v1.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-017F, U+0192, U+0218-021B, U+02BB-02BC, U+02C6-02C7, U+02C9, U+02D8-02DD, U+0300-0304, U+0306-0308, U+030A-030C, U+0327-0328, U+2000-206F, U+20A0-20C0, U+2113, U+2116-2117, U+2122, U+2126, U+212E, U+2150-215F, U+2212, U+25CC, U+FB00-FB04, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "NotoSerifEditor";
+  src: url("/fonts/NotoSerif-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0180-0191, U+0193-0217, U+021C-02BA, U+02BD-02C5, U+02C8, U+02CA-02D7, U+02DE-02FF, U+0305, U+0309, U+030D-0326, U+0329-052F, U+10FB, U+1AB0-1ACE, U+1C80-1C88, U+1D00-1FFE, U+2070-209C, U+20F0-2112, U+2114-2115, U+2118-2121, U+2123-2125, U+2127-212D, U+212F-214F, U+2183-2189, U+2C60-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB6B, U+FB05-FB06, U+FE00, U+FE20-FE2F, U+FFFC, U+10780-107BA, U+1DF00-1DF1E;
+}
+
+@font-face {
+  font-family: "NotoSerifEditor";
+  src: url("/fonts/NotoSerif-Regular.latin-v1.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-017F, U+0192, U+0218-021B, U+02BB-02BC, U+02C6-02C7, U+02C9, U+02D8-02DD, U+0300-0304, U+0306-0308, U+030A-030C, U+0327-0328, U+2000-206F, U+20A0-20C0, U+2113, U+2116-2117, U+2122, U+2126, U+212E, U+2150-215F, U+2212, U+25CC, U+FB00-FB04, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "NotoSerifEditor";
+  src: url("/fonts/NotoSerif-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0180-0191, U+0193-0217, U+021C-02BA, U+02BD-02C5, U+02C8, U+02CA-02D7, U+02DE-02FF, U+0305, U+0309, U+030D-0326, U+0329-052F, U+10FB, U+1AB0-1ACE, U+1C80-1C88, U+1D00-1FFE, U+2070-209C, U+20F0-2112, U+2114-2115, U+2118-2121, U+2123-2125, U+2127-212D, U+212F-214F, U+2183-2189, U+2C60-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB6B, U+FB05-FB06, U+FE00, U+FE20-FE2F, U+FFFC, U+10780-107BA, U+1DF00-1DF1E;
+}
+
+@font-face {
+  font-family: "NotoSerifEditor";
+  src: url("/fonts/NotoSerif-Bold.latin-v1.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-017F, U+0192, U+0218-021B, U+02BB-02BC, U+02C6-02C7, U+02C9, U+02D8-02DD, U+0300-0304, U+0306-0308, U+030A-030C, U+0327-0328, U+2000-206F, U+20A0-20C0, U+2113, U+2116-2117, U+2122, U+2126, U+212E, U+2150-215F, U+2212, U+25CC, U+FB00-FB04, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "NotoSerifEditor";
+  src: url("/fonts/NotoSerif-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0180-0191, U+0193-0217, U+021C-02BA, U+02BD-02C5, U+02C8, U+02CA-02D7, U+02DE-02FF, U+0305, U+0309, U+030D-0326, U+0329-052F, U+1AB0-1ACE, U+1C80-1C88, U+1D00-1FFE, U+2070-209C, U+20F0-2112, U+2114-2115, U+2118-2121, U+2123-2125, U+2127-212D, U+212F-214F, U+2184-2189, U+2C60-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB6B, U+FB05-FB06, U+FE00, U+FE20-FE2F, U+FFFC, U+10780-107BA, U+1DF00-1DF1E;
+}
+
+@font-face {
+  font-family: "NotoSerifEditor";
+  src: url("/fonts/NotoSerif-Italic.latin-v1.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-017F, U+0192, U+0218-021B, U+02BB-02BC, U+02C6-02C7, U+02C9, U+02D8-02DD, U+0300-0304, U+0306-0308, U+030A-030C, U+0327-0328, U+2000-206F, U+20A0-20C0, U+2113, U+2116-2117, U+2122, U+2126, U+212E, U+2150-215F, U+2212, U+25CC, U+FB00-FB04, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "NotoSerifEditor";
+  src: url("/fonts/NotoSerif-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0180-0191, U+0193-0217, U+021C-02BA, U+02BD-02C5, U+02C8, U+02CA-02D7, U+02DE-02FF, U+0305, U+0309, U+030D-0326, U+0329-052F, U+1AB0-1ACE, U+1C80-1C88, U+1D00-1FFE, U+2070-209C, U+20F0-2112, U+2114-2115, U+2118-2121, U+2123-2125, U+2127-212D, U+212F-214F, U+2184-2189, U+2C60-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB6B, U+FB05-FB06, U+FE00, U+FE20-FE2F, U+FFFC, U+10780-107BA, U+1DF00-1DF1E;
+}
+
+@font-face {
+  font-family: "NotoSerifEditor";
+  src: url("/fonts/NotoSerif-BoldItalic.latin-v1.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-017F, U+0192, U+0218-021B, U+02BB-02BC, U+02C6-02C7, U+02C9, U+02D8-02DD, U+0300-0304, U+0306-0308, U+030A-030C, U+0327-0328, U+2000-206F, U+20A0-20C0, U+2113, U+2116-2117, U+2122, U+2126, U+212E, U+2150-215F, U+2212, U+25CC, U+FB00-FB04, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "NotoMonoEditor";
+  src: url("/fonts/NotoSansMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0180-0191, U+0193-0217, U+021C-02BA, U+02BD-02C5, U+02C8, U+02CA-02D7, U+02DE-02FF, U+0305, U+0309, U+030D-0326, U+0329-052F, U+10FB, U+1AB0-1ACE, U+1C80-1C88, U+1D00-1FFE, U+2070-209C, U+20F0-2112, U+2114-2115, U+2118-2121, U+2123-2125, U+2127-212D, U+212F-214F, U+2183-21A6, U+21D0-21E8, U+2200-2210, U+2218-22D1, U+22E2-22E3, U+2308-2321, U+2336-237A, U+2395-23BD, U+23DC-23E1, U+2474-2475, U+2500-25CB, U+25CD-25FF, U+266D-266F, U+2736, U+2758-275A, U+27D5-27F6, U+2987-2988, U+29A3, U+29B8, U+2A00-2A06, U+2C60-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB6B, U+FE00, U+FE20-FE2F, U+FF5B-FF5D, U+FFFC, U+10780-107BA, U+1DF00-1DF1E, U+1F67C-1F67F;
+}
+
+@font-face {
+  font-family: "NotoMonoEditor";
+  src: url("/fonts/NotoSansMono-Regular.latin-v1.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-017F, U+0192, U+0218-021B, U+02BB-02BC, U+02C6-02C7, U+02C9, U+02D8-02DD, U+0300-0304, U+0306-0308, U+030A-030C, U+0327-0328, U+2000-206F, U+20A0-20C0, U+2113, U+2116-2117, U+2122, U+2126, U+212E, U+2150-215F, U+2212, U+25CC, U+FB00-FB04, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "NotoMonoEditor";
+  src: url("/fonts/NotoSansMono-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0180-0191, U+0193-0217, U+021C-02BA, U+02BD-02C5, U+02C8, U+02CA-02D7, U+02DE-02FF, U+0305, U+0309, U+030D-0326, U+0329-052F, U+10FB, U+1AB0-1ACE, U+1C80-1C88, U+1D00-1FFE, U+2070-209C, U+20F0-2112, U+2114-2115, U+2118-2121, U+2123-2125, U+2127-212D, U+212F-214F, U+2183-21A6, U+21D0-21E8, U+2200-2210, U+2218-22D1, U+22E2-22E3, U+2308-2321, U+2336-237A, U+2395-23BD, U+23DC-23E1, U+2474-2475, U+2500-25CB, U+25CD-25FF, U+266D-266F, U+2736, U+2758-275A, U+27D5-27F6, U+2987-2988, U+29A3, U+29B8, U+2A00-2A06, U+2C60-2C7F, U+2DE0-2E5D, U+A640-A69F, U+A700-A7D9, U+A7F2-A7FF, U+A92E, U+AB30-AB6B, U+FE00, U+FE20-FE2F, U+FF5B-FF5D, U+FFFC, U+10780-107BA, U+1DF00-1DF1E, U+1F67C-1F67F;
+}
+
+@font-face {
+  font-family: "NotoMonoEditor";
+  src: url("/fonts/NotoSansMono-Bold.latin-v1.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-017F, U+0192, U+0218-021B, U+02BB-02BC, U+02C6-02C7, U+02C9, U+02D8-02DD, U+0300-0304, U+0306-0308, U+030A-030C, U+0327-0328, U+2000-206F, U+20A0-20C0, U+2113, U+2116-2117, U+2122, U+2126, U+212E, U+2150-215F, U+2212, U+25CC, U+FB00-FB04, U+FEFF, U+FFFD;
+}
