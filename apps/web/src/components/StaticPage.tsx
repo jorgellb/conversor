@@ -28,7 +28,7 @@ import { CreatePdfPage } from "./CreatePdfPage";
 import { HelpPage } from "./HelpPage";
 import { LegalPage } from "./LegalPage";
 import { PricingPage } from "./PricingPage";
-import { ViewMessages } from "./ViewMessages";
+import { FILE_SOURCE_NAMESPACES, TOOL_NAMESPACES, ViewMessages } from "./ViewMessages";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAILS?.split(",")[0]?.trim() || "admin@ejemplo.test";
 
@@ -100,7 +100,7 @@ export async function StaticPage({
     case "firmarDocumento":
       return (
         <div className="mx-auto max-w-3xl px-4 py-8">
-          <ViewMessages namespaces={["signerPage", "editor"]}>
+          <ViewMessages namespaces={["signerPage", "editor", "errors", "tool"]}>
             <SignerPage />
           </ViewMessages>
         </div>
@@ -122,7 +122,7 @@ export async function StaticPage({
       }));
       return wrap(
         <FileSourcesProvider available={fileSources()}>
-          <ViewMessages namespaces={["converter"]}>
+          <ViewMessages namespaces={["converter", ...FILE_SOURCE_NAMESPACES]}>
             <ConverterPage tools={tools} />
           </ViewMessages>
         </FileSourcesProvider>,
@@ -138,23 +138,25 @@ export async function StaticPage({
         const names = { from: formatName(route.from), to: formatName(route.to) };
         return wrap(
           <FileSourcesProvider available={fileSources()}>
-            <div className="flex flex-col gap-4" data-converter-route={`${route.from}>${route.to}`}>
-              <nav aria-label={tt("breadcrumbLabel")} className="muted text-sm">
-                <Link href={pagePath(locale, "convertirArchivo")}>{tf("title")}</Link> › {names.from} → {names.to}
-              </nav>
-              <h1 className="text-3xl font-bold">{tf("routeTitle", names)}</h1>
-              <p className="muted">{tf(ROUTE_WHERE[route.where], { tool: nameOf(tool, locale) })}</p>
-              <ToolRunner
-                spec={{ ...clientSpec(tool, locale), maxFiles: tool.max_files ?? 100 }}
-                retentionHours={Number(PLANS.anon.retention_hours)}
-                nextTools={[]}
-                enabled={!disabledByEnv(tool.slug_es)}
-                preset={route.preset}
-              />
-              <Link className="btn-secondary btn self-start" href={pagePath(locale, "convertirArchivo")}>
-                {tf("change")}
-              </Link>
-            </div>
+            <ViewMessages namespaces={TOOL_NAMESPACES}>
+              <div className="flex flex-col gap-4" data-converter-route={`${route.from}>${route.to}`}>
+                <nav aria-label={tt("breadcrumbLabel")} className="muted text-sm">
+                  <Link href={pagePath(locale, "convertirArchivo")}>{tf("title")}</Link> › {names.from} → {names.to}
+                </nav>
+                <h1 className="text-3xl font-bold">{tf("routeTitle", names)}</h1>
+                <p className="muted">{tf(ROUTE_WHERE[route.where], { tool: nameOf(tool, locale) })}</p>
+                <ToolRunner
+                  spec={{ ...clientSpec(tool, locale), maxFiles: tool.max_files ?? 100 }}
+                  retentionHours={Number(PLANS.anon.retention_hours)}
+                  nextTools={[]}
+                  enabled={!disabledByEnv(tool.slug_es)}
+                  preset={route.preset}
+                />
+                <Link className="btn-secondary btn self-start" href={pagePath(locale, "convertirArchivo")}>
+                  {tf("change")}
+                </Link>
+              </div>
+            </ViewMessages>
           </FileSourcesProvider>,
         );
       }
@@ -166,7 +168,7 @@ export async function StaticPage({
       );
       return wrap(
         <FileSourcesProvider available={fileSources()}>
-          <ViewMessages namespaces={["fileConverter"]}>
+          <ViewMessages namespaces={["fileConverter", ...FILE_SOURCE_NAMESPACES]}>
             <FileConverter routes={routes} basePath={pagePath(locale, "convertirArchivo")} />
           </ViewMessages>
         </FileSourcesProvider>,

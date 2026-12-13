@@ -33,7 +33,7 @@ import {
 import { Feedback } from "@/components/Feedback";
 import { CategoryPage } from "@/components/CategoryPage";
 import { StaticPage } from "@/components/StaticPage";
-import { ViewMessages, type ViewNamespace } from "@/components/ViewMessages";
+import { TOOL_NAMESPACES, ViewMessages, type ViewNamespace } from "@/components/ViewMessages";
 import type { NextTool } from "@/components/ToolRunner";
 import type { Locale } from "@/i18n/routing";
 import { toolContent } from "@/lib/content";
@@ -85,7 +85,7 @@ const EDITORS: Record<string, "editar" | "rellenar" | "redactar" | "anotar" | "f
 /** Diseñador de campos (A.3, F4-B1): crear-formulario-pdf es la misma herramienta empezando en blanco. */
 const FORM_DESIGNERS = ["hacer-pdf-rellenable", "crear-formulario-pdf"];
 
-/** Mensajes propios de la vista de cada herramienta (D-197); el resto de páginas solo recibe los comunes. */
+/** Mensajes propios de la vista de cada herramienta (D-197), además de los de la plantilla (`TOOL_NAMESPACES`). */
 const VIEW_OF: Record<string, readonly ViewNamespace[]> = {
   "montar-pdf": ["board"],
   "buscar-en-pdf": ["search"],
@@ -295,7 +295,8 @@ export default async function SlugPage({ params, searchParams }: Params) {
           </div>
         </div>
       </header>
-      <ViewMessages namespaces={VIEW_OF[tool.slug_es] ?? []}>
+      {/* La plantilla, la vista y la valoración del final leen sus textos en el navegador; las demás páginas no. */}
+      <ViewMessages namespaces={[...TOOL_NAMESPACES, ...(VIEW_OF[tool.slug_es] ?? [])]}>
         <FileSourcesProvider available={fileSources()}>
           <div className="mt-6">
             {tool.slug_es === "montar-pdf" && !disabledByEnv(tool.slug_es) ? (
@@ -364,78 +365,78 @@ export default async function SlugPage({ params, searchParams }: Params) {
             )}
           </div>
         </FileSourcesProvider>
-      </ViewMessages>
-      <article className="mx-auto mt-12 flex max-w-4xl flex-col gap-8">
-        <section>
-          <h2 className="mb-3 text-2xl font-bold">{t("whatItDoes")}</h2>
-          {(content?.intro ?? [summaryOf(tool, locale)]).map((p, i) => (
-            <p key={i} className="mb-2">
-              {p}
-            </p>
-          ))}
-        </section>
-        <section>
-          <h2 className="mb-3 text-2xl font-bold">{t("steps")}</h2>
-          <ol className="prose-steps">
-            {(
-              content?.steps ??
-              (tool.inputs.length
-                ? [t("step1", { formats }), t("step2"), tool.where === "client" ? t("step3Client") : t("step3Server")]
-                : [
-                    t("step1NoFiles"),
-                    t("step2"),
-                    tool.where === "client" ? t("step3ClientNoFiles") : t("step3ServerNoFiles"),
-                  ])
-            ).map((s, i) => (
-              <li key={i} className="mb-1">
-                {s}
-              </li>
+        <article className="mx-auto mt-12 flex max-w-4xl flex-col gap-8">
+          <section>
+            <h2 className="mb-3 text-2xl font-bold">{t("whatItDoes")}</h2>
+            {(content?.intro ?? [summaryOf(tool, locale)]).map((p, i) => (
+              <p key={i} className="mb-2">
+                {p}
+              </p>
             ))}
-          </ol>
-        </section>
-        {/* Sin archivos de entrada ni de salida (generar-contrasena), «Entrada: — · Salida: —» no decía nada. */}
-        {(formats || tool.outputs.length > 0) && (
-          <section>
-            <h2 className="mb-3 text-2xl font-bold">{t("formats")}</h2>
-            <p>
-              {t("input")}: {formats || "—"}
-            </p>
-            <p>
-              {t("output")}: {tool.outputs.map((e) => e.toUpperCase()).join(", ") || "—"}
-            </p>
           </section>
-        )}
-        {tool.where !== "client" && (
           <section>
-            <h2 className="mb-3 text-2xl font-bold">{t("limits")}</h2>
-            <LimitsTable tool={tool} locale={locale} t={tl} />
-          </section>
-        )}
-        <section>
-          <h2 className="mb-3 text-2xl font-bold">{t("faq")}</h2>
-          {faq.map((item) => (
-            <details key={item.q} className="card mb-2 p-3">
-              <summary className="cursor-pointer font-medium">{item.q}</summary>
-              <p className="mt-2">{item.a}</p>
-            </details>
-          ))}
-        </section>
-        {related.length > 0 && (
-          <section>
-            <h2 className="mb-3 text-2xl font-bold">{t("related")}</h2>
-            <ul className="flex flex-wrap gap-2">
-              {related.map((r) => (
-                <li key={r.slug_es}>
-                  <PageLink className="chip no-underline" href={toolPath(locale, r)}>
-                    {nameOf(r, locale)}
-                  </PageLink>
+            <h2 className="mb-3 text-2xl font-bold">{t("steps")}</h2>
+            <ol className="prose-steps">
+              {(
+                content?.steps ??
+                (tool.inputs.length
+                  ? [t("step1", { formats }), t("step2"), tool.where === "client" ? t("step3Client") : t("step3Server")]
+                  : [
+                      t("step1NoFiles"),
+                      t("step2"),
+                      tool.where === "client" ? t("step3ClientNoFiles") : t("step3ServerNoFiles"),
+                    ])
+              ).map((s, i) => (
+                <li key={i} className="mb-1">
+                  {s}
                 </li>
               ))}
-            </ul>
+            </ol>
           </section>
-        )}
-      </article>
-      <Feedback tool={tool.slug_es} />
+          {/* Sin archivos de entrada ni de salida (generar-contrasena), «Entrada: — · Salida: —» no decía nada. */}
+          {(formats || tool.outputs.length > 0) && (
+            <section>
+              <h2 className="mb-3 text-2xl font-bold">{t("formats")}</h2>
+              <p>
+                {t("input")}: {formats || "—"}
+              </p>
+              <p>
+                {t("output")}: {tool.outputs.map((e) => e.toUpperCase()).join(", ") || "—"}
+              </p>
+            </section>
+          )}
+          {tool.where !== "client" && (
+            <section>
+              <h2 className="mb-3 text-2xl font-bold">{t("limits")}</h2>
+              <LimitsTable tool={tool} locale={locale} t={tl} />
+            </section>
+          )}
+          <section>
+            <h2 className="mb-3 text-2xl font-bold">{t("faq")}</h2>
+            {faq.map((item) => (
+              <details key={item.q} className="card mb-2 p-3">
+                <summary className="cursor-pointer font-medium">{item.q}</summary>
+                <p className="mt-2">{item.a}</p>
+              </details>
+            ))}
+          </section>
+          {related.length > 0 && (
+            <section>
+              <h2 className="mb-3 text-2xl font-bold">{t("related")}</h2>
+              <ul className="flex flex-wrap gap-2">
+                {related.map((r) => (
+                  <li key={r.slug_es}>
+                    <PageLink className="chip no-underline" href={toolPath(locale, r)}>
+                      {nameOf(r, locale)}
+                    </PageLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </article>
+        <Feedback tool={tool.slug_es} />
+      </ViewMessages>
     </div>
   );
 }

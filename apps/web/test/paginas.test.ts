@@ -48,13 +48,17 @@ function imports(path: string): string[] {
   return found;
 }
 
-function heavyPath(start: string): string | null {
+/** La librería de `libs` que es `spec` (o un archivo suyo). Su CSS no cuenta: no es código. */
+const libOf = (spec: string, libs: readonly string[]) =>
+  spec.endsWith(".css") ? undefined : libs.find((h) => spec === h || spec.startsWith(`${h}/`));
+
+function heavyPath(start: string, libs: readonly string[] = HEAVY): string | null {
   const queue: [string, string][] = [[start, start]];
   const seen = new Set([start]);
   while (queue.length) {
     const [path, trail] = queue.shift()!;
     for (const spec of imports(path)) {
-      const heavy = HEAVY.find((h) => spec === h || spec.startsWith(`${h}/`));
+      const heavy = libOf(spec, libs);
       if (heavy) return `${trail} > ${heavy}`;
       const next = resolveImport(path, spec);
       if (next && !seen.has(next)) {
@@ -75,7 +79,11 @@ function walk(dir: string): string[] {
 }
 
 test("ninguna página carga las librerías pesadas de los workers", () => {
-  expect(walk(join(SRC, "components")).map(heavyPath).filter(Boolean)).toEqual([]);
+  expect(
+    walk(join(SRC, "components"))
+      .map((p) => heavyPath(p))
+      .filter(Boolean),
+  ).toEqual([]);
   // La prueba ve de verdad el grafo: el worker sí las carga.
   expect(heavyPath(join(SRC, "workers/client-tool.worker.ts"))).toContain("@cantoo/pdf-lib");
 });
@@ -124,7 +132,7 @@ function clientHeavyPath(start: string): string | null {
   while (queue.length) {
     const [path, trail, client] = queue.shift()!;
     for (const spec of imports(path)) {
-      const heavy = TEMPLATE_HEAVY.find((h) => spec === h || spec.startsWith(`${h}/`));
+      const heavy = libOf(spec, TEMPLATE_HEAVY);
       if (heavy && client) return `${trail} > ${heavy}`;
       const next = resolveImport(path, spec);
       if (next && !seen.has(next)) {
@@ -145,6 +153,34 @@ test("la plantilla de todas las páginas no carga de entrada Better Auth, fflate
   expect(clientHeavyPath(join(SRC, "components/AccountPage.tsx"))).toContain("better-auth");
 });
 
+/** El camino de imports estáticos de `start` a alguno de los archivos `targets`, o null. */
+function fileTrail(start: string, targets: string[]): string | null {
+  const queue: [string, string][] = [[start, start]];
+  const seen = new Set([start]);
+  while (queue.length) {
+    const [path, trail] = queue.shift()!;
+    for (const spec of imports(path)) {
+      const next = resolveImport(path, spec);
+      if (!next || seen.has(next)) continue;
+      if (targets.includes(next)) return `${trail} > ${next}`;
+      seen.add(next);
+      queue.push([next, `${trail} > ${next}`]);
+    }
+  }
+  return null;
+}
+
+// Las comprobaciones de los archivos (D-349: vacío, otra extensión, píxeles por la cabecera) van en el worker; la lista
+// de archivos solo lee la cabecera de una imagen para su miniatura, con import(). En el trozo de ToolRunner, que llega
+// con cada herramienta, eran 3 KB de lo que pesa el lector de cabeceras.
+test("la plantilla de herramienta no lleva de entrada las comprobaciones de archivos de client-tools", () => {
+  const checks = ["inputs.ts", "sniff.ts", "rasters.ts"].map((f) => join(TOOLS, f));
+  const template = ["components/ToolRunner.tsx", "components/FileList.tsx", "components/extras/FileSources.tsx"];
+  expect(template.map((f) => fileTrail(join(SRC, f), checks)).filter(Boolean)).toEqual([]);
+  // La prueba ve de verdad el grafo: el worker sí llega a ellas.
+  expect(fileTrail(join(SRC, "workers/client-tool.worker.ts"), checks)).toMatch(/inputs\.ts|sniff\.ts|rasters\.ts/);
+});
+
 // Los visores 3D (D-257): la página trae el caparazón (botón, zona para soltar, controles y el recuadro vacío) y three.js
 // llega con import() al elegir un modelo. Antes se cargaba al montar el visor: unos 170 KB comprimidos y una tarea larga
 // de casi 200 ms en un móvil, sin haber elegido nada.
@@ -156,4 +192,15 @@ test("los visores 3D no cargan three.js hasta que hay un modelo que mostrar", ()
   // La prueba ve de verdad el grafo: los trozos que se piden con import() sí lo cargan.
   expect(clientHeavyPath(join(SRC, "components/f7/three-runtime.ts"))).toMatch(/> three$/);
   expect(clientHeavyPath(join(SRC, "components/f7/render-model.ts"))).toMatch(/> three$/);
+});
+
+// escribir-pdf: KaTeX (unos 76 KB comprimidos y 265 KB de JS) llega con import() al abrir el panel de fórmulas, al pintar
+// la primera fórmula de un documento o al exportar a PDF, que pasa las fórmulas a MathML. Iba en el trozo de la vista:
+// Lighthouse móvil 81-85, con 194 KiB de JS sin usar y 580-800 ms de TBT.
+test("escribir-pdf no carga KaTeX hasta que hay una fórmula o se exporta", () => {
+  const view = join(SRC, "components/f6/escribir/WriterView.tsx");
+  expect(heavyPath(view, ["katex", "@tiptap/extension-mathematics"])).toBeNull();
+  // La prueba ve de verdad el grafo: la vista sí llega a TipTap, y la exportación, que va aparte, a KaTeX.
+  expect(heavyPath(view, ["@tiptap/react"])).toMatch(/> @tiptap\/react$/);
+  expect(heavyPath(join(SRC, "lib/escribir/merge.ts"), ["katex"])).toMatch(/> katex$/);
 });

@@ -66,14 +66,56 @@ export const SERVER_ONLY_NAMESPACES = [
   "footer",
 ] as const;
 
-export type ViewNamespace = (typeof VIEW_NAMESPACES)[number];
+/**
+ * Textos de la plantilla de herramienta: ToolRunner, las vistas propias, de dónde se eligen los archivos, la contraseña,
+ * los errores y lo que sale con el resultado (vista previa, enlace, correo, nube, pase, IA). Van solo con las páginas que
+ * la pintan (las herramientas, los conversores y la página del firmante): la portada, los apartados, los precios, la
+ * cuenta, la ayuda y las legales no los usan, y eran 18 KB (7 KB comprimidos) de cada HTML.
+ */
+export const TOOL_NAMESPACES = [
+  "tool",
+  "errors",
+  "result",
+  "password",
+  "cloud",
+  "ai",
+  "passOffer",
+  "linkShare",
+  "mail",
+  "metadata",
+  "crop",
+  "booklet",
+] as const;
+
+/** Lo que leen las fuentes de archivos (FileSources) de los dos conversores, que no pintan el resto de la plantilla. */
+export const FILE_SOURCE_NAMESPACES = ["tool", "errors", "cloud"] as const;
+
+/** De la plantilla, lo poco que se pinta fuera de ella: la estrella de favoritos de la portada y de los apartados. */
+export const SHARED_TOOL_KEYS: Partial<Record<(typeof TOOL_NAMESPACES)[number], readonly string[]>> = {
+  tool: ["favorite", "unfavorite"],
+};
+
+export type ViewNamespace = (typeof VIEW_NAMESPACES)[number] | (typeof TOOL_NAMESPACES)[number];
 
 type Messages = Record<string, unknown>;
 
-/** Los mensajes sin los de las vistas ni los del servidor, más `extra`. */
+/**
+ * Los mensajes sin los de las vistas, los de la plantilla (salvo `SHARED_TOOL_KEYS`) ni los del servidor, más `extra`.
+ * Los de `extra` van enteros y con el mismo objeto que `all`: React no repite en la página lo que ya ha mandado.
+ */
 export function pickMessages(all: Messages, extra: readonly string[] = []): Messages {
-  const skip = new Set<string>([...VIEW_NAMESPACES.filter((ns) => !extra.includes(ns)), ...SERVER_ONLY_NAMESPACES]);
-  return Object.fromEntries(Object.entries(all).filter(([key]) => !skip.has(key)));
+  const skip = new Set<string>([
+    ...VIEW_NAMESPACES.filter((ns) => !extra.includes(ns)),
+    ...TOOL_NAMESPACES.filter((ns) => !extra.includes(ns)),
+    ...SERVER_ONLY_NAMESPACES,
+  ]);
+  const picked = Object.fromEntries(Object.entries(all).filter(([key]) => !skip.has(key)));
+  for (const [ns, keys] of Object.entries(SHARED_TOOL_KEYS)) {
+    const source = all[ns] as Record<string, unknown> | undefined;
+    if (!skip.has(ns) || !source || !keys) continue;
+    picked[ns] = Object.fromEntries(keys.filter((k) => k in source).map((k) => [k, source[k]]));
+  }
+  return picked;
 }
 
 export async function ViewMessages({
