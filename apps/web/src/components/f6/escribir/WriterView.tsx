@@ -6,7 +6,6 @@
 import "katex/dist/katex.min.css";
 import "./writer.css";
 
-import { BlockMath, InlineMath } from "@tiptap/extension-mathematics";
 import { TableKit } from "@tiptap/extension-table";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import Highlight from "@tiptap/extension-highlight";
@@ -32,9 +31,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import { detailText, toolErrorParts } from "@/lib/error-text";
 import { deleteVersion, listVersions, loadDraft, saveDraft, saveVersion, type SavedDoc } from "@/lib/escribir/drafts";
-import { exportHtml } from "@/lib/escribir/html";
-import { MAX_MERGE_ROWS, mergedHtml, rowFileNames } from "@/lib/escribir/merge";
 import { OPEN_ACCEPT, OpenError, htmlFromFile } from "@/lib/escribir/open";
+import { BlockMath, InlineMath, loadKatex } from "@/lib/escribir/math";
 import { PAPER_MM, plainText, type PageOptions, type PMNode } from "@/lib/escribir/model";
 import { Columns, Footnote, FormField, PageBreak, SizedImage, TableOfContents } from "@/lib/escribir/nodes";
 import { TEMPLATE_KEYS, template, type TemplateKey } from "@/lib/escribir/templates";
@@ -554,6 +552,8 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
     if (!editor || !recipients) return;
     setBusy({ kind: "running", what: "merge" });
     try {
+      // Con KaTeX, que pasa las fórmulas a MathML: va aparte para no cargarlo al abrir la página.
+      const { MAX_MERGE_ROWS, mergedHtml, rowFileNames } = await import("@/lib/escribir/merge");
       const body = mergedHtml(editor.getHTML(), recipients, { toc: t("toc"), notes: t("notesTitle") });
       const files = [new File([body], "documento.html", { type: "text/html" }), ...(letterhead ? [letterhead] : [])];
       const options = Object.fromEntries(Object.entries(values).filter(([k]) => k in properties));
@@ -708,6 +708,7 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
   async function buildPdf(what: "pdf" | "preview"): Promise<{ blob: Blob; name: string; notes: string[] } | null> {
     if (!editor) return null;
     setBusy({ kind: "running", what });
+    const { exportHtml } = await import("@/lib/escribir/html");
     const body = exportHtml(editor.getHTML(), { toc: t("toc"), notes: t("notesTitle") });
     const files = [new File([body], "documento.html", { type: "text/html" }), ...(letterhead ? [letterhead] : [])];
     const options = Object.fromEntries(Object.entries(values).filter(([k]) => k in properties));
@@ -1068,7 +1069,15 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
           >
             ▦
           </Tool>
-          <Tool label={t("formula")} onClick={() => setPanel(panel === "math" ? null : "math")} data="formula">
+          <Tool
+            label={t("formula")}
+            onClick={() => {
+              // KaTeX llega mientras se escribe la fórmula: al insertarla ya se pinta.
+              if (panel !== "math") loadKatex().catch(() => {});
+              setPanel(panel === "math" ? null : "math");
+            }}
+            data="formula"
+          >
             ∑
           </Tool>
           <Tool label={t("footnote")} onClick={() => setPanel(panel === "note" ? null : "note")} data="nota">

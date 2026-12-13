@@ -48,13 +48,17 @@ function imports(path: string): string[] {
   return found;
 }
 
-function heavyPath(start: string): string | null {
+/** La librería de `libs` que es `spec` (o un archivo suyo). Su CSS no cuenta: no es código. */
+const libOf = (spec: string, libs: readonly string[]) =>
+  spec.endsWith(".css") ? undefined : libs.find((h) => spec === h || spec.startsWith(`${h}/`));
+
+function heavyPath(start: string, libs: readonly string[] = HEAVY): string | null {
   const queue: [string, string][] = [[start, start]];
   const seen = new Set([start]);
   while (queue.length) {
     const [path, trail] = queue.shift()!;
     for (const spec of imports(path)) {
-      const heavy = HEAVY.find((h) => spec === h || spec.startsWith(`${h}/`));
+      const heavy = libOf(spec, libs);
       if (heavy) return `${trail} > ${heavy}`;
       const next = resolveImport(path, spec);
       if (next && !seen.has(next)) {
@@ -75,7 +79,11 @@ function walk(dir: string): string[] {
 }
 
 test("ninguna página carga las librerías pesadas de los workers", () => {
-  expect(walk(join(SRC, "components")).map(heavyPath).filter(Boolean)).toEqual([]);
+  expect(
+    walk(join(SRC, "components"))
+      .map((p) => heavyPath(p))
+      .filter(Boolean),
+  ).toEqual([]);
   // La prueba ve de verdad el grafo: el worker sí las carga.
   expect(heavyPath(join(SRC, "workers/client-tool.worker.ts"))).toContain("@cantoo/pdf-lib");
 });
@@ -124,7 +132,7 @@ function clientHeavyPath(start: string): string | null {
   while (queue.length) {
     const [path, trail, client] = queue.shift()!;
     for (const spec of imports(path)) {
-      const heavy = TEMPLATE_HEAVY.find((h) => spec === h || spec.startsWith(`${h}/`));
+      const heavy = libOf(spec, TEMPLATE_HEAVY);
       if (heavy && client) return `${trail} > ${heavy}`;
       const next = resolveImport(path, spec);
       if (next && !seen.has(next)) {
@@ -156,4 +164,15 @@ test("los visores 3D no cargan three.js hasta que hay un modelo que mostrar", ()
   // La prueba ve de verdad el grafo: los trozos que se piden con import() sí lo cargan.
   expect(clientHeavyPath(join(SRC, "components/f7/three-runtime.ts"))).toMatch(/> three$/);
   expect(clientHeavyPath(join(SRC, "components/f7/render-model.ts"))).toMatch(/> three$/);
+});
+
+// escribir-pdf: KaTeX (unos 76 KB comprimidos y 265 KB de JS) llega con import() al abrir el panel de fórmulas, al pintar
+// la primera fórmula de un documento o al exportar a PDF, que pasa las fórmulas a MathML. Iba en el trozo de la vista:
+// Lighthouse móvil 81-85, con 194 KiB de JS sin usar y 580-800 ms de TBT.
+test("escribir-pdf no carga KaTeX hasta que hay una fórmula o se exporta", () => {
+  const view = join(SRC, "components/f6/escribir/WriterView.tsx");
+  expect(heavyPath(view, ["katex", "@tiptap/extension-mathematics"])).toBeNull();
+  // La prueba ve de verdad el grafo: la vista sí llega a TipTap, y la exportación, que va aparte, a KaTeX.
+  expect(heavyPath(view, ["@tiptap/react"])).toMatch(/> @tiptap\/react$/);
+  expect(heavyPath(join(SRC, "lib/escribir/merge.ts"), ["katex"])).toMatch(/> katex$/);
 });

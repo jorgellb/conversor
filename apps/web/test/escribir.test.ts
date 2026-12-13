@@ -317,3 +317,30 @@ describe("escribir-pdf: correcciones de la revisión de F6-O2 (D-246)", () => {
     expect(html).not.toMatch(/javascript|u\\72l|animate|file:/i);
   });
 });
+
+// KaTeX va aparte (lib/escribir/math.ts): los nodos de fórmula son los del paquete con el pintado diferido. Un borrador
+// guardado (IndexedDB) o un HTML abierto con fórmulas tienen que leerse y escribirse igual.
+describe("fórmulas sin KaTeX de entrada", () => {
+  it("el mismo esquema y el mismo HTML que @tiptap/extension-mathematics", async () => {
+    const { getSchema } = await import("@tiptap/core");
+    const { default: StarterKit } = await import("@tiptap/starter-kit");
+    const pkg = await import("@tiptap/extension-mathematics");
+    const own = await import("../src/lib/escribir/math");
+    const a = getSchema([StarterKit, pkg.InlineMath, pkg.BlockMath]);
+    const b = getSchema([StarterKit, own.InlineMath, own.BlockMath]);
+    for (const name of ["inlineMath", "blockMath"]) {
+      const [pa, pb] = [a.nodes[name], b.nodes[name]];
+      for (const key of ["group", "inline", "atom"] as const) expect(pb.spec[key], `${name}.${key}`).toBe(pa.spec[key]);
+      expect(Object.keys(pb.spec.attrs ?? {})).toEqual(["latex"]);
+      expect(Object.keys(pa.spec.attrs ?? {})).toEqual(["latex"]);
+      const tags = (s: typeof a) => s.nodes[name].spec.parseDOM?.map((r) => (r as { tag?: string }).tag);
+      expect(tags(b)).toEqual(tags(a));
+      const dom = (s: typeof a) => s.nodes[name].spec.toDOM?.(s.nodes[name].create({ latex: "x^2" }));
+      expect(dom(b)).toEqual(dom(a));
+      expect(JSON.stringify(dom(b))).toContain('"data-latex":"x^2"');
+    }
+    // KaTeX se pide una sola vez.
+    expect(own.loadKatex()).toBe(own.loadKatex());
+    expect(typeof (await own.loadKatex()).render).toBe("function");
+  });
+});
