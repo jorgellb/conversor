@@ -41,6 +41,12 @@ describe("escribir-pdf en el servidor", () => {
     expect(html).not.toContain("animate-pulse");
   });
 
+  it("la hoja vacía no pide las Noto del editor (su TTF son 340 KB) hasta que hay texto o se llega a ella", () => {
+    // Con una familia con @font-face, el navegador descarga su TTF al pintar aunque solo haya el marcador.
+    expect(html).not.toMatch(/Noto(Sans|Serif|Mono)Editor/);
+    expect(html).toMatch(/class="escribir-hoja"[^>]*font-family:&quot;Noto Serif&quot;, serif/);
+  });
+
   it("el panel de plantillas, abrir, página, exportar, combinar y versiones", () => {
     for (const key of ["templates", "open", "page", "export", "merge", "versions"] as const)
       expect(html).toContain(`aria-label="${es.escribir[key]}"`);
