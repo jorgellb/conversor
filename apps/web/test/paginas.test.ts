@@ -153,6 +153,34 @@ test("la plantilla de todas las páginas no carga de entrada Better Auth, fflate
   expect(clientHeavyPath(join(SRC, "components/AccountPage.tsx"))).toContain("better-auth");
 });
 
+/** El camino de imports estáticos de `start` a alguno de los archivos `targets`, o null. */
+function fileTrail(start: string, targets: string[]): string | null {
+  const queue: [string, string][] = [[start, start]];
+  const seen = new Set([start]);
+  while (queue.length) {
+    const [path, trail] = queue.shift()!;
+    for (const spec of imports(path)) {
+      const next = resolveImport(path, spec);
+      if (!next || seen.has(next)) continue;
+      if (targets.includes(next)) return `${trail} > ${next}`;
+      seen.add(next);
+      queue.push([next, `${trail} > ${next}`]);
+    }
+  }
+  return null;
+}
+
+// Las comprobaciones de los archivos (D-349: vacío, otra extensión, píxeles por la cabecera) van en el worker; la lista
+// de archivos solo lee la cabecera de una imagen para su miniatura, con import(). En el trozo de ToolRunner, que llega
+// con cada herramienta, eran 3 KB de lo que pesa el lector de cabeceras.
+test("la plantilla de herramienta no lleva de entrada las comprobaciones de archivos de client-tools", () => {
+  const checks = ["inputs.ts", "sniff.ts", "rasters.ts"].map((f) => join(TOOLS, f));
+  const template = ["components/ToolRunner.tsx", "components/FileList.tsx", "components/extras/FileSources.tsx"];
+  expect(template.map((f) => fileTrail(join(SRC, f), checks)).filter(Boolean)).toEqual([]);
+  // La prueba ve de verdad el grafo: el worker sí llega a ellas.
+  expect(fileTrail(join(SRC, "workers/client-tool.worker.ts"), checks)).toMatch(/inputs\.ts|sniff\.ts|rasters\.ts/);
+});
+
 // Los visores 3D (D-257): la página trae el caparazón (botón, zona para soltar, controles y el recuadro vacío) y three.js
 // llega con import() al elegir un modelo. Antes se cargaba al montar el visor: unos 170 KB comprimidos y una tarea larga
 // de casi 200 ms en un móvil, sin haber elegido nada.

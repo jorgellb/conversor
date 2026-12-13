@@ -13,8 +13,6 @@ import {
   type ReactNode,
 } from "react";
 
-import { imageSize } from "@conversor/client-tools/sniff";
-
 import { askViewer, askWorker, ClientToolError } from "@/lib/client-runner";
 import { extOf, formatSize, nameParts } from "@/lib/file-name";
 
@@ -71,6 +69,8 @@ async function canvasUrl(source: CanvasImageSource, width: number, height: numbe
 
 /** La imagen, reducida aquí: se decodifica una sola vez y lo que queda en memoria es la miniatura. */
 async function imageThumb(file: File): Promise<Thumb> {
+  // La lectura de la cabecera va aparte: solo hace falta con una imagen elegida, no en todas las herramientas.
+  const { imageSize } = await import("@conversor/client-tools/sniff");
   const size = imageSize(new Uint8Array(await file.slice(0, 256 * 1024).arrayBuffer()));
   if (size && size.width * size.height > IMAGE_THUMB_PIXELS) return { url: null, ...size };
   const bitmap = await createImageBitmap(file);
