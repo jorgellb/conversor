@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { IntlMessageFormat } from "intl-messageformat";
 import { describe, expect, it } from "vitest";
 
 import registry from "@conversor/registry/registry.json";
@@ -52,6 +53,8 @@ describe("contenido propio (8.2)", () => {
   });
 });
 
+type MessageFormatElement = ReturnType<IntlMessageFormat["getAst"]>[number];
+
 describe("registro y mensajes", () => {
   it("los slugs son únicos por idioma y no chocan con las páginas fijas", () => {
     const tools = (registry as { tools: { slug_es: string; slug_en: string }[] }).tools;
@@ -89,6 +92,52 @@ describe("registro y mensajes", () => {
 
   it("los dos idiomas tienen las mismas claves de mensajes", () => {
     expect(keys(messages.es).sort()).toEqual(keys(messages.en).sort());
+  });
+
+  it("cada mensaje es ICU válido y los dos idiomas piden los mismos valores", () => {
+    // Unas llaves sin comillas son un valor: «como {Nombre}» sin `values` no se pinta y sale la clave del mensaje.
+    const strings = (obj: Record<string, unknown>, prefix = ""): [string, string][] =>
+      Object.entries(obj).flatMap(([k, v]): [string, string][] =>
+        typeof v === "string"
+          ? [[`${prefix}${k}`, v]]
+          : v && typeof v === "object" && !Array.isArray(v)
+            ? strings(v as Record<string, unknown>, `${prefix}${k}.`)
+            : [],
+      );
+    const argsOf = (elements: MessageFormatElement[], out = new Set<string>()): Set<string> => {
+      for (const el of elements) {
+        if ("value" in el && typeof el.value === "string" && el.type !== 0) out.add(el.value);
+        if ("options" in el) for (const o of Object.values(el.options)) argsOf(o.value, out);
+        if ("children" in el) argsOf(el.children, out);
+      }
+      return out;
+    };
+    const parsed = (locale: "es" | "en") =>
+      new Map(
+        strings(messages[locale]).map(([key, text]) => {
+          try {
+            return [key, [...argsOf(new IntlMessageFormat(text, locale).getAst())].sort().join(",")];
+          } catch (err) {
+            return [key, `ICU no válido: ${(err as Error).message}`];
+          }
+        }),
+      );
+    const es = parsed("es");
+    const en = parsed("en");
+    const differ = [...es]
+      .filter(([key, args]) => args !== en.get(key))
+      .map(([key, args]) => `${key}: ${args} / ${en.get(key)}`);
+    expect(differ).toEqual([]);
+  });
+
+  it("cada idioma usa sus comillas: «» en español y “” en inglés", () => {
+    const quotes = (locale: "es" | "en", wrong: RegExp) =>
+      keys(messages[locale]).filter((key) => {
+        const text = key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], messages[locale]);
+        return typeof text === "string" && wrong.test(text);
+      });
+    expect(quotes("es", /["“”]/)).toEqual([]);
+    expect(quotes("en", /["«»]/)).toEqual([]);
   });
 
   it("cada código de error de la API tiene mensaje en la web", () => {
