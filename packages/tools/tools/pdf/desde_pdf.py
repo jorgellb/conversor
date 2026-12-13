@@ -15,7 +15,7 @@ from core.errors import ErrorCode, ToolError
 from core.options import parse_page_ranges
 from tools.base import ToolContext, derived_name, run_engine, zip_files
 from tools.pdf import raster
-from tools.pdf.common import open_pdf, with_batch_zip
+from tools.pdf.common import open_pdf, sound_copy, with_batch_zip
 
 BW_THRESHOLD = 160
 # Compresión de tiffcp en blanco y negro (A.9). «G3 1D con EOL» alinea cada fin de línea a byte (fill).
@@ -163,15 +163,18 @@ def run_svg(ctx: ToolContext) -> list[dict]:
         work = ctx.work / f"svg-{n}"
         work.mkdir(parents=True, exist_ok=True)
         local = work / "entrada.pdf"
-        shutil.copyfile(inp.path, local)
+        # pdftocairo no rehace un PDF cortado como qpdf: se le da la copia reparada (D-350).
+        if sound_copy(inp.path, local) != local:
+            shutil.copyfile(inp.path, local)
         stem = Path(inp.name).stem or "documento"
         files = []
         for k, idx in enumerate(pages):
-            out = work / f"{stem}-{idx + 1}.svg"
+            # En disco, un nombre fijo: el de la persona puede pasar de los 255 bytes con el sufijo (D-350).
+            out = work / f"pagina-{idx + 1}.svg"
             run_engine([exe, "-svg", "-f", str(idx + 1), "-l", str(idx + 1), str(local), str(out)], cwd=work, timeout=300, mem_mb=1536)
             if not out.exists():
                 raise ToolError(ErrorCode.ENGINE_FAILED, "pdftocairo no generó el SVG")
-            files.append((out, out.name))
+            files.append((out, f"{stem}-{idx + 1}.svg"))
             ctx.report((n + (k + 1) / len(pages)) / len(ctx.inputs), None)
         if len(files) == 1:
             dst = ctx.output(files[0][1])

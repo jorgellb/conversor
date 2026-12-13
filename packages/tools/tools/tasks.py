@@ -25,6 +25,7 @@ from core.settings import get_settings
 from core.storage import Store
 from core.valkey import get_valkey
 from tools.base import Handoff, InputFile, ToolContext, describe_output, is_damaged_input
+from tools.entradas import check_inputs, named_damage
 
 log = logging.getLogger("worker")
 HEARTBEAT_SECONDS = 30
@@ -105,6 +106,8 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
     started = time.monotonic()
     result = "ok"
     try:
+        if stage is None:
+            check_inputs(ctx)  # vacíos, cortados o sin páginas, con su nombre, antes de gastar un motor (D-350)
         outputs = load_impl(spec)(ctx)
         # Solo chat-pdf acaba sin archivos; en las demás, un «terminado» sin nada que descargar es un archivo sin contenido.
         if not outputs and spec.ai is None:
@@ -140,13 +143,13 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
             result = "reintento" if again else "descartado"
         else:
             with session_scope() as s:
-                fail(s, job_id, attempt, exc.code, exc.detail)
+                fail(s, job_id, attempt, exc.code, named_damage(exc.code, exc.detail, inputs))
             result = exc.code
     except Exception as exc:  # noqa: BLE001
         # Un archivo roto que la herramienta no esperaba: la persona lo sabe y la traza queda en el registro (D-282).
         code = ErrorCode.CORRUPT_FILE if is_damaged_input(exc) else ErrorCode.INTERNAL
         with session_scope() as s:
-            ours = fail(s, job_id, attempt, code)
+            ours = fail(s, job_id, attempt, code, named_damage(code, None, inputs) if code == ErrorCode.CORRUPT_FILE else None)
         if ours:
             log.exception("archivo dañado" if code == ErrorCode.CORRUPT_FILE else "fallo inesperado", extra={"job_id": job_id, "tool": spec.slug_es})
         else:

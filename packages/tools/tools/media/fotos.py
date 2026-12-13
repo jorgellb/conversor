@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
-from tools.base import ToolContext, derived_name, open_image, run_engine, sanitize_filename, zip_files
+from tools.base import ToolContext, derived_name, open_image, reading_input, run_engine, sanitize_filename, zip_files
 from tools.media.imagenes import _heif_decoder, _natural
 from tools.pdf.common import with_batch_zip
 
@@ -104,7 +104,8 @@ def run_heic_image(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(ctx.inputs), None)
         out_dir = ctx.work / f"heic-{n}"
         out_dir.mkdir(parents=True, exist_ok=True)
-        run_engine([decoder, "--with-exif", "--quiet", str(inp.path), str(out_dir / "foto.png")], cwd=out_dir, timeout=180, mem_mb=1536)
+        with reading_input(1):
+            run_engine([decoder, "--with-exif", "--quiet", str(inp.path), str(out_dir / "foto.png")], cwd=out_dir, timeout=180, mem_mb=1536)
         produced = sorted(out_dir.glob("*.png"), key=lambda p: _natural(p.name))
         if not produced:
             raise ToolError(ErrorCode.CORRUPT_FILE, inp.name)

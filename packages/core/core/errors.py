@@ -440,7 +440,9 @@ DETAILS: dict[str, dict[str, str]] = {
                  "en": "A subtitle has {need} characters and at most {max} are allowed: it does not look like a normal subtitle file."},
     "zip_entries": {"es": "El ZIP tiene {need} archivos dentro y se admiten {max} como mucho.",
                     "en": "The ZIP holds {need} files and at most {max} are allowed."},
-    "zip_too_big": {"es": "El ZIP ocupa demasiado al descomprimirlo.", "en": "The ZIP is too large once extracted."},
+    # También DOCX, XLSX, PPTX, ODT y EPUB, que son ZIP por dentro (una bomba de compresión, D-350).
+    "zip_too_big": {"es": "El archivo ocupa demasiado al descomprimirlo (los DOCX, XLSX, ODT y EPUB son ZIP por dentro).",
+                    "en": "The file is too large once extracted (DOCX, XLSX, ODT and EPUB files are ZIP archives inside)."},
     "zip_total": {"es": "Lo que hay dentro del ZIP ocupa {need} MB y se admiten {max} MB: divídelo en varios.",
                   "en": "The ZIP contents take up {need} MB and {max} MB are allowed: split it into several."},
     "zip_member": {"es": "Una factura dentro del ZIP es demasiado grande.", "en": "An invoice inside the ZIP is too large."},
@@ -505,6 +507,23 @@ DETAILS: dict[str, dict[str, str]] = {
     "email_unverified": {"es": "Confirma tu correo para poder pagar: te hemos enviado un enlace.",
                          "en": "Confirm your email to be able to pay: we have sent you a link."},
     "tax_id": {"es": "El NIF no es válido: revísalo.", "en": "The tax ID is not valid: check it."},
+    # Archivos raros (D-349 en el navegador; en el servidor, `file_detail`): el nombre del archivo va en {pages} y, en
+    # «wrong_type:PNG>nombre», el tipo real en {need} y el nombre en {max}. Los mismos textos que la web.
+    "file_empty": {"es": "«{pages}» está vacío (0 bytes): vuelve a descargarlo o a guardarlo.",
+                   "en": "“{pages}” is empty (0 bytes): download or save it again."},
+    "wrong_type": {"es": "«{max}» es en realidad un archivo {need}: elige el archivo correcto o conviértelo antes.",
+                   "en": "“{max}” is actually a {need} file: choose the right file or convert it first."},
+    "file_damaged": {"es": "«{pages}» está dañado o no se puede leer: vuelve a descargarlo o a exportarlo.",
+                     "en": "“{pages}” is damaged or cannot be read: download or export it again."},
+    "pdf_damaged": {"es": "«{pages}» está dañado o no es un PDF válido: prueba con «Reparar PDF».",
+                    "en": "“{pages}” is damaged or is not a valid PDF: try “Repair PDF”."},
+    # Gotenberg dice que el documento de Office tiene contraseña de apertura (D-350).
+    "office_password": {"es": "El documento está protegido con contraseña: escríbela en «Contraseña» o guárdalo sin ella en Word, Excel o LibreOffice.",
+                        "en": "The document is password-protected: enter it in “Password” or save it without one in Word, Excel or LibreOffice."},
+    "image_pixels": {"es": "La imagen tiene {need} megapíxeles y aquí se admiten {max}: redúcela antes con «Redimensionar imagen».",
+                     "en": "The image has {need} megapixels and {max} are allowed here: shrink it first with “Resize image”."},
+    "pdf_no_pages": {"es": "«{pages}» no tiene ninguna página legible: si está cortado o dañado, prueba con «Reparar PDF».",
+                     "en": "“{pages}” has no readable pages: if it is cut off or damaged, try “Repair PDF”."},
 }
 
 # Detalles con forma de clave que solo sirven para el registro: la persona ve el texto del código, que ya basta (un pago
@@ -512,7 +531,8 @@ DETAILS: dict[str, dict[str, str]] = {
 # DETAILS; lo comprueba tests/test_textos_error.py a partir del código fuente.
 LOG_DETAILS = frozenset({
     "amount_mismatch", "bgcode_block", "bgcode_deflate", "bgcode_heatshrink", "bgcode_size", "brotli", "cms", "cursor",
-    "date", "enqueue", "facturae_xsd", "fuente", "issuer_not_configured", "kmz", "kosit", "mbox", "midi", "not_paid",
+    "date", "engine_input", "enqueue", "facturae_xsd", "fuente", "issuer_not_configured", "kmz", "kosit", "libreoffice",
+    "lo_not_protected", "mbox", "midi", "not_paid",
     "order_not_ready", "pass_required", "paypal_auth", "paypal_capture", "paypal_create", "paypal_not_configured",
     "paypal_refund", "pdf", "pdf_attachment_filter", "presupuesto", "qoi", "sandbox", "udf", "vtracer", "xlsx",
     "xml_changed", "zip",
@@ -542,6 +562,15 @@ def mb_detail(key: str, size: int, limit: int) -> str:
     """«clave:tamaño>límite» en MB enteros: el tamaño hacia arriba y el límite hacia abajo, para que nunca parezcan iguales."""
     mb = 1024 * 1024
     return f"{key}:{-(-size // mb)}>{limit // mb}"
+
+
+def file_detail(key: str, name: str, kind: str | None = None) -> str:
+    """«clave:nombre» (o «clave:TIPO>nombre») con el nombre visible del archivo, sin controles y con 100 caracteres
+    como mucho, para que quepa en el mensaje del trabajo."""
+    clean = "".join(c for c in (name or "") if c.isprintable()).strip() or "archivo"
+    if len(clean) > 100:
+        clean = clean[:99] + "…"
+    return f"{key}:{kind}>{clean}" if kind else f"{key}:{clean}"
 
 
 class AppError(Exception):

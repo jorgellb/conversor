@@ -6,6 +6,7 @@ import hmac
 import json
 import os
 import uuid
+import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -15,8 +16,8 @@ from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from core import disk, queueguard, quotas
-from core.errors import AppError, ErrorCode, mb_detail
-from core.filetype import Detected, family_of, matches
+from core.errors import AppError, ErrorCode, file_detail, mb_detail
+from core.filetype import Detected, family_of, matches, normalize_ext
 from core.flags import is_tool_enabled
 from core.models import FeatureFlag, Job, JobInput, JobOutput, Plan, Profile, Upload
 from core.plans import PlanLimits, load_plans_file
@@ -129,6 +130,23 @@ def validate_options(spec: ToolSpec, raw: dict | None) -> tuple[dict, dict]:
     return data, secrets
 
 
+def _rejected(up: Upload, path: Path) -> AppError:
+    """Subida que no corresponde a la herramienta: vacía, cortada o con otro contenido que el de su extensión, con su
+    nombre (como `checkInputs` en el navegador, D-349)."""
+    if not up.size:
+        return AppError(ErrorCode.UNSUPPORTED_FORMAT, status=415, detail=file_detail("file_empty", up.original_name))
+    if not up.detected_ext:
+        # Ni lo que dice su extensión ni otro tipo conocido: un CSV, STL o GPX cortado con basura detrás, o un
+        # archivo que no es lo que dice. El código sigue siendo el de formato; el texto nombra el archivo.
+        return AppError(ErrorCode.UNSUPPORTED_FORMAT, status=415, detail=file_detail("file_damaged", up.original_name))
+    declared = normalize_ext(Path(up.original_name).suffix)
+    if up.detected_ext == "zip" and family_of(declared) == "zip" and not zipfile.is_zipfile(path):
+        # Un DOCX, XLSX, ODT o EPUB cortado empieza como un ZIP, pero le falta el índice del final.
+        return AppError(ErrorCode.CORRUPT_FILE, status=422, detail=file_detail("file_damaged", up.original_name))
+    kind = {"ole2": "Office 97-2003", "iwork": "iWork"}.get(up.detected_ext, up.detected_ext.upper())
+    return AppError(ErrorCode.UNSUPPORTED_FORMAT, status=415, detail=file_detail("wrong_type", up.original_name, kind))
+
+
 def create_job(
     session: Session,
     r,
@@ -174,13 +192,13 @@ def create_job(
         if up is None or up.owner_type != owner.type or up.owner_id != owner.id:
             raise AppError(ErrorCode.NOT_FOUND, status=404, detail="upload_missing")
         if up.state == "rejected":
-            raise AppError(ErrorCode.UNSUPPORTED_FORMAT, status=415)
+            raise _rejected(up, Store(settings.FILESTORE_PATH).upload_path(up.id))
         if up.state != "ready":
             raise AppError(ErrorCode.NOT_FOUND, status=409, detail="upload_unfinished")
         declared = Path(up.original_name).suffix
         detected = Detected(up.detected_ext or "", family_of(up.detected_ext or ""))
         if not matches(detected, declared, spec.inputs):
-            raise AppError(ErrorCode.UNSUPPORTED_FORMAT, status=415)
+            raise _rejected(up, Store(settings.FILESTORE_PATH).upload_path(up.id))
         if up.size > plan.max_file_bytes:
             raise AppError(ErrorCode.FILE_TOO_LARGE, status=413, detail=mb_detail("upload_mb", up.size, plan.max_file_bytes))
         ordered.append(up)

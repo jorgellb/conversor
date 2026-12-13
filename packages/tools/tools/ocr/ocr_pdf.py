@@ -11,7 +11,7 @@ import pikepdf
 
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
-from tools.pdf.common import open_pdf, with_batch_zip
+from tools.pdf.common import open_pdf, sound_copy, with_batch_zip
 
 
 @lru_cache
@@ -136,6 +136,7 @@ def run(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(sources), None)
         with open_pdf(src, None, ctx.plan.pdf_pages):
             pass
+        src = sound_copy(src, ctx.work / f"reparado-{n}.pdf")  # OCRmyPDF no rehace un PDF cortado (D-350)
         if o.quitar_fondo:
             from tools.ocr.limpieza import remove_background
 

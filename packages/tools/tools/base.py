@@ -174,6 +174,17 @@ def is_damaged_input(exc: BaseException) -> bool:
     return module.startswith("psd_tools.") or module.startswith("PIL.") and module.endswith(("ImageFile", "Plugin"))
 
 
+def pixels_detail(pixels: int, max_pixels: int) -> str:
+    """«image_pixels:3600>100»: megapíxeles de la imagen (hacia arriba) y los admitidos (hacia abajo), como el navegador."""
+    return f"image_pixels:{-(-pixels // 1_000_000)}>{max_pixels // 1_000_000}"
+
+
+def bomb_detail(exc: BaseException, max_pixels: int) -> str:
+    """El detalle de una `DecompressionBombError` de Pillow, que dice los píxeles en el mensaje («Image size (N pixels)»)."""
+    found = re.search(r"\((\d+) pixels\)", str(exc))
+    return pixels_detail(int(found.group(1)), max_pixels) if found else pixels_detail(max_pixels + 1, max_pixels)
+
+
 @contextmanager
 def open_image(src, max_pixels: int):
     """Abre una imagen sin descomprimirla y corta las bombas de píxeles (12.3)."""
@@ -182,12 +193,12 @@ def open_image(src, max_pixels: int):
     try:
         img = Image.open(src)
     except Image.DecompressionBombError as exc:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Imagen demasiado grande") from exc
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, bomb_detail(exc, max_pixels)) from exc
     except (UnidentifiedImageError, OSError, SyntaxError, TypeError, ValueError) as exc:  # cabeceras sin medidas o imposibles
         raise ToolError(ErrorCode.CORRUPT_FILE, "Imagen no válida") from exc
     try:
         if img.width * img.height > max_pixels:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Imagen demasiado grande")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, pixels_detail(img.width * img.height, max_pixels))
         yield img
     except OSError as exc:
         if not is_damaged_input(exc):
@@ -195,6 +206,18 @@ def open_image(src, max_pixels: int):
         raise ToolError(ErrorCode.CORRUPT_FILE, "Imagen no válida") from exc
     finally:
         img.close()
+
+
+@contextmanager
+def reading_input(*codes: int):
+    """Un motor que solo lee la entrada (ffprobe, heif-dec, ddjvu) y sale con uno de estos códigos cuando no la entiende:
+    el archivo está cortado o dañado, no ha fallado el motor (D-350). Lo que lo mata (memoria, tiempo) sigue igual."""
+    try:
+        yield
+    except ToolError as exc:
+        if exc.code == ErrorCode.ENGINE_FAILED and any((exc.detail or "").endswith(f"terminó con código {c}") for c in codes):
+            raise ToolError(ErrorCode.CORRUPT_FILE, "engine_input") from exc
+        raise
 
 
 _XML_ILLEGAL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")

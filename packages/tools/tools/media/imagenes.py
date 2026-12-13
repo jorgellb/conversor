@@ -12,7 +12,7 @@ import pikepdf
 
 from core.errors import ErrorCode, ToolError
 from core.zipguard import MAX_MEMBERS, MAX_UNCOMPRESSED
-from tools.base import InputFile, ToolContext, derived_name, run_engine, sha256_file
+from tools.base import InputFile, ToolContext, derived_name, reading_input, run_engine, sha256_file
 from tools.pdf.common import with_batch_zip
 from tools.pdf.imagen import image_blob, images_pdf
 
@@ -44,8 +44,9 @@ def run_heic(ctx: ToolContext) -> list[dict]:
     for n, inp in enumerate(ctx.inputs):
         out_dir = ctx.work / f"heic-{n}"
         out_dir.mkdir(parents=True, exist_ok=True)
-        target = out_dir / f"{Path(inp.name).stem}.png"
-        run_engine([decoder, str(inp.path), str(target)], cwd=out_dir, timeout=120, mem_mb=1536)
+        target = out_dir / "foto.png"  # en disco sin el nombre de la persona, que puede pasar de 255 bytes (D-350)
+        with reading_input(1):
+            run_engine([decoder, str(inp.path), str(target)], cwd=out_dir, timeout=120, mem_mb=1536)
         produced = sorted(out_dir.glob("*.png"), key=lambda p: _natural(p.name))
         if not produced:
             raise ToolError(ErrorCode.CORRUPT_FILE, inp.name)
@@ -130,7 +131,8 @@ def run_djvu(ctx: ToolContext) -> list[dict]:
         args = ["ddjvu", "-format=pdf", f"-quality={o.calidad}"]
         if o.modo != "color":
             args.append(f"-mode={o.modo}")
-        run_engine([*args, str(inp.path), str(tmp)], cwd=ctx.work, timeout=600, mem_mb=2048)
+        with reading_input(10):
+            run_engine([*args, str(inp.path), str(tmp)], cwd=ctx.work, timeout=600, mem_mb=2048)
         with pikepdf.open(tmp) as pdf:
             if len(pdf.pages) > ctx.plan.pdf_pages:
                 raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(pdf.pages)}>{ctx.plan.pdf_pages}")

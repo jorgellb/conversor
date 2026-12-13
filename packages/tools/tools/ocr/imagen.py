@@ -12,7 +12,7 @@ import shutil
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
-from tools.base import InputFile, ToolContext, derived_name, open_image, run_engine
+from tools.base import InputFile, ToolContext, derived_name, open_image, pixels_detail, run_engine
 from tools.pdf.common import with_batch_zip
 
 IMAGE_INPUTS = ("jpg", "png", "webp", "tiff", "bmp", "gif")
@@ -107,7 +107,7 @@ def frames(ctx: ToolContext, inp: InputFile, n: int, max_frames: int | None = No
         sequence = ImageSequence.Iterator(img) if count > 1 else [img]
         for k, frame in enumerate(sequence):
             if frame.width * frame.height > ctx.settings.IMAGE_MAX_PIXELS:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Imagen demasiado grande")
+                raise ToolError(ErrorCode.LIMIT_EXCEEDED, pixels_detail(frame.width * frame.height, ctx.settings.IMAGE_MAX_PIXELS))
             try:
                 # Cada página de un TIFF puede llevar su propia orientación.
                 page = ImageOps.exif_transpose(frame) if (_orientation(frame) if k else orientation) != 1 else frame.copy()
