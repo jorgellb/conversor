@@ -262,3 +262,18 @@ def test_request_without_seals_expires_after_the_grace(services, monkeypatch, tm
 
 
 from test_solicitar_firmas_api import arch, flow  # noqa: E402,F401  (fixtures)
+
+
+def test_admin_by_email_needs_a_verified_email(api, user_token):
+    """ADMIN_EMAILS da la administración por el correo del JWT: sin `email_verified` no basta con escribirlo (un alta o
+    un cambio de correo sin confirmar no puede hacer a nadie administrador)."""
+    from core.settings import get_settings
+
+    email = get_settings().admin_emails[0]
+    unverified = api.get("/v1/admin/overview", headers=auth(user_token(email=email, email_verified=False)))
+    assert unverified.status_code == 403, unverified.text
+    missing = api.get("/v1/admin/overview", headers=auth(user_token(email=email, email_verified=None)))
+    assert missing.status_code == 403, missing.text
+    assert api.get("/v1/me", headers=auth(user_token(email=email, email_verified=False))).json()["is_admin"] is False
+    assert api.get("/v1/admin/overview", headers=auth(user_token(email=email))).status_code == 200
+
