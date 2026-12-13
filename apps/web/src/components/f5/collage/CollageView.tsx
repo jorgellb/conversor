@@ -43,7 +43,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 
 import { ClientToolError, runInBrowser } from "@/lib/client-runner";
 import { errorText } from "@/lib/error-text";
-import { formatTaken, loadPhoto, photoFile, releasePhoto, type EditorPhoto } from "@/lib/collage-photos";
+import { formatTaken, loadPhoto, photoFile, photoProblem, releasePhoto, type EditorPhoto } from "@/lib/collage-photos";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import { printPdf } from "@/lib/print";
 import type { ClientSpec } from "@/lib/registry";
@@ -391,8 +391,9 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
         const photo = await loadPhoto(file, names.current);
         names.current.add(photo.id);
         loaded.push(photo);
-      } catch {
-        setProblem(t("unreadable", { name: file.name }));
+      } catch (err) {
+        // Una foto demasiado grande se rechaza antes de decodificarla y dice por qué (D-349).
+        setProblem(photoProblem(err, file.name, t("unreadable", { name: file.name }), te));
       }
     }
     setLoading(false);

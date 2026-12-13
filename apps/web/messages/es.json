@@ -273,7 +273,9 @@
     "fixRepair": "Reparar el PDF",
     "fixUnlock": "Quitar la contraseña",
     "fixPassword": "Escribir la contraseña",
-    "fixRetry": "Reintentar"
+    "fixRetry": "Reintentar",
+    "movedToServer": "En el navegador no cabía, así que se ha hecho en el servidor.",
+    "hybridOffline": "Con conexión se puede hacer en el servidor: vuelve a intentarlo cuando la tengas."
   },
   "faq": {
     "privacyQ": "¿Dónde se procesan mis archivos?",
@@ -1190,7 +1192,8 @@
     "movedToDoc": "{name} pasa al final de «{doc}».",
     "deleted": "Se ha borrado {name}.",
     "save": "Guardar los documentos",
-    "locked": "«{name}» está protegido con contraseña y aquí no se puede abrir: quítasela antes con «Desbloquear PDF» y vuelve a elegirlo."
+    "openLocked": "Abrir",
+    "skipLocked": "No añadirlo"
   },
   "bookmarks": {
     "drop": "Arrastra aquí un PDF para editar sus marcadores",
@@ -1224,7 +1227,7 @@
     "save": "Guardar el PDF",
     "other": "Abrir otro PDF",
     "loading": "Leyendo los marcadores…",
-    "locked": "«{name}» está protegido con contraseña y aquí no se puede abrir: quítasela antes con «Desbloquear PDF» y vuelve a elegirlo."
+    "openLocked": "Abrir"
   },
   "compare": {
     "fileA": "Archivo A (original)",
@@ -1245,7 +1248,10 @@
     "next": "Página siguiente",
     "page": "Página {n} de {total}",
     "overlayHint": "Rojo: solo en A. Azul: solo en B. Oscuro: en los dos.",
-    "slider": "A ↔ B"
+    "slider": "A ↔ B",
+    "needBoth": "Elige los dos PDF, el original (A) y el nuevo (B): la comparación empieza sola al tener los dos.",
+    "needA": "Elige también el archivo A (original): la comparación empieza sola al tener los dos.",
+    "needB": "Elige también el archivo B (nuevo): la comparación empieza sola al tener los dos."
   },
   "search": {
     "files": "{count, plural, one {# archivo} other {# archivos}}",
@@ -1260,7 +1266,9 @@
     "results": "Resultados",
     "count": "{count, plural, one {# resultado} other {# resultados}}",
     "page": "página {n}",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "needFiles": "Añade al menos un PDF para buscar en él.",
+    "needQuery": "Escribe el texto que quieres buscar."
   },
   "printjob": {
     "preview": "Vista previa por hoja",
@@ -1344,7 +1352,7 @@
       "ita": "Italiano",
       "por": "Portugués"
     },
-    "locked": "«{name}» está protegido con contraseña y aquí no se puede abrir: quítasela antes con «Desbloquear PDF» y vuelve a elegirlo."
+    "openLocked": "Abrir"
   },
   "scanner": {
     "options": "Opciones del escáner",

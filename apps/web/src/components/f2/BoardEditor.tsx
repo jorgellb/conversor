@@ -14,6 +14,7 @@ import type { ClientSpec } from "@/lib/registry";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { FileSources } from "../extras/FileSources";
+import { lockedPdf, PdfPasswordForm } from "../PdfPasswordForm";
 import { PageCanvas } from "../viewer/shared";
 
 type Rot = 0 | 90 | 180 | 270;
@@ -39,6 +40,9 @@ let seq = 0;
 const uid = (p: string) => `${p}${Date.now().toString(36)}${(seq += 1)}`;
 const THUMB = 110;
 
+type Opened = { docId: string; pages: { width: number; height: number }[] };
+const openPdf = (file: File, passwords: Record<string, string>) => askWorker<Opened>("__open", file, {}, passwords);
+
 /** Lo que le pasa a una imagen elegida, con los mismos detalles que da la herramienta al guardar. */
 async function imageProblem(file: File): Promise<ErrorParts | null> {
   if (!file.size) return { code: "CORRUPT_FILE", detail: `file_empty:${file.name}` };
@@ -60,6 +64,10 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ name: string; url: string }[] | null>(null);
   const [error, setError] = useState<ErrorParts | null>(null);
+  // PDF protegidos que esperan su contraseña, uno detrás de otro (con «wrong» si la escrita no valía). Las contraseñas
+  // solo viven en memoria, por nombre de archivo, y sirven también al guardar (D-17, D-330).
+  const [locked, setLocked] = useState<{ file: File; wrong: boolean }[]>([]);
+  const passwords = useRef<Record<string, string>>({});
   // Lo que se anuncia al lector de pantalla al cambiar una página de sitio.
   const [said, setSaid] = useState("");
   // El botón de guardar se desactiva mientras trabaja y el foco se perdía: al terminar va a la primera descarga.
@@ -78,15 +86,19 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
 
   async function addFiles(list: FileList | File[]) {
     setError(null);
+    const waiting: File[] = [];
     for (const file of Array.from(list)) {
       if (!spec.inputs.includes(extOf(file.name))) continue;
       let src: Source;
       if (extOf(file.name) === "pdf") {
         try {
-          const d = await askWorker<{ docId: string; pages: { width: number; height: number }[] }>("__open", file);
+          const d = await openPdf(file, passwords.current);
           src = { file, docId: d.docId, pages: d.pages, image: null };
         } catch (err) {
-          setError(toolErrorParts(err, "CORRUPT_FILE"));
+          const parts = toolErrorParts(err, "CORRUPT_FILE");
+          // Con contraseña: se pide al terminar de añadir los demás, en lugar de mandar a «Desbloquear PDF».
+          if (lockedPdf(parts)?.name === file.name) waiting.push(file);
+          else setError(parts);
           continue;
         }
       } else {
@@ -98,17 +110,43 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
         }
         src = { file, docId: null, pages: [{ width: 1, height: 1 }], image: URL.createObjectURL(file) };
       }
-      const fileIndex = sourcesRef.current.length;
-      sourcesRef.current = [...sourcesRef.current, src];
-      setSources(sourcesRef.current);
-      setColumns((cols) => [
-        ...cols,
-        {
-          id: uid("c"),
-          name: file.name.replace(/\.[^.]+$/, ""),
-          cards: src.pages.map((_, page) => ({ key: uid("p"), file: fileIndex, page, rotate: 0 as Rot })),
-        },
-      ]);
+      addSource(src);
+    }
+    if (waiting.length) setLocked((prev) => [...prev, ...waiting.map((file) => ({ file, wrong: false }))]);
+  }
+
+  /** Un documento abierto pasa a ser una columna con sus páginas. */
+  function addSource(src: Source) {
+    const fileIndex = sourcesRef.current.length;
+    sourcesRef.current = [...sourcesRef.current, src];
+    setSources(sourcesRef.current);
+    setColumns((cols) => [
+      ...cols,
+      {
+        id: uid("c"),
+        name: src.file.name.replace(/\.[^.]+$/, ""),
+        cards: src.pages.map((_, page) => ({ key: uid("p"), file: fileIndex, page, rotate: 0 as Rot })),
+      },
+    ]);
+  }
+
+  /** Abre el primer PDF que espera contraseña con la escrita; si no vale, lo vuelve a pedir diciéndolo. */
+  async function unlockFirst(password: string) {
+    const first = locked[0];
+    if (!first) return;
+    const tried = { ...passwords.current, [first.file.name]: password };
+    try {
+      const d = await openPdf(first.file, tried);
+      passwords.current = tried;
+      setLocked((prev) => prev.slice(1));
+      addSource({ file: first.file, docId: d.docId, pages: d.pages, image: null });
+    } catch (err) {
+      const parts = toolErrorParts(err, "CORRUPT_FILE");
+      if (lockedPdf(parts)) setLocked((prev) => [{ ...prev[0], wrong: true }, ...prev.slice(1)]);
+      else {
+        setLocked((prev) => prev.slice(1));
+        setError(parts);
+      }
     }
   }
 
@@ -178,6 +216,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
         sources.map((s) => s.file),
         { docs },
         () => undefined,
+        passwords.current,
       );
       setResult(
         res.outputs.map((o) => ({
@@ -225,6 +264,18 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
         <FileSources accept={spec.inputs} multiple onFiles={(list) => void addFiles(list)} align="start" />
         <p className="muted w-full text-sm">{t("hint")}</p>
       </div>
+      {/* Un PDF protegido pide su contraseña aquí mismo, como la plantilla común; antes mandaba a «Desbloquear PDF». */}
+      {locked[0] && (
+        <PdfPasswordForm
+          key={locked[0].file.name}
+          name={locked[0].file.name}
+          wrong={locked[0].wrong}
+          submitLabel={t("openLocked")}
+          onSubmit={(password) => void unlockFirst(password)}
+          cancelLabel={t("skipLocked")}
+          onCancel={() => setLocked((prev) => prev.slice(1))}
+        />
+      )}
       <div className="flex gap-3 overflow-x-auto pb-2" data-board>
         {columns.map((col) => (
           <section
@@ -406,10 +457,7 @@ export function BoardEditor({ spec }: { spec: ClientSpec }) {
       )}
       {error && (
         <p role="alert" className="card p-4 text-danger">
-          {/* Aquí no se pide la contraseña: se dice cómo quitársela (el detalle es el nombre del archivo). */}
-          {error.code === "PASSWORD_REQUIRED" && error.detail
-            ? t("locked", { name: error.detail })
-            : errorText(te, error.code, error.detail)}
+          {errorText(te, error.code, error.detail)}
         </p>
       )}
       {result && (

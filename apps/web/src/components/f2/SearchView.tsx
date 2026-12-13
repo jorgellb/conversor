@@ -85,6 +85,8 @@ export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: strin
   const [error, setError] = useState<{ code: string; detail?: string } | null>(null);
 
   void spec;
+  // «Buscar» se desactivaba sin decir por qué: se dice qué falta, junto al botón y asociado a él (como en firmar).
+  const blocker = !files.length ? t("needFiles") : !query.trim() ? t("needQuery") : "";
   const add = (list: FileList | File[]) =>
     setFiles((prev) => [...prev, ...Array.from(list).filter((f) => f.name.toLowerCase().endsWith(".pdf"))]);
 
@@ -190,13 +192,23 @@ export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: strin
           <input type="checkbox" checked={opts.regex} onChange={(e) => setOpts({ ...opts, regex: e.target.checked })} />
           {t("regex")}
         </label>
-        <button type="submit" className="btn" disabled={busy || !files.length || !query.trim()}>
+        <button
+          type="submit"
+          className="btn"
+          disabled={busy || Boolean(blocker)}
+          aria-describedby={blocker ? "buscar-falta" : undefined}
+        >
           {busy ? tt("running") : t("search")}
         </button>
         {results && results.length > 0 && (
           <button type="button" className="btn-secondary btn" onClick={exportCsv}>
             {t("csv")}
           </button>
+        )}
+        {blocker && (
+          <p id="buscar-falta" className="muted w-full text-sm" data-search-blocker>
+            {blocker}
+          </p>
         )}
       </form>
       {error && (

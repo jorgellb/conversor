@@ -87,6 +87,8 @@ const FORM_DESIGNERS = ["hacer-pdf-rellenable", "crear-formulario-pdf"];
 
 /** Mensajes propios de la vista de cada herramienta (D-197); el resto de páginas solo recibe los comunes. */
 const VIEW_OF: Record<string, readonly ViewNamespace[]> = {
+  "montar-pdf": ["board"],
+  "buscar-en-pdf": ["search"],
   "marcadores-pdf": ["bookmarks"],
   "comparar-pdf": ["compare"],
   "escaner-pdf": ["scanner"],

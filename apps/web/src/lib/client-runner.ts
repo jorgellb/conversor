@@ -123,6 +123,7 @@ export async function askWorker<T>(
     | "__open"
     | "__metadata"
     | "__bookmarks"
+    | "__unlock"
     | "__gcode"
     | "__glb_plain",
   file: File,

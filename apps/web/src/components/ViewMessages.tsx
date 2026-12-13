@@ -44,6 +44,10 @@ export const VIEW_NAMESPACES = [
   "home",
   "fileConverter",
   "converter",
+  // montar-pdf y buscar-en-pdf (D-349): con sus textos de la contraseña y de por qué no se puede buscar, ya no cabían
+  // en los comunes (test/mensajes-cliente.test.ts).
+  "board",
+  "search",
 ] as const;
 
 /**

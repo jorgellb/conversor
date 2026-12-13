@@ -273,7 +273,9 @@
     "fixRepair": "Repair the PDF",
     "fixUnlock": "Remove the password",
     "fixPassword": "Enter the password",
-    "fixRetry": "Try again"
+    "fixRetry": "Try again",
+    "movedToServer": "It didn’t fit in the browser, so it was done on the server.",
+    "hybridOffline": "With a connection it can be done on the server: try again once you are online."
   },
   "faq": {
     "privacyQ": "Where are my files processed?",
@@ -1190,7 +1192,8 @@
     "movedToDoc": "{name} moved to the end of “{doc}”.",
     "deleted": "{name} deleted.",
     "save": "Save the documents",
-    "locked": "“{name}” is password-protected and cannot be opened here: remove the password first with “Unlock PDF” and choose it again."
+    "openLocked": "Open",
+    "skipLocked": "Skip it"
   },
   "bookmarks": {
     "drop": "Drop a PDF here to edit its bookmarks",
@@ -1224,7 +1227,7 @@
     "save": "Save the PDF",
     "other": "Open another PDF",
     "loading": "Reading the bookmarks…",
-    "locked": "“{name}” is password-protected and cannot be opened here: remove the password first with “Unlock PDF” and choose it again."
+    "openLocked": "Open"
   },
   "compare": {
     "fileA": "File A (original)",
@@ -1245,7 +1248,10 @@
     "next": "Next page",
     "page": "Page {n} of {total}",
     "overlayHint": "Red: only in A. Blue: only in B. Dark: in both.",
-    "slider": "A ↔ B"
+    "slider": "A ↔ B",
+    "needBoth": "Choose both PDFs, the original (A) and the new one (B): the comparison starts as soon as you have both.",
+    "needA": "Also choose file A (original): the comparison starts as soon as you have both.",
+    "needB": "Also choose file B (new): the comparison starts as soon as you have both."
   },
   "search": {
     "files": "{count, plural, one {# file} other {# files}}",
@@ -1260,7 +1266,9 @@
     "results": "Results",
     "count": "{count, plural, one {# result} other {# results}}",
     "page": "page {n}",
-    "close": "Close"
+    "close": "Close",
+    "needFiles": "Add at least one PDF to search in.",
+    "needQuery": "Type the text you want to find."
   },
   "printjob": {
     "preview": "Preview per sheet",
@@ -1344,7 +1352,7 @@
       "ita": "Italian",
       "por": "Portuguese"
     },
-    "locked": "“{name}” is password-protected and cannot be opened here: remove the password first with “Unlock PDF” and choose it again."
+    "openLocked": "Open"
   },
   "scanner": {
     "options": "Scanner options",
