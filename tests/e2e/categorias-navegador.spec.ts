@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { waitHydrated } from "./hidratado";
+
 // D-271: cada categoría tiene su apartado en el menú y la portada ya no lista todas las herramientas.
 test("el menú lleva a cada apartado y el apartado lista y filtra sus herramientas", async ({ page }) => {
   await page.goto("/es");
@@ -51,6 +53,8 @@ test("en escritorio el submenú se abre al pasar el ratón y con el teclado", as
   await page.goto("/es");
   const menu = page.getByRole("navigation", { name: "Categorías" });
   await expect(menu.getByRole("link", { name: "PDF a Word" })).toBeHidden();
+  // Pasar el ratón antes de que React enganche la barra no abre nada (D-265).
+  await waitHydrated(page, "[data-mm-caret]");
   await menu.getByRole("link", { name: "PDF", exact: true }).hover();
   await expect(menu.getByText("Convertir desde PDF")).toBeVisible();
   await expect(menu.getByRole("link", { name: "PDF a Word" })).toBeVisible();
@@ -78,6 +82,7 @@ test.describe(() => {
     await page.route("**/api/menu/**", (route) => route.fulfill({ status: 503, body: "" }));
     await page.goto("/es/ayuda");
     const menu = page.getByRole("navigation", { name: "Categorías" });
+    await waitHydrated(page, "[data-mm-caret]");
     await menu.getByRole("button", { name: "Herramientas de: PDF" }).click();
     await expect(menu.getByRole("alert")).toContainText("No se ha podido cargar la lista de herramientas.");
     await expect(menu.getByRole("link", { name: "Ver todas" })).toHaveAttribute("href", "/es/herramientas-pdf");
@@ -93,6 +98,8 @@ test("en móvil el botón Menú abre una hoja con cada categoría como acordeón
   await page.goto("/es/comprimir-pdf");
   const menu = page.getByRole("navigation", { name: "Categorías" });
   await expect(menu).toBeHidden();
+  // Un toque antes de que React enganche «Menú» no hace nada (D-265): en WebKit, 1 de cada 3 rondas.
+  await waitHydrated(page, "[data-mm-toggle]");
   await page.getByRole("button", { name: "Menú" }).tap();
   await expect(menu).toBeVisible();
   await menu.getByRole("button", { name: "Herramientas de: Datos" }).tap();
