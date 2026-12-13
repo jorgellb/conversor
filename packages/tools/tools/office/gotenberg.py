@@ -46,8 +46,8 @@ def _post(url: str, files: list[tuple[str, tuple[str | None, bytes | str, str] |
     if resp.status_code == 409 and conflict_error is not None:
         # failOnConsoleExceptions: la página ha fallado al dibujar (no es un fallo pasajero del motor).
         raise ToolError(conflict_error, "La página falló al dibujarse")
-    if resp.status_code == 400 and "password" in resp.text.lower():
-        raise ToolError(ErrorCode.WRONG_PASSWORD)
+    if resp.status_code == 400:
+        _libreoffice_400(resp.text)
     if page_error is not None and resp.status_code in (400, 403, 404, 409, 500):
         # Página que no existe, devuelve error o la niega egressweb (12.2).
         raise ToolError(page_error, f"Gotenberg devolvió {resp.status_code}: {resp.text[:200]}")
@@ -56,10 +56,34 @@ def _post(url: str, files: list[tuple[str, tuple[str | None, bytes | str, str] |
     return resp.content
 
 
+def _libreoffice_400(text: str) -> None:
+    """Los 400 de la ruta de LibreOffice de Gotenberg 8.40 (pkg/modules/libreoffice/routes.go), por su texto. Antes, todo
+    400 que nombrara la contraseña era «contraseña incorrecta», también el de un documento protegido sin contraseña o el
+    de uno sin protección con contraseña escrita (D-350)."""
+    low = text.lower()
+    if "is not password-protected" in low:
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "lo_not_protected")
+    if "is password-protected" in low:
+        raise ToolError(ErrorCode.PASSWORD_REQUIRED, "office_password")
+    if "password" in low:  # «The password … is incorrect» y «could not open … with the given password»
+        raise ToolError(ErrorCode.WRONG_PASSWORD)
+    if "could not read the document" in low or "could not convert it" in low:
+        raise ToolError(ErrorCode.CORRUPT_FILE, "libreoffice")
+    if "page ranges" in low:
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "libreoffice")
+
+
 def libreoffice(base_url: str, path: Path, upload_name: str, fields: dict[str, str], timeout: float = 600) -> bytes:
     mime = mimetypes.guess_type(upload_name)[0] or "application/octet-stream"
     files = [("files", (upload_name, path.read_bytes(), mime))]
-    return _post(f"{base_url.rstrip('/')}/forms/libreoffice/convert", files, fields, timeout)
+    url = f"{base_url.rstrip('/')}/forms/libreoffice/convert"
+    try:
+        return _post(url, files, fields, timeout)
+    except ToolError as exc:
+        if exc.detail != "lo_not_protected":
+            raise
+    # Contraseña escrita para un documento que no la tiene: se convierte sin ella.
+    return _post(url, files, {k: v for k, v in fields.items() if k != "password"}, timeout)
 
 
 META = re.compile(rb"<meta\b[^>]*>", re.I)
