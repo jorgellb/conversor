@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
 import { expect, test, type Page } from "@playwright/test";
 
+import { downloadFrom } from "./descargar";
 import { JPG, PNG } from "./resultado-simulado";
 
 async function pdf(pages: number, size: [number, number] = [400, 500]): Promise<Buffer> {
@@ -80,7 +81,7 @@ test("arrastrando el asa cambia el orden, y el PDF unido sale en ese orden", asy
   await page.getByRole("button", { name: "Empezar" }).click();
   const link = page.locator("a[download]").first();
   await expect(link).toBeVisible({ timeout: 60_000 });
-  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  const download = await downloadFrom(page, link);
   const merged = await PDFDocument.load(readFileSync(await download.path()));
   expect(merged.getPages().map((p) => [p.getWidth(), p.getHeight()])).toEqual([
     [400, 400],
