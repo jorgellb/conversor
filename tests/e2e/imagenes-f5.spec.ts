@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 
-import { expect, test, type Download, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
 import UTIF from "utif2";
 
 import { GIF_ANIM, JPEG_GPS, PNG_GPS, TIFF_2P } from "../../packages/client-tools/test/images-f5.fixture";
+import { downloadFrom } from "./descargar";
 
 // Imágenes de F5 (7.11 y A.10) en Chromium: jSquash, resvg y los codificadores propios dentro del Web Worker.
 const b64 = (s: string) => Buffer.from(s, "base64");
@@ -36,8 +37,7 @@ async function run(page: Page): Promise<void> {
 
 async function download(page: Page, name: string | RegExp): Promise<Buffer> {
   const link = page.getByRole("link", { name }).first();
-  const [file]: [Download, void] = await Promise.all([page.waitForEvent("download"), link.click()]);
-  return readFileSync(await file.path());
+  return readFileSync(await (await downloadFrom(page, link)).path());
 }
 
 /** Dimensiones de la imagen según el decodificador del propio navegador. */

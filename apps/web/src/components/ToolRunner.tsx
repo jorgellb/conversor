@@ -81,12 +81,34 @@ const ResultActions = dynamic(() => optional(() => import("./extras/ResultAction
   loading: () => null,
 });
 // Vista previa en vivo de las opciones (D-318): solo en sus herramientas y con un PDF elegido.
+// Las dos, mientras llega su código, con un recuadro vacío del mismo alto: aparecer después empujaba «Empezar» hacia abajo
+// justo cuando se iba a pulsar, y el clic se perdía si el botón se movía entre pulsar y soltar.
 const LivePreview = dynamic(() => optional(() => import("./extras/LivePreview").then((m) => m.LivePreview)), {
-  loading: () => null,
+  loading: () => (
+    <figure className="live-preview" aria-hidden="true">
+      <figcaption>
+        <span className="font-semibold">{" "}</span>
+        <span className="muted text-sm">{" "}</span>
+      </figcaption>
+      <div className="live-preview-frame" />
+      <div className="live-preview-nav-slot" />
+    </figure>
+  ),
 });
 const LiveImagePreview = dynamic(
   () => optional(() => import("./extras/LiveImagePreview").then((m) => m.LiveImagePreview)),
-  { loading: () => null },
+  {
+    loading: () => (
+      <figure className="live-image" aria-hidden="true">
+        <figcaption>
+          <span className="font-semibold">{" "}</span>
+          <span className="muted text-sm">{" "}</span>
+        </figcaption>
+        <div className="live-image-compare" data-empty="" />
+        <div className="live-image-stats" />
+      </figure>
+    ),
+  },
 );
 
 interface ResultFile {

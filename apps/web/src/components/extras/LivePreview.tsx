@@ -13,7 +13,7 @@ import { useLiveRun } from "@/lib/use-live-run";
 
 import { PageCanvas } from "../viewer/shared";
 
-/** La página cabe en este recuadro (CSS), sea vertical o apaisada. */
+/** La página cabe en este recuadro, sea vertical o apaisada: el de `.live-preview-frame` en globals.css. */
 const BOX_W = 240;
 const BOX_H = 320;
 
@@ -103,47 +103,53 @@ export function LivePreview({
           {busy ? t("livePreviewBusy") : failed ? t("livePreviewFailed") : t("livePreviewHint")}
         </span>
       </figcaption>
-      <div
-        className="live-preview-page"
-        role="img"
-        aria-label={t("livePreviewOf", { page: page + 1 })}
-        data-stale={failed ? "" : undefined}
-        style={current ? undefined : { width: BOX_W, height: Math.round(BOX_W * 1.414) }}
-      >
-        {shown && current && (
-          <PageCanvas
-            docId={shown.docId}
-            index={page}
-            pageWidth={current.width}
-            pageHeight={current.height}
-            cssWidth={width}
-            className="block"
-          />
+      {/* El recuadro y la fila de páginas tienen su alto desde el principio: si la vista previa crece al llegar, y es más
+          alta que las opciones, «Empezar» baja y un clic a medias (pulsar antes, soltar después) se pierde. */}
+      <div className="live-preview-frame">
+        <div
+          className="live-preview-page"
+          role="img"
+          aria-label={t("livePreviewOf", { page: page + 1 })}
+          data-stale={failed ? "" : undefined}
+          style={current ? undefined : { width: Math.round(BOX_H / 1.414), height: BOX_H }}
+        >
+          {shown && current && (
+            <PageCanvas
+              docId={shown.docId}
+              index={page}
+              pageWidth={current.width}
+              pageHeight={current.height}
+              cssWidth={width}
+              className="block"
+            />
+          )}
+        </div>
+      </div>
+      <div className="live-preview-nav-slot">
+        {count > 1 && (
+          <div className="live-preview-nav">
+            <button
+              type="button"
+              className="btn-secondary btn btn-icon"
+              disabled={page === 0}
+              onClick={() => setPage(page - 1)}
+              aria-label={t("livePreviewPrev")}
+            >
+              ‹
+            </button>
+            <span className="text-sm tabular-nums">{t("livePreviewPage", { page: page + 1, count })}</span>
+            <button
+              type="button"
+              className="btn-secondary btn btn-icon"
+              disabled={page >= count - 1}
+              onClick={() => setPage(page + 1)}
+              aria-label={t("livePreviewNext")}
+            >
+              ›
+            </button>
+          </div>
         )}
       </div>
-      {count > 1 && (
-        <div className="live-preview-nav">
-          <button
-            type="button"
-            className="btn-secondary btn btn-icon"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
-            aria-label={t("livePreviewPrev")}
-          >
-            ‹
-          </button>
-          <span className="text-sm tabular-nums">{t("livePreviewPage", { page: page + 1, count })}</span>
-          <button
-            type="button"
-            className="btn-secondary btn btn-icon"
-            disabled={page >= count - 1}
-            onClick={() => setPage(page + 1)}
-            aria-label={t("livePreviewNext")}
-          >
-            ›
-          </button>
-        </div>
-      )}
     </figure>
   );
 }
