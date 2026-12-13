@@ -465,7 +465,7 @@
     "PASS_REQUIRED": "This tool uses a lot of server power: it needs the 24-hour pass (€1).",
     "PAYMENT_FAILED": "The PayPal payment could not be completed. You have not been charged: please try again.",
     "ENGINE_FAILED": "The file could not be processed. Check that it opens correctly on your device; if it does, tell us with “Report a problem”.",
-    "PDFA_NEEDS_GHOSTSCRIPT": "This PDF cannot be converted to PDF/A without rasterizing it: try again with “If PDF/A is not possible, rasterize pages”, under “More options”.",
+    "PDFA_NEEDS_GHOSTSCRIPT": "This PDF cannot be converted to PDF/A without rasterising it: try again with “If PDF/A is not possible, rasterise pages”, under “More options”.",
     "NOT_SMALLER": "It could not be made smaller: you get the original back.",
     "AI_CONSENT_REQUIRED": "To use AI, first accept the tool's notice.",
     "AI_BUDGET_EXHAUSTED": "AI has reached today's usage limit: please try again later.",

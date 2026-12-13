@@ -20,7 +20,7 @@ class ComprimirOptions(BaseModel):
     calidad: int = opt(75, "Calidad JPEG (%)", "JPEG quality (%)", ge=1, le=100, show_if={"nivel": ("personalizado",)})
     eliminar_miniaturas: bool = opt(True, "Eliminar miniaturas", "Remove thumbnails", advanced=True)
     deduplicar: bool = opt(True, "Deduplicar flujos", "Deduplicate streams", advanced=True)
-    rasterizar_vectoriales: bool = opt(True, "Rasterizar gráficos vectoriales muy pesados", "Rasterize very heavy vector graphics", advanced=True)
+    rasterizar_vectoriales: bool = opt(True, "Rasterizar gráficos vectoriales muy pesados", "Rasterise very heavy vector graphics", advanced=True)
     reducir_fuentes: bool = opt(True, "Reducir fuentes incrustadas", "Reduce embedded fonts", advanced=True)
     compresion_moderna: bool = opt(False, "Compresión de imagen moderna (JPEG 2000)", "Modern image compression (JPEG 2000)", advanced=True)
     imagenes_gris: bool = opt(False, "Imágenes a gris", "Images to grayscale", advanced=True)
@@ -281,7 +281,7 @@ SPECS: list[ToolSpec] = [
     pdf_tool("eliminar-metadatos-pdf", "remove-pdf-metadata", "Eliminar metadatos de un PDF", "Remove PDF metadata", SinOpciones,
              "tools.pdf.documento:run_remove", "Quita autor, fechas, programa y XMP; antes te enseña lo que va a borrar.",
              "Remove author, dates, software and XMP; it shows you first what will be deleted.", related=("metadatos-pdf", "redactar-pdf")),
-    pdf_tool("rasterizar-pdf", "rasterize-pdf", "Rasterizar PDF", "Rasterize PDF", RasterizarOptions, "tools.pdf.mantenimiento:run_rasterize",
+    pdf_tool("rasterizar-pdf", "rasterize-pdf", "Rasterizar PDF", "Rasterise PDF", RasterizarOptions, "tools.pdf.mantenimiento:run_rasterize",
              "Convierte cada página en imagen dentro del PDF, en color, gris o blanco y negro.",
              "Turn every page into an image inside the PDF, in colour, grey or black and white.", related=("aplanar-pdf", "comprimir-pdf")),
     pdf_tool("preferencias-visor-pdf", "pdf-viewer-preferences", "Preferencias de visualización del PDF", "PDF viewer preferences",

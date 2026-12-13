@@ -87,7 +87,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     "ENGINE_FAILED": {"es": "No se ha podido procesar el archivo. Comprueba que se abre bien en tu dispositivo; si es así, avísanos con «Informar de un problema».",
                       "en": "The file could not be processed. Check that it opens correctly on your device; if it does, tell us with “Report a problem”."},
     "PDFA_NEEDS_GHOSTSCRIPT": {"es": "Este PDF no se puede convertir a PDF/A sin rasterizarlo: vuelve a probar con «Si no se puede hacer PDF/A, rasterizar las páginas», en «Opciones adicionales».",
-                               "en": "This PDF cannot be converted to PDF/A without rasterizing it: try again with “If PDF/A is not possible, rasterize pages”, under “More options”."},
+                               "en": "This PDF cannot be converted to PDF/A without rasterising it: try again with “If PDF/A is not possible, rasterise pages”, under “More options”."},
     "NOT_SMALLER": {"es": "No se ha podido reducir más: te devolvemos el original.", "en": "It could not be made smaller: you get the original back."},
     "AI_CONSENT_REQUIRED": {"es": "Para usar la IA, acepta antes el aviso de la herramienta.", "en": "To use AI, first accept the tool's notice."},
     "AI_BUDGET_EXHAUSTED": {"es": "La IA ha llegado hoy a su límite de uso.", "en": "AI has reached today's usage limit."},

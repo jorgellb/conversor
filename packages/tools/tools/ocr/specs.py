@@ -26,7 +26,7 @@ class OcrOptions(BaseModel):
                                                       labels={"omitir": ("Omitir las páginas con texto", "Skip pages with text"),
                                                               "forzar": ("Forzar OCR", "Force OCR")})
     unir: bool = opt(False, "Unir todos los archivos en uno", "Merge all files into one", advanced=True)
-    rasterizar_si_falla_pdfa: bool = opt(False, "Si no se puede hacer PDF/A, rasterizar las páginas", "If PDF/A is not possible, rasterize pages", advanced=True,
+    rasterizar_si_falla_pdfa: bool = opt(False, "Si no se puede hacer PDF/A, rasterizar las páginas", "If PDF/A is not possible, rasterise pages", advanced=True,
                                           show_if={"salida": ("pdfa",)})
     titulo: str = opt("", "Título", "Title", max_length=300, advanced=True)
     autor: str = opt("", "Autor", "Author", max_length=300, advanced=True)
@@ -62,7 +62,7 @@ class PdfaOptions(BaseModel):
                 "3b": ("PDF/A-3b", "PDF/A-3b"), "2a": ("PDF/A-2a (solo PDF etiquetados)", "PDF/A-2a (tagged PDFs only)"),
                 "3a": ("PDF/A-3a (solo PDF etiquetados)", "PDF/A-3a (tagged PDFs only)")})
     rasterizar_si_falla: bool = opt(False, "Si no se puede, rasterizar las páginas con capa de texto OCR",
-                                    "If it fails, rasterize the pages with an OCR text layer")
+                                    "If it fails, rasterise the pages with an OCR text layer")
     idiomas: list[str] = opt(["spa"], "Idiomas del OCR de las páginas escaneadas", "OCR languages for scanned pages",
                              min_length=1, max_length=3, advanced=True)
 

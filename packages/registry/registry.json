@@ -11926,7 +11926,7 @@
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "Rasterize very heavy vector graphics",
+              "en": "Rasterise very heavy vector graphics",
               "es": "Rasterizar gráficos vectoriales muy pesados"
             }
           },
@@ -12821,7 +12821,7 @@
       "slug_es": "rasterizar-pdf",
       "slug_en": "rasterize-pdf",
       "name_es": "Rasterizar PDF",
-      "name_en": "Rasterize PDF",
+      "name_en": "Rasterise PDF",
       "summary_es": "Convierte cada página en imagen dentro del PDF, en color, gris o blanco y negro.",
       "summary_en": "Turn every page into an image inside the PDF, in colour, grey or black and white.",
       "category": "pdf",
@@ -19231,7 +19231,7 @@
               ]
             },
             "x-title": {
-              "en": "If PDF/A is not possible, rasterize pages",
+              "en": "If PDF/A is not possible, rasterise pages",
               "es": "Si no se puede hacer PDF/A, rasterizar las páginas"
             }
           },
@@ -19370,7 +19370,7 @@
             "title": "Si no se puede, rasterizar las páginas con capa de texto OCR",
             "type": "boolean",
             "x-title": {
-              "en": "If it fails, rasterize the pages with an OCR text layer",
+              "en": "If it fails, rasterise the pages with an OCR text layer",
               "es": "Si no se puede, rasterizar las páginas con capa de texto OCR"
             }
           },
@@ -21986,7 +21986,7 @@
               ]
             },
             "x-title": {
-              "en": "If it fails, rasterize the pages with an OCR text layer",
+              "en": "If it fails, rasterise the pages with an OCR text layer",
               "es": "Si no se puede, rasterizar las páginas con capa de texto OCR"
             }
           }

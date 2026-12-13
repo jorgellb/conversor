@@ -24,9 +24,9 @@ NOTES = {
                      "rasterizar las páginas con capa de texto OCR».",
            "undeclared": "El archivo no declara ningún nivel PDF/A ni PDF/UA; se ha comprobado como {flavour}."},
     "en": {"untagged": "The PDF is not tagged: {done} was made instead of {asked}.",
-           "rasterized": "The pages were rasterized with an OCR text layer to meet the standard.",
+           "rasterized": "The pages were rasterised with an OCR text layer to meet the standard.",
            "failed": "It cannot be converted to {asked} without Ghostscript: check the report and try again with “If it fails, "
-                     "rasterize the pages with an OCR text layer”.",
+                     "rasterise the pages with an OCR text layer”.",
            "undeclared": "The file declares no PDF/A or PDF/UA level; it was checked as {flavour}."},
 }
 REPORT_NAME = {"es": "informe-{stem}.html", "en": "report-{stem}.html"}
