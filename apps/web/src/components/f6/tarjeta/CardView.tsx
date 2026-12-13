@@ -52,11 +52,6 @@ import { LazyStage as CollageStage } from "../../f5/collage/LazyStage";
 import { PHOTO_MIME, type Selection, type StagePhoto } from "../../f5/collage/stage-shared";
 
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif";
-const FONT_FACES = ["NotoSansEditor", "NotoSerifEditor", "NotoMonoEditor"].flatMap((f) => [
-  `16px ${f}`,
-  `bold 16px ${f}`,
-  `italic 16px ${f}`,
-]);
 const MASKS: CellShape[] = ["rect", "ellipse", "corazon", "estrella", "arco"];
 const FILTERS: PhotoFilter[] = ["ninguno", "byn", "sepia", "calido", "frio", "vintage", "vivo"];
 const PATTERNS: PatternName[] = ["puntos", "rayas", "cuadros", "estrellas", "corazones", "confeti", "copos"];
@@ -191,7 +186,6 @@ export function CardView({ spec }: { spec: ClientSpec }) {
   const [camera, setCamera] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [status, setStatus] = useState("");
-  const [fontsVersion, setFontsVersion] = useState(0);
   const [result, setResult] = useState<Result>({ kind: "idle" });
   const resultLink = useFocusWhenLost<HTMLAnchorElement>(result.kind === "done" ? result : null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -215,16 +209,6 @@ export function CardView({ spec }: { spec: ClientSpec }) {
     photosRef.current = photos;
   }, [photos]);
   useEffect(() => () => photosRef.current.forEach(releasePhoto), []);
-
-  useEffect(() => {
-    let alive = true;
-    void Promise.all(FONT_FACES.map((f) => document.fonts.load(f).catch(() => []))).then(() => {
-      if (alive) setFontsVersion((v) => v + 1);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   useEffect(() => {
     const remembered = rememberedOptions(spec.slug);
@@ -648,7 +632,6 @@ export function CardView({ spec }: { spec: ClientSpec }) {
             photos={stagePhotos}
             selection={selection}
             panMode={panMode}
-            fontsVersion={fontsVersion}
             label={t("stageLabel", { face: faceLabel(current) })}
             onSelect={setSelection}
             onChange={(p, key) => updatePage(() => p, key ?? null)}

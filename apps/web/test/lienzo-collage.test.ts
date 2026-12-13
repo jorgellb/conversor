@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { NextIntlClientProvider } from "next-intl";
 import { createElement, type ComponentProps, type ComponentType, type PropsWithChildren } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -43,11 +45,13 @@ describe("lienzo de collage y tarjeta en el servidor", () => {
     expect(html).not.toContain("<canvas");
   });
 
-  it("crear-tarjeta: la plantilla con su texto y sus adornos, con las letras del editor", () => {
+  it("crear-tarjeta: la plantilla con su texto y sus adornos, con letras del sistema (sin descargar las Noto)", () => {
     const html = render("crear-tarjeta", CardView);
     const box = stage(html);
     expect(box).toContain("data-collage-preview");
-    expect(box).toMatch(/<text [^>]*font-family="Noto(Sans|Serif|Mono)Editor"/);
+    expect(box).toMatch(/<text [^>]*font-family="'Noto (Sans|Serif)', (sans-)?serif"/);
+    // Una familia con @font-face en el HTML haría que el navegador pidiera su TTF (unos 300 KB) al abrir la página.
+    expect(html).not.toMatch(/Noto(Sans|Serif|Mono)Editor/);
     expect(html).not.toContain("<canvas");
     expect(html).not.toContain("animate-pulse");
   });
@@ -58,5 +62,11 @@ describe("lienzo de collage y tarjeta en el servidor", () => {
     expect(css.width).toBe("max(105px, min(max(200px, 100%), calc(max(320px, 78dvh) * 0.70707)))");
     expect(Math.round(210 * stageScale(380, 823, 210, 297))).toBe(380 - 24);
     expect(Math.round(297 * stageScale(1000, 800, 210, 297))).toBe(624);
+  });
+
+  it("las vistas no piden las Noto al montar: solo el lienzo de Konva, las que usa la página", () => {
+    // Antes, cada vista cargaba al abrirse seis u ocho TTF de unos 300 KB (2,4 MB en crear-collage, 3 MB en la tarjeta).
+    for (const file of ["f5/collage/CollageView.tsx", "f6/tarjeta/CardView.tsx", "f5/collage/LazyStage.tsx"])
+      expect(readFileSync(new URL(`../src/components/${file}`, import.meta.url), "utf8")).not.toContain("fonts.load");
   });
 });

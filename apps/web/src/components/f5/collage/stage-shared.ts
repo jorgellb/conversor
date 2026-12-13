@@ -23,7 +23,6 @@ export interface CollageStageProps {
   selection: Selection;
   /** En las plantillas libres, arrastrar dentro de la celda seleccionada encuadra la foto en lugar de moverla. */
   panMode: boolean;
-  fontsVersion: number;
   label: string;
   onSelect: (selection: Selection) => void;
   /** `key` agrupa en el historial los cambios seguidos del mismo gesto. */
@@ -34,8 +33,18 @@ export interface CollageStageProps {
 
 export const PHOTO_MIME = "application/x-collage-photo";
 
-/** Fuentes del lienzo: las Noto que carga la página (las mismas que se incrustan al exportar). */
+/** Fuentes del lienzo: las Noto que se incrustan al exportar. Las pide el lienzo de Konva, solo las que usa la página. */
 export const STAGE_FAMILY = { sans: "NotoSansEditor", serif: "NotoSerifEditor", mono: "NotoMonoEditor" } as const;
+
+/**
+ * Letras de la vista previa (y de respaldo del lienzo mientras llegan las Noto): las del sistema, que no se descargan.
+ * Con las del editor, el navegador pedía al abrir la página sus TTF, unos 300 KB cada una (hasta 2,4 MB en la tarjeta).
+ */
+export const PREVIEW_FAMILY = {
+  sans: "'Noto Sans', sans-serif",
+  serif: "'Noto Serif', serif",
+  mono: "'Noto Sans Mono', monospace",
+} as const;
 
 /** Recuadro del lienzo: el de Konva y el de la vista previa son el mismo, para que al cambiar uno por otro nada se mueva. */
 export const STAGE_BOX_CLASS =

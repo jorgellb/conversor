@@ -20,6 +20,8 @@ import {
   panBy,
   type Cell,
   type CellShape,
+  type CollageDoc,
+  type CollagePage,
   type Item,
   type PhotoFilter,
   type QrItem,
@@ -36,11 +38,65 @@ import { Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Shape, Stage,
 
 import { useCoarsePointer } from "@/lib/use-coarse-pointer";
 
-import { PHOTO_MIME, STAGE_BOX_CLASS, STAGE_FAMILY, stageScale, type CollageStageProps } from "./stage-shared";
+import {
+  PHOTO_MIME,
+  PREVIEW_FAMILY,
+  STAGE_BOX_CLASS,
+  STAGE_FAMILY,
+  stageScale,
+  type CollageStageProps,
+} from "./stage-shared";
 
 Konva.dragDistance = 4;
 
-const FAMILY = STAGE_FAMILY;
+/** Con las del sistema detrás: mientras llega la Noto, el texto sale con la misma letra que en la vista previa. */
+const FAMILY = {
+  sans: `${STAGE_FAMILY.sans}, ${PREVIEW_FAMILY.sans}`,
+  serif: `${STAGE_FAMILY.serif}, ${PREVIEW_FAMILY.serif}`,
+  mono: `${STAGE_FAMILY.mono}, ${PREVIEW_FAMILY.mono}`,
+} as const;
+
+/** Las Noto que pinta la página (adornos de texto, cabecera, pies y rótulos), como las pide `document.fonts.load`. */
+function stageFaces(doc: CollageDoc, page: CollagePage, pageIndex: number, cellLabels?: string[]): string {
+  const faces = new Set<string>();
+  for (const item of page.items)
+    if (item.kind === "text" && item.text.trim())
+      faces.add(
+        `${item.italic ? "italic " : ""}${item.bold ? "bold " : ""}16px ${STAGE_FAMILY[item.font] ?? STAGE_FAMILY.sans}`,
+      );
+  if (page.documentation && hasHeader(doc)) faces.add(`bold 16px ${STAGE_FAMILY.sans}`);
+  if (
+    cellLabels?.length ||
+    pageNumberText(doc, pageIndex) ||
+    page.cells.some((_, index) => captionText(doc, pageIndex, index))
+  )
+    faces.add(`16px ${STAGE_FAMILY.sans}`);
+  return [...faces].sort().join("|");
+}
+
+/**
+ * Pide las Noto que usa la página y cambia de número cuando llegan, para volver a dibujar el texto. Solo esas: la
+ * página no descarga ninguna TTF al abrirse, y un collage sin texto no las necesita hasta que se le pone.
+ */
+function useStageFonts(faces: string): number {
+  const [version, setVersion] = useState(0);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!faces || typeof document === "undefined" || !document.fonts) return;
+    const missing = faces.split("|").filter((f) => !document.fonts.check(f));
+    if (!missing.length) return;
+    void Promise.all(missing.map((f) => document.fonts.load(f).catch(() => []))).then(() => {
+      if (alive.current) setVersion((v) => v + 1);
+    });
+  }, [faces]);
+  return version;
+}
 const SELECT = "#2563EB";
 
 const hex = (c: string | null | undefined, fallback: string) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : fallback);
@@ -372,7 +428,6 @@ export function CollageStage({
   photos,
   selection,
   panMode,
-  fontsVersion,
   label,
   onSelect,
   onChange,
@@ -389,6 +444,7 @@ export function CollageStage({
   const structured = STRUCTURED.includes(meta.template);
   const W = doc.paper.width;
   const H = doc.paper.height;
+  const fontsVersion = useStageFonts(stageFaces(doc, page, pageIndex, cellLabels));
 
   // Antes de pintar: si no, el primer dibujo salía a 600 px y luego cambiaba de tamaño (y movía lo de debajo).
   useLayoutEffect(() => {
