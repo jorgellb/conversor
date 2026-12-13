@@ -11,6 +11,7 @@ import {
   readBookmarks,
   readMetadata,
   runClientTool,
+  unlockInputs,
   type ClientEnv,
   type Decoded,
   type DrawTarget,
@@ -387,6 +388,10 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         } finally {
           doc.close();
         }
+      } else if (slug === "__unlock") {
+        // copiar-de-pdf: el PDF ya sin contraseña para analizarlo en el servidor; la contraseña no sale del navegador.
+        const [plain] = await unlockInputs([file], passwords);
+        self.postMessage({ id, type: "done", data: { bytes: plain.bytes } }, [plain.bytes.buffer as ArrayBuffer]);
       } else if (slug === "__bookmarks") {
         self.postMessage({ id, type: "done", data: { items: await readBookmarks(file, password) } });
       } else if (slug === "__metadata") {

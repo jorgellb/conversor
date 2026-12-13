@@ -11,6 +11,7 @@ import type { ClientSpec } from "@/lib/registry";
 import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { FileSources } from "../extras/FileSources";
+import { lockedPdf, PdfPasswordForm } from "../PdfPasswordForm";
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
 
 interface Node extends Omit<Bookmark, "children"> {
@@ -54,21 +55,26 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
   const [result, setResult] = useState<{ name: string; url: string } | null>(null);
   const resultLink = useFocusWhenLost<HTMLAnchorElement>(result);
   const [error, setError] = useState<ErrorParts | null>(null);
-  const { doc, error: docError } = useWorkerDoc(file);
+  // Contraseñas escritas para abrir PDF protegidos: solo en memoria, por nombre de archivo (D-17, D-330).
+  const [passwords, setPasswords] = useState<Record<string, string>>({});
+  const { doc, error: docError } = useWorkerDoc(file, passwords);
 
   const [outlineLoaded, setLoaded] = useState(false);
   // El árbol se lee antes de que el visor abra el documento: sin esperar a los dos, la página de destino se recortaba a
   // la 1 porque aún no se sabía cuántas páginas hay (fallo intermitente de la CI, D-194).
   const loaded = outlineLoaded && Boolean(doc);
   const failure = error ?? docError;
+  // Un PDF protegido pide su contraseña aquí mismo, como la plantilla común; antes mandaba a «Desbloquear PDF».
+  const locked = file ? lockedPdf(failure) : null;
 
   useEffect(() => {
     if (!file) return;
     let cancelled = false;
     setResult(null);
+    setError(null);
     setLoaded(false);
     setTree([]);
-    askWorker<{ items: Bookmark[] }>("__bookmarks", file)
+    askWorker<{ items: Bookmark[] }>("__bookmarks", file, {}, passwords)
       .then(({ items }) => {
         if (!cancelled) {
           setTree(withIds(items));
@@ -82,7 +88,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
     return () => {
       cancelled = true;
     };
-  }, [file]);
+  }, [file, passwords]);
 
   // Cambios inmutables: se clona el árbol y se modifica la copia.
   const edit = (fn: (draft: Node[]) => void) =>
@@ -170,7 +176,7 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
     if (!file) return;
     setError(null);
     try {
-      const res = await runInBrowser(spec.slug, [file], { items: strip(tree) }, () => undefined);
+      const res = await runInBrowser(spec.slug, [file], { items: strip(tree) }, () => undefined, passwords);
       const out = res.outputs[0];
       setResult({
         name: out.name,
@@ -259,6 +265,14 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {locked && (
+        <PdfPasswordForm
+          name={locked.name}
+          wrong={locked.wrong}
+          submitLabel={t("openLocked")}
+          onSubmit={(password) => setPasswords({ ...passwords, [locked.name]: password })}
+        />
+      )}
       <div className="flex flex-col gap-4 lg:flex-row">
         <section className="card flex flex-col gap-2 p-3 lg:w-80" aria-label={t("tree")}>
           <div className="flex flex-wrap gap-1" role="toolbar" aria-label={t("actions")}>
@@ -497,12 +511,9 @@ export function BookmarksEditor({ spec }: { spec: ClientSpec }) {
           </a>
         )}
       </div>
-      {failure && (
+      {failure && !locked && (
         <p role="alert" className="card p-4 text-danger">
-          {/* Aquí no se pide la contraseña: se dice cómo quitársela (el detalle es el nombre del archivo). */}
-          {failure.code === "PASSWORD_REQUIRED" && failure.detail
-            ? t("locked", { name: failure.detail })
-            : errorText(te, failure.code, failure.detail)}
+          {errorText(te, failure.code, failure.detail)}
         </p>
       )}
     </div>

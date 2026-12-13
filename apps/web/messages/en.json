@@ -1192,7 +1192,8 @@
     "movedToDoc": "{name} moved to the end of “{doc}”.",
     "deleted": "{name} deleted.",
     "save": "Save the documents",
-    "locked": "“{name}” is password-protected and cannot be opened here: remove the password first with “Unlock PDF” and choose it again."
+    "openLocked": "Open",
+    "skipLocked": "Skip it"
   },
   "bookmarks": {
     "drop": "Drop a PDF here to edit its bookmarks",
@@ -1226,7 +1227,7 @@
     "save": "Save the PDF",
     "other": "Open another PDF",
     "loading": "Reading the bookmarks…",
-    "locked": "“{name}” is password-protected and cannot be opened here: remove the password first with “Unlock PDF” and choose it again."
+    "openLocked": "Open"
   },
   "compare": {
     "fileA": "File A (original)",
@@ -1346,7 +1347,7 @@
       "ita": "Italian",
       "por": "Portuguese"
     },
-    "locked": "“{name}” is password-protected and cannot be opened here: remove the password first with “Unlock PDF” and choose it again."
+    "openLocked": "Open"
   },
   "scanner": {
     "options": "Scanner options",

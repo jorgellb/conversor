@@ -9,8 +9,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
 import { passMissing } from "@/lib/billing";
-import { askViewer } from "@/lib/client-runner";
-import { errorText } from "@/lib/error-text";
+import { askViewer, askWorker } from "@/lib/client-runner";
+import { errorText, toolErrorParts } from "@/lib/error-text";
 import {
   blocksOfPage,
   COPY_FORMATS,
@@ -27,6 +27,7 @@ import { getConfig } from "@/lib/runtime";
 import { runServerJob, type JobOutput, type Phase } from "@/lib/server-job";
 
 import { FileSources } from "../extras/FileSources";
+import { lockedPdf, PdfPasswordForm } from "../PdfPasswordForm";
 import { solveTurnstile } from "../turnstile";
 import { TextLayer, useWorkerDoc } from "../viewer/shared";
 
@@ -179,7 +180,12 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
   const te = useTranslations("errors");
   const locale = useLocale() as "es" | "en";
   const [file, setFile] = useState<File | null>(null);
-  const { doc, error: openError } = useWorkerDoc(file);
+  // Contraseñas escritas para abrir PDF protegidos: solo en memoria, por nombre de archivo (D-17, D-330).
+  const [passwords, setPasswords] = useState<Record<string, string>>({});
+  // Los archivos que se han abierto con contraseña: para analizarlos se sube una copia sin ella (el servidor no la pide).
+  const withPassword = useRef(new WeakSet<File>());
+  const { doc, error: openError } = useWorkerDoc(file, passwords);
+  const locked = lockedPdf(openError);
   const [blocks, setBlocks] = useState<BlocksFile | null>(null);
   const [outputs, setOutputs] = useState<JobOutput[]>([]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -223,9 +229,17 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
 
   function fail(err: unknown) {
     if (err instanceof DOMException && err.name === "AbortError") return;
-    const code = err instanceof ApiError ? err.code : "INTERNAL";
-    const message = err instanceof ApiError && err.message ? err.message : te.has(code) ? te(code) : te("INTERNAL");
+    // También los del navegador (quitar la contraseña antes de subir), con su detalle traducido (D-336).
+    const { code, detail } = err instanceof ApiError ? { code: err.code, detail: undefined } : toolErrorParts(err);
+    const message = errorText(te, code, detail, err instanceof ApiError ? err.message : undefined);
     setStatus({ kind: "error", message });
+  }
+
+  /** Lo que se sube: el archivo tal cual o, si se ha abierto con contraseña, una copia sin ella hecha en el navegador. */
+  async function uploadable(source: File): Promise<File> {
+    if (!withPassword.current.has(source)) return source;
+    const { bytes } = await askWorker<{ bytes: Uint8Array }>("__unlock", source, {}, passwords);
+    return new File([new Uint8Array(bytes)], source.name, { type: "application/pdf" });
   }
 
   async function analyze(source: File) {
@@ -235,7 +249,7 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
     try {
       const job = await runServerJob(
         spec.slug,
-        [source],
+        [await uploadable(source)],
         {},
         await token(),
         (phase) => setStatus({ kind: "running", step: "analyze", phase }),
@@ -264,7 +278,7 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
       if (await passMissing()) throw new ApiError("PASS_REQUIRED", "", 402);
       const job = await runServerJob(
         "ocr-pdf",
-        [file],
+        [await uploadable(file)],
         { idiomas: [language], enderezar: true, texto_existente: "forzar", salida: "pdf" },
         await token(),
         (phase) => setStatus({ kind: "running", step: "ocr", phase }),
@@ -464,13 +478,23 @@ export function CopyView({ spec, retentionHours }: { spec: ClientSpec; retention
               {status.message}
             </p>
           )}
-          {openError && (
-            <p role="alert" className="text-sm">
-              {/* Aquí no se pide la contraseña: se dice cómo quitársela (el detalle es el nombre del archivo). */}
-              {openError.code === "PASSWORD_REQUIRED" && openError.detail
-                ? t("locked", { name: openError.detail })
-                : errorText(te, openError.code, openError.detail)}
-            </p>
+          {/* Un PDF protegido pide su contraseña aquí mismo, como la plantilla común; antes mandaba a «Desbloquear PDF». */}
+          {locked ? (
+            <PdfPasswordForm
+              name={locked.name}
+              wrong={locked.wrong}
+              submitLabel={t("openLocked")}
+              onSubmit={(password) => {
+                if (file) withPassword.current.add(file);
+                setPasswords({ ...passwords, [locked.name]: password });
+              }}
+            />
+          ) : (
+            openError && (
+              <p role="alert" className="text-sm">
+                {errorText(te, openError.code, openError.detail)}
+              </p>
+            )
           )}
           <div ref={turnstileBox} aria-live="polite" />
           <p className="muted text-sm">{t(blocks && mode === "bloques" ? "hintBlocks" : "hintFree")}</p>

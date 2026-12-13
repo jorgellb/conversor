@@ -1192,7 +1192,8 @@
     "movedToDoc": "{name} pasa al final de «{doc}».",
     "deleted": "Se ha borrado {name}.",
     "save": "Guardar los documentos",
-    "locked": "«{name}» está protegido con contraseña y aquí no se puede abrir: quítasela antes con «Desbloquear PDF» y vuelve a elegirlo."
+    "openLocked": "Abrir",
+    "skipLocked": "No añadirlo"
   },
   "bookmarks": {
     "drop": "Arrastra aquí un PDF para editar sus marcadores",
@@ -1226,7 +1227,7 @@
     "save": "Guardar el PDF",
     "other": "Abrir otro PDF",
     "loading": "Leyendo los marcadores…",
-    "locked": "«{name}» está protegido con contraseña y aquí no se puede abrir: quítasela antes con «Desbloquear PDF» y vuelve a elegirlo."
+    "openLocked": "Abrir"
   },
   "compare": {
     "fileA": "Archivo A (original)",
@@ -1346,7 +1347,7 @@
       "ita": "Italiano",
       "por": "Portugués"
     },
-    "locked": "«{name}» está protegido con contraseña y aquí no se puede abrir: quítasela antes con «Desbloquear PDF» y vuelve a elegirlo."
+    "openLocked": "Abrir"
   },
   "scanner": {
     "options": "Opciones del escáner",
