@@ -242,7 +242,8 @@ test("copiar-de-pdf pide la contraseña del PDF y enseña sus páginas", async (
     .first()
     .setInputFiles([file("cifrado.pdf", await lockedPdf(2))]);
   await typePassword(page, "cifrado.pdf", "Abrir");
-  await expect(page.locator('[data-page="2"] canvas[data-rendered="1"]')).toHaveCount(1, { timeout: 30_000 });
+  // Las páginas se pintan al llegar a la vista: basta con la primera para saber que la contraseña abrió el PDF.
+  await expect(page.locator('[data-page="1"] canvas[data-rendered="1"]')).toHaveCount(1, { timeout: 30_000 });
   await expect(page.getByRole("button", { name: "Reconocer los bloques" })).toBeEnabled();
 });
 
@@ -273,7 +274,7 @@ test("pdf-a-imagenes: «una sola imagen» que no cabe en el navegador se hace en
   await expect(page.getByText("En el navegador no cabía, así que se ha hecho en el servidor.")).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.locator("a[download]", { hasText: "hojas.jpg" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Descargar · hojas.jpg" })).toBeVisible();
   await expect(page.locator("[data-tool-failure]")).toHaveCount(0);
 });
 
