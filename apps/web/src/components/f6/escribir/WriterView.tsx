@@ -351,6 +351,15 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
     );
   }, []);
 
+  // Las Noto de la hoja (la TTF de la serifa son 340 KB) solo cuando hacen falta: hay texto, o el puntero o el foco
+  // llegan a la hoja. Hasta entonces la hoja vacía escribe su marcador con la letra del sistema, que no se descarga.
+  const [noto, setNoto] = useState(false);
+  const wantNoto = useCallback(() => setNoto(true), []);
+  const wakeSheet = useCallback(() => {
+    setNoto(true);
+    startEngine();
+  }, [startEngine]);
+
   // Al quedar ociosa la página (Safari no tiene requestIdleCallback: poco después de hidratar).
   useEffect(() => {
     const w = window as Window & {
@@ -407,21 +416,28 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
   // Lo que enseña la barra, en cada cambio del documento o de la selección.
   useEffect(() => {
     if (!editor) return;
-    const update = () =>
+    const update = () => {
+      if (!editor.isEmpty) setNoto(true);
       setToolState((old) => {
         const next = readToolState(editor);
         return sameState(old, next) ? old : next;
       });
+    };
     update();
     editor.on("transaction", update);
+    editor.on("focus", wantNoto);
+    const dom = editor.view.dom;
+    dom.addEventListener("pointerenter", wantNoto);
     return () => {
       editor.off("transaction", update);
+      editor.off("focus", wantNoto);
+      dom.removeEventListener("pointerenter", wantNoto);
     };
-  }, [editor]);
+  }, [editor, wantNoto]);
 
   /** Teclas sobre la hoja vacía mientras llega el editor: el texto se guarda para escribirlo al llegar. */
   function onSheetKey(e: KeyboardEvent<HTMLDivElement>) {
-    startEngine();
+    wakeSheet();
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key.length === 1) {
       typed.current += e.key;
@@ -438,12 +454,17 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
   const sheetW = (landscape ? paperH : paperW) * MM_PX;
   const sheetH = (landscape ? paperW : paperH) * MM_PX;
   const margin = Math.max(5, Number(page.margenes_mm) || 25) * MM_PX;
+  // Sin las Noto, las del sistema (las mismas si están instaladas): el interlineado es fijo, así que la hoja no cambia de
+  // alto al llegar.
   const fontCss =
-    {
-      serif: '"NotoSerifEditor", "Noto Serif", serif',
-      sans: '"NotoSansEditor", "Noto Sans", sans-serif',
-      mono: '"NotoMonoEditor", monospace',
-    }[page.fuente] ?? "serif";
+    (noto
+      ? {
+          serif: '"NotoSerifEditor", "Noto Serif", serif',
+          sans: '"NotoSansEditor", "Noto Sans", sans-serif',
+          mono: '"NotoMonoEditor", monospace',
+        }
+      : { serif: '"Noto Serif", serif', sans: '"Noto Sans", sans-serif', mono: '"Noto Sans Mono", monospace' }
+    )[page.fuente] ?? "serif";
 
   // Borrador recordado y opciones de la última vez, mientras llega el editor: se crea ya con el borrador (antes se
   // creaba con la plantilla en blanco y se cambiaba después, otra tarea larga y un parpadeo).
@@ -462,6 +483,7 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
       const draft = await loadDraft();
       clearTimeout(wait);
       if (draft?.doc) {
+        setNoto(true);
         setValues((v) => ({ ...v, ...remembered, ...draft.page }));
         setSaved(draft.savedAt);
         setStatus(t("draftRestored"));
@@ -1465,9 +1487,9 @@ export function WriterView({ spec }: { spec: ClientSpec }) {
                   translate="no"
                   lang={locale}
                   data-escribir-hoja-vacia=""
-                  onPointerEnter={startEngine}
-                  onPointerDown={startEngine}
-                  onFocus={startEngine}
+                  onPointerEnter={wakeSheet}
+                  onPointerDown={wakeSheet}
+                  onFocus={wakeSheet}
                   onKeyDown={onSheetKey}
                 >
                   <p className="is-empty is-editor-empty" data-placeholder={t("placeholder")}>

@@ -5,7 +5,8 @@
 // previa, la página dibujada en SVG con las mismas reglas que la exportación (svg.ts) y del mismo tamaño que el lienzo,
 // que ya se pinta en el servidor. Konva llega con import() cuando hace falta: al poner una foto, al seleccionar algo
 // (también con el teclado o desde los controles), o en cuanto el puntero o el foco llegan al lienzo o se arrastra una
-// foto encima. El recuadro, su nombre, el teclado y soltar una foto funcionan igual en los dos (D-103, D-346).
+// foto encima. El recuadro, su nombre, el teclado y soltar una foto funcionan igual en los dos (D-103, D-346). La
+// vista previa escribe con las letras del sistema: las Noto del editor (TTF de unos 300 KB) las pide el lienzo.
 import { cellAt } from "@conversor/client-tools/collage/editor";
 import type { CollageDoc, CollagePage, FontKind } from "@conversor/client-tools/collage/model";
 import { collageSvgParts } from "@conversor/client-tools/collage/svg";
@@ -15,8 +16,8 @@ import { isStaleBuild } from "@/lib/stale-build";
 
 import {
   PHOTO_MIME,
+  PREVIEW_FAMILY,
   STAGE_BOX_CLASS,
-  STAGE_FAMILY,
   stageSizeStyle,
   type CollageStageProps,
   type StagePhoto,
@@ -53,7 +54,7 @@ function previewMarkup(doc: CollageDoc, pageIndex: number, cellLabels: string[] 
     const { defs, body } = collageSvgParts(doc, pageIndex, new Map(), {
       target: "raster",
       idPrefix: "vista-",
-      family: STAGE_FAMILY,
+      family: PREVIEW_FAMILY,
       measure: approxAdvance,
       emptyCell: (_cell, index, area, outline) => {
         const cx = area.x + area.w / 2;
@@ -63,7 +64,7 @@ function previewMarkup(doc: CollageDoc, pageIndex: number, cellLabels: string[] 
           outline('fill="#E5E7EB" opacity="0.85"') +
           `<path d="M${n(cx - 4)} ${n(cy)} L${n(cx + 4)} ${n(cy)} M${n(cx)} ${n(cy - 4)} L${n(cx)} ${n(cy + 4)}" fill="none" stroke="#9CA3AF" stroke-width="1"/>` +
           (label
-            ? `<text x="${n(cx)}" y="${n(cy + 10)}" font-family="${STAGE_FAMILY.sans}" font-size="${n(Math.min(5, area.h / 6))}" text-anchor="middle" fill="#6B7280">${esc(label)}</text>`
+            ? `<text x="${n(cx)}" y="${n(cy + 10)}" font-family="${PREVIEW_FAMILY.sans}" font-size="${n(Math.min(5, area.h / 6))}" text-anchor="middle" fill="#6B7280">${esc(label)}</text>`
             : "")
         );
       },

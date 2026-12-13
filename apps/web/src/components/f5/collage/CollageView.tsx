@@ -56,10 +56,6 @@ import { LazyStage as CollageStage } from "./LazyStage";
 import { PHOTO_MIME, type Selection, type StagePhoto } from "./stage-shared";
 
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif";
-const FONT_FACES = ["NotoSansEditor", "NotoSerifEditor", "NotoMonoEditor"].flatMap((f) => [
-  `16px ${f}`,
-  `bold 16px ${f}`,
-]);
 const FRAMES: Frame[] = ["ninguno", "fino", "grueso", "doble"];
 const SHAPES: ShapeName[] = ["rect", "ellipse", "line"];
 
@@ -228,7 +224,6 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [status, setStatus] = useState("");
-  const [fontsVersion, setFontsVersion] = useState(0);
   const [result, setResult] = useState<Result>({ kind: "idle" });
   const resultLink = useFocusWhenLost<HTMLAnchorElement>(result.kind === "done" ? result : null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -264,17 +259,6 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
   }, [photos]);
 
   useEffect(() => () => photosRef.current.forEach(releasePhoto), []);
-
-  // Las Noto del editor (las mismas que se incrustan al exportar); al cargarse se vuelve a dibujar el texto.
-  useEffect(() => {
-    let alive = true;
-    void Promise.all(FONT_FACES.map((f) => document.fonts.load(f).catch(() => []))).then(() => {
-      if (alive) setFontsVersion((v) => v + 1);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   // Opciones recordadas (papel y orientación cambian el documento).
   useEffect(() => {
@@ -917,7 +901,6 @@ export function CollageView({ spec }: { spec: ClientSpec }) {
             photos={stagePhotos}
             selection={selection}
             panMode={panMode}
-            fontsVersion={fontsVersion}
             label={t("canvas", { n: current + 1 })}
             onSelect={setSelection}
             onChange={(next, key) =>
