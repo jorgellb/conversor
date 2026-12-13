@@ -183,7 +183,7 @@
     "livePreview": "Preview",
     "livePreviewHint": "This is how it will look with these options. It updates as you change them.",
     "livePreviewBusy": "Updating…",
-    "livePreviewFailed": "Nothing to show with these options: check the ones that are missing.",
+    "livePreviewFailed": "No preview with these options: check whether any are missing.",
     "livePreviewOf": "Page {page} with these options",
     "livePreviewPage": "{page} of {count}",
     "livePreviewPrev": "Previous page",

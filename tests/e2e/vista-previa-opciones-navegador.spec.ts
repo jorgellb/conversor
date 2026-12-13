@@ -119,7 +119,7 @@ test("marca de agua: sin la imagen que piden las opciones lo dice, y con ella vu
   await ready(preview);
   await page.getByLabel("Tipo").selectOption("imagen");
   await expect(preview).toHaveAttribute("data-live-preview", "failed", { timeout: 30_000 });
-  await expect(preview).toContainText("Con estas opciones no sale: revisa las que falten.");
+  await expect(preview).toContainText("Con estas opciones no hay vista previa: revisa si falta alguna.");
   await page.locator('input[type="file"]').setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PNG });
   await ready(preview);
   await expect(preview).toContainText("Así quedará con estas opciones.");
