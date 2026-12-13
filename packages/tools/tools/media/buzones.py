@@ -15,6 +15,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
+from core.storage import sanitize_filename
 from tools.base import ToolContext, derived_name, run_engine, zip_files
 
 MAX_MESSAGES = 20_000
@@ -100,6 +101,7 @@ def _date_of(data: bytes) -> datetime:
 
 
 def to_eml_zip(ctx: ToolContext, msgs, stem: str, folder: str = "") -> tuple[Path, int]:
+    stem = sanitize_filename(stem, "buzon")  # solo para rutas de trabajo: el nombre visible va aparte (D-350)
     work = ctx.work / f"eml-{stem}"
     work.mkdir(parents=True, exist_ok=True)
     used: set[str] = set()
@@ -173,7 +175,7 @@ def to_pdf(ctx: ToolContext, msgs, stem: str) -> tuple[Path, list[str]]:
         raise ToolError(ErrorCode.CORRUPT_FILE, "mail_empty")
     if bad:
         notes.append(t["bad"].format(n=bad))
-    dst = ctx.work / f"{stem}.pdf"
+    dst = ctx.work / f"{sanitize_filename(stem, 'buzon')}.pdf"
     merge_with_bookmarks(parts, dst, ctx.plan.pdf_pages)
     return dst, notes
 
@@ -229,7 +231,7 @@ def run(ctx: ToolContext) -> list[dict]:
             packed, name, note = pdf, derived_name(inp.name, "", "pdf"), " ".join([t["messages"].format(n=len(msgs)), *notes])
         elif ctx.tool == "pst-a-mbox":
             boxes = readpst(ctx, inp.path)
-            packed = ctx.work / f"{stem}-mbox.zip"
+            packed = ctx.work / f"{sanitize_filename(stem, 'buzon')}-mbox.zip"
             zip_files([(p, f"{folder}.mbox") for folder, p in boxes], packed)
             name = derived_name(inp.name, "-mbox", "zip")
             note = t["folders"].format(n=len(boxes))

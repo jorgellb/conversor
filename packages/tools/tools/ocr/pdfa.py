@@ -10,11 +10,12 @@ from pathlib import Path
 
 import pikepdf
 
-from core.errors import ErrorCode, ToolError
+from core.errors import ErrorCode, ToolError, file_detail
+from core.storage import sanitize_filename
 from tools.base import ToolContext, derived_name
 from tools.ocr import verapdf
 from tools.ocr.ocr_pdf import installed_languages
-from tools.pdf.common import open_pdf, with_batch_zip
+from tools.pdf.common import is_rebuilt, open_pdf, sound_copy, with_batch_zip
 
 NOTES = {
     "es": {"untagged": "El PDF no está etiquetado: se ha hecho {done} en lugar de {asked}.",
@@ -66,7 +67,9 @@ def _convert(ctx: ToolContext, src: Path, dst: Path, part: str, force: bool) -> 
 
 
 def write_report(ctx: ToolContext, pdf: Path, flavour: str, name: str, stem: str, **kw) -> tuple[dict, verapdf.Report]:
-    work = ctx.work / f"verapdf-{stem}"
+    # Nombre saneado: con espacios o comillas, el `java.io.tmpdir` de veraPDF se partía, y un nombre largo pasaba de los
+    # 255 bytes de una carpeta (D-350).
+    work = ctx.work / f"verapdf-{sanitize_filename(stem, 'documento')}"
     work.mkdir(parents=True, exist_ok=True)
     report = verapdf.parse_report(verapdf.run_verapdf(pdf, flavour, work))
     report_name = REPORT_NAME.get(ctx.locale, REPORT_NAME["es"]).format(stem=stem)
@@ -98,17 +101,18 @@ def run_pdfa(ctx: ToolContext) -> list[dict]:
             notes.append(notes_t["untagged"].format(done=verapdf.flavour_label(level), asked=verapdf.flavour_label(o.nivel)))
         part, conformance = level[0], level[1:].upper()
         converted = ctx.work / f"pdfa-{n}.pdf"
+        src = sound_copy(inp.path, ctx.work / f"reparado-{n}.pdf")  # veraPDF y OCRmyPDF no rehacen un PDF cortado
         try:
-            _convert(ctx, inp.path, converted, part, force=False)
+            _convert(ctx, src, converted, part, force=False)
         except ToolError as err:
             if err.code != ErrorCode.PDFA_NEEDS_GHOSTSCRIPT:
                 raise
             if not o.rasterizar_si_falla:
-                report_out, _ = write_report(ctx, inp.path, level, inp.name, stem)
+                report_out, _ = write_report(ctx, src, level, inp.name, stem)
                 report_out["note"] = " ".join([*notes, notes_t["failed"].format(asked=verapdf.flavour_label(level))])
                 outputs.append(report_out)
                 continue
-            _convert(ctx, inp.path, converted, part, force=True)
+            _convert(ctx, src, converted, part, force=True)
             notes.append(notes_t["rasterized"])
         if conformance in ("U", "A"):
             set_conformance(converted, conformance)
@@ -130,6 +134,9 @@ def run_validate(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(ctx.inputs), None)
         with open_pdf(inp.path, None, ctx.plan.pdf_pages):
             pass
+        if is_rebuilt(inp.path):
+            # Cortado o mal escrito: no cumple ninguna norma y veraPDF no lo lee; mejor repararlo y validar la copia.
+            raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("pdf_damaged", inp.name))
         stem = Path(inp.name).stem or "documento"
         declared = verapdf.declared_flavour(inp.path)
         flavour = o.perfil if o.perfil != "auto" else (declared or "2b")

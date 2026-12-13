@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
 from tools.pdf.common import with_batch_zip
-from tools.utils.datos import MAX_DATA_BYTES, _write_csv, decode, guard_formula, read_csv, unguard
+from tools.utils.datos import MAX_DATA_BYTES, _safe_sheet_title, _write_csv, decode, guard_formula, read_csv, unguard
 
 MAX_ITEMS = 100_000
 
@@ -714,7 +714,7 @@ def _xlsx(rows: list[list], dst: Path, title: str) -> None:
     from openpyxl.styles import Font
 
     wb = openpyxl.Workbook(write_only=True)
-    ws = wb.create_sheet(title[:31])
+    ws = wb.create_sheet(_safe_sheet_title(title, set()))  # «:» o «?» del nombre del archivo no valen en una hoja
     ws.freeze_panes = "A2"
     bold = Font(bold=True)
     for r, row in enumerate(rows):
