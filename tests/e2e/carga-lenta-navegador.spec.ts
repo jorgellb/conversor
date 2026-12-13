@@ -105,8 +105,9 @@ test("el buscador de la portada filtra con lo escrito antes de cargar", async ({
 test("si falta el código de una vista (hay una web nueva desplegada), se recarga sola una vez y luego lo explica (D-305)", async ({
   page,
 }) => {
-  // El editor de escribir-pdf solo se pinta en el navegador: su código se pide después y no viene en el HTML. Se deja
-  // pasar lo que trae el HTML y se corta lo demás, como cuando la página abierta es de la versión anterior.
+  // escribir-pdf pinta la barra y la hoja vacía en el servidor, y el editor (TipTap) se pide con import() al quedar
+  // ociosa la página: su código no viene en el HTML. Se deja pasar lo que trae el HTML y se corta lo demás, como cuando
+  // la página abierta es de la versión anterior.
   const path = "/es/escribir-pdf";
   const html = await (await page.request.get(path)).text();
   const initial = new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/chunks\/[^"]+)"/g)].map((m) => m[1]));

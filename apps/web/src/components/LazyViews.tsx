@@ -41,8 +41,10 @@ export const CardView = dynamic(() => import("./f6/tarjeta/CardView").then((m) =
 export const Viewer3D = dynamic(() => import("./f7/Viewer3D").then((m) => early(m.Viewer3D)));
 export const GcodeViewer = dynamic(() => import("./f7/GcodeViewer").then((m) => early(m.GcodeViewer)));
 export const RenderModelView = dynamic(() => import("./f7/RenderModelView").then((m) => early(m.RenderModelView)));
-// El editor de documentos solo en el navegador: TipTap mide y edita el DOM.
-export const WriterView = dynamic(() => import("./f6/escribir/WriterView").then((m) => m.WriterView), { ssr: false });
+// El editor de documentos se pinta en el servidor con la barra y la hoja vacía; TipTap, que mide y edita el DOM, llega
+// después con import() (WriterEngine) y sustituye a la hoja vacía. Antes iba con `ssr: false` y un hueco que no medía
+// lo que la página.
+export const WriterView = dynamic(() => import("./f6/escribir/WriterView").then((m) => early(m.WriterView)));
 export const ChatPdfView = dynamic(() => import("./f3/ChatPdfView").then((m) => early(m.ChatPdfView)));
 export const AccountPage = dynamic(() => import("./AccountPage").then((m) => m.AccountPage));
 export const AdminPage = dynamic(() => import("./AdminPage").then((m) => m.AdminPage));

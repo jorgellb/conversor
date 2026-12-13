@@ -198,9 +198,53 @@ test("los visores 3D no cargan three.js hasta que hay un modelo que mostrar", ()
 // la primera fórmula de un documento o al exportar a PDF, que pasa las fórmulas a MathML. Iba en el trozo de la vista:
 // Lighthouse móvil 81-85, con 194 KiB de JS sin usar y 580-800 ms de TBT.
 test("escribir-pdf no carga KaTeX hasta que hay una fórmula o se exporta", () => {
-  const view = join(SRC, "components/f6/escribir/WriterView.tsx");
-  expect(heavyPath(view, ["katex", "@tiptap/extension-mathematics"])).toBeNull();
-  // La prueba ve de verdad el grafo: la vista sí llega a TipTap, y la exportación, que va aparte, a KaTeX.
-  expect(heavyPath(view, ["@tiptap/react"])).toMatch(/> @tiptap\/react$/);
+  const engine = join(SRC, "components/f6/escribir/WriterEngine.tsx");
+  expect(heavyPath(engine, ["katex", "@tiptap/extension-mathematics"])).toBeNull();
+  // La prueba ve de verdad el grafo: el editor sí llega a TipTap, y la exportación, que va aparte, a KaTeX.
+  expect(heavyPath(engine, ["@tiptap/react"])).toMatch(/> @tiptap\/react$/);
   expect(heavyPath(join(SRC, "lib/escribir/merge.ts"), ["katex"])).toMatch(/> katex$/);
+});
+
+// escribir-pdf: la vista (barra, panel y hoja vacía, ya en el HTML) no lleva TipTap ni ProseMirror; el editor
+// (WriterEngine) llega con import() por partes al quedar ociosa la página o al primer gesto sobre la hoja o la barra.
+// Tampoco la exportación, la combinación de correspondencia ni abrir documentos, que van con import() al usarlos. Con
+// TipTap en el trozo de la vista: Lighthouse móvil 81-82, TBT 760-800 ms, tareas largas de 200-280 ms.
+test("escribir-pdf pinta la barra y la hoja sin TipTap: el editor y las extensiones llegan con import()", () => {
+  const view = join(SRC, "components/f6/escribir/WriterView.tsx");
+  const deferred = [
+    "@tiptap",
+    "prosemirror-model",
+    "prosemirror-state",
+    "prosemirror-view",
+    "prosemirror-tables",
+    "linkifyjs",
+    "katex",
+    "docx",
+    "marked",
+    "mammoth",
+    "fflate",
+  ];
+  expect(heavyPath(view, deferred)).toBeNull();
+  const lazy = ["components/f6/escribir/WriterEngine.tsx", "lib/escribir/nodes.ts", "lib/escribir/math.ts"]
+    .concat(["html.ts", "merge.ts", "docx.ts", "markdown.ts"].map((f) => `lib/escribir/${f}`))
+    .concat(["packages:tarjeta/recipients.ts"])
+    .map((f) => (f.startsWith("packages:") ? join(TOOLS, f.slice(9)) : join(SRC, f)));
+  expect(fileTrail(view, lazy)).toBeNull();
+  // La prueba ve de verdad el grafo: el editor sí llega a las tablas y a las extensiones propias.
+  const engine = join(SRC, "components/f6/escribir/WriterEngine.tsx");
+  expect(heavyPath(engine, ["@tiptap/extension-table"])).toMatch(/> @tiptap\/extension-table$/);
+  expect(fileTrail(engine, [join(SRC, "lib/escribir/nodes.ts")])).toMatch(/nodes\.ts$/);
+});
+
+// crear-collage y crear-tarjeta (como los visores 3D, D-339): la página trae la vista previa del lienzo en SVG
+// (LazyStage) y Konva llega con import() al poner una foto, seleccionar algo o acercar el puntero o el foco al lienzo.
+// Iba en el trozo de las dos vistas por importar una constante de CollageStage: unos 135 KB comprimidos y una tarea
+// larga de más de 200 ms en un móvil, sin haber puesto nada (Lighthouse móvil 85-89).
+test("crear-collage y crear-tarjeta no cargan Konva hasta que hace falta pintar el lienzo", () => {
+  const shells = ["f5/collage/CollageView.tsx", "f6/tarjeta/CardView.tsx", "f5/collage/LazyStage.tsx"].map((f) =>
+    join(SRC, "components", f),
+  );
+  expect(shells.map(clientHeavyPath).filter(Boolean)).toEqual([]);
+  // La prueba ve de verdad el grafo: el lienzo, que se pide con import(), sí carga Konva.
+  expect(clientHeavyPath(join(SRC, "components/f5/collage/CollageStage.tsx"))).toMatch(/> konva$/);
 });

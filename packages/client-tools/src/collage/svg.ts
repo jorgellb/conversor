@@ -35,9 +35,22 @@ export interface CollageSvgOptions {
   bleed?: number;
   /** Bordes con sangrado (por defecto, los cuatro); por el pliegue de una díptica no se alarga nada. */
   bleedEdges?: { left: boolean; right: boolean; top: boolean; bottom: boolean };
+  /** Familias de letra por tipo: la vista previa del editor usa las Noto que carga la página, que se llaman de otra forma. */
+  family?: Partial<Record<FontKind, string>>;
+  /**
+   * Cómo se ve una celda sin foto, dentro de su giro (al exportar no se pinta nada). `outline` da la forma del hueco de la
+   * foto con los atributos que se le pasen. Lo usa la vista previa del lienzo, que lo dibuja como el editor.
+   */
+  emptyCell?: (
+    cell: Cell,
+    index: number,
+    area: { x: number; y: number; w: number; h: number },
+    outline: (attrs: string) => string,
+  ) => string;
 }
 
 const FAMILY = { sans: "Noto Sans", serif: "Noto Serif", mono: "Noto Sans Mono" } as const;
+const family = (o: CollageSvgOptions, kind: FontKind = "sans") => o.family?.[kind] ?? FAMILY[kind] ?? FAMILY.sans;
 
 // Sin los caracteres que XML no admite (controles, U+FFFE/FFFF y sustitutos sueltos): resvg rechazaría el SVG (D-235).
 const NON_XML =
@@ -93,7 +106,7 @@ function itemSvg(item: Item, o: CollageSvgOptions, pre: string): string {
       .slice(0, 50);
     const anchor = ANCHOR[item.align] ?? "start";
     const x = item.align === "middle" ? item.x + item.w / 2 : item.align === "end" ? item.x + item.w : item.x;
-    const font = `font-family="${FAMILY[item.font] ?? FAMILY.sans}" font-size="${n(item.size)}"${item.bold ? ' font-weight="bold"' : ""}${item.italic ? ' font-style="italic"' : ""} text-anchor="${anchor}"`;
+    const font = `font-family="${family(o, item.font)}" font-size="${n(item.size)}"${item.bold ? ' font-weight="bold"' : ""}${item.italic ? ' font-style="italic"' : ""} text-anchor="${anchor}"`;
     const line = (dx: number, fill: string, extra = "") =>
       lines
         .map((t, i) =>
@@ -113,7 +126,7 @@ function itemSvg(item: Item, o: CollageSvgOptions, pre: string): string {
       const glyphs = curvedGlyphs(lines.join(" "), { x: item.x, y: item.y, w: item.w, size: item.size, curve }, (ch) =>
         measure(item.font, item.bold, item.italic, ch, item.size),
       );
-      const one = `font-family="${FAMILY[item.font] ?? FAMILY.sans}" font-size="${n(item.size)}"${item.bold ? ' font-weight="bold"' : ""}${item.italic ? ' font-style="italic"' : ""} text-anchor="middle"`;
+      const one = `font-family="${family(o, item.font)}" font-size="${n(item.size)}"${item.bold ? ' font-weight="bold"' : ""}${item.italic ? ' font-style="italic"' : ""} text-anchor="middle"`;
       const draw = (dx: number, fill: string, extra = "") =>
         glyphs
           .map((g) =>
@@ -264,9 +277,39 @@ export function collageSvgParts(
   }
   // Tamaño real: la foto sale tal cual mide (sin sombras ni marcos que la agranden).
   const plain = Boolean(page.realSize);
+  // Pie de foto en su franja, recortado para que un texto largo no invada la celda de al lado.
+  const captionSvg = (cell: Cell, i: number): string => {
+    const caption = captionText(doc, pageIndex, i);
+    if (!caption || !cell.captionHeight) return "";
+    const top = cell.y + cell.h - cell.captionHeight;
+    defs.push(
+      `<clipPath id="${pre}p${i}"><rect x="${n(cell.x)}" y="${n(top)}" width="${n(cell.w)}" height="${n(cell.captionHeight)}"/></clipPath>`,
+    );
+    const size = Math.min(CAPTION.size, cell.captionHeight * 0.6);
+    return (
+      `<g clip-path="url(#${pre}p${i})"><text x="${n(cell.x + 0.5)}" y="${n(top + cell.captionHeight / 2 + size * 0.35)}" font-family="${family(o)}" ` +
+      `font-size="${n(size)}" fill="#111827">${esc(caption)}</text></g>`
+    );
+  };
   page.cells.forEach((original, i) => {
     const photo = original.photo ? photos.get(original.photo) : undefined;
-    if (!photo) return;
+    if (!photo) {
+      // Sin foto no se exporta nada; la vista previa del lienzo pinta el hueco como el editor (marco de instantánea,
+      // hueco gris y pie de foto, sin sombra ni marco).
+      if (!o.emptyCell) return;
+      const area = photoRect(original);
+      const radius = cellRadius(doc, original);
+      const shape: CellShape = original.shape ?? "rect";
+      const rot = original.rotation
+        ? ` transform="rotate(${n(original.rotation)} ${n(original.x + original.w / 2)} ${n(original.y + original.h / 2)})"`
+        : "";
+      const polaroid = original.polaroid ? shapeTag(original, false, radius, 'fill="#FFFFFF"') : "";
+      const hole = o.emptyCell(original, i, area, (attrs) =>
+        shapeTag(area, shape, original.polaroid ? 0 : radius, attrs),
+      );
+      body.push(`<g${rot}>${polaroid}${hole}${captionSvg(original, i)}</g>`);
+      return;
+    }
     // Una foto rectangular sin girar que toca el borde llega hasta el sangrado.
     const cell =
       bleed && original.shape === "rect" && !original.rotation && !original.polaroid && !original.captionHeight
@@ -307,26 +350,14 @@ export function collageSvgParts(
         shapeTag(inset, ellipse, Math.max(0, radius - 1.4), `fill="none" stroke="${color}" stroke-width="0.6"`),
       );
     }
-    // Pie de foto en su franja, recortado para que un texto largo no invada la celda de al lado.
-    const caption = captionText(doc, pageIndex, i);
-    if (caption && cell.captionHeight) {
-      const top = cell.y + cell.h - cell.captionHeight;
-      defs.push(
-        `<clipPath id="${pre}p${i}"><rect x="${n(cell.x)}" y="${n(top)}" width="${n(cell.w)}" height="${n(cell.captionHeight)}"/></clipPath>`,
-      );
-      const size = Math.min(CAPTION.size, cell.captionHeight * 0.6);
-      parts.push(
-        `<g clip-path="url(#${pre}p${i})"><text x="${n(cell.x + 0.5)}" y="${n(top + cell.captionHeight / 2 + size * 0.35)}" font-family="${FAMILY.sans}" ` +
-          `font-size="${n(size)}" fill="#111827">${esc(caption)}</text></g>`,
-      );
-    }
+    parts.push(captionSvg(cell, i));
     body.push(`<g${rot}>${parts.join("")}</g>`);
   });
   for (const item of page.items) body.push(itemSvg(item, o, pre));
   const margin = Math.max(0, Math.min(doc.margin, Math.min(W, H) / 3));
   if (page.documentation && hasHeader(doc)) {
     body.push(
-      `<text x="${n(W / 2)}" y="${n(margin + HEADER.size * 0.8 + 1)}" font-family="${FAMILY.sans}" font-size="${n(HEADER.size)}" font-weight="bold" ` +
+      `<text x="${n(W / 2)}" y="${n(margin + HEADER.size * 0.8 + 1)}" font-family="${family(o)}" font-size="${n(HEADER.size)}" font-weight="bold" ` +
         `text-anchor="middle" fill="#111827">${esc(doc.header!.trim())}</text>`,
     );
     body.push(
@@ -336,7 +367,7 @@ export function collageSvgParts(
   const pageNumber = pageNumberText(doc, pageIndex);
   if (pageNumber) {
     body.push(
-      `<text x="${n(W / 2)}" y="${n(H - margin - FOOTER.height / 2 + FOOTER.size * 0.35)}" font-family="${FAMILY.sans}" font-size="${n(FOOTER.size)}" ` +
+      `<text x="${n(W / 2)}" y="${n(H - margin - FOOTER.height / 2 + FOOTER.size * 0.35)}" font-family="${family(o)}" font-size="${n(FOOTER.size)}" ` +
         `text-anchor="middle" fill="#4B5563">${esc(pageNumber)}</text>`,
     );
   }

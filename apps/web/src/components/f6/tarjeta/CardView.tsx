@@ -29,11 +29,9 @@ import {
   type Recipients,
 } from "@conversor/client-tools/tarjeta/model";
 import { QR_MAX_BYTES, qrBytes } from "@conversor/client-tools/collage/qr";
-import { parseRecipients } from "@conversor/client-tools/tarjeta/recipients";
 import { sheetGrid, validateCard } from "@conversor/client-tools/tarjeta/check";
 import { OCCASIONS, templateDoc, type Occasion } from "@conversor/client-tools/tarjeta/templates";
 import { useLocale, useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { ClientToolError, runInBrowser } from "@/lib/client-runner";
@@ -47,13 +45,11 @@ import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 
 import { OptionsForm, defaultsOf } from "../../OptionsForm";
 import { CameraDialog } from "../../f5/collage/CameraDialog";
-import { PHOTO_MIME, type Selection, type StagePhoto } from "../../f5/collage/CollageStage";
 import { Check, ColorInput, Range, Section, Select, TextArea } from "../../f5/collage/controls";
 
-const CollageStage = dynamic(() => import("../../f5/collage/CollageStage").then((m) => m.CollageStage), {
-  ssr: false,
-  loading: () => <div className="aspect-[148/105] w-full animate-pulse rounded bg-[color:var(--card-2)]" />,
-});
+// El lienzo de Konva llega con import() cuando hace falta; hasta entonces, su vista previa en SVG (LazyStage).
+import { LazyStage as CollageStage } from "../../f5/collage/LazyStage";
+import { PHOTO_MIME, type Selection, type StagePhoto } from "../../f5/collage/stage-shared";
 
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif";
 const FONT_FACES = ["NotoSansEditor", "NotoSerifEditor", "NotoMonoEditor"].flatMap((f) => [
@@ -441,6 +437,8 @@ export function CardView({ spec }: { spec: ClientSpec }) {
   async function loadRecipients(file: File | undefined) {
     if (!file) return;
     try {
+      // La lectura de CSV y Excel (con fflate) va aparte: solo hace falta en las postales con lista de direcciones.
+      const { parseRecipients } = await import("@conversor/client-tools/tarjeta/recipients");
       const parsed: Recipients = parseRecipients(file.name, new Uint8Array(await file.arrayBuffer()), locale);
       card.update((d) => ({ ...d, recipients: parsed }));
       setStatus(t("status.recipients", { n: parsed.rows.length }));
