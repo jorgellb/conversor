@@ -10,6 +10,7 @@ import { cancelBrowser, ClientToolError, prepareBrowser, runInBrowser } from "@/
 import { errorText } from "@/lib/error-text";
 import { useEarlyInput } from "@/lib/early-input";
 import { handOff, takeHandOff } from "@/lib/handoff";
+import { CLIENT_MAX_MB, runHybrid, runsInBrowser, serverCanTake } from "@/lib/hybrid";
 import { acceptOf, extOf, formatSize, nameParts } from "@/lib/file-name";
 import { existingToken, identityToken } from "@/lib/identity";
 import { isPageDefault } from "@/lib/option-defaults";
@@ -111,7 +112,7 @@ type State =
       expiresAt?: string | null;
       jobId?: string;
     }
-  | { kind: "error"; code: string; message?: string; detail?: string; server?: boolean };
+  | { kind: "error"; code: string; message?: string; detail?: string; server?: boolean; serverHint?: boolean };
 
 export interface NextTool {
   slug: string;
@@ -122,8 +123,6 @@ export interface NextTool {
 
 /** «Seguir con otra herramienta» enseña primero estas (las relacionadas van delante); el resto, al pedirlo. */
 const FOLLOW_UPS_SHOWN = 12;
-
-const BROWSER_IMAGE = new Set(["jpg", "jpeg", "png", "webp", "gif", "bmp"]);
 
 /** Límites del plan que el pase amplía (D-300): tareas del día, tamaño, archivos por tarea y páginas o minutos. */
 const PLAN_LIMITS = new Set(["QUOTA_EXCEEDED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "LIMIT_EXCEEDED"]);
@@ -145,28 +144,6 @@ function stateOf(job: JobView, inputSize: number): State {
     position,
   }));
   return { kind: "done", files, notes: [], inputSize, expiresAt: job.expires_at, jobId: job.id };
-}
-
-/** El de serie de `clientMaxMb` (runtime.ts), para cuando no se puede pedir la configuración. */
-const CLIENT_MAX_MB = 100;
-
-/** Las híbridas pasan al servidor con archivos grandes, formatos que el navegador no decodifica (5.1) u opciones que
- * solo existen allí (CMYK con perfil ICC, A.9). */
-function runsInBrowser(
-  spec: ClientSpec,
-  files: File[],
-  clientMaxMb: number,
-  values: Record<string, unknown> = {},
-): boolean {
-  if (spec.where === "client") return true;
-  if (spec.where === "server") return false;
-  if (values.color === "cmyk") return false;
-  if (values.autoorientar === true) return false; // girar-pdf: Tesseract en el servidor (A.4, D-261)
-  const total = files.reduce((n, f) => n + f.size, 0);
-  if (total > clientMaxMb * 1024 * 1024) return false;
-  if (spec.inputs.includes("tiff") || spec.inputs.includes("jpg"))
-    return files.every((f) => BROWSER_IMAGE.has(extOf(f.name)) || extOf(f.name) === "pdf");
-  return true;
 }
 
 export function ToolRunner({
@@ -347,16 +324,51 @@ export function ToolRunner({
         spec.where === "client" ||
         (!noFiles && runsInBrowser(spec, files, config?.clientMaxMb ?? CLIENT_MAX_MB, cleanOptions));
       if (!config && !local) throw new ApiError("NETWORK", "", 0);
-      if (!config || local) {
-        const result = await runInBrowser(
-          spec.slug,
-          files,
-          cleanOptions,
-          (progress) => show({ kind: "running", phase: { kind: "local", progress } }),
-          pw,
-          locale,
-        );
-        if (runRef.current !== run) return;
+      // Si empieza en el navegador y no puede con el tamaño (memoria, píxeles), se repite en el servidor cuando este sí
+      // puede (lib/hybrid.ts): antes se quedaba en el error del navegador aunque hubiera conexión.
+      const outcome = await runHybrid({
+        spec,
+        inBrowser: !config || local,
+        online: Boolean(config),
+        browser: () =>
+          runInBrowser(
+            spec.slug,
+            files,
+            cleanOptions,
+            (progress) => show({ kind: "running", phase: { kind: "local", progress } }),
+            pw,
+            locale,
+          ),
+        server: async () => {
+          if (!config) throw new ApiError("NETWORK", "", 0);
+          // Lo que se repite aquí tras fallar en el navegador no sigue si mientras tanto se ha cancelado.
+          if (runRef.current !== run) throw new ClientToolError("CANCELLED", "");
+          // Lo que usa mucho servidor pide el pase (D-273): se comprueba antes de subir nada.
+          if (needsPass(spec, cleanOptions)) {
+            const cfg = await billingConfig().catch(() => null);
+            if (cfg?.required && !(await passState().catch(() => null))?.active) return null;
+          }
+          show({ kind: "running", phase: { kind: "upload", percent: 0 } });
+          const token = await identityToken(async () => {
+            if (!turnstileBox.current) throw new ApiError("TURNSTILE_FAILED", "", 403);
+            return solveTurnstile(turnstileBox.current, config.turnstileSiteKey, locale);
+          });
+          const job = await runServerJob(
+            spec.slug,
+            files,
+            cleanOptions,
+            token,
+            (phase) => show({ kind: "running", phase }),
+            controller.signal,
+            isAi ? { ai_consent: true } : undefined,
+          );
+          finishJob(spec.slug);
+          return job;
+        },
+      });
+      if (runRef.current !== run) return;
+      if (outcome.where === "browser") {
+        const result = outcome.result;
         const out = result.outputs.map((o) => ({
           name: o.name,
           size: o.bytes.length,
@@ -367,30 +379,14 @@ export function ToolRunner({
         }));
         show({ kind: "done", files: out, notes: result.notes, display: result.display, inputSize });
       } else {
-        // Lo que usa mucho servidor pide el pase (D-273): se comprueba antes de subir nada.
-        if (needsPass(spec, cleanOptions)) {
-          const cfg = await billingConfig().catch(() => null);
-          if (cfg?.required && !(await passState().catch(() => null))?.active) {
-            show({ kind: "error", code: "PASS_REQUIRED" });
-            return;
-          }
+        const job = outcome.result;
+        if (!job) {
+          show({ kind: "error", code: "PASS_REQUIRED" });
+          return;
         }
-        show({ kind: "running", phase: { kind: "upload", percent: 0 } });
-        const token = await identityToken(async () => {
-          if (!turnstileBox.current) throw new ApiError("TURNSTILE_FAILED", "", 403);
-          return solveTurnstile(turnstileBox.current, config.turnstileSiteKey, locale);
-        });
-        const job = await runServerJob(
-          spec.slug,
-          files,
-          cleanOptions,
-          token,
-          (phase) => show({ kind: "running", phase }),
-          controller.signal,
-          isAi ? { ai_consent: true } : undefined,
-        );
-        finishJob(spec.slug);
-        show(stateOf(job, inputSize));
+        const next = stateOf(job, inputSize);
+        // Se dice que el archivo ha ido al servidor: el aviso de la página promete el navegador «siempre que se puede».
+        show(outcome.retried && next.kind === "done" ? { ...next, notes: [t("movedToServer")] } : next);
         if (job.status !== "succeeded") return;
       }
       recordUse(spec.slug);
@@ -410,7 +406,9 @@ export function ToolRunner({
       }
       // El detalle de una herramienta del navegador se traduce como los del servidor (D-336).
       const detail = err instanceof ClientToolError ? err.message : undefined;
-      show({ kind: "error", code, message, detail, server: err instanceof ApiError });
+      // Sin conexión no se ha podido repetir en el servidor algo que allí sí cabe: se dice.
+      const serverHint = err instanceof ClientToolError && serverCanTake(spec, code, detail);
+      show({ kind: "error", code, message, detail, server: err instanceof ApiError, serverHint });
     }
   }
 
@@ -531,7 +529,7 @@ export function ToolRunner({
             pdfFiles.length &&
             !UNREPAIRABLE.test(failure.detail ?? "")
           ? { label: t("fixRepair"), run: () => goFix(fixTools.repair!) }
-          : failure.code === "NETWORK"
+          : failure.code === "NETWORK" || failure.serverHint
             ? { label: t("fixRetry"), run: () => void start() }
             : null;
   // El servidor pide «escribe su contraseña»; donde no hay campo para escribirla, se dice solo que está protegido.
@@ -865,7 +863,10 @@ export function ToolRunner({
       {state.kind === "error" && state.code === "PASS_REQUIRED" && <PassOffer />}
       {failure && (
         <div className="tool-failure" data-tool-failure={failure.code}>
-          <p role="alert">{failureText}</p>
+          <p role="alert">
+            {failureText}
+            {failure.serverHint && ` ${t("hybridOffline")}`}
+          </p>
           {remedy && (
             <button ref={remedyRef} type="button" className="btn-secondary btn" onClick={remedy.run}>
               {remedy.label}

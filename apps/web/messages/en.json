@@ -273,7 +273,9 @@
     "fixRepair": "Repair the PDF",
     "fixUnlock": "Remove the password",
     "fixPassword": "Enter the password",
-    "fixRetry": "Try again"
+    "fixRetry": "Try again",
+    "movedToServer": "It didn’t fit in the browser, so it was done on the server.",
+    "hybridOffline": "With a connection it can be done on the server: try again once you are online."
   },
   "faq": {
     "privacyQ": "Where are my files processed?",
