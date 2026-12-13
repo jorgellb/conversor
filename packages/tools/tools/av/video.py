@@ -19,7 +19,7 @@ from pathlib import Path
 from core.errors import ErrorCode, ToolError
 from core.flags import thematic_enabled
 from tools.av.audio import BASE, ffmpeg
-from tools.base import InputFile, ToolContext, derived_name, run_engine
+from tools.base import InputFile, ToolContext, derived_name, reading_input, run_engine
 from tools.pdf.common import with_batch_zip
 
 DEMUXER = {"mp4": "mov", "mov": "mov", "m4v": "mov", "mkv": "matroska", "webm": "matroska", "avi": "avi", "gif": "gif"}
@@ -55,10 +55,11 @@ def _t(ctx: ToolContext) -> dict:
 
 def probe(path: Path, demuxer: str, cwd: Path) -> dict:
     ffprobe = shutil.which("ffprobe") or "ffprobe"
-    res = run_engine([ffprobe, "-v", "error", "-protocol_whitelist", "file,pipe", "-f", demuxer, "-show_entries",
-                      "format=duration:stream=index,codec_type,codec_name,width,height,duration:stream_disposition=attached_pic"
-                      ":stream_side_data=rotation,displaymatrix", "-of", "json", str(path)],
-                     cwd=cwd, timeout=120, mem_mb=512)
+    with reading_input(1):
+        res = run_engine([ffprobe, "-v", "error", "-protocol_whitelist", "file,pipe", "-f", demuxer, "-show_entries",
+                          "format=duration:stream=index,codec_type,codec_name,width,height,duration:stream_disposition=attached_pic"
+                          ":stream_side_data=rotation,displaymatrix", "-of", "json", str(path)],
+                         cwd=cwd, timeout=120, mem_mb=512)
     try:
         return json.loads(res.stdout or b"{}")
     except json.JSONDecodeError as exc:

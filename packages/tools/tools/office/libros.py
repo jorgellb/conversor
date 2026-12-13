@@ -102,7 +102,7 @@ def check_book(path: Path, ext: str) -> None:
                 # trata como texto lo que el OPF declara como tal (D-243).
                 scanned += info.file_size
                 if scanned > MAX_SCAN_BYTES:
-                    raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Libro demasiado grande")
+                    raise ToolError(ErrorCode.LIMIT_EXCEEDED, "zip_too_big")
                 _scan_text(decode_text(zf.read(info)), info.filename)
     elif ext == "fb2":
         from defusedxml import ElementTree as SafeET

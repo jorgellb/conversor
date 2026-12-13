@@ -10,7 +10,7 @@ import shutil
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
-from tools.base import InputFile, ToolContext, derived_name, run_engine
+from tools.base import InputFile, ToolContext, derived_name, reading_input, run_engine
 from tools.pdf.common import with_batch_zip
 
 DEMUXER = {"ogg": "ogg", "opus": "ogg", "m4a": "mov", "mp4": "mov", "mov": "mov", "mp3": "mp3", "wav": "wav",
@@ -26,9 +26,10 @@ def ffmpeg() -> str:
 
 def probe(path, demuxer: str, cwd) -> dict:
     ffprobe = shutil.which("ffprobe") or "ffprobe"
-    res = run_engine([ffprobe, "-v", "error", "-protocol_whitelist", "file,pipe", "-f", demuxer, "-show_entries",
-                      "format=duration:stream=codec_type,codec_name,channels,sample_rate", "-of", "json", str(path)],
-                     cwd=cwd, timeout=60, mem_mb=512)
+    with reading_input(1):
+        res = run_engine([ffprobe, "-v", "error", "-protocol_whitelist", "file,pipe", "-f", demuxer, "-show_entries",
+                          "format=duration:stream=codec_type,codec_name,channels,sample_rate", "-of", "json", str(path)],
+                         cwd=cwd, timeout=60, mem_mb=512)
     try:
         return json.loads(res.stdout or b"{}")
     except json.JSONDecodeError as exc:

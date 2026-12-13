@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from core.errors import ErrorCode, ToolError
+from tools.base import bomb_detail
 from tools.mesh.formats import Model, Part
 
 PX_MM = 25.4 / 96  # un píxel de SVG (CSS) en milímetros
@@ -324,6 +325,8 @@ def _open_gray(path: Path, max_side: int = 1600, precise: bool = False):
         img = Image.open(path)
         img.draft("L", (max_side, max_side))
         img = ImageOps.exif_transpose(img)
+    except Image.DecompressionBombError as exc:  # medidas enormes en la cabecera: es un límite, no un archivo roto (D-350)
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, bomb_detail(exc, 2 * Image.MAX_IMAGE_PIXELS)) from exc
     except Exception as exc:  # noqa: BLE001
         raise ToolError(ErrorCode.CORRUPT_FILE, "Imagen no válida") from exc
     if img.mode in ("I;16", "I;16B", "I;16L", "I", "F"):
