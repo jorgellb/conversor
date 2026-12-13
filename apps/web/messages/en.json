@@ -176,7 +176,7 @@
     "removedFile": "{name} removed from the list.",
     "removeAll": "Remove all",
     "dragToSort": "Drag to reorder",
-    "movedTo": "{name} is now {position} of {count}.",
+    "movedTo": "{name} is now in position {position} of {count}.",
     "pageCount": "{count, plural, one {# page} other {# pages}}",
     "pixels": "{width} × {height} px",
     "locked": "Password-protected",
@@ -193,7 +193,7 @@
     "livePreviewSplit": "Compare: original on the left, result on the right",
     "livePreviewImageAlt": "Result with these options",
     "livePreviewActual": "Actual size",
-    "livePreviewNoPicture": "The browser can't display this format, but this is how much it will weigh.",
+    "livePreviewNoPicture": "The browser cannot display this format, but this is how big the file will be.",
     "livePreviewSmaller": "{percent}% smaller",
     "livePreviewBigger": "{percent}% larger",
     "livePreviewImageTooBig": "No preview: the image is larger than {mb} MB.",
@@ -217,7 +217,7 @@
     "startOver": "Start over",
     "copy": "Copy",
     "copied": "Copied",
-    "copyFailed": "Couldn't copy it: select it and copy it by hand.",
+    "copyFailed": "Could not copy it: select it and copy it by hand.",
     "favorite": "Add to favourites",
     "unfavorite": "Remove from favourites",
     "whatItDoes": "What it does",
@@ -274,7 +274,7 @@
     "fixUnlock": "Remove the password",
     "fixPassword": "Enter the password",
     "fixRetry": "Try again",
-    "movedToServer": "It didn’t fit in the browser, so it was done on the server.",
+    "movedToServer": "It did not fit in the browser, so it was done on the server.",
     "hybridOffline": "With a connection it can be done on the server: try again once you are online."
   },
   "faq": {
@@ -428,12 +428,12 @@
     "shareAll": "Share all",
     "sharing": "Preparing…",
     "shareAgain": "Ready: press “{action}” again.",
-    "shareFailed": "Couldn't share it. Download it and share it from your device.",
+    "shareFailed": "Could not share it. Download it and share it from your device.",
     "copyText": "Copy text",
     "copyImage": "Copy image",
     "copiedText": "Text copied",
     "copiedImage": "Image copied",
-    "copyFailed": "Couldn't copy it. Download it and open it to copy what you need."
+    "copyFailed": "Could not copy it. Download it and open it to copy what you need."
   },
   "errors": {
     "PASSWORD_REQUIRED": "The PDF is password protected.",
@@ -579,7 +579,7 @@
         "a": "Every light tool: merge, split, compress, rotate, protect, sign, convert images, short audio and much more, with or without an account."
       }
     },
-    "metaTitle": "Pricing: almost all free, €1 for a 24-hour pass"
+    "metaTitle": "Pricing: mostly free, €1 for a 24-hour pass"
   },
   "account": {
     "eyebrow": "Your account",
@@ -770,7 +770,7 @@
     "noPassword": "You sign in with Google or an email link and have no password.",
     "setPassword": "Create one",
     "sessions": "Devices signed in",
-    "sessionsIntro": "If you don't recognise one, sign it out and change your password.",
+    "sessionsIntro": "If you do not recognise one, sign it out and change your password.",
     "thisDevice": "This device",
     "sessionSince": "Since {date}",
     "unknownDevice": "Unknown device",
@@ -981,7 +981,7 @@
     "closePolygon": "Close the polygon",
     "polygonClosed": "Polygon closed.",
     "editText": "Edit the text",
-    "keyboardHint": "With the keyboard: Tab moves between the objects on the pages, the arrows move the focused one (Shift, 10 at a time), Alt + arrows resize it, Enter edits a text or a note, Delete removes it, Escape clears the selection and Ctrl+Z undoes. A tool button pressed with Enter puts the object in the centre of the page.",
+    "keyboardHint": "With the keyboard: Tab moves between the objects on the pages, the arrows move the focused one (with Shift, 10 at a time), Alt + arrows resize it, Enter edits a text or a note, Delete removes it, Escape clears the selection and Ctrl+Z undoes. A tool button pressed with Enter puts the object in the centre of the page.",
     "touchHint": "On a touch screen: tap an object to select it and drag it to move it; the small square in its corner resizes it. Away from the objects, swipe to scroll through the document. “Edit the text”, undo and delete are at the end of the bar.",
     "objectLabel": "{kind}, page {page}",
     "objectLabelText": "{kind} “{text}”, page {page}",
@@ -1177,7 +1177,7 @@
   "board": {
     "newDoc": "New document",
     "newName": "Document {n}",
-    "hint": "Drag pages between columns, or use “Move to…” and the arrows to reorder them (on a phone and with the keyboard, the arrows and “Move to…”). Each column is saved as a PDF.",
+    "hint": "Drag pages between columns to reorder them; on a phone or with the keyboard, use the arrows and “Move to…”. Each column is saved as a PDF.",
     "docName": "Document name",
     "deleteDoc": "Remove the document {name}",
     "pages": "{count, plural, one {# page} other {# pages}}",
@@ -1677,8 +1677,8 @@
     "hybridShort": "· browser or server",
     "routeTitle": "Convert {from} to {to}",
     "routeClient": "Done in your browser with “{tool}”: the file never leaves your device.",
-    "routeServer": "Done on our server with “{tool}”, and the file is deleted soon after.",
-    "routeHybrid": "Done with “{tool}” in your browser when possible; otherwise (large files, for example) on our server, and the file is deleted soon after.",
+    "routeServer": "Done on our server with “{tool}”, and the file is deleted when your plan's time limit expires.",
+    "routeHybrid": "Done with “{tool}” in your browser when possible; otherwise (large files, for example) on our server, and the file is deleted when your plan's time limit expires.",
     "change": "Choose another conversion",
     "sharedMissing": "The shared files did not arrive. Choose them here or share them again."
   },
@@ -1843,7 +1843,7 @@
     "emptyName": "There is a field without a name.",
     "tooManySignatures": "At most 50 signature fields per form.",
     "signedWarning": "This PDF is digitally signed: saving the form invalidates the signatures. Add the fields before signing.",
-    "keyboardHint": "With the keyboard: Tab moves between fields, the arrows move them (Shift, 10 at a time; Alt, resize), Delete removes and Ctrl+Z undoes. To choose several, press Shift + Enter (or use “Choose several”): then Enter adds or removes the focused field and Escape clears the selection. A field button pressed with Enter puts the field in the centre of the first page.",
+    "keyboardHint": "With the keyboard: Tab moves between fields, the arrows move them (with Shift, 10 at a time; with Alt, they resize), Delete removes and Ctrl+Z undoes. To choose several, press Shift + Enter (or use “Choose several”): then Enter adds or removes the focused field and Escape clears the selection. A field button pressed with Enter puts the field in the centre of the first page.",
     "touchHint": "On a touch screen: choose a field type in the bar and tap or drag on the page to place it; tap a field to select it, drag it to move it and use the small square in its corner to resize it. With “Choose several”, each tap adds or removes a field. Away from the fields, swipe to scroll the page. The buttons at the end of the bar undo, duplicate and delete.",
     "pickSeveral": "Choose several",
     "picked": "{n, plural, =0 {No fields chosen} one {# field chosen} other {# fields chosen}}",
@@ -2734,7 +2734,7 @@
       "ai": "Summarise, translate and ask your documents, create study cards and questions and extract text from images and receipts with AI.",
       "data": "Convert CSV, JSON, XML, YAML and Excel, GPX, KML and Shapefile maps, calendars, contacts, mailboxes, fonts and archives.",
       "3d": "Convert and repair 3D models (STL, 3MF, OBJ, STEP, GLB) and prepare G-code for your printer. 3D and G-code viewers in your browser.",
-      "sign": "Sign PDFs with a certificate or by hand, request signatures from other people and verify electronic signatures.",
+      "sign": "Sign PDFs with a certificate or by hand, request signatures from other people and verify electronic signatures. It also opens .p7m, .csig and .xsig files.",
       "invoice": "Create PDF invoices and Facturae, UBL and Factur-X e-invoices, and validate them before sending. Turn a PDF into an e-invoice too."
     },
     "intros": {

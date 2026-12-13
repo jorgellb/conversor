@@ -981,7 +981,7 @@
     "closePolygon": "Cerrar el polígono",
     "polygonClosed": "Polígono cerrado.",
     "editText": "Editar el texto",
-    "keyboardHint": "Con el teclado: Tab va de un objeto a otro de las páginas, las flechas mueven el que tiene el foco (Mayúsculas, de 10 en 10), Alt + flechas cambian su tamaño, Intro edita un texto o una nota, Supr lo borra, Escape quita la selección y Ctrl+Z deshace. Un botón de herramienta pulsado con Intro pone el objeto en el centro de la página.",
+    "keyboardHint": "Con el teclado: Tab va de un objeto a otro de las páginas, las flechas mueven el que tiene el foco (con Mayús, de 10 en 10), Alt + flechas cambian su tamaño, Intro edita un texto o una nota, Supr lo borra, Escape quita la selección y Ctrl+Z deshace. Un botón de herramienta pulsado con Intro pone el objeto en el centro de la página.",
     "touchHint": "En pantalla táctil: toca un objeto para elegirlo y arrástralo para moverlo; el cuadradito de su esquina cambia el tamaño. Fuera de los objetos, desliza para bajar por el documento. «Editar el texto», deshacer y borrar están al final de la barra.",
     "objectLabel": "{kind}, página {page}",
     "objectLabelText": "{kind} «{text}», página {page}",
@@ -1177,7 +1177,7 @@
   "board": {
     "newDoc": "Documento nuevo",
     "newName": "Documento {n}",
-    "hint": "Arrastra las páginas entre columnas o usa «Mover a…» y las flechas para cambiarlas de sitio (en el móvil y con el teclado, las flechas y «Mover a…»). Cada columna se guarda como un PDF.",
+    "hint": "Arrastra las páginas entre columnas para cambiarlas de sitio; en el móvil o con el teclado, usa las flechas y «Mover a…». Cada columna se guarda como un PDF.",
     "docName": "Nombre del documento",
     "deleteDoc": "Quitar el documento {name}",
     "pages": "{count, plural, one {# página} other {# páginas}}",
@@ -1677,8 +1677,8 @@
     "hybridShort": "· navegador o servidor",
     "routeTitle": "Convertir {from} a {to}",
     "routeClient": "Se hace en tu navegador con «{tool}»: el archivo no sale de tu dispositivo.",
-    "routeServer": "Se hace en nuestro servidor con «{tool}», y el archivo se borra al rato.",
-    "routeHybrid": "Se hace con «{tool}» en tu navegador cuando se puede; si no (archivos grandes, por ejemplo), en nuestro servidor, y el archivo se borra al rato.",
+    "routeServer": "Se hace en nuestro servidor con «{tool}», y el archivo se borra al vencer el plazo de tu plan.",
+    "routeHybrid": "Se hace con «{tool}» en tu navegador cuando se puede; si no (archivos grandes, por ejemplo), en nuestro servidor, y el archivo se borra al vencer el plazo de tu plan.",
     "change": "Elegir otra conversión",
     "sharedMissing": "No han llegado los archivos compartidos. Elígelos aquí o vuelve a compartirlos."
   },
@@ -1746,7 +1746,7 @@
     "thinking": "Pensando…",
     "pages": "Páginas: {pages}",
     "question": "Tu pregunta",
-    "enterHint": "Intro envía la pregunta; Mayúsculas + Intro hace un salto de línea.",
+    "enterHint": "Intro envía la pregunta; Mayús + Intro hace un salto de línea.",
     "empty": "Pregunta lo que quieras sobre el documento. Pulsa un ejemplo para ponerlo en el cuadro:",
     "suggestions": {
       "about": "¿De qué trata el documento?",
@@ -1801,7 +1801,7 @@
     "page": "Página {n}",
     "addPage": "Añadir una página",
     "properties": "Propiedades del campo",
-    "noSelection": "Elige un campo para cambiar sus propiedades. Con Mayúsculas (o «Elegir varios») eliges varios para alinearlos.",
+    "noSelection": "Elige un campo para cambiar sus propiedades. Con Mayús (o «Elegir varios») eliges varios para alinearlos.",
     "savingServer": "Añadiendo los campos de firma…",
     "save": "Guardar el formulario",
     "count": "{n, plural, one {# campo} other {# campos}}",
@@ -1843,7 +1843,7 @@
     "emptyName": "Hay un campo sin nombre.",
     "tooManySignatures": "Como mucho 50 campos de firma por formulario.",
     "signedWarning": "Este PDF está firmado digitalmente: al guardar el formulario las firmas dejan de ser válidas. Añade los campos antes de firmar.",
-    "keyboardHint": "Con el teclado: Tab va de un campo a otro, las flechas lo mueven (Mayúsculas, de 10 en 10; Alt, cambian el tamaño), Supr lo borra y Ctrl+Z deshace. Para elegir varios, Mayúsculas + Intro (o «Elegir varios»): luego Intro añade o quita el campo con el foco y Escape quita la selección. Un botón de campo pulsado con Intro pone el campo en el centro de la primera página.",
+    "keyboardHint": "Con el teclado: Tab va de un campo a otro, las flechas lo mueven (con Mayús, de 10 en 10; con Alt, cambian el tamaño), Supr lo borra y Ctrl+Z deshace. Para elegir varios, Mayús + Intro (o «Elegir varios»): luego Intro añade o quita el campo con el foco y Escape quita la selección. Un botón de campo pulsado con Intro pone el campo en el centro de la primera página.",
     "touchHint": "En pantalla táctil: elige un tipo de campo en la barra y toca o arrastra sobre la página para colocarlo; toca un campo para elegirlo, arrástralo para moverlo y usa el cuadradito de su esquina para cambiar el tamaño. Con «Elegir varios», cada toque añade o quita un campo. Fuera de los campos, desliza para bajar por la página. Los botones del final de la barra deshacen, duplican y borran.",
     "pickSeveral": "Elegir varios",
     "picked": "{n, plural, =0 {Ningún campo elegido} one {# campo elegido} other {# campos elegidos}}",
@@ -2764,7 +2764,7 @@
     "noRenewal": "Pago único con PayPal. No se renueva.",
     "limitTitle": "Más margen con el pase de 24 horas",
     "limitText": "Durante 24 horas tienes muchas más tareas al día, archivos de hasta 1 GB, más páginas y minutos por archivo y prioridad en la cola.",
-    "limitAccount": "Sin cuenta los límites son más bajos: con una cuenta gratis ya tienes más."
+    "limitAccount": "Sin cuenta los límites son más bajos: con una cuenta gratuita ya tienes más."
   },
   "pass": {
     "eyebrow": "Pase de 24 horas",
