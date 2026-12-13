@@ -1,13 +1,15 @@
 // Archivos raros en las herramientas del navegador (2026-12-09): el error dice qué le pasa al archivo y cuál es, sin
 // «Algo ha fallado», sin quedarse procesando y sin la salida a «Reparar el PDF» cuando no la tiene (un archivo vacío,
-// una foto con extensión .pdf). Y el nombre del resultado sale sin los caracteres que Windows no admite.
+// una foto con extensión .pdf). Y el nombre del resultado sale sin los caracteres que Windows no admite. Después: las
+// vistas propias piden la contraseña, collage rechaza la foto enorme, una híbrida que no cabe en el navegador pasa al
+// servidor (simulado) y comparar y buscar dicen qué falta.
 import { readFileSync } from "node:fs";
 import { createDeflate } from "node:zlib";
 
 import { PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
 import { expect, test, type Page } from "@playwright/test";
 
-import { PNG } from "./resultado-simulado";
+import { JPG, mockServer, PNG } from "./resultado-simulado";
 
 async function pdf(pages: number): Promise<Buffer> {
   const doc = await PDFDocument.create();
@@ -164,4 +166,135 @@ test("montar-pdf avisa al elegir una imagen vacía o un PDF con extensión .png,
     "«hoja.png» es en realidad un archivo PDF: elige el archivo correcto o conviértelo antes.",
   );
   await expect(page.locator("[data-column]")).toHaveCount(0);
+});
+
+/** PDF de `pages` hojas con contraseña de apertura «abrir». */
+async function lockedPdf(pages: number): Promise<Buffer> {
+  const doc = await PDFDocument.load(await pdf(pages));
+  doc.encrypt({ userPassword: "abrir", ownerPassword: "dueno" });
+  return Buffer.from(await doc.save());
+}
+
+/** Escribe una contraseña mala, comprueba el aviso y luego escribe la buena. */
+async function typePassword(page: Page, name: string, submit: string) {
+  const box = page.getByRole("textbox", { name: `Contraseña de ${name}` });
+  await expect(box).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("El PDF está protegido con contraseña.")).toBeVisible();
+  await box.fill("mala");
+  await page.getByRole("button", { name: submit, exact: true }).click();
+  await expect(page.getByText("La contraseña no es correcta.")).toBeVisible({ timeout: 30_000 });
+  await box.fill("abrir");
+  await page.getByRole("button", { name: submit, exact: true }).click();
+  await expect(box).toHaveCount(0, { timeout: 30_000 });
+}
+
+async function downloaded(page: Page): Promise<PDFDocument> {
+  const link = page.locator("a[download]").first();
+  await expect(link).toBeVisible({ timeout: 30_000 });
+  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  return PDFDocument.load(readFileSync(await download.path()));
+}
+
+test("montar-pdf pide la contraseña del PDF, lo abre y lo guarda", async ({ page }) => {
+  await page.goto("/es/montar-pdf");
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles([file("bueno.pdf", await pdf(1)), file("cifrado.pdf", await lockedPdf(2))]);
+  await expect(page.locator('[data-column="bueno"]')).toBeVisible({ timeout: 30_000 });
+  await typePassword(page, "cifrado.pdf", "Abrir");
+  await expect(page.locator('[data-column="cifrado"]')).toBeVisible();
+  await page.getByRole("button", { name: "Guardar los documentos" }).click();
+  const link = page.locator("a[download]", { hasText: "cifrado" }).first();
+  await expect(link).toBeVisible({ timeout: 30_000 });
+  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  expect((await PDFDocument.load(readFileSync(await download.path()))).getPageCount()).toBe(2);
+});
+
+test("montar-pdf deja no añadir un PDF con contraseña", async ({ page }) => {
+  await page.goto("/es/montar-pdf");
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles([file("cifrado.pdf", await lockedPdf(1))]);
+  await expect(page.getByRole("textbox", { name: "Contraseña de cifrado.pdf" })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "No añadirlo" }).click();
+  await expect(page.locator("[data-pdf-password]")).toHaveCount(0);
+  await expect(page.locator("[data-column]")).toHaveCount(0);
+});
+
+test("marcadores-pdf pide la contraseña del PDF y guarda los marcadores", async ({ page }) => {
+  await page.goto("/es/marcadores-pdf");
+  await page.locator('input[type="file"]').setInputFiles([file("cifrado.pdf", await lockedPdf(2))]);
+  await typePassword(page, "cifrado.pdf", "Abrir");
+  await expect(page.getByText("Este PDF no tiene marcadores.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Página 1 de 2")).toBeVisible();
+  await page.getByRole("button", { name: "Añadir", exact: true }).click();
+  await page.getByLabel("Título").fill("Inicio");
+  await page.getByRole("button", { name: "Guardar el PDF" }).click();
+  expect((await downloaded(page)).getPageCount()).toBe(2);
+});
+
+test("copiar-de-pdf pide la contraseña del PDF y enseña sus páginas", async ({ page }) => {
+  await page.goto("/es/copiar-de-pdf");
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles([file("cifrado.pdf", await lockedPdf(2))]);
+  await typePassword(page, "cifrado.pdf", "Abrir");
+  await expect(page.locator('[data-page="2"] canvas[data-rendered="1"]')).toHaveCount(1, { timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Reconocer los bloques" })).toBeEnabled();
+});
+
+test("crear-collage rechaza al momento una foto de 20 000 × 20 000 y la pestaña sigue viva", async ({ page }) => {
+  await page.goto("/es/crear-collage");
+  await page.locator("[data-collage-files]").setInputFiles([file("enorme.png", await hugePng())]);
+  await expect(
+    page.getByText(
+      "enorme.png: La imagen tiene 400 megapíxeles y aquí se admiten 100: redúcela antes con «Redimensionar imagen».",
+    ),
+  ).toBeVisible({ timeout: 10_000 });
+  // Sigue respondiendo: una foto normal entra y el aviso se va.
+  await page
+    .locator("[data-collage-files]")
+    .setInputFiles([{ name: "pequena.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.getByText("enorme.png: La imagen tiene")).toHaveCount(0, { timeout: 10_000 });
+});
+
+test("pdf-a-imagenes: «una sola imagen» que no cabe en el navegador se hace en el servidor", async ({ page }) => {
+  // 20 hojas a 300 ppp en una tira: unos 69 MP, más de los 50 del navegador y menos de los 100 del servidor.
+  await mockServer(page, "pdf-a-imagenes", [{ name: "hojas.jpg", body: Buffer.from(JPG), type: "image/jpeg" }]);
+  await page.goto("/es/pdf-a-imagenes");
+  await page.locator('input[type="file"]').setInputFiles([file("hojas.pdf", await pdf(20))]);
+  await page.getByLabel("Resolución (ppp)").fill("300");
+  await page.getByText("Opciones adicionales", { exact: true }).click();
+  await page.getByLabel("Salida").selectOption("una_sola");
+  await page.getByRole("button", { name: "Empezar", exact: true }).click();
+  await expect(page.getByText("En el navegador no cabía, así que se ha hecho en el servidor.")).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.locator("a[download]", { hasText: "hojas.jpg" }).first()).toBeVisible();
+  await expect(page.locator("[data-tool-failure]")).toHaveCount(0);
+});
+
+test("comparar-pdf y buscar-en-pdf dicen qué falta para empezar", async ({ page }) => {
+  await page.goto("/es/comparar-pdf");
+  const missing = page.locator("[data-compare-missing]");
+  await expect(missing).toHaveText(/^Elige los dos PDF/);
+  await page.getByLabel("Archivo A (original)").setInputFiles([file("a.pdf", await pdf(1))]);
+  await expect(missing).toHaveText("Elige también el archivo B (nuevo): la comparación empieza sola al tener los dos.");
+
+  await page.goto("/es/buscar-en-pdf");
+  const search = page.getByRole("button", { name: "Buscar", exact: true });
+  await expect(search).toBeDisabled();
+  await expect(search).toHaveAccessibleDescription("Añade al menos un PDF para buscar en él.");
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles([file("a.pdf", await pdf(1))]);
+  await expect(search).toHaveAccessibleDescription("Escribe el texto que quieres buscar.");
+  await page.getByLabel("Texto a buscar").fill("Hoja");
+  await expect(search).toBeEnabled();
+  await search.click();
+  await expect(page.getByText("1 resultado")).toBeVisible({ timeout: 30_000 });
 });
