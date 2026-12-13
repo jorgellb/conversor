@@ -132,11 +132,13 @@ def validate_options(spec: ToolSpec, raw: dict | None) -> tuple[dict, dict]:
 
 def _rejected(up: Upload, path: Path) -> AppError:
     """Subida que no corresponde a la herramienta: vacía, cortada o con otro contenido que el de su extensión, con su
-    nombre (como `checkInputs` en el navegador, D-349). Si el tipo real no se conoce, el texto general del código."""
+    nombre (como `checkInputs` en el navegador, D-349)."""
     if not up.size:
         return AppError(ErrorCode.UNSUPPORTED_FORMAT, status=415, detail=file_detail("file_empty", up.original_name))
     if not up.detected_ext:
-        return AppError(ErrorCode.UNSUPPORTED_FORMAT, status=415)
+        # Ni lo que dice su extensión ni otro tipo conocido: un CSV, STL o GPX cortado con basura detrás, o un
+        # archivo que no es lo que dice. El código sigue siendo el de formato; el texto nombra el archivo.
+        return AppError(ErrorCode.UNSUPPORTED_FORMAT, status=415, detail=file_detail("file_damaged", up.original_name))
     declared = normalize_ext(Path(up.original_name).suffix)
     if up.detected_ext == "zip" and family_of(declared) == "zip" and not zipfile.is_zipfile(path):
         # Un DOCX, XLSX, ODT o EPUB cortado empieza como un ZIP, pero le falta el índice del final.

@@ -125,6 +125,10 @@ def test_rejected_upload_says_empty_cut_or_real_type(tmp_path, fixtures_dir):
     err = rejected(empty, "notas.pdf")
     assert (err.code, err.status, err.detail) == (ErrorCode.UNSUPPORTED_FORMAT, 415, "file_empty:notas.pdf")
 
+    garbage = tmp_path / "cortado.csv"
+    garbage.write_bytes(b"nombre;correo\nAna;ana@ej.test\n" + bytes(range(256)) * 4)
+    assert rejected(garbage, "contactos.csv").detail == "file_damaged:contactos.csv"
+
     err = rejected(fixtures_dir / "imagen.png", "foto.pdf")
     assert err.detail == "wrong_type:PNG>foto.pdf"
     assert message(err.code, "es", err.detail) == "«foto.pdf» es en realidad un archivo PNG: elige el archivo correcto o conviértelo antes."
