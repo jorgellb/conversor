@@ -163,13 +163,13 @@ def run_svg(ctx: ToolContext) -> list[dict]:
         work = ctx.work / f"svg-{n}"
         work.mkdir(parents=True, exist_ok=True)
         local = work / "entrada.pdf"
-        # pdftocairo no rehace un PDF cortado como qpdf: se le da la copia reparada (D-350).
+        # pdftocairo no rehace un PDF cortado como qpdf: se le da la copia reparada (D-351).
         if sound_copy(inp.path, local) != local:
             shutil.copyfile(inp.path, local)
         stem = Path(inp.name).stem or "documento"
         files = []
         for k, idx in enumerate(pages):
-            # En disco, un nombre fijo: el de la persona puede pasar de los 255 bytes con el sufijo (D-350).
+            # En disco, un nombre fijo: el de la persona puede pasar de los 255 bytes con el sufijo (D-351).
             out = work / f"pagina-{idx + 1}.svg"
             run_engine([exe, "-svg", "-f", str(idx + 1), "-l", str(idx + 1), str(local), str(out)], cwd=work, timeout=300, mem_mb=1536)
             if not out.exists():

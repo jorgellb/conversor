@@ -101,7 +101,7 @@ def _date_of(data: bytes) -> datetime:
 
 
 def to_eml_zip(ctx: ToolContext, msgs, stem: str, folder: str = "") -> tuple[Path, int]:
-    stem = sanitize_filename(stem, "buzon")  # solo para rutas de trabajo: el nombre visible va aparte (D-350)
+    stem = sanitize_filename(stem, "buzon")  # solo para rutas de trabajo: el nombre visible va aparte (D-351)
     work = ctx.work / f"eml-{stem}"
     work.mkdir(parents=True, exist_ok=True)
     used: set[str] = set()

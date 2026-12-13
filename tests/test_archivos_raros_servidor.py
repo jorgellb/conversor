@@ -1,4 +1,4 @@
-"""Archivos raros en las herramientas del servidor (D-350, como D-349 en el navegador): vacíos, cortados, con otra
+"""Archivos raros en las herramientas del servidor (D-351, como D-349 en el navegador): vacíos, cortados, con otra
 extensión, sin páginas, enormes o con nombres raros. La persona ve qué le pasa y a qué archivo, nunca un error interno,
 un «convertido» vacío ni una conversión de basura."""
 from __future__ import annotations

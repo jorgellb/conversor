@@ -44,7 +44,7 @@ def run_heic(ctx: ToolContext) -> list[dict]:
     for n, inp in enumerate(ctx.inputs):
         out_dir = ctx.work / f"heic-{n}"
         out_dir.mkdir(parents=True, exist_ok=True)
-        target = out_dir / "foto.png"  # en disco sin el nombre de la persona, que puede pasar de 255 bytes (D-350)
+        target = out_dir / "foto.png"  # en disco sin el nombre de la persona, que puede pasar de 255 bytes (D-351)
         with reading_input(1):
             run_engine([decoder, str(inp.path), str(target)], cwd=out_dir, timeout=120, mem_mb=1536)
         produced = sorted(out_dir.glob("*.png"), key=lambda p: _natural(p.name))

@@ -211,7 +211,7 @@ def open_image(src, max_pixels: int):
 @contextmanager
 def reading_input(*codes: int):
     """Un motor que solo lee la entrada (ffprobe, heif-dec, ddjvu) y sale con uno de estos códigos cuando no la entiende:
-    el archivo está cortado o dañado, no ha fallado el motor (D-350). Lo que lo mata (memoria, tiempo) sigue igual."""
+    el archivo está cortado o dañado, no ha fallado el motor (D-351). Lo que lo mata (memoria, tiempo) sigue igual."""
     try:
         yield
     except ToolError as exc:

@@ -440,7 +440,7 @@ DETAILS: dict[str, dict[str, str]] = {
                  "en": "A subtitle has {need} characters and at most {max} are allowed: it does not look like a normal subtitle file."},
     "zip_entries": {"es": "El ZIP tiene {need} archivos dentro y se admiten {max} como mucho.",
                     "en": "The ZIP holds {need} files and at most {max} are allowed."},
-    # También DOCX, XLSX, PPTX, ODT y EPUB, que son ZIP por dentro (una bomba de compresión, D-350).
+    # También DOCX, XLSX, PPTX, ODT y EPUB, que son ZIP por dentro (una bomba de compresión, D-351).
     "zip_too_big": {"es": "El archivo ocupa demasiado al descomprimirlo (los DOCX, XLSX, ODT y EPUB son ZIP por dentro).",
                     "en": "The file is too large once extracted (DOCX, XLSX, ODT and EPUB files are ZIP archives inside)."},
     "zip_total": {"es": "Lo que hay dentro del ZIP ocupa {need} MB y se admiten {max} MB: divídelo en varios.",
@@ -517,7 +517,7 @@ DETAILS: dict[str, dict[str, str]] = {
                      "en": "“{pages}” is damaged or cannot be read: download or export it again."},
     "pdf_damaged": {"es": "«{pages}» está dañado o no es un PDF válido: prueba con «Reparar PDF».",
                     "en": "“{pages}” is damaged or is not a valid PDF: try “Repair PDF”."},
-    # Gotenberg dice que el documento de Office tiene contraseña de apertura (D-350).
+    # Gotenberg dice que el documento de Office tiene contraseña de apertura (D-351).
     "office_password": {"es": "El documento está protegido con contraseña: escríbela en «Contraseña» o guárdalo sin ella en Word, Excel o LibreOffice.",
                         "en": "The document is password-protected: enter it in “Password” or save it without one in Word, Excel or LibreOffice."},
     "image_pixels": {"es": "La imagen tiene {need} megapíxeles y aquí se admiten {max}: redúcela antes con «Redimensionar imagen».",

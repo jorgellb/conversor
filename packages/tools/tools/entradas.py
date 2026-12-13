@@ -1,4 +1,4 @@
-"""Comprobación común de las entradas antes de la herramienta (D-350): archivos vacíos, cortados o sin páginas.
+"""Comprobación común de las entradas antes de la herramienta (D-351): archivos vacíos, cortados o sin páginas.
 
 La subida ya mira el tipo real por la cabecera (`core.filetype`), pero un archivo cortado conserva la cabecera buena y
 llegaba al motor: LibreOffice leía un .doc cortado como texto y sacaba cientos de páginas de basura, y un PDF sin páginas

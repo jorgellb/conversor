@@ -107,7 +107,7 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
     result = "ok"
     try:
         if stage is None:
-            check_inputs(ctx)  # vacíos, cortados o sin páginas, con su nombre, antes de gastar un motor (D-350)
+            check_inputs(ctx)  # vacíos, cortados o sin páginas, con su nombre, antes de gastar un motor (D-351)
         outputs = load_impl(spec)(ctx)
         # Solo chat-pdf acaba sin archivos; en las demás, un «terminado» sin nada que descargar es un archivo sin contenido.
         if not outputs and spec.ai is None:

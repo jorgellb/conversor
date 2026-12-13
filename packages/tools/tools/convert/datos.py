@@ -45,7 +45,7 @@ def run_csv(ctx: ToolContext) -> list[dict]:
             buf = io.StringIO()
             writer = csv.writer(buf, delimiter=DELIMITERS[o.delimitador], lineterminator="\r\n")
             writer.writerows([[guard_formula(v) for v in row] for row in ([header] if header else []) + rows])
-            path = ctx.work / f"tabla-{n}-{k}.csv"  # en disco, sin el nombre de la persona (D-350)
+            path = ctx.work / f"tabla-{n}-{k}.csv"  # en disco, sin el nombre de la persona (D-351)
             path.write_bytes(buf.getvalue().encode(o.codificacion))
             files.append((path, f"{stem}-tabla-{k}-p{original}.csv"))
         if len(files) == 1:

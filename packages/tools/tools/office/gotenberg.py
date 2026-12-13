@@ -59,7 +59,7 @@ def _post(url: str, files: list[tuple[str, tuple[str | None, bytes | str, str] |
 def _libreoffice_400(text: str) -> None:
     """Los 400 de la ruta de LibreOffice de Gotenberg 8.40 (pkg/modules/libreoffice/routes.go), por su texto. Antes, todo
     400 que nombrara la contraseña era «contraseña incorrecta», también el de un documento protegido sin contraseña o el
-    de uno sin protección con contraseña escrita (D-350)."""
+    de uno sin protección con contraseña escrita (D-351)."""
     low = text.lower()
     if "is not password-protected" in low:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "lo_not_protected")

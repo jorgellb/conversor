@@ -136,7 +136,7 @@ def run(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(sources), None)
         with open_pdf(src, None, ctx.plan.pdf_pages):
             pass
-        src = sound_copy(src, ctx.work / f"reparado-{n}.pdf")  # OCRmyPDF no rehace un PDF cortado (D-350)
+        src = sound_copy(src, ctx.work / f"reparado-{n}.pdf")  # OCRmyPDF no rehace un PDF cortado (D-351)
         if o.quitar_fondo:
             from tools.ocr.limpieza import remove_background
 

@@ -325,7 +325,7 @@ def _open_gray(path: Path, max_side: int = 1600, precise: bool = False):
         img = Image.open(path)
         img.draft("L", (max_side, max_side))
         img = ImageOps.exif_transpose(img)
-    except Image.DecompressionBombError as exc:  # medidas enormes en la cabecera: es un límite, no un archivo roto (D-350)
+    except Image.DecompressionBombError as exc:  # medidas enormes en la cabecera: es un límite, no un archivo roto (D-351)
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, bomb_detail(exc, 2 * Image.MAX_IMAGE_PIXELS)) from exc
     except Exception as exc:  # noqa: BLE001
         raise ToolError(ErrorCode.CORRUPT_FILE, "Imagen no válida") from exc

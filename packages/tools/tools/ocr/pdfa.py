@@ -68,7 +68,7 @@ def _convert(ctx: ToolContext, src: Path, dst: Path, part: str, force: bool) -> 
 
 def write_report(ctx: ToolContext, pdf: Path, flavour: str, name: str, stem: str, **kw) -> tuple[dict, verapdf.Report]:
     # Nombre saneado: con espacios o comillas, el `java.io.tmpdir` de veraPDF se partía, y un nombre largo pasaba de los
-    # 255 bytes de una carpeta (D-350).
+    # 255 bytes de una carpeta (D-351).
     work = ctx.work / f"verapdf-{sanitize_filename(stem, 'documento')}"
     work.mkdir(parents=True, exist_ok=True)
     report = verapdf.parse_report(verapdf.run_verapdf(pdf, flavour, work))
