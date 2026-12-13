@@ -40,6 +40,26 @@ function watchUploads(page: Page): string[] {
 
 const ready = (preview: Locator) => expect(preview).toHaveAttribute("data-live-preview", "ready", { timeout: 30_000 });
 
+test("«Empezar» no se mueve mientras llega la vista previa, en escritorio y en el móvil", async ({ page }) => {
+  // Antes la vista previa aparecía al llegar su código y crecía con la página y la fila «1 de 3»: con pocas opciones
+  // empujaba «Empezar» unos 250 px entre el mousedown y el mouseup de un clic, que se perdía.
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/es/numerar-paginas-pdf");
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles({ name: "informe.pdf", mimeType: "application/pdf", buffer: await blank(3) });
+    const start = page.getByRole("button", { name: "Empezar", exact: true });
+    await expect(start).toBeEnabled();
+    await expect(page.locator(".live-preview")).toBeAttached();
+    const top = async () => Math.round((await start.boundingBox())!.y);
+    const before = await top();
+    await ready(page.locator("[data-live-preview]"));
+    await expect(page.locator("[data-live-preview]")).toContainText("1 de 3");
+    expect(await top(), `${width} px`).toBe(before);
+  }
+});
+
 test("numerar páginas: el número sale donde dice «Posición», se mueve al cambiarla y se pasa de página", async ({
   page,
 }) => {

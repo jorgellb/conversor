@@ -3618,6 +3618,27 @@ progress:indeterminate::-moz-progress-bar {
   align-self: stretch;
 }
 
+/* «Actualizando…» ocupa una línea y lo que se dice al terminar, dos o tres: el alto de las dos desde el principio. */
+.live-preview figcaption > .text-sm {
+  min-height: 2.5rem;
+}
+
+/* Lo que ocupa la página más grande que cabe (240 × 320, BOX_W y BOX_H de LivePreview, más el borde), vertical o apaisada:
+   el mismo alto antes y después de pintarla, para que lo de debajo no salte. */
+.live-preview-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(240px + 2px);
+  max-width: 100%;
+  height: calc(320px + 2px);
+}
+
+/* La fila de «‹ página 1 de 3 ›» llega con el documento: su sitio está desde el principio. */
+.live-preview-nav-slot {
+  min-height: 2.25rem;
+}
+
 .live-preview-page {
   overflow: hidden;
   border: 1px solid var(--line-strong);
@@ -3656,6 +3677,11 @@ progress:indeterminate::-moz-progress-bar {
     position: sticky;
     top: calc(var(--header-h) + 1rem);
     width: 17rem;
+  }
+
+  /* En la columna estrecha, el texto en inglés llega a tres líneas. */
+  .live-preview figcaption > .text-sm {
+    min-height: 3.75rem;
   }
 }
 
@@ -3797,6 +3823,16 @@ progress:indeterminate::-moz-progress-bar {
 @media (max-width: 40rem) {
   .live-image-compare {
     height: 15rem;
+  }
+
+  /* En el móvil, «Desliza sobre la imagen…» ocupa tres líneas y «Actualizando…», una. */
+  .live-image figcaption > .text-sm {
+    min-height: 3.75rem;
+  }
+
+  /* Y las medidas, en tres filas (antes, después y «Tamaño real») que llegan con el resultado; medido en los tres motores. */
+  .live-image-stats {
+    min-height: calc(2 * 1.25rem + 2 * 0.25rem + 0.8rem + 0.875rem * 1.5 + 4px);
   }
 }
 
