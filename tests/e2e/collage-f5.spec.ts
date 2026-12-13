@@ -6,6 +6,8 @@ import { inflateSync } from "node:zlib";
 import { PDFArray, PDFDocument, PDFName, PDFRawStream, PDFRef } from "@cantoo/pdf-lib";
 import { expect, test, type Page } from "@playwright/test";
 
+import { waitHydrated } from "./hidratado";
+
 import { insertExif } from "../../packages/client-tools/src/exif";
 
 // crear-collage (A.1): editor con Konva en la página y exportación en el worker, sin subir las fotos.
@@ -86,7 +88,10 @@ async function pixelAt(page: Page, bytes: Buffer, x: number, y: number): Promise
 
 async function open(page: Page) {
   await page.goto("/es/crear-collage");
-  await expect(page.locator("[data-collage-stage] canvas").first()).toBeVisible();
+  // Konva llega al poner la primera foto o al acercarse al lienzo; hasta entonces se ve su vista previa en SVG, que ya
+  // viene en el HTML (LazyStage). Las pruebas que arrastran sobre el lienzo esperan a su canvas.
+  await expect(page.locator("[data-collage-stage] [data-collage-preview]")).toBeVisible();
+  await waitHydrated(page, "[data-collage-stage]");
 }
 
 test("crear-collage: dos fotos, intercambio arrastrando y PNG a 150 ppp sin subir nada", async ({ page }) => {

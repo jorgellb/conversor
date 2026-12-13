@@ -1,7 +1,9 @@
 "use client";
 
 // crear-collage: lienzo del editor con Konva (MIT). Dibuja la página en mm con las mismas reglas que la exportación
-// (svg.ts): encuadre de cada foto, marcos, sombras, fondo y adornos. Solo se carga en el navegador (dynamic, ssr: false).
+// (svg.ts): encuadre de cada foto, marcos, sombras, fondo y adornos. Solo se carga en el navegador, con import() desde
+// LazyStage cuando hace falta (una foto, una selección, o el puntero o el foco sobre el lienzo); hasta entonces se ve
+// StagePreview, el mismo dibujo en SVG y del mismo tamaño.
 import {
   CAPTION,
   FOOTER,
@@ -12,14 +14,12 @@ import {
   hasHeader,
   pageNumberText,
 } from "@conversor/client-tools/collage/decor";
-import { STRUCTURED, cellAt, swapCells, toLocal, type PageMeta } from "@conversor/client-tools/collage/editor";
+import { STRUCTURED, cellAt, swapCells, toLocal } from "@conversor/client-tools/collage/editor";
 import {
   coverPlacement,
   panBy,
   type Cell,
   type CellShape,
-  type CollageDoc,
-  type CollagePage,
   type Item,
   type PhotoFilter,
   type QrItem,
@@ -31,44 +31,17 @@ import { STICKER_BY_ID } from "@conversor/client-tools/collage/stickers";
 import { curvedGlyphs } from "@conversor/client-tools/collage/textcurve";
 import { cellRadius, photoRect } from "@conversor/client-tools/collage/svg";
 import Konva from "konva";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Shape, Stage, Transformer } from "react-konva";
 
 import { useCoarsePointer } from "@/lib/use-coarse-pointer";
 
+import { PHOTO_MIME, STAGE_BOX_CLASS, STAGE_FAMILY, stageScale, type CollageStageProps } from "./stage-shared";
+
 Konva.dragDistance = 4;
 
-export type Selection = { kind: "cell"; index: number } | { kind: "item"; id: string } | null;
-
-export interface StagePhoto {
-  bitmap: ImageBitmap | HTMLCanvasElement;
-  width: number;
-  height: number;
-}
-
-export interface CollageStageProps {
-  doc: CollageDoc;
-  pageIndex: number;
-  page: CollagePage;
-  /** Rótulo de las celdas vacías (ID-1: «Anverso» y «Reverso»). */
-  cellLabels?: string[];
-  meta: PageMeta;
-  photos: Map<string, StagePhoto>;
-  selection: Selection;
-  /** En las plantillas libres, arrastrar dentro de la celda seleccionada encuadra la foto en lugar de moverla. */
-  panMode: boolean;
-  fontsVersion: number;
-  label: string;
-  onSelect: (selection: Selection) => void;
-  /** `key` agrupa en el historial los cambios seguidos del mismo gesto. */
-  onChange: (page: CollagePage, key?: string) => void;
-  onDropPhoto: (id: string, cellIndex: number) => void;
-  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
-}
-
-const FAMILY = { sans: "NotoSansEditor", serif: "NotoSerifEditor", mono: "NotoMonoEditor" } as const;
+const FAMILY = STAGE_FAMILY;
 const SELECT = "#2563EB";
-export const PHOTO_MIME = "application/x-collage-photo";
 
 const hex = (c: string | null | undefined, fallback: string) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : fallback);
 
@@ -411,20 +384,17 @@ export function CollageStage({
   const transformer = useRef<Konva.Transformer>(null);
   // Con el dedo, tiradores de 24 px (WCAG 2.5.8): los de 10 px casi no se podían coger.
   const coarse = useCoarsePointer();
-  const [available, setAvailable] = useState({ width: 600, height: 800 });
+  const [available, setAvailable] = useState({ clientWidth: 600, innerHeight: 1000 });
   const pan = useRef<{ index: number; start: { x: number; y: number }; cell: Cell } | null>(null);
   const structured = STRUCTURED.includes(meta.template);
   const W = doc.paper.width;
   const H = doc.paper.height;
 
-  useEffect(() => {
+  // Antes de pintar: si no, el primer dibujo salía a 600 px y luego cambiaba de tamaño (y movía lo de debajo).
+  useLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const measure = () =>
-      setAvailable({
-        width: Math.max(200, (el.clientWidth || 600) - 24),
-        height: Math.max(320, window.innerHeight * 0.78),
-      });
+    const measure = () => setAvailable({ clientWidth: el.clientWidth, innerHeight: window.innerHeight });
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -436,7 +406,7 @@ export function CollageStage({
   }, []);
 
   // Escala px/mm: la página entera cabe en el ancho disponible y en la altura de la ventana.
-  const k = Math.max(0.5, Math.min(available.width / W, available.height / H));
+  const k = stageScale(available.clientWidth, available.innerHeight, W, H);
   const px = 1 / k;
 
   const selectedCell = selection?.kind === "cell" ? selection.index : -1;
@@ -516,7 +486,7 @@ export function CollageStage({
       role="group"
       aria-label={label}
       data-collage-stage
-      className="w-full overflow-hidden rounded bg-[color:var(--line)] p-3 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]"
+      className={STAGE_BOX_CLASS}
       onKeyDown={onKeyDown}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes(PHOTO_MIME)) e.preventDefault();

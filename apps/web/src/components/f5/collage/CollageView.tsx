@@ -38,7 +38,6 @@ import {
 import { STICKERS } from "@conversor/client-tools/collage/stickers";
 import { photoRect } from "@conversor/client-tools/collage/svg";
 import { useLocale, useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { ClientToolError, runInBrowser } from "@/lib/client-runner";
@@ -52,12 +51,9 @@ import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import { OptionsForm, defaultsOf } from "../../OptionsForm";
 import { CameraDialog } from "./CameraDialog";
 import { Check, ColorInput, NumberInput, Range, Section, Select, TextArea, TextInput } from "./controls";
-import { PHOTO_MIME, type Selection, type StagePhoto } from "./CollageStage";
-
-const CollageStage = dynamic(() => import("./CollageStage").then((m) => m.CollageStage), {
-  ssr: false,
-  loading: () => <div className="aspect-[210/297] w-full animate-pulse rounded bg-[color:var(--card-2)]" />,
-});
+// El lienzo de Konva llega con import() cuando hace falta; hasta entonces, su vista previa en SVG (LazyStage).
+import { LazyStage as CollageStage } from "./LazyStage";
+import { PHOTO_MIME, type Selection, type StagePhoto } from "./stage-shared";
 
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif";
 const FONT_FACES = ["NotoSansEditor", "NotoSerifEditor", "NotoMonoEditor"].flatMap((f) => [

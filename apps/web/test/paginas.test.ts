@@ -204,3 +204,16 @@ test("escribir-pdf no carga KaTeX hasta que hay una fórmula o se exporta", () =
   expect(heavyPath(view, ["@tiptap/react"])).toMatch(/> @tiptap\/react$/);
   expect(heavyPath(join(SRC, "lib/escribir/merge.ts"), ["katex"])).toMatch(/> katex$/);
 });
+
+// crear-collage y crear-tarjeta (como los visores 3D, D-339): la página trae la vista previa del lienzo en SVG
+// (LazyStage) y Konva llega con import() al poner una foto, seleccionar algo o acercar el puntero o el foco al lienzo.
+// Iba en el trozo de las dos vistas por importar una constante de CollageStage: unos 135 KB comprimidos y una tarea
+// larga de más de 200 ms en un móvil, sin haber puesto nada (Lighthouse móvil 85-89).
+test("crear-collage y crear-tarjeta no cargan Konva hasta que hace falta pintar el lienzo", () => {
+  const shells = ["f5/collage/CollageView.tsx", "f6/tarjeta/CardView.tsx", "f5/collage/LazyStage.tsx"].map((f) =>
+    join(SRC, "components", f),
+  );
+  expect(shells.map(clientHeavyPath).filter(Boolean)).toEqual([]);
+  // La prueba ve de verdad el grafo: el lienzo, que se pide con import(), sí carga Konva.
+  expect(clientHeavyPath(join(SRC, "components/f5/collage/CollageStage.tsx"))).toMatch(/> konva$/);
+});

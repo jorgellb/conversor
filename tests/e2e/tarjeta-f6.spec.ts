@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { PDFArray, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import { expect, test, type Page } from "@playwright/test";
 
+import { waitHydrated } from "./hidratado";
+
 // crear-tarjeta (A.1, F6-N2, D-232) en Chromium: editor con Konva y exportación en el worker, sin subir fotos ni la lista.
 
 function watchUploads(page: Page): string[] {
@@ -77,7 +79,8 @@ test("crear-tarjeta: díptica de Navidad con foto, para imprimir en casa y sin s
 
 test("crear-tarjeta: postal con lista de destinatarios para imprenta, con sangrado", async ({ page }) => {
   await page.goto("/es/crear-tarjeta");
-  await expect(page.locator("[data-collage-stage]")).toBeVisible({ timeout: 20_000 });
+  // El recuadro del lienzo (su vista previa en SVG) ya viene en el HTML: se espera a que la página esté hidratada.
+  await waitHydrated(page, "[data-collage-stage]");
   const csv =
     "Nombre;Dirección;CP;Ciudad\nAna Núñez;Calle Mayor, 5;28013;Madrid\nLuis Peña;Rúa do Vilar 2;15705;Santiago\n";
   await page
@@ -99,7 +102,8 @@ test("crear-tarjeta: postal con lista de destinatarios para imprenta, con sangra
 
 test("crear-tarjeta: texto en curva con contorno, QR y salida en imagen", async ({ page }) => {
   await page.goto("/es/crear-tarjeta");
-  await expect(page.locator("[data-collage-stage]")).toBeVisible({ timeout: 20_000 });
+  // El recuadro del lienzo (su vista previa en SVG) ya viene en el HTML: se espera a que la página esté hidratada.
+  await waitHydrated(page, "[data-collage-stage]");
   await page.locator("[data-card-add-qr]").click();
   await page.getByLabel("Contenido del código (enlace o texto)").fill("https://ejemplo.test/tarjeta");
   await page.locator("[data-card-add-text]").click();
