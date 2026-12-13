@@ -101,7 +101,7 @@ async function simulate(page: Page, asked: Record<string, unknown>[], chatStatus
         return json(chatStatus, {
           error: {
             code: "AI_BUDGET_EXHAUSTED",
-            message: "Se ha agotado la IA de hoy. Vuelve a partir de las 01:00 (hora de Madrid).",
+            message: "La IA ha llegado hoy a su límite de uso. Vuelve a partir de las 01:00 (hora de Madrid).",
           },
         });
       }
