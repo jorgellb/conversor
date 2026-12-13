@@ -1248,7 +1248,10 @@
     "next": "Página siguiente",
     "page": "Página {n} de {total}",
     "overlayHint": "Rojo: solo en A. Azul: solo en B. Oscuro: en los dos.",
-    "slider": "A ↔ B"
+    "slider": "A ↔ B",
+    "needBoth": "Elige los dos PDF, el original (A) y el nuevo (B): la comparación empieza sola al tener los dos.",
+    "needA": "Elige también el archivo A (original): la comparación empieza sola al tener los dos.",
+    "needB": "Elige también el archivo B (nuevo): la comparación empieza sola al tener los dos."
   },
   "search": {
     "files": "{count, plural, one {# archivo} other {# archivos}}",
@@ -1263,7 +1266,9 @@
     "results": "Resultados",
     "count": "{count, plural, one {# resultado} other {# resultados}}",
     "page": "página {n}",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "needFiles": "Añade al menos un PDF para buscar en él.",
+    "needQuery": "Escribe el texto que quieres buscar."
   },
   "printjob": {
     "preview": "Vista previa por hoja",

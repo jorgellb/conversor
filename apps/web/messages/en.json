@@ -1248,7 +1248,10 @@
     "next": "Next page",
     "page": "Page {n} of {total}",
     "overlayHint": "Red: only in A. Blue: only in B. Dark: in both.",
-    "slider": "A ↔ B"
+    "slider": "A ↔ B",
+    "needBoth": "Choose both PDFs, the original (A) and the new one (B): the comparison starts as soon as you have both.",
+    "needA": "Also choose file A (original): the comparison starts as soon as you have both.",
+    "needB": "Also choose file B (new): the comparison starts as soon as you have both."
   },
   "search": {
     "files": "{count, plural, one {# file} other {# files}}",
@@ -1263,7 +1266,9 @@
     "results": "Results",
     "count": "{count, plural, one {# result} other {# results}}",
     "page": "page {n}",
-    "close": "Close"
+    "close": "Close",
+    "needFiles": "Add at least one PDF to search in.",
+    "needQuery": "Type the text you want to find."
   },
   "printjob": {
     "preview": "Preview per sheet",

@@ -189,6 +189,8 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
     );
 
   const both = docA.doc && docB.doc;
+  // Con un solo archivo no pasaba nada y no se decía por qué: la comparación empieza sola al tener los dos.
+  const missing = !fa && !fb ? t("needBoth") : !fa ? t("needA") : !fb ? t("needB") : "";
   const pages = both ? Math.min(docA.doc!.pages.length, docB.doc!.pages.length) : 0;
 
   return (
@@ -210,6 +212,14 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
       />
       <p className="text-sm font-medium" style={{ color: "var(--accent-text)" }}>
         {tt("clientNotice")}
+      </p>
+      {/* Siempre en la página: una región que aparece ya con el texto no siempre se anuncia. */}
+      <p
+        role="status"
+        className={missing ? "muted text-sm" : "sr-only"}
+        data-compare-missing={missing ? "" : undefined}
+      >
+        {missing}
       </p>
       {fa && fb && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
