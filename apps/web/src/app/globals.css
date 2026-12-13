@@ -3696,6 +3696,16 @@ progress:indeterminate::-moz-progress-bar {
   opacity: 0.35;
 }
 
+/* Sin imagen todavía (o una que el navegador no pinta): el mismo alto, para que lo de debajo no salte al llegar. */
+.live-image-compare[data-empty] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  text-align: center;
+  background: var(--paper);
+}
+
 .live-image-compare img {
   position: absolute;
   inset: 0;
@@ -3775,6 +3785,8 @@ progress:indeterminate::-moz-progress-bar {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 1rem;
+  /* El alto de «Tamaño real» (btn-sm: relleno, una línea y borde) desde el principio: el botón llega con el resultado. */
+  min-height: calc(0.8rem + 0.875rem * 1.5 + 2px);
   font-size: 0.875rem;
 }
 

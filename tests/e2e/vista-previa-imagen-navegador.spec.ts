@@ -75,6 +75,23 @@ test("comprimir imagen: peso y medidas, más ligera al bajar la calidad, barra p
   expect(sent).toEqual([]);
 });
 
+test("«Empezar» no se mueve mientras llega la vista previa", async ({ page }) => {
+  // Antes el recuadro aparecía al llegar su código y crecía al llegar la imagen: el botón bajaba entre el mousedown y el
+  // mouseup de un clic, que se perdía (tiff-a-jpg en WebKit, 1 de cada 20).
+  await page.goto("/es/comprimir-imagen");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: await noisyJpeg(page) });
+  const start = page.getByRole("button", { name: "Empezar", exact: true });
+  await expect(start).toBeEnabled();
+  await expect(page.locator(".live-image")).toBeAttached();
+  const top = async () => Math.round((await start.boundingBox())!.y);
+  const before = await top();
+  await ready(page.locator(".live-image"));
+  await expect(page.locator(".live-image-stats")).toContainText("Después:");
+  expect(await top()).toBe(before);
+});
+
 test("redimensionar imagen: las medidas del resultado siguen al porcentaje", async ({ page }) => {
   await page.goto("/es/redimensionar-imagen");
   await page

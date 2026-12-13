@@ -83,9 +83,22 @@ const ResultActions = dynamic(() => optional(() => import("./extras/ResultAction
 const LivePreview = dynamic(() => optional(() => import("./extras/LivePreview").then((m) => m.LivePreview)), {
   loading: () => null,
 });
+// Mientras llega su código, un recuadro vacío del mismo alto: aparecer después empujaba «Empezar» hacia abajo justo
+// cuando se iba a pulsar, y el clic se perdía si el botón se movía entre pulsar y soltar.
 const LiveImagePreview = dynamic(
   () => optional(() => import("./extras/LiveImagePreview").then((m) => m.LiveImagePreview)),
-  { loading: () => null },
+  {
+    loading: () => (
+      <figure className="live-image" aria-hidden="true">
+        <figcaption>
+          <span className="font-semibold">{" "}</span>
+          <span className="muted text-sm">{" "}</span>
+        </figcaption>
+        <div className="live-image-compare" data-empty="" />
+        <div className="live-image-stats" />
+      </figure>
+    ),
+  },
 );
 
 interface ResultFile {

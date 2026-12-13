@@ -110,6 +110,13 @@ export function LiveImagePreview({
                 : t("livePreviewHint")}
         </span>
       </figcaption>
+      {/* El recuadro tiene su alto desde el principio, también sin imagen: si apareciera al llegar el resultado, «Empezar»
+          bajaría de golpe y un clic a medias (pulsar antes, soltar después) se perdía. */}
+      {(!afterUrl || after.broken) && (
+        <div className="live-image-compare" data-empty="">
+          {after.broken && <p className="muted text-sm">{t("livePreviewNoPicture")}</p>}
+        </div>
+      )}
       {afterUrl && !after.broken && (
         <div className="live-image-compare" data-actual={actual ? "" : undefined} data-stale={failed ? "" : undefined}>
           {compare && (
@@ -146,7 +153,6 @@ export function LiveImagePreview({
           )}
         </div>
       )}
-      {after.broken && <p className="muted text-sm">{t("livePreviewNoPicture")}</p>}
       <div className="live-image-stats">
         <span>
           {t("before")}: {formatSize(input.size, locale)}
