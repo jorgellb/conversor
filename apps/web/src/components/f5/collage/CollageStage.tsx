@@ -56,27 +56,41 @@ const FAMILY = {
   mono: `${STAGE_FAMILY.mono}, ${PREVIEW_FAMILY.mono}`,
 } as const;
 
-/** Las Noto que pinta la página (adornos de texto, cabecera, pies y rótulos), como las pide `document.fonts.load`. */
+/**
+ * Las Noto que pinta la página (adornos de texto, cabecera, pies y rótulos), como las pide `document.fonts.load`, cada
+ * una con los caracteres que lleva: una línea «fuente⇥caracteres» por fuente. Los caracteres deciden qué archivo baja
+ * (fuentes-editor.css): el WOFF2 latino casi siempre, y la TTF completa solo si hay algo que el WOFF2 no tiene.
+ */
 function stageFaces(doc: CollageDoc, page: CollagePage, pageIndex: number, cellLabels?: string[]): string {
-  const faces = new Set<string>();
+  const faces = new Map<string, Set<string>>();
+  const add = (font: string, text: string | null | undefined) => {
+    if (!text?.trim()) return;
+    const chars = faces.get(font) ?? new Set<string>();
+    for (const char of text) if (!/\s/.test(char)) chars.add(char);
+    faces.set(font, chars);
+  };
   for (const item of page.items)
-    if (item.kind === "text" && item.text.trim())
-      faces.add(
+    if (item.kind === "text")
+      add(
         `${item.italic ? "italic " : ""}${item.bold ? "bold " : ""}16px ${STAGE_FAMILY[item.font] ?? STAGE_FAMILY.sans}`,
+        item.text,
       );
-  if (page.documentation && hasHeader(doc)) faces.add(`bold 16px ${STAGE_FAMILY.sans}`);
-  if (
-    cellLabels?.length ||
-    pageNumberText(doc, pageIndex) ||
-    page.cells.some((_, index) => captionText(doc, pageIndex, index))
-  )
-    faces.add(`16px ${STAGE_FAMILY.sans}`);
-  return [...faces].sort().join("|");
+  if (page.documentation && hasHeader(doc)) add(`bold 16px ${STAGE_FAMILY.sans}`, doc.header);
+  const regular = `16px ${STAGE_FAMILY.sans}`;
+  for (const label of cellLabels ?? []) add(regular, label);
+  add(regular, pageNumberText(doc, pageIndex));
+  page.cells.forEach((_, index) => add(regular, captionText(doc, pageIndex, index)));
+  return [...faces]
+    .map(([font, chars]) => `${font}\t${[...chars].sort().join("")}`)
+    .sort()
+    .join("\n");
 }
 
 /**
- * Pide las Noto que usa la página y cambia de número cuando llegan, para volver a dibujar el texto. Solo esas: la
- * página no descarga ninguna TTF al abrirse, y un collage sin texto no las necesita hasta que se le pone.
+ * Pide las Noto que usa la página y cambia de número cuando llegan, para volver a dibujar el texto (Konva pinta en un
+ * canvas, que no se repinta solo al llegar una fuente). Solo esas: la página no descarga ninguna al abrirse, y un
+ * collage sin texto no las necesita hasta que se le pone. Con el texto de cada una, para que una letra griega o
+ * cirílica pida también la TTF de respaldo en vez de quedarse con la del sistema.
  */
 function useStageFonts(faces: string): number {
   const [version, setVersion] = useState(0);
@@ -89,9 +103,12 @@ function useStageFonts(faces: string): number {
   }, []);
   useEffect(() => {
     if (!faces || typeof document === "undefined" || !document.fonts) return;
-    const missing = faces.split("|").filter((f) => !document.fonts.check(f));
+    const missing = faces
+      .split("\n")
+      .map((line) => line.split("\t") as [string, string])
+      .filter(([font, text]) => !document.fonts.check(font, text));
     if (!missing.length) return;
-    void Promise.all(missing.map((f) => document.fonts.load(f).catch(() => []))).then(() => {
+    void Promise.all(missing.map(([font, text]) => document.fonts.load(font, text).catch(() => []))).then(() => {
       if (alive.current) setVersion((v) => v + 1);
     });
   }, [faces]);
