@@ -470,7 +470,7 @@
     "AI_CONSENT_REQUIRED": "Your consent is required to use AI.",
     "AI_BUDGET_EXHAUSTED": "Today's AI budget is exhausted.",
     "AI_UNAVAILABLE": "AI is temporarily unavailable.",
-    "NO_TABLES": "No tables were found in the PDF. Try PDF to Excel, which also extracts the text, or run OCR PDF first if it is a scan.",
+    "NO_TABLES": "No tables were found in the PDF. Try “PDF to Excel”, which also extracts the text, or run “OCR PDF” first if it is a scan.",
     "NO_SPEECH": "No speech was found in the audio: check that the file has sound and is not just music or silence.",
     "details": {
       "bgcode_crc": "The bgcode is damaged: a block fails its CRC32 check.",
@@ -990,7 +990,7 @@
     "objectDeleted": "Deleted: {kind}",
     "objectPlaced": "New object in the centre of page {page} ({kind}): the arrows move it and Alt + arrows resize it.",
     "selectionCleared": "No selection",
-    "noRewrite": "PDF paragraphs are not rewritten: add text on top or convert to Word with PDF to Word.",
+    "noRewrite": "PDF paragraphs are not rewritten: add text on top or convert it to Word with “PDF to Word”.",
     "pages": "Pages",
     "page": "Page {n}",
     "pageUp": "Move page {n} up",

@@ -320,7 +320,7 @@ def test_ranges_checked_before_converting(make_ctx, fixtures_dir):
         with pytest.raises(ToolError) as err:
             run(TOOL, make_ctx(TOOL, [fixtures_dir / "accesible.docx"], {"paginas": spec}))
         assert err.value.detail == "range_order"
-    assert "Organizar PDF" in message("INVALID_OPTIONS", "es", "range_order")
+    assert "Ordenar páginas de un PDF" in message("INVALID_OPTIONS", "es", "range_order")
     with pytest.raises(ToolError) as err:
         run("ppt-a-pdf", make_ctx("ppt-a-pdf", [fixtures_dir / "accesible.docx"],
                                    {"formato": "pdfa", "paginas": "1-2", "paginas_notas": True}))
