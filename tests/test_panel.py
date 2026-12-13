@@ -277,3 +277,22 @@ def test_admin_by_email_needs_a_verified_email(api, user_token):
     assert api.get("/v1/me", headers=auth(user_token(email=email, email_verified=False))).json()["is_admin"] is False
     assert api.get("/v1/admin/overview", headers=auth(user_token(email=email))).status_code == 200
 
+
+def test_access_log_hides_search_terms():
+    """El registro de accesos de uvicorn lleva la ruta con la consulta: la búsqueda del historial (nombres de archivo) y
+    la de pedidos del panel (correos) no pueden quedar en él (12.4: logs sin nombres de archivo ni datos personales)."""
+    import logging
+
+    from core.logs import RedactSignTokens
+
+    def line(path: str) -> str:
+        record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+                                   ("1.2.3.4", "GET", path, "1.1", 200), None)
+        RedactSignTokens().filter(record)
+        return record.getMessage()
+
+    history = line("/v1/me/jobs?status=all&q=contrato-de-ana-garcia.pdf&limit=20")
+    assert "contrato" not in history and "q=***" in history and "status=all" in history and "limit=20" in history
+    orders = line("/v1/admin/billing/orders?q=ana.garcia%40ejemplo.test&status=paid")
+    assert "ana" not in orders and "q=***" in orders and "status=paid" in orders
+    assert line("/v1/me/jobs?tool=unir-pdf").endswith('"GET /v1/me/jobs?tool=unir-pdf HTTP/1.1" 200')
