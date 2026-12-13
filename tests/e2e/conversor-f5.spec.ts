@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 
-import { expect, test, type Download, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { PNG_GPS } from "../../packages/client-tools/test/images-f5.fixture";
+import { downloadFrom } from "./descargar";
 
 // convertir-archivo (7.22): el tipo se detecta por los bytes en el navegador y solo se ofrecen las salidas posibles; la
 // conversión elegida se hace en la misma página (?de=…&a=…), con el formato fijado y sin volver a elegir el archivo.
@@ -44,7 +45,7 @@ test("un PNG con extensión .jpg: se detecta por los bytes y se convierte a ICO 
   await page.getByRole("button", { name: "Empezar", exact: true }).click();
   await expect(page.getByRole("region", { name: "Resultado" })).toBeVisible({ timeout: 60_000 });
   const link = page.getByRole("link", { name: /logo\.ico/ }).first();
-  const [file]: [Download, void] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  const file = await downloadFrom(page, link);
   const ico = readFileSync(await file.path());
   expect([ico.readUInt16LE(0), ico.readUInt16LE(2)]).toEqual([0, 1]);
   expect(sent).toEqual([]);

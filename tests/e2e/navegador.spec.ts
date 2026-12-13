@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
 import { expect, test, type Page, type Request } from "@playwright/test";
 
+import { downloadFrom } from "./descargar";
+
 async function pdf(pages: number, text: string): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -24,8 +26,7 @@ async function runAndDownload(page: Page) {
   await page.getByRole("button", { name: "Empezar" }).click();
   const link = page.locator("a[download]").first();
   await expect(link).toBeVisible({ timeout: 60_000 });
-  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
-  return download;
+  return downloadFrom(page, link);
 }
 
 test.beforeEach(async ({ page }) => {

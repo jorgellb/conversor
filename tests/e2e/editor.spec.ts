@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { PDFDict, PDFDocument, PDFName, PDFString, StandardFonts, extractPageContents } from "@cantoo/pdf-lib";
 import { expect, test, type Page, type Request } from "@playwright/test";
 
+import { downloadFrom } from "./descargar";
+
 function watchUploads(page: Page): Request[] {
   const sent: Request[] = [];
   page.on("request", (r) => {
@@ -145,7 +147,7 @@ test("PDF con contrase√±a en una herramienta de navegador (D-17)", async ({ page
   await password.press("Enter");
   const link = page.locator("a[download]").first();
   await expect(link).toBeVisible({ timeout: 30_000 });
-  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  const download = await downloadFrom(page, link);
   const out = await PDFDocument.load(readFileSync(await download.path()));
   expect(out.getPage(0).getRotation().angle).toBe(90);
 });
@@ -214,7 +216,7 @@ test("varias-paginas-por-hoja y recortar en el navegador", async ({ page }) => {
   await page.getByRole("button", { name: "Empezar" }).click();
   const link = page.locator("a[download]").first();
   await expect(link).toBeVisible({ timeout: 30_000 });
-  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  const download = await downloadFrom(page, link);
   const out = readFileSync(await download.path());
   expect((await PDFDocument.load(out)).getPageCount()).toBe(1);
 
@@ -226,7 +228,7 @@ test("varias-paginas-por-hoja y recortar en el navegador", async ({ page }) => {
   await page.getByRole("button", { name: "Empezar" }).click();
   const link2 = page.locator("a[download]").first();
   await expect(link2).toBeVisible({ timeout: 30_000 });
-  const [download2] = await Promise.all([page.waitForEvent("download"), link2.click()]);
+  const download2 = await downloadFrom(page, link2);
   const box = (await PDFDocument.load(readFileSync(await download2.path()))).getPage(0).getCropBox();
   expect(box.width).toBeLessThan(200);
   expect(box.height).toBeLessThan(100);
@@ -391,7 +393,7 @@ test("recortar-pdf en modo visual y folleto con vista previa, hojeado e impresi√
   await page.getByRole("button", { name: "Empezar" }).click();
   const link = page.locator("a[download]").first();
   await expect(link).toBeVisible({ timeout: 30_000 });
-  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  const download = await downloadFrom(page, link);
   const crop = (await PDFDocument.load(readFileSync(await download.path()))).getPage(0).getCropBox();
   expect(crop.width).toBeGreaterThan(190);
   expect(crop.width).toBeLessThan(210);
