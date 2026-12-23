@@ -32,7 +32,7 @@ Catálogo publicado en esta entrega: 333 herramientas (F1 43, F2 60, F3 10, F4 1
 | `marcadores-pdf` / `pdf-bookmarks` | navegador | — | light | F2 | activa | pdf → pdf | redactado, sin revisar |
 | `comparar-pdf` / `compare-pdf` | navegador | — | light | F2 | activa | pdf → pdf | redactado, sin revisar |
 | `buscar-en-pdf` / `search-pdf` | navegador | — | light | F2 | activa | pdf → csv | redactado, sin revisar |
-| `redactar-pdf` / `redact-pdf` | navegador | — | light | F1 | activa | pdf → pdf | redactado, sin revisar |
+| `redactar-pdf` (dirección `censurar-pdf`) / `redact-pdf` | navegador | — | light | F1 | activa | pdf → pdf | redactado, sin revisar |
 | `webp-a-pdf` / `webp-to-pdf` | navegador | — | light | F1 | activa | webp → pdf, zip | redactado, sin revisar |
 | `gif-a-pdf` / `gif-to-pdf` | navegador | — | light | F1 | activa | gif → pdf, zip | redactado, sin revisar |
 | `bmp-a-pdf` / `bmp-to-pdf` | navegador | — | light | F1 | activa | bmp → pdf, zip | redactado, sin revisar |

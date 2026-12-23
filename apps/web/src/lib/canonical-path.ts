@@ -3,6 +3,7 @@
 // `/es/Unir-PDF` daba 404. Solo cambia el camino; la consulta la conserva el proxy.
 import { routing, type Locale } from "@/i18n/routing";
 
+import { slugOf, toolBySlugEs } from "./registry";
 import { languageSlugs } from "./site";
 
 /** Slugs de cada idioma (herramientas, páginas fijas y apartados) → el de la misma página en el otro idioma. */
@@ -12,8 +13,8 @@ const SLUGS = Object.fromEntries(
 
 /**
  * Slug de la página de `locale` a la que lleva el de la dirección: el mismo, el del otro idioma (/en/unir-pdf →
- * merge-pdf, como hacía la página, D-301) o lo mismo en minúsculas. Sin página, nada: lo demás (tokens, rutas que no
- * son páginas) no se toca, ni sus mayúsculas.
+ * merge-pdf, como hacía la página, D-301), el de antes de cambiar de nombre (/es/redactar-pdf → censurar-pdf) o lo mismo en
+ * minúsculas. Sin página, nada: lo demás (tokens, rutas que no son páginas) no se toca, ni sus mayúsculas.
  */
 function pageSlug(slug: string, locale: Locale): string | undefined {
   const other: Locale = locale === "es" ? "en" : "es";
@@ -21,6 +22,8 @@ function pageSlug(slug: string, locale: Locale): string | undefined {
     if (SLUGS[locale].has(candidate)) return candidate;
     const translated = SLUGS[other].get(candidate);
     if (translated) return translated;
+    const renamed = toolBySlugEs(candidate);
+    if (renamed) return slugOf(renamed, locale);
   }
   return undefined;
 }

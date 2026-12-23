@@ -273,7 +273,7 @@ function removeMetadata(doc: PDFDocument) {
 
 /**
  * Borra los objetos a los que ya no llega nada desde el catálogo: los flujos de contenido y las imágenes sustituidos
- * seguirían dentro del archivo (con el texto redactado) aunque ninguna página los use.
+ * seguirían dentro del archivo (con el texto tapado) aunque ninguna página los use.
  */
 export function pruneUnreachable(doc: PDFDocument): number {
   const ctx = doc.context;
@@ -402,7 +402,7 @@ async function verify(
       const pageText = fold(chars.map((c) => c.ch).join(""));
       for (const term of foldedTerms) {
         if (pageText.includes(term))
-          throw new ToolError("REDACTION_FAILED", `El texto redactado sigue en la página ${i + 1}`);
+          throw new ToolError("REDACTION_FAILED", `El texto tapado sigue en la página ${i + 1}`);
       }
       const pageAreas = areas.filter((a) => a.page === i);
       if (!pageAreas.length) continue;
@@ -612,14 +612,14 @@ export function contentStrings(b: Uint8Array): Uint8Array[] {
 }
 
 /**
- * Comprobación de todo el archivo (A.6): ningún término redactado queda en una cadena (marcadores, anotaciones,
+ * Comprobación de todo el archivo (A.6): ningún término tapado queda en una cadena (marcadores, anotaciones,
  * etiquetas, campos), en las cadenas de un flujo de contenido (texto, /ActualText en línea) ni en un flujo de texto
  * (XMP, XFA, JavaScript; los adjuntos ya se han quitado). Las imágenes y las fuentes no se leen.
  */
 async function verifyFile(bytes: Uint8Array, terms: string[]) {
   const folded = terms.map(fold).filter(Boolean);
   if (!folded.length) return;
-  const doc = await loadPdf({ name: "redactado.pdf", bytes });
+  const doc = await loadPdf({ name: "censurado.pdf", bytes });
   const found = (text: string) => {
     const low = fold(text);
     return folded.some((t) => low.includes(t));
@@ -662,7 +662,7 @@ async function verifyFile(bytes: Uint8Array, terms: string[]) {
       }
     },
   });
-  if (where) throw new ToolError("REDACTION_FAILED", `El texto redactado sigue dentro del archivo (${where})`);
+  if (where) throw new ToolError("REDACTION_FAILED", `El texto tapado sigue dentro del archivo (${where})`);
 }
 
 /** Recuadros y su texto encima de la página, en las coordenadas de la página vista (con su giro y su CropBox). */
@@ -822,5 +822,8 @@ export async function redactarPdf(
   if (structure) notes.push(t.structureRemoved);
   if (attachments) notes.push(t.attachmentsRemoved(attachments));
   if (scrubbed) notes.push(t.scrubbed(scrubbed));
-  return { outputs: [pdfOut(derivedName(file.name, "-redactado", "pdf"), bytes)], notes };
+  return {
+    outputs: [pdfOut(derivedName(file.name, locale === "en" ? "-redacted" : "-censurado", "pdf"), bytes)],
+    notes,
+  };
 }

@@ -36,7 +36,9 @@ export function searchIndex(locale: Locale): { tools: SearchTool[]; popular: str
       summary: summaryOf(tool, locale),
       extra:
         [...new Set([...tool.inputs, ...tool.outputs])].join(" ") +
-        (aliases.has(tool.slug_es) ? ` ${aliases.get(tool.slug_es)!.join(" ")}` : ""),
+        (aliases.has(tool.slug_es) ? ` ${aliases.get(tool.slug_es)!.join(" ")}` : "") +
+        // Su nombre de antes, para quien lo busca por él (y según lo escribe).
+        (tool.path_es ? ` ${tool.slug_es}` : ""),
       client: tool.where === "client",
     }));
   const ids = new Set(tools.map((t) => t.id));

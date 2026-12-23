@@ -78,6 +78,10 @@ class ToolSpec:
     related: tuple[str, ...] = field(default_factory=tuple)
     # Alias de otra herramienta (p. ej., pub-a-pdf): la página lleva `canonical` a esa y no entra en el sitemap.
     canonical_of: str | None = None
+    # Dirección en español, si no es `slug_es` (redactar-pdf está en /es/censurar-pdf). `slug_es` es además el
+    # identificador con el que ya hay guardados favoritos, opciones, trabajos y flags: renombrar la herramienta no lo
+    # cambia. La web lleva la dirección antigua a esta con un 308.
+    path_es: str | None = None
     # Enrutado opcional por opciones: devuelve (grupo, cola). P. ej., pdf-a-word «fiel» va a LibreOffice.
     route: Callable[[dict], tuple[str, str]] | None = None
     # Clase de coste según las opciones (convertir-desde-pdf: una imagen es ligera y un DOCX con Docling, pesado).
@@ -158,6 +162,7 @@ class ToolSpec:
             "secret_fields": list(self.secret_fields),
             "related": list(self.related),
             "canonical_of": self.canonical_of,
+            **({"path_es": self.path_es} if self.path_es else {}),
             "ai": self.ai is not None,
             "ai_option": self.ai.option if self.ai is not None else None,
             "options_schema": schema,
@@ -168,7 +173,7 @@ class Registry:
     def __init__(self, specs: list[ToolSpec]):
         self._by_slug: dict[str, ToolSpec] = {}
         for spec in specs:
-            for slug in (spec.slug_es, spec.slug_en):
+            for slug in filter(None, (spec.slug_es, spec.slug_en, spec.path_es)):
                 if slug in self._by_slug and self._by_slug[slug] is not spec:
                     raise ValueError(f"Slug duplicado en el registro: {slug}")
                 self._by_slug[slug] = spec

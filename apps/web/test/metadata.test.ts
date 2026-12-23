@@ -37,13 +37,16 @@ const { BASE, MESSAGES, REVIEWED } = await vi.hoisted(async () => {
   const load = (locale: string) =>
     JSON.parse(readFileSync(join(import.meta.dirname, `../messages/${locale}.json`), "utf-8"));
   // Contenido revisado (7.22) solo para estas: hoy no hay ninguna, y así se prueban el sitemap y los hreflang de las
-  // herramientas indexables, también la que solo se indexa en un idioma (comprimir-pdf) y el alias pub-a-pdf (D-55).
+  // herramientas indexables, también la que solo se indexa en un idioma (comprimir-pdf), el alias pub-a-pdf (D-55) y la
+  // que en español no está en su identificador (redactar-pdf, en /es/censurar-pdf).
   const REVIEWED = new Set([
     "es:unir-pdf",
     "en:unir-pdf",
     "es:comprimir-pdf",
     "es:publisher-a-pdf",
     "en:publisher-a-pdf",
+    "es:redactar-pdf",
+    "en:redactar-pdf",
   ]);
   return { BASE, MESSAGES: { es: load("es"), en: load("en") } as Record<string, Record<string, unknown>>, REVIEWED };
 });
@@ -295,6 +298,27 @@ describe("canonical, hreflang y redes", () => {
     const tracked = await slugMetadata("es", "convertir-archivo", { utm_source: "x" });
     expect(tracked.robots).toBeUndefined();
     expect((tracked.alternates as { canonical: string }).canonical).toBe(`${BASE}/es/convertir-archivo`);
+  });
+
+  it("«Censurar PDF» (redactar-pdf) sale siempre con su dirección nueva, y en inglés, con la de siempre", async () => {
+    const [es, en] = [`${BASE}/es/censurar-pdf`, `${BASE}/en/redact-pdf`];
+    const page = byPath.get("/es/censurar-pdf")!;
+    expect(page.meta.alternates).toEqual({ canonical: es, languages: { es, en, "x-default": es } });
+    expect(byPath.get("/en/redact-pdf")!.meta.alternates).toEqual({
+      canonical: en,
+      languages: { es, en, "x-default": es },
+    });
+    expect(page.meta.openGraph).toMatchObject({ url: es });
+    expect(page.meta.title).toMatch(/^Censurar PDF/);
+    const tool = toolBySlugEs("redactar-pdf")!;
+    const everything = JSON.stringify([
+      PAGES.map((p) => p.meta),
+      await sitemap({ id: Promise.resolve("es") }),
+      await sitemap({ id: Promise.resolve("en") }),
+      toolJsonLd({ tool, locale: "es", crumbs: [], faq: toolContent("es", "redactar-pdf")!.faq, passName: "Pase" }),
+    ]);
+    expect(everything).toContain(`"${es}"`);
+    expect(everything).not.toMatch(/\/redactar-pdf|Redactar/);
   });
 
   it("next-intl no añade la cabecera Link con hreflang, que no conoce los slugs traducidos", () => {

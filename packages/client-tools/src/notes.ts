@@ -40,7 +40,7 @@ export const NOTES = {
     attachmentsRemoved: (n: number) =>
       `Se han quitado ${n} archivo(s) adjunto(s) del PDF, que podían repetir el texto tapado.`,
     scrubbed: (n: number) =>
-      `Se ha tapado el texto redactado en ${n} texto(s) del archivo que no se ven en la página (marcadores, comentarios, enlaces o campos).`,
+      `El texto buscado se ha tapado también en ${n} sitio(s) del archivo que no se ven en la página (marcadores, comentarios, enlaces o campos).`,
   },
   en: {
     annotations: (n: number) => `${n} standard annotations, editable in other readers.`,

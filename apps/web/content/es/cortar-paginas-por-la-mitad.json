@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "¿El contenido de la otra mitad desaparece del archivo?",
-      "a": "No. Cortar solo cambia la parte que se ve; lo que queda fuera sigue dentro del PDF. Si tienes que eliminar información de verdad, usa Redactar PDF."
+      "a": "No. Cortar solo cambia la parte que se ve; lo que queda fuera sigue dentro del PDF. Si tienes que eliminar información de verdad, usa Censurar PDF."
     },
     {
       "q": "¿Cómo escaneo un folleto para deshacer la imposición?",

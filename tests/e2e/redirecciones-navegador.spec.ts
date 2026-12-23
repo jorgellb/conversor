@@ -11,6 +11,9 @@ const CASES: [string, string][] = [
   ["/ES/Unir-PDF/", "/es/unir-pdf"],
   ["/es/", "/es"],
   ["/en/Unir-PDF/?Origen=Correo&b=XyZ", "/en/merge-pdf?Origen=Correo&b=XyZ"],
+  // «Redactar PDF» se llama ahora «Censurar PDF».
+  ["/es/redactar-pdf", "/es/censurar-pdf"],
+  ["/en/redactar-pdf", "/en/redact-pdf"],
 ];
 
 for (const [from, to] of CASES)

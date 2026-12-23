@@ -1,7 +1,8 @@
 // Política CSP por petición (12.4): nonce, WebAssembly y dominios de terceros solo en las páginas que los usan.
-import registry from "@conversor/registry/registry.json";
+import { routing } from "@/i18n/routing";
 
 import { CLOUD_CSP, cloudConfig } from "./cloud-config";
+import { slugOf, TOOLS } from "./registry";
 
 const TURNSTILE = "https://challenges.cloudflare.com";
 // Botones de PayPal (D-273), solo en la página del pase: los dominios que pide la guía de CSP de PayPal.
@@ -29,14 +30,11 @@ const TURNSTILE_SLUGS = new Set<string>([
 // Páginas con la fila de orígenes del archivo (D-298): las de herramienta y los dos conversores.
 const CONVERTER_SLUGS = ["conversor-pdf", "pdf-converter", "convertir-archivo", "file-converter"];
 const TOOL_SLUGS = new Set<string>(CONVERTER_SLUGS);
-for (const tool of (registry as { tools: { slug_es: string; slug_en: string; where: string }[] }).tools) {
-  TOOL_SLUGS.add(tool.slug_es);
-  TOOL_SLUGS.add(tool.slug_en);
-  if (tool.where !== "client") {
-    TURNSTILE_SLUGS.add(tool.slug_es);
-    TURNSTILE_SLUGS.add(tool.slug_en);
+for (const tool of TOOLS)
+  for (const locale of routing.locales) {
+    TOOL_SLUGS.add(slugOf(tool, locale));
+    if (tool.where !== "client") TURNSTILE_SLUGS.add(slugOf(tool, locale));
   }
-}
 
 function origin(url: string | undefined): string {
   if (!url) return "";

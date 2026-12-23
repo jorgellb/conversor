@@ -31,6 +31,7 @@ export interface JsonSchemaProp {
 }
 
 export interface ToolSpec {
+  /** Identificador de la herramienta y, si no hay `path_es`, su dirección en español: para enlazarla, `slugOf`. */
   slug_es: string;
   slug_en: string;
   name_es: string;
@@ -59,6 +60,8 @@ export interface ToolSpec {
   related: string[];
   /** Alias (como pub-a-pdf): la página existe, pero su URL canónica es la de esta herramienta y no sale en listados. */
   canonical_of?: string | null;
+  /** Dirección en español de una herramienta que ha cambiado de nombre (redactar-pdf, en /es/censurar-pdf). */
+  path_es?: string;
   /** Opción booleana que enciende la IA (imagen-a-excel, D-161): apagada, ni cuenta ni consentimiento ni peticiones. */
   ai_option?: string | null;
   options_schema: { properties: Record<string, JsonSchemaProp>; required?: string[] };
@@ -85,7 +88,7 @@ export const PLANS = data.plans;
 export const CATEGORIES = data.categories;
 
 export function slugOf(tool: ToolSpec, locale: Locale): string {
-  return locale === "en" ? tool.slug_en : tool.slug_es;
+  return locale === "en" ? tool.slug_en : (tool.path_es ?? tool.slug_es);
 }
 
 export function nameOf(tool: ToolSpec, locale: Locale): string {

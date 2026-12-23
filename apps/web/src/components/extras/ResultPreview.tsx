@@ -2,20 +2,21 @@
 
 // Vista previa del resultado (D-314): lo que ha salido se ve antes de bajarlo. La primera página de un PDF, la imagen
 // (con cuadros detrás, para ver la transparencia de quitar-fondo), un reproductor para audio y vídeo y el principio de un
-// texto. Lo que no se puede enseñar (un PDF con contraseña, un formato que el navegador no reproduce) se queda sin vista
-// previa, sin aviso: la descarga sigue igual. Del servidor no se pide nada que pese mucho, ni con «ahorro de datos».
+// texto. El recuadro lo pone ToolRunner a la vez que «Descargar», con su alto (`.result-preview`): aquí va lo de dentro,
+// que nunca lo cambia. Lo que no se puede enseñar deja en su sitio una nota (PreviewNote) y la descarga sigue igual.
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { decodeText, MEDIA_TYPES, previewKind } from "@/lib/preview";
+import { decodeText, TEXT_PREVIEW_BYTES, type PreviewKind } from "@/lib/preview";
 import { saveData } from "@/lib/save-data";
 
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
+import { PreviewNote, PreviewWait } from "./PreviewNote";
 
-/** El PDF y la imagen bajan enteros: más que esto no se descarga solo para enseñarlo. */
-export const PREVIEW_MAX_BYTES = 20 * 1024 * 1024;
-const TEXT_BYTES = 8192;
 const TEXT_LINES = 12;
+/** Lo más que ocupa la página de un PDF, vertical o apaisada, dentro de su recuadro (globals.css). */
+const PAGE_BOX = { width: 260, height: 226 };
+const PAGE_BOX_COMPACT = { width: 150, height: 88 };
 
 interface PreviewFile {
   name: string;
@@ -24,15 +25,10 @@ interface PreviewFile {
   local: boolean;
 }
 
-export function ResultPreview({ file, compact }: { file: PreviewFile; compact: boolean }) {
-  const kind = previewKind(file.name);
-  if (!kind) return null;
-  // Audio y vídeo piden solo lo que se reproduce; con «ahorro de datos», ni los primeros datos hasta darle a reproducir.
-  if (kind === "audio" || kind === "video") return <MediaPreview kind={kind} file={file} compact={compact} />;
-  if (!file.local && saveData()) return null;
+export function ResultPreview({ file, kind, compact }: { file: PreviewFile; kind: PreviewKind; compact: boolean }) {
+  if (kind === "audio" || kind === "video") return <MediaPreview kind={kind} file={file} />;
   if (kind === "text") return <TextPreview file={file} />;
-  if (file.size > PREVIEW_MAX_BYTES) return null;
-  return kind === "pdf" ? <PdfPreview file={file} compact={compact} /> : <ImagePreview file={file} compact={compact} />;
+  return kind === "pdf" ? <PdfPreview file={file} compact={compact} /> : <ImagePreview file={file} />;
 }
 
 function PdfPreview({ file, compact }: { file: PreviewFile; compact: boolean }) {
@@ -53,99 +49,76 @@ function PdfPreview({ file, compact }: { file: PreviewFile; compact: boolean }) 
       });
     return () => abort.abort();
   }, [file.url, file.name]);
-  // Sin contraseña: un PDF protegido (proteger-pdf) no se abre y se queda sin vista previa.
   const { doc, error } = useWorkerDoc(pdf);
-  if (failed || error) return null;
-  const width = compact ? 104 : 168;
   const first = doc?.pages[0];
+  if (failed || error || (doc && !first))
+    return <PreviewNote reason={error?.code === "PASSWORD_REQUIRED" ? "locked" : "unreadable"} name={file.name} />;
+  if (!doc || !first) return <PreviewWait />;
+  const box = compact ? PAGE_BOX_COMPACT : PAGE_BOX;
   return (
-    <figure className="result-preview" data-preview="pdf">
-      <div
-        role="img"
-        aria-label={t("previewFirstPage", { name: file.name })}
-        className="result-preview-page"
-        style={first ? undefined : { width, height: Math.round(width * 1.414) }}
-      >
-        {doc && first && (
-          <PageCanvas
-            docId={doc.id}
-            index={0}
-            pageWidth={first.width}
-            pageHeight={first.height}
-            cssWidth={width}
-            className="block"
-          />
-        )}
+    <>
+      <div role="img" aria-label={t("previewFirstPage", { name: file.name })} className="result-preview-page">
+        <PageCanvas
+          docId={doc.id}
+          index={0}
+          pageWidth={first.width}
+          pageHeight={first.height}
+          cssWidth={Math.round(Math.min(box.width, (box.height * first.width) / first.height))}
+          className="block"
+        />
       </div>
-      {doc && <figcaption className="muted text-sm">{t("previewPages", { count: doc.pages.length })}</figcaption>}
-    </figure>
+      <figcaption className="muted text-sm">{t("previewPages", { count: doc.pages.length })}</figcaption>
+    </>
   );
 }
 
-function ImagePreview({ file, compact }: { file: PreviewFile; compact: boolean }) {
+function ImagePreview({ file }: { file: PreviewFile }) {
   const t = useTranslations("result");
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  if (state === "failed") return <PreviewNote reason="unreadable" name={file.name} />;
   return (
-    <figure className="result-preview" data-preview="image">
+    <>
+      {state === "loading" && <PreviewWait />}
       <img
         src={file.url}
         alt={t("previewOf", { name: file.name })}
         className="result-preview-image"
         decoding="async"
-        style={{ maxHeight: compact ? 128 : 240 }}
-        onError={() => setFailed(true)}
+        onLoad={() => setState("ready")}
+        onError={() => setState("failed")}
       />
-    </figure>
+    </>
   );
 }
 
-function MediaPreview({ kind, file, compact }: { kind: "audio" | "video"; file: PreviewFile; compact: boolean }) {
+function MediaPreview({ kind, file }: { kind: "audio" | "video"; file: PreviewFile }) {
   const t = useTranslations("result");
-  const [ready, setReady] = useState<{ playable: boolean; preload: "none" | "metadata" } | null>(null);
   const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const type = MEDIA_TYPES[file.name.split(".").pop()?.toLowerCase() ?? ""] ?? "";
-    setReady({
-      playable: document.createElement(kind).canPlayType(type) !== "",
-      preload: !file.local && saveData() ? "none" : "metadata",
-    });
-  }, [kind, file.name, file.local]);
-  if (!ready?.playable || failed) return null;
-  const label = t(kind === "audio" ? "previewListen" : "previewWatch", { name: file.name });
-  return (
-    <figure className="result-preview" data-preview={kind}>
-      {/* Es el propio resultado de la tarea: no tiene subtítulos que enlazar. */}
-      {kind === "audio" ? (
-        // oxlint-disable-next-line jsx-a11y/media-has-caption
-        <audio controls preload={ready.preload} src={file.url} aria-label={label} onError={() => setFailed(true)} />
-      ) : (
-        // oxlint-disable-next-line jsx-a11y/media-has-caption
-        <video
-          controls
-          playsInline
-          preload={ready.preload}
-          src={file.url}
-          aria-label={label}
-          onError={() => setFailed(true)}
-          style={{ maxHeight: compact ? 160 : 280 }}
-        />
-      )}
-    </figure>
-  );
+  if (failed) return <PreviewNote reason="unplayable" name={file.name} />;
+  const media = {
+    controls: true,
+    // Solo los primeros datos; con «ahorro de datos», ni esos hasta darle a reproducir.
+    preload: !file.local && saveData() ? ("none" as const) : ("metadata" as const),
+    src: file.url,
+    "aria-label": t(kind === "audio" ? "previewListen" : "previewWatch", { name: file.name }),
+    onError: () => setFailed(true),
+  };
+  // Es el propio resultado de la tarea: no tiene subtítulos que enlazar.
+  // oxlint-disable-next-line jsx-a11y/media-has-caption
+  return kind === "audio" ? <audio {...media} /> : <video {...media} playsInline />;
 }
 
 /** Los primeros bytes de un texto: con un rango si viene del servidor y, si no lo atiende, cortando la lectura. */
 async function readStart(url: string, local: boolean, signal: AbortSignal): Promise<Uint8Array> {
-  const res = await fetch(url, { signal, headers: local ? undefined : { Range: `bytes=0-${TEXT_BYTES - 1}` } });
+  const res = await fetch(url, { signal, headers: local ? undefined : { Range: `bytes=0-${TEXT_PREVIEW_BYTES - 1}` } });
   if (!res.ok || !res.body) throw new Error(String(res.status));
   const reader = res.body.getReader();
-  const out = new Uint8Array(TEXT_BYTES);
+  const out = new Uint8Array(TEXT_PREVIEW_BYTES);
   let length = 0;
-  while (length < TEXT_BYTES) {
+  while (length < TEXT_PREVIEW_BYTES) {
     const { done, value } = await reader.read();
     if (done) break;
-    const take = Math.min(value.length, TEXT_BYTES - length);
+    const take = Math.min(value.length, TEXT_PREVIEW_BYTES - length);
     out.set(value.subarray(0, take), length);
     length += take;
   }
@@ -155,6 +128,7 @@ async function readStart(url: string, local: boolean, signal: AbortSignal): Prom
 
 function TextPreview({ file }: { file: PreviewFile }) {
   const t = useTranslations("result");
+  /** `null`, todavía leyendo; vacío, no hay nada que enseñar. */
   const [text, setText] = useState<string | null>(null);
   useEffect(() => {
     const abort = new AbortController();
@@ -168,17 +142,18 @@ function TextPreview({ file }: { file: PreviewFile }) {
         while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
         const shown = lines.slice(0, TEXT_LINES).join("\n");
         // Ceros: no es texto de verdad.
-        setText(shown.trim() && !shown.includes("\u0000") ? (more ? `${shown}\n…` : shown) : null);
+        setText(shown.trim() && !shown.includes("\u0000") ? (more ? `${shown}\n…` : shown) : "");
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!abort.signal.aborted) setText("");
+      });
     return () => abort.abort();
   }, [file.url, file.local, file.size]);
-  if (!text) return null;
+  if (text === null) return <PreviewWait />;
+  if (!text) return <PreviewNote reason="unreadable" name={file.name} />;
   return (
-    <figure className="result-preview" data-preview="text">
-      <pre className="result-preview-text" tabIndex={0} aria-label={t("previewStart", { name: file.name })}>
-        {text}
-      </pre>
-    </figure>
+    <pre className="result-preview-text" tabIndex={0} aria-label={t("previewStart", { name: file.name })}>
+      {text}
+    </pre>
   );
 }

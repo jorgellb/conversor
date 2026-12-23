@@ -1,5 +1,6 @@
 // Vista previa en vivo de las opciones: herramientas del navegador que cambian cómo se ve la página (D-318) o la imagen y
 // lo que pesa (D-319). Con cada cambio se vuelve a hacer la tarea en el navegador y se enseña lo que saldría.
+import { extOf } from "./file-name";
 
 export const LIVE_PREVIEW = new Set([
   "marca-de-agua-pdf",
@@ -31,3 +32,13 @@ export const LIVE_IMAGE_PREVIEW = new Set([
 
 /** Una foto de móvil pesa 3-8 MB; por encima, rehacerla con cada cambio ya no es inmediato. */
 export const LIVE_IMAGE_MAX_MB = 15;
+
+/** El primer PDF y lo que no es PDF (la imagen de la marca de agua): con varios PDF, la página es la del primero. */
+export function liveInputs(files: File[]): File[] {
+  const pdf = files.find((f) => extOf(f.name) === "pdf");
+  return pdf ? [pdf, ...files.filter((f) => extOf(f.name) !== "pdf")] : [];
+}
+
+export function tooBigForLive(files: File[], maxMb: number): boolean {
+  return files.reduce((sum, f) => sum + f.size, 0) > maxMb * 1024 * 1024;
+}

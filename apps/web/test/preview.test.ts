@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { copyKind, decodeText, fileType, previewKind } from "../src/lib/preview";
+import { copyKind, decodeText, fileType, previewKind, previewPlan } from "../src/lib/preview";
 
 describe("qué se enseña de cada resultado (D-314)", () => {
   it("por la extensión, sin distinguir mayúsculas", () => {
@@ -13,6 +13,43 @@ describe("qué se enseña de cada resultado (D-314)", () => {
     expect(previewKind("escaneo.tiff")).toBeNull();
     expect(previewKind("foto.heic")).toBeNull();
     expect(previewKind("todo.zip")).toBeNull();
+  });
+});
+
+describe("el recuadro se decide con lo que ya se sabe, a la vez que «Descargar»", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const file = (name: string, size = 100, local = false) => ({ name, size, local });
+  const MB = 1024 * 1024;
+
+  it("lo que pesa demasiado para enseñarlo, lo vacío y lo que no tiene vista previa, sin recuadro", () => {
+    expect(previewPlan(file("informe.pdf", 20 * MB))).toBe("pdf");
+    expect(previewPlan(file("informe.pdf", 20 * MB + 1))).toBeNull();
+    expect(previewPlan(file("texto.txt", 50 * MB))).toBe("text");
+    expect(previewPlan(file("texto.txt", 0))).toBeNull();
+    expect(previewPlan(file("carta.docx"))).toBeNull();
+  });
+
+  it("un PDF que sale con contraseña lo dice sin probar a abrirlo", () => {
+    expect(previewPlan(file("informe.pdf"), true)).toBe("locked");
+    expect(previewPlan(file("foto.png"), true)).toBe("image");
+  });
+
+  it("con «ahorro de datos», nada del servidor salvo el reproductor", () => {
+    vi.stubGlobal("navigator", { connection: { saveData: true } });
+    vi.stubGlobal("document", { createElement: () => ({ canPlayType: () => "maybe" }) });
+    expect(previewPlan(file("foto.png"))).toBeNull();
+    expect(previewPlan(file("foto.png", 100, true))).toBe("image");
+    expect(previewPlan(file("cancion.mp3"))).toBe("audio");
+  });
+
+  it("audio y vídeo, solo si el navegador los reproduce", () => {
+    vi.stubGlobal("document", {
+      createElement: (tag: string) => ({
+        canPlayType: (type: string) => (tag === "video" && type === "video/mp4" ? "maybe" : ""),
+      }),
+    });
+    expect(previewPlan(file("clip.mp4"))).toBe("video");
+    expect(previewPlan(file("cancion.flac"))).toBeNull();
   });
 });
 

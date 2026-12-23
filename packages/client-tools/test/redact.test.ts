@@ -90,6 +90,7 @@ describe("redactar-pdf rasterizando (16.4 y 16.6)", () => {
       },
       { renderer: nodeRenderer },
     );
+    expect(res.outputs[0].name).toBe("exp-censurado.pdf");
     const out = res.outputs[0].bytes;
     const text = await pagesText(out);
     const page1 = text[0].chars.map((c) => c.ch).join("");
@@ -164,7 +165,7 @@ describe("redactar-pdf rasterizando (16.4 y 16.6)", () => {
   });
 });
 
-/** Todo el contenido del archivo (con los flujos descomprimidos) en latin1, para buscar restos del texto redactado. */
+/** Todo el contenido del archivo (con los flujos descomprimidos) en latin1, para buscar restos del texto tapado. */
 function rawText(bytes: Uint8Array, doc: PDFDocument): string {
   const parts = [new TextDecoder("latin1").decode(bytes)];
   for (const [, obj] of doc.context.enumerateIndirectObjects()) {
@@ -233,7 +234,7 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
       { renderer: nodeRenderer, locale: "en" },
     );
     const out = res.outputs[0].bytes;
-    expect(res.outputs[0].name).toBe("exp-redactado.pdf");
+    expect(res.outputs[0].name).toBe("exp-redacted.pdf");
     const text = await pagesText(out);
     const page1 = text[0].chars.map((c) => c.ch).join("");
     expect(page1).not.toContain("Juan");
@@ -432,7 +433,7 @@ describe("redactar-pdf eliminando solo lo que hay bajo el área (A.6, 16.4 y 16.
       expect(pdf.catalog.lookup(PDFName.of("AcroForm"), PDFDict).get(PDFName.of("XFA"))).toBeUndefined();
       expect(res.notes.join(" ")).toMatch(/etiquetas de accesibilidad/);
       // El enlace de fuera del área sigue (con «eliminar»; «rasterizar» quita las anotaciones de la página) y tapado.
-      if (metodo === "eliminar") expect(res.notes.join(" ")).toMatch(/en 1 texto\(s\) del archivo/);
+      if (metodo === "eliminar") expect(res.notes.join(" ")).toMatch(/en 1 sitio\(s\) del archivo/);
     });
   }
 

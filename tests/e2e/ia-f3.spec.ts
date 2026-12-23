@@ -1,4 +1,6 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Route } from "@playwright/test";
+
+import { signedIn } from "./resultado-simulado";
 
 // IA (F3) con el servidor simulado: cuenta, aviso de 6.6 con casilla obligatoria, peticiones que quedan y «no disponible
 // temporalmente». El trabajo real (proveedor falso, reservas y caché) lo prueba pytest (tests/test_ia.py).
@@ -16,27 +18,6 @@ const cors = {
 const PDF = Buffer.from(
   "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
 );
-
-function jwt(): string {
-  const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
-  return `${part({ alg: "EdDSA" })}.${part({ sub: "u-e2e", exp: Math.floor(Date.now() / 1000) + 900 })}.firma`;
-}
-
-async function signedIn(page: Page) {
-  await page.route("**/api/auth/get-session**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
-        session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() },
-      }),
-    }),
-  );
-  await page.route("**/api/auth/token**", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }),
-  );
-}
 
 function budget(tools: Record<string, boolean>, remaining = 3) {
   return {

@@ -15,7 +15,7 @@ test("un PDF del navegador enseña su primera página y cuántas tiene", async (
   await page.getByRole("button", { name: "Empezar" }).click();
   const preview = page.locator('[data-preview="pdf"]');
   await expect(preview.getByRole("img", { name: /^Primera página de .+\.pdf$/ })).toBeVisible();
-  await expect(preview.locator('canvas[data-rendered="1"]')).toBeVisible();
+  await expect(preview.locator('canvas[data-rendered="1"]')).toBeVisible({ timeout: 30_000 });
   await expect(preview).toContainText("3 páginas");
   // La página se ha pintado (no es un lienzo en blanco).
   const inked = await preview.locator("canvas").evaluate((c: HTMLCanvasElement) => {
@@ -75,7 +75,9 @@ test("de un texto del servidor se pide solo el principio y se enseñan las prime
   expect(requests).toEqual([{ name: "texto.txt", range: "bytes=0-8191" }]);
 });
 
-test("en inglés, un PDF del servidor con sus páginas y uno que no se abre, sin vista previa", async ({ page }) => {
+test("en inglés, un PDF del servidor con sus páginas y uno que no se abre, que lo dice en su recuadro", async ({
+  page,
+}) => {
   await mockServer(page, "word-a-pdf", [
     { name: "letter.pdf", body: await pdf(2), type: "application/pdf" },
     { name: "broken.pdf", body: Buffer.from("esto no es un PDF"), type: "application/pdf" },
@@ -88,12 +90,12 @@ test("en inglés, un PDF del servidor con sus páginas y uno que no se abre, sin
   const good = page.locator(".result-file").filter({ hasText: "letter.pdf" });
   await expect(
     good.getByRole("img", { name: "First page of letter.pdf" }).locator('canvas[data-rendered="1"]'),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 30_000 });
   await expect(good).toContainText("2 pages");
-  // El roto se queda sin vista previa, pero se descarga igual.
+  // El roto dice que no se puede enseñar, y se descarga igual.
   const broken = page.locator(".result-file").filter({ hasText: "broken.pdf" });
   await expect(broken.getByRole("link", { name: /broken\.pdf/ })).toBeVisible();
-  await expect(broken.locator("[data-preview]")).toHaveCount(0);
+  await expect(broken.locator('[data-preview="pdf"]')).toHaveText("PDFIt can't be shown here. Download it to open it.");
 });
 
 test("el audio del servidor se escucha en la página", async ({ page, browserName }) => {

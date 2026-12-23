@@ -35,6 +35,12 @@ describe("redirecciones del proxy en un salto", () => {
     ["/EN/pricing", "/en/pricing"],
     ["/es/Herramientas-PDF", "/es/herramientas-pdf"],
     ["/ES", "/es"],
+    // «Redactar PDF» pasó a llamarse «Censurar PDF»: su dirección de antes, en los dos idiomas.
+    ["/es/redactar-pdf", "/es/censurar-pdf"],
+    ["/ES/Redactar-PDF/", "/es/censurar-pdf"],
+    ["/es/redact-pdf", "/es/censurar-pdf"],
+    ["/en/redactar-pdf", "/en/redact-pdf"],
+    ["/en/censurar-pdf", "/en/redact-pdf"],
     // Sin idioma: solo la barra; el idioma lo elige después next-intl, como antes.
     ["/unir-pdf/", "/unir-pdf"],
   ])("%s → 308 %s", (from, to) => {
