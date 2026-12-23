@@ -1,6 +1,7 @@
 """word-a-pdf, excel-a-pdf, ppt-a-pdf y el resto de Office a PDF (7.3 y A.8), con la ruta LibreOffice de Gotenberg."""
 from __future__ import annotations
 
+import logging
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,6 +14,8 @@ from core.zipguard import check_zip
 from tools.base import ToolContext, derived_name
 from tools.office import gotenberg
 from tools.pdf.common import with_batch_zip
+
+log = logging.getLogger("worker")
 
 
 def lo_fields(o, password: str | None) -> dict[str, str]:
@@ -150,8 +153,28 @@ def _readable(ctx: ToolContext, path: Path, ext: str) -> tuple[Path, str]:
     return path, ext
 
 
+def prepared(ctx: ToolContext, path: Path, ext: str, fit_width: bool = True) -> tuple[Path, str]:
+    """El documento con los números en el idioma de la página y, si es un libro, con todas las columnas en el ancho
+    (tools/office/preparar.py). Un XLS pasa antes a XLSX con el LibreOffice del worker; si no se puede (con contraseña,
+    dañado), sigue como estaba y lo que tenga que decir lo dice Gotenberg."""
+    from tools.office.preparar import prepare_charts, prepare_xlsx
+
+    if ext == "xls" and not zipfile.is_zipfile(path) and (fit_width or ctx.locale == "es"):
+        from tools.office.hojas import libreoffice
+
+        try:
+            path, ext = libreoffice(ctx, path, "xlsx:Calc MS Excel 2007 XML"), "xlsx"
+        except (ToolError, OSError) as exc:
+            log.warning("XLS sin pasar a XLSX: %s", exc)
+    if ext in ("xls", "xlsx") and zipfile.is_zipfile(path):
+        return prepare_xlsx(path, ctx.work / f"preparado-{path.stem}.xlsx", ctx.locale, fit_width), "xlsx"
+    if ext in ("docx", "pptx") and zipfile.is_zipfile(path):
+        return prepare_charts(path, ctx.work / f"preparado-{path.stem}.{ext}", ctx.locale), ext
+    return path, ext
+
+
 def libreoffice_pdf(ctx: ToolContext, path: Path, ext: str, fields: dict[str, str], spec: str, dst: Path,
-                    keep_structure: bool) -> Path:
+                    keep_structure: bool, fit_width: bool = True) -> Path:
     """Convierte con Gotenberg y aplica el rango. Con `keep_structure` (PDF/A y PDF/UA), el rango lo aplica LibreOffice
     en una segunda conversión (`nativePageRanges`), para no perder las etiquetas ni los metadatos de la norma."""
     if keep_structure:
@@ -159,6 +182,7 @@ def libreoffice_pdf(ctx: ToolContext, path: Path, ext: str, fields: dict[str, st
     if zipfile.is_zipfile(path):
         check_zip(path)
     path, ext = _readable(ctx, path, ext)
+    path, ext = prepared(ctx, path, ext, fit_width and fields.get("singlePageSheets") != "true")
     upload_name = f"documento.{ext}"
     dst.write_bytes(gotenberg.libreoffice(ctx.settings.GOTENBERG_URL, path, upload_name, fields))
     if not keep_structure:
@@ -180,7 +204,7 @@ def convert_office(ctx: ToolContext, path: Path, name: str, ext: str) -> Path:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "range_slides")
     dst = ctx.output(derived_name(name, "", "pdf"))
     return libreoffice_pdf(ctx, path, ext, lo_fields(o, ctx.secrets.get("contrasena")), o.paginas, dst,
-                           keep_structure=o.formato != "pdf")
+                           keep_structure=o.formato != "pdf", fit_width=getattr(o, "ajustar_ancho", True))
 
 
 def run(ctx: ToolContext) -> list[dict]:

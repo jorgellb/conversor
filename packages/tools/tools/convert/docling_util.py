@@ -17,6 +17,8 @@ import pikepdf
 from core.errors import ErrorCode, ToolError
 from core.options import parse_page_ranges
 from tools.base import ToolContext, run_engine
+from tools.convert.estructura import improve
+from tools.convert.letras import Word
 from tools.pdf.common import open_pdf
 
 
@@ -53,11 +55,35 @@ def _converter(ocr: bool, languages: tuple[str, ...], pictures: bool, scale: flo
     opts.do_table_structure = True
     opts.generate_picture_images = pictures
     opts.images_scale = scale
+    opts.generate_parsed_pages = ocr  # para saber dónde está cada palabra del OCR (`ocr_words`)
     return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts, backend=PyPdfiumDocumentBackend)})
+
+
+UNSURE = 0.65  # confianza de Tesseract por debajo de la cual, en una página con su texto, lo leído no es texto
+
+
+def _ocr_words(pages) -> tuple[dict[int, list[Word]], dict[int, list[Word]]]:
+    """Las palabras que ha leído el OCR en cada página y su recuadro, con el origen abajo a la izquierda, y aparte las que se
+    ha inventado: en un PDF con su texto, Docling también lee las imágenes, y de la sombra de un recuadro saca «ION»."""
+    good, noise = {}, {}
+    for page in pages:
+        cells = page.parsed_page.textline_cells if page.parsed_page else []
+        read = [c for c in cells if c.from_ocr]
+        digital = sum(len(c.text.strip()) for c in cells if not c.from_ocr) >= sum(len(c.text.strip()) for c in read)
+        for cell in read:
+            box = cell.rect.to_bounding_box().to_bottom_left_origin(page_height=page.size.height)
+            target = noise if digital and cell.confidence < UNSURE else good
+            target.setdefault(page.page_no, []).append((cell.text, box.l, box.b, box.r, box.t))
+    return good, noise
 
 
 def convert(src: Path, ocr: bool, languages: list[str] | None = None, pictures: bool = True, scale: float = 2.0):
     """DoclingDocument del PDF. Cualquier fallo del modelo se da como ENGINE_FAILED, sin detalles internos."""
+    return convert_with_words(src, ocr, languages, pictures, scale)[0]
+
+
+def convert_with_words(src: Path, ocr: bool, languages: list[str] | None = None, pictures: bool = True, scale: float = 2.0):
+    """Como `convert`, con las palabras del OCR, que `docx_from_document` usa en las páginas escaneadas."""
     from docling.datamodel.base_models import ConversionStatus
 
     try:
@@ -66,7 +92,9 @@ def convert(src: Path, ocr: bool, languages: list[str] | None = None, pictures: 
         raise ToolError(ErrorCode.ENGINE_FAILED, "Docling") from exc
     if result.status not in (ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS):
         raise ToolError(ErrorCode.ENGINE_FAILED, f"Docling: {result.status.value}")
-    return result.document
+    words, noise = _ocr_words(result.pages)
+    improve(result.document, src, words, noise)
+    return result.document, words
 
 
 @lru_cache(maxsize=2)

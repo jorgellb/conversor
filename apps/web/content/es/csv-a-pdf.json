@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "CSV a PDF convierte un archivo de valores separados por comas en una tabla dentro de un PDF. Los CSV son la forma más común de exportar datos desde bancos, tiendas en línea, programas de contabilidad o bases de datos, pero abiertos tal cual son difíciles de leer; en PDF se pueden revisar, imprimir o adjuntar a un correo sin abrir ninguna hoja de cálculo.",
-    "El archivo lo abre LibreOffice Calc en nuestro servidor, sin acceso a internet, como si fuera una hoja de cálculo, y lo exporta a PDF con sus filas y columnas. Un CSV no guarda formato, así que la tabla sale con un estilo sencillo y el tamaño de papel predeterminado; las columnas que no caben en el ancho de la página continúan en páginas siguientes.",
+    "El archivo lo abre LibreOffice Calc en nuestro servidor, sin acceso a internet, como si fuera una hoja de cálculo, y lo exporta a PDF con sus filas y columnas. Un CSV no guarda formato, así que la tabla sale con un estilo sencillo y en A4; si es ancha, se reduce para que quepan todas las columnas y la página se pone en horizontal cuando así se lee mejor. Con muchísimas columnas, que reducidas no se leerían, la tabla continúa en páginas siguientes.",
     "Para tablas anchas con pocas filas, activa «Toda la tabla en una sola página» en «Opciones adicionales»: todo el CSV se coloca en una sola página del tamaño necesario, que se puede leer de un vistazo en pantalla. Con tablas muy largas es mejor dejarla desactivada, porque esa única página se haría enorme.",
     "También puedes generar PDF/A-2b o PDF/UA y quedarte solo con algunas páginas del resultado, por ejemplo «1» para la primera. El número máximo de páginas depende de tu plan. Puedes subir varios CSV a la vez y descargar cada PDF por separado o todos en un ZIP."
   ],
@@ -18,8 +18,8 @@
       "a": "Abre el CSV en tu hoja de cálculo, ajusta los anchos, el separador y el formato de los números, guárdalo como XLSX u ODS y conviértelo con Excel a PDF u ODS a PDF."
     },
     {
-      "q": "¿Se puede elegir la orientación horizontal?",
-      "a": "Un CSV no guarda ajustes de página. Si necesitas una orientación concreta, defínela en la hoja de cálculo, guarda el libro y conviértelo con Excel a PDF."
+      "q": "¿Se puede elegir la orientación?",
+      "a": "Un CSV no guarda ajustes de página: la página se pone en horizontal cuando la tabla es ancha. Si necesitas una orientación concreta, defínela en la hoja de cálculo, guarda el libro y conviértelo con Excel a PDF."
     },
     {
       "q": "¿Y al revés, de PDF a CSV?",

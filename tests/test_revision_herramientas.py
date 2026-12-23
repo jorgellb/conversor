@@ -182,7 +182,7 @@ def test_text_that_looks_like_a_formula_or_has_controls(tmp_path):
     from tools.convert.oficina import _write_rows
 
     ws = Workbook().active
-    _write_rows(ws, [['=HYPERLINK("http://x","y")', "a\x06b"]], 1, True, "es", False)
+    _write_rows(ws, [['=HYPERLINK("http://x","y")', "a\x06b"]], 1, True, "es")
     assert ws["A1"].data_type == "s" and ws["B1"].value == "ab"
     assert xml_text("a\x06\x0bb\n\tñ") == "ab\n\tñ"
 

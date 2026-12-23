@@ -36,6 +36,12 @@ class SheetOptions(DrawOptions):
     hoja_una_pagina: bool = opt(False, "Cada hoja en una sola página", "Each sheet on a single page", advanced=True)
 
 
+class ExcelOptions(SheetOptions):
+    """Lo que se le hace al libro antes de convertirlo (preparar.py), solo con XLS y XLSX."""
+    ajustar_ancho: bool = opt(True, "Que quepan todas las columnas en el ancho de la página", "Fit all columns to the page width", advanced=True,
+                              show_if={"hoja_una_pagina": (False,)})
+
+
 class SlideOptions(DrawOptions):
     diapositivas_ocultas: bool = opt(False, "Diapositivas ocultas", "Hidden slides", advanced=True)
     paginas_notas: bool = opt(False, "Páginas de notas", "Notes pages", advanced=True)
@@ -47,11 +53,15 @@ class CsvOptions(BaseModel):
                                                  labels={"pdf": ("PDF", "PDF"), "pdfa": ("PDF/A-2b", "PDF/A-2b"), "pdfua": ("PDF/UA", "PDF/UA")})
     paginas: str = opt("todas", "Páginas", "Pages")
     hoja_una_pagina: bool = opt(False, "Toda la tabla en una sola página", "The whole table on a single page", advanced=True)
+    ajustar_ancho: bool = opt(True, "Que quepan todas las columnas en el ancho de la página", "Fit all columns to the page width", advanced=True,
+                              show_if={"hoja_una_pagina": (False,)})
 
 
 class OfficeOptions(DrawOptions):
     """convertir-a-pdf y el lector, que admiten cualquier documento."""
     hoja_una_pagina: bool = opt(False, "Excel: cada hoja en una sola página", "Excel: each sheet on a single page", advanced=True)
+    ajustar_ancho: bool = opt(True, "Excel: todas las columnas en el ancho de la página", "Excel: fit all columns to the page width", advanced=True,
+                              show_if={"hoja_una_pagina": (False,)})
     diapositivas_ocultas: bool = opt(False, "PowerPoint: diapositivas ocultas", "PowerPoint: hidden slides", advanced=True)
     paginas_notas: bool = opt(False, "PowerPoint: páginas de notas", "PowerPoint: notes pages", advanced=True)
     comentarios_margen: bool = opt(False, "Word: comentarios en el margen", "Word: comments in margin", advanced=True)
@@ -267,7 +277,7 @@ SPECS: list[ToolSpec] = [
            "Convierte documentos DOC y DOCX a PDF conservando el formato.", "Convert DOC and DOCX documents to PDF keeping the layout.",
            launch=True, options=WordOptions, related=("pdf-a-word", "word-a-pdf-accesible", "comprimir-pdf")),
     office("excel-a-pdf", "excel-to-pdf", "Excel a PDF", "Excel to PDF", ("xls", "xlsx"),
-           "Convierte hojas de cálculo XLS y XLSX a PDF.", "Convert XLS and XLSX spreadsheets to PDF.", launch=True, options=SheetOptions, related=("word-a-pdf",)),
+           "Convierte hojas de cálculo XLS y XLSX a PDF.", "Convert XLS and XLSX spreadsheets to PDF.", launch=True, options=ExcelOptions, related=("word-a-pdf",)),
     office("ppt-a-pdf", "powerpoint-to-pdf", "PowerPoint a PDF", "PowerPoint to PDF", ("ppt", "pptx", "pps"),
            "Convierte presentaciones PPT y PPTX a PDF.", "Convert PPT and PPTX presentations to PDF.", launch=True, options=SlideOptions, related=("word-a-pdf",)),
     office("odt-a-pdf", "odt-to-pdf", "ODT a PDF", "ODT to PDF", ("odt",),

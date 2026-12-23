@@ -23,7 +23,7 @@ from core.options import check_web_url
 from core.zipguard import check_zip
 from tools.base import ToolContext
 from tools.office import gotenberg
-from tools.office.office_a_pdf import lo_fields, select_pages
+from tools.office.office_a_pdf import lo_fields, prepared, select_pages
 from tools.office.specs import OfficeOptions
 
 CONTENT_TYPES = {
@@ -159,6 +159,7 @@ def _document_to_pdf(ctx: ToolContext, path: Path, ext: str, dst: Path) -> None:
         return
     if zipfile.is_zipfile(path):
         check_zip(path)
+    path, ext = prepared(ctx, path, ext)
     data = gotenberg.libreoffice(ctx.settings.GOTENBERG_URL, path, f"documento.{ext}", lo_fields(OfficeOptions(), None))
     dst.write_bytes(data)
     select_pages(dst, "todas", ctx.plan.pdf_pages)

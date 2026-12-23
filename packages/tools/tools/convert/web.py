@@ -21,6 +21,8 @@ from pathlib import Path
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name, run_engine, zip_files
 from tools.convert.docling_util import convert, subset_pdf
+from tools.convert.enderezar import straighten
+from tools.convert.estructura import join_tables
 from tools.pdf.abrir import pdfium_doc
 from tools.pdf.common import with_batch_zip
 
@@ -245,8 +247,10 @@ def run_markdown(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(ctx.inputs), None)
         src, _ = subset_pdf(ctx, inp.path, o.paginas, n)
         ocr, languages = _ocr(ctx)
+        src = straighten(src, ctx.work) if ocr else src
         with_images = o.imagenes == "incluidas"
         doc = convert(src, ocr, languages, pictures=with_images, scale=2.0)
+        join_tables(doc)
         stem = Path(inp.name).stem or "documento"
         layers = _layers(o.quitar_encabezados)
         work = ctx.work / f"md-{n}"
@@ -287,7 +291,9 @@ def run_html(ctx: ToolContext) -> list[dict]:
             page = fixed_html(fixed_pages(ctx, src, work), stem, ctx.locale)
         else:
             ocr, languages = _ocr(ctx)
+            src = straighten(src, ctx.work) if ocr else src
             doc = convert(src, ocr, languages, pictures=True, scale=2.0)
+            join_tables(doc)
             page = with_lang(doc.export_to_html(image_mode=ImageRefMode.EMBEDDED, html_lang=ctx.locale,
                                                 included_content_layers=_layers(True)), ctx.locale)
         name = derived_name(inp.name, "", "html")
@@ -320,7 +326,9 @@ def run_epub(ctx: ToolContext) -> list[dict]:
             fixed_epub(fixed_pages(ctx, src, work), epub, stem, ctx.locale)
         else:
             ocr, languages = _ocr(ctx)
+            src = straighten(src, ctx.work) if ocr else src
             doc = convert(src, ocr, languages, pictures=True, scale=2.0)
+            join_tables(doc)
             flowing_epub(doc.export_to_html(image_mode=ImageRefMode.EMBEDDED, html_lang=ctx.locale,
                                             included_content_layers=_layers(True)), epub, stem, ctx.locale)
         if not epub.exists():
