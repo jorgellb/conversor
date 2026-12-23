@@ -15,7 +15,7 @@ for model in "$@"; do
   dir="$dest/faster-whisper-$model"
   mkdir -p "$dir"
   for file in config.json tokenizer.json vocabulary.txt model.bin; do
-    curl -fsSL --retry 3 -o "$dir/$file" "https://huggingface.co/Systran/faster-whisper-$model/resolve/$rev/$file"
+    curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o "$dir/$file" "https://huggingface.co/Systran/faster-whisper-$model/resolve/$rev/$file"
   done
   echo "$sha  $dir/model.bin" | sha256sum -c -
 done

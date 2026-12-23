@@ -11,11 +11,11 @@ repo=onnx-community/Kokoro-82M-v1.0-ONNX
 rev=1939ad2a8e416c0acfeecc08a694d14ef25f2231
 base="https://huggingface.co/$repo/resolve/$rev"
 mkdir -p "$dest/voices"
-curl -fsSL --retry 3 -o "$dest/model.onnx" "$base/onnx/model.onnx"
-curl -fsSL --retry 3 -o "$dest/tokenizer.json" "$base/tokenizer.json"
+curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o "$dest/model.onnx" "$base/onnx/model.onnx"
+curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o "$dest/tokenizer.json" "$base/tokenizer.json"
 # Español: ef_dora (mujer), em_alex y em_santa (hombre). Inglés de EE. UU.: af_heart y af_bella (mujer), am_michael (hombre).
 for voice in ef_dora em_alex em_santa af_heart af_bella am_michael; do
-  curl -fsSL --retry 3 -o "$dest/voices/$voice.bin" "$base/voices/$voice.bin"
+  curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o "$dest/voices/$voice.bin" "$base/voices/$voice.bin"
 done
 cat > "$dest/SHA256SUMS" <<SUMS
 8fbea51ea711f2af382e88c833d9e288c6dc82ce5e98421ea61c058ce21a34cb  $dest/model.onnx

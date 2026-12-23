@@ -37,14 +37,17 @@ def test_readpst_comes_alone_from_its_own_stage():
 
 
 def test_build_downloads_survive_a_network_cut():
-    """Cada descarga de curl al construir las imágenes reintenta (D-307), y la precarga de Tectonic, que baja paquetes de
+    """Cada descarga de curl al construir las imágenes y en la CI reintenta (D-307), también tras un corte a medias (sin
+    `--retry-all-errors`, un error 92 de HTTP/2 al bajar Kokoro dejó la CI sin pasar las pruebas), y la precarga de Tectonic, que baja paquetes de
     LaTeX de la red al compilar, rehace cada compilación con lo ya bajado en vez de tumbar la imagen (D-320)."""
-    files = [ROOT / "workers/Dockerfile", ROOT / "apps/web/Dockerfile", *sorted((ROOT / "infra").glob("*/fetch.sh"))]
+    files = [ROOT / "workers/Dockerfile", ROOT / "apps/web/Dockerfile", *sorted((ROOT / "infra").glob("*/fetch*.sh")),
+             *sorted((ROOT / ".github/workflows").glob("*.yml"))]
     calls = []
     for f in files:
         text = re.sub(r"\\\n", " ", f.read_text(encoding="utf-8"))
-        calls += [(f"{f.parent.name}/{f.name}", m.group(0)) for m in re.finditer(r"\bcurl\s+-[^\n&|;]*", text)]
-    assert any(name == "tectonic/fetch.sh" for name, _ in calls) and len(calls) >= 10  # el analizador ve las descargas
+        calls += [(f"{f.parent.name}/{f.name}", m.group(0)) for m in re.finditer(r"\bcurl\s+-[^\n&|;]*", text)
+                  if "http://127.0.0.1" not in m.group(0)]  # en la CI, esperar a un servicio local no es una descarga
+    assert {"tectonic/fetch.sh", "kokoro/fetch-model.sh", "workflows/ci.yml"} <= {name for name, _ in calls} and len(calls) >= 10  # el analizador ve las descargas
     assert [c for c in calls if "--retry " not in c[1] or "--retry-all-errors" not in c[1]] == []
     precarga = (ROOT / "infra/tectonic/precarga.sh").read_text(encoding="utf-8")
     compiles = [line.strip() for line in precarga.splitlines() if '"$exe" -X compile' in line]

@@ -9,7 +9,7 @@ repo=Qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q
 rev=faf4aa4225822f3bc6376869cb1164e8e3feedd0
 mkdir -p "$dest"
 for file in config.json special_tokens_map.json tokenizer_config.json tokenizer.json model_optimized.onnx; do
-  curl -fsSL --retry 3 -o "$dest/$file" "https://huggingface.co/$repo/resolve/$rev/$file"
+  curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o "$dest/$file" "https://huggingface.co/$repo/resolve/$rev/$file"
 done
 cat > "$dest/SHA256SUMS" <<SUMS
 634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99  $dest/model_optimized.onnx
