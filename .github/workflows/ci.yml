@@ -152,7 +152,10 @@ jobs:
           uv pip install --python .venv -r pyproject.toml --extra pdf --extra ocr --extra dev --extra convert
       - name: Pruebas con Docling
         # imagen-a-excel (F3, lote C): Docling sobre imágenes, sin IA (el camino con IA va en el job python).
-        run: .venv/bin/pytest -q tests/test_desde_pdf_docling.py tests/test_imagen_excel_docling.py -p no:cacheprovider
+        # Todas las que se omiten sin Docling (tests/test_dockerfile.py lo comprueba): en el job python no se ejecutan.
+        run: |
+          .venv/bin/pytest -q -rs -p no:cacheprovider tests/test_desde_pdf_docling.py tests/test_imagen_excel_docling.py tests/test_pdf_a_word_calidad.py \
+            tests/test_pdf_a_ppt_calidad.py tests/test_pdf_a_excel_calidad.py tests/test_entradas_hostiles_retoques.py
 
   web:
     runs-on: ubuntu-24.04

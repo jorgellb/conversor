@@ -53,3 +53,11 @@ def test_build_downloads_survive_a_network_cut():
     compiles = [line.strip() for line in precarga.splitlines() if '"$exe" -X compile' in line]
     online = [line for line in compiles if "--only-cached" not in line]
     assert len(online) >= 2 and all(line.startswith('retry "$exe"') for line in online)
+
+
+def test_every_docling_suite_runs_in_ci():
+    """El job python no instala Docling: lo que se omite sin él tiene que estar en el job docling, o no se prueba en ningún sitio."""
+    job = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8").split("\n  docling:\n", 1)[1].split("\n  web:\n", 1)[0]
+    need = {f"tests/{f.name}" for f in (ROOT / "tests").glob("test_*.py") if re.search(r"""importorskip\(["']docling""", f.read_text(encoding="utf-8"))}
+    assert "tests/test_desde_pdf_docling.py" in need and f"tests/{Path(__file__).name}" not in need
+    assert sorted(f for f in need if f not in job) == []
