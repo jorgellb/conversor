@@ -61,10 +61,12 @@ def resolve_owner(authorization: str | None, session: Session, settings: Setting
         session.execute(insert(Profile).values(user_id=user_id, plan_id="free", locale="es").on_conflict_do_nothing())
         profile = session.get(Profile, user_id)
     email = claims.get("email")
-    is_admin = claims.get("role") == "admin" or (email is not None and email in settings.admin_emails)
     # Better Auth exige verificar el correo antes de entrar (requireEmailVerification) y el JWT lo lleva siempre
     # (`definePayload` de apps/web/src/lib/auth.ts); sin la reclamación no se da por verificado (D-275).
     verified = claims.get("email_verified") is True
+    # ADMIN_EMAILS solo con el correo verificado: un correo escrito y sin confirmar (alta con Google sin verificar, el
+    # administrador aún sin registrar tras el despliegue) no puede dar el panel. El rol de Better Auth va aparte.
+    is_admin = claims.get("role") == "admin" or (verified and email is not None and email in settings.admin_emails)
     from core.plans import effective_plan_id
 
     return Owner(type="user", id=user_id, plan_id=effective_plan_id(profile), is_admin=is_admin, email=email, email_verified=verified)
