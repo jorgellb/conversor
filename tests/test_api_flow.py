@@ -89,9 +89,15 @@ def test_invalid_options(api, anon_token, tus_upload, fixtures_dir):
     assert resp.json()["error"]["code"] == "INVALID_OPTIONS"
 
 
-def test_heavy_quota_for_anonymous(api, anon_token, tus_upload, fixtures_dir, monkeypatch):
+def test_heavy_quota_for_anonymous(api, anon_token, tus_upload, fixtures_dir, monkeypatch, services):
     """Anónimos: 2 tareas pesadas al día. La tercera falla con QUOTA_EXCEEDED antes de procesar."""
+    from sqlalchemy import create_engine, text
+
     from app.routers import jobs as jobs_router
+
+    # La cuota también cuenta por IP, y todas las pruebas salen de la misma: lo que gasten las anteriores no cuenta aquí.
+    with create_engine(services["db_url"]).begin() as conn:
+        conn.execute(text("DELETE FROM usage_daily WHERE owner_type = 'ip'"))
 
     calls = []
     monkeypatch.setitem(jobs_router.ENQUEUE, "fn", lambda job, sealed, spec: calls.append(job.id))

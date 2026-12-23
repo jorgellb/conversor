@@ -303,7 +303,7 @@ def run_compress(ctx: ToolContext) -> list[dict]:
             return _remux_original(ctx, n, inp, demuxer, video, audio, duration, ext, suffix, t["not_smaller"])
         dst, name = _finish(ctx, tmp, inp, suffix, out_ext)
         note = t["compressed"].format(codec=CODEC_NAME[codec], before=_size(before), after=_size(after),
-                                      pct=round(100 * (1 - after / before)))
+                                      pct=min(99, round(100 * (1 - after / before))))
         return {"path": str(dst), "name": name, "note": note + (f" {t['mp4']}" if out_ext != ext else "")}
 
     return _batch(ctx, each, "videos-comprimidos.zip")

@@ -291,7 +291,7 @@ async function compressOne(file: InFile, o: ComprimirGlbOptions, env: GlbEnv): P
       ? { name, bytes: file.bytes, mime: GLB_MIME, note: t.noGain }
       : { name: file.name, bytes: file.bytes, mime: "model/gltf+json", note: t.noGain };
   }
-  const pct = Math.round((1 - bytes.length / file.bytes.length) * 100);
+  const pct = Math.min(99, Math.round((1 - bytes.length / file.bytes.length) * 100));
   if (pct > 0)
     notes.unshift(t.result(humanSize(file.bytes.length, env.locale), humanSize(bytes.length, env.locale), pct));
   return { name, bytes, mime: GLB_MIME, note: notes.join(" ") };

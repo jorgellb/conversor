@@ -75,7 +75,7 @@ def _run_to_bgcode(ctx: ToolContext) -> list[dict]:
         dst = ctx.output(name)
         dst.write_bytes(data)
         outputs.append({"path": str(dst), "name": name, "note": t["to_bgcode"].format(
-            before=_size(len(text)), after=_size(len(data)), pct=max(0, round(100 * (1 - len(data) / max(1, len(text))))),
+            before=_size(len(text)), after=_size(len(data)), pct=min(99, max(0, round(100 * (1 - len(data) / max(1, len(text)))))),
             thumbs=len(doc.thumbnails))})
     return with_batch_zip(ctx, outputs, "gcode-binario.zip")
 

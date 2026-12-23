@@ -10,12 +10,12 @@ import shutil
 from pathlib import Path
 
 import pikepdf
-from PIL import Image
+from PIL import Image, ImageChops
 from pikepdf import Name, PdfImage
 
 from core.errors import ErrorCode
 from tools.base import ToolContext, derived_name
-from tools.pdf import raster
+from tools.pdf import muestras, raster
 from tools.pdf.abrir import pdfium_doc
 from tools.pdf.common import open_pdf, with_batch_zip
 
@@ -63,25 +63,60 @@ def _iter_image_objects(pdf: pikepdf.Pdf):
                     stack.append(xobj.get("/Resources"))
 
 
+PLAIN = ("/DeviceRGB", "/DeviceGray", "/ICCBased")
+NOT_PHOTO = {"/JBIG2Decode", "/CCITTFaxDecode", "/JPXDecode"}
+
+
+def _pixels(xobj: pikepdf.Stream, gray: bool) -> Image.Image | None:
+    """La imagen lista para recomprimir en su mismo espacio de color (RGB, gris o CMYK), o None si es mejor no tocarla."""
+    filters, space = set(muestras.filters_of(xobj)), xobj.get("/ColorSpace")
+    if filters & NOT_PHOTO or int(xobj.get("/BitsPerComponent", 8)) != 8:
+        return None
+    if muestras.is_cmyk(space):
+        return muestras.shown(xobj) if gray else muestras.inks(xobj)
+    pimg = PdfImage(xobj)
+    if "/Decode" in xobj or pimg.indexed or pimg.is_separation or pimg.is_device_n or pimg.colorspace not in PLAIN:
+        return None
+    img = pimg.as_pil_image()
+    if img.mode in ("RGBA", "LA"):  # la transparencia sigue aparte, en su /SMask
+        img = img.convert(img.mode[:-1])
+    return img if img.mode in ("RGB", "L") else None
+
+
+def _shrink_mask(xobj: pikepdf.Stream, max_side: int | None) -> bool:
+    """La transparencia de una imagen a la misma resolución máxima, sin pérdida."""
+    mask = xobj.get("/SMask")
+    if not max_side or not isinstance(mask, pikepdf.Stream) or int(mask.get("/BitsPerComponent", 8)) != 8 or "/Decode" in mask:
+        return False
+    size = int(mask.Width), int(mask.Height)
+    if max(size) <= max_side or set(muestras.filters_of(mask)) - {"/FlateDecode"}:
+        return False
+    ratio = max_side / max(size)
+    img = muestras.shown(mask).convert("L").resize((max(1, int(size[0] * ratio)), max(1, int(size[1] * ratio))), Image.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    data = _png_idat(buf.getvalue())
+    if len(data) >= len(mask.read_raw_bytes()):
+        return False
+    mask.write(data, filter=Name.FlateDecode, decode_parms=_predictor(img.width))
+    mask.Width, mask.Height = img.size
+    return True
+
+
 def _recompress_image(xobj: pikepdf.Stream, max_side: int | None, quality: int | None, gray: bool, jpx: bool) -> bool:
-    if "/SMask" in xobj or "/Mask" in xobj or xobj.get("/ImageMask", False) or "/Decode" in xobj:
+    soft = xobj.get("/SMask")
+    # Con un color que hace de transparente, o con el fondo ya mezclado (/Matte), un JPEG dejaría un halo.
+    if xobj.get("/ImageMask", False) or isinstance(xobj.get("/Mask"), pikepdf.Array) or (isinstance(soft, pikepdf.Stream) and "/Matte" in soft):
         return False
     try:
-        pimg = PdfImage(xobj)
-        if pimg.bits_per_component != 8 or pimg.indexed or pimg.is_separation or pimg.is_device_n:
-            return False
-        if pimg.colorspace not in ("/DeviceRGB", "/DeviceGray", "/ICCBased"):
-            return False
-        filters = pimg.filters
-        if any(f in ("/JBIG2Decode", "/CCITTFaxDecode", "/JPXDecode") for f in filters):
-            return False
-        img = pimg.as_pil_image()
-    except (pikepdf.PdfError, NotImplementedError, ValueError, OSError):
-        return False
-    if img.mode not in ("RGB", "L"):
+        masked = _shrink_mask(xobj, max_side) if quality else False
+        img = _pixels(xobj, gray)
+        if img is None:
+            return (gray and _gray_other(xobj)) or masked
+    except Exception:  # noqa: BLE001 - dañada, o con un códec que nadie lee: se queda como está
         return False
     if quality is None:
-        return gray and img.mode != "L" and _gray_lossless(xobj, img, filters)
+        return gray and img.mode != "L" and _gray_lossless(xobj, img, muestras.filters_of(xobj))
     original_size = len(xobj.read_raw_bytes())
     changed = False  # a petición: se guarda aunque ocupe más
     if max_side and max(img.size) > max_side:
@@ -91,22 +126,49 @@ def _recompress_image(xobj: pikepdf.Stream, max_side: int | None, quality: int |
         img = img.convert("L")
         changed = True
     buf = io.BytesIO()
-    if jpx:
+    if jpx and img.mode != "CMYK":
         img.save(buf, format="JPEG2000", quality_mode="rates", quality_layers=[max(5, int(100 / max(quality, 1) * 4))])
         filt = Name.JPXDecode
     else:
-        img.save(buf, format="JPEG", quality=quality, optimize=True, progressive=False)
+        # Pillow invierte las tintas al guardar; dentro de un PDF van al derecho.
+        (ImageChops.invert(img) if img.mode == "CMYK" else img).save(buf, format="JPEG", quality=quality, optimize=True, progressive=False)
         filt = Name.DCTDecode
     data = buf.getvalue()
     if not changed and len(data) >= original_size * 0.95:
-        return False
+        return masked
     xobj.write(data, filter=filt)
     xobj.Width, xobj.Height = img.width, img.height
     xobj.BitsPerComponent = 8
-    xobj.ColorSpace = Name.DeviceGray if img.mode == "L" else Name.DeviceRGB
-    for key in ("/DecodeParms", "/Interpolate"):
+    if changed:  # si no, se queda con su espacio: el perfil de color de la foto va en él
+        xobj.ColorSpace = Name.DeviceGray
+    for key in ("/DecodeParms", "/Interpolate", "/Decode"):
         if key in xobj:
             del xobj[key]
+    return True
+
+
+def _predictor(width: int) -> pikepdf.Dictionary:
+    return pikepdf.Dictionary(Predictor=15, Colors=1, BitsPerComponent=8, Columns=width)
+
+
+def _gray_other(xobj: pikepdf.Stream) -> bool:
+    """«Imágenes a gris» también para paletas, tintas planas y JPEG 2000, que se quedaban en color."""
+    img = muestras.shown(xobj)
+    if img.mode in ("1", "L", "I;16"):
+        return False
+    photo = "/JPXDecode" in muestras.filters_of(xobj)
+    buf = io.BytesIO()
+    img.convert("L").save(buf, **({"format": "JPEG", "quality": 90} if photo else {"format": "PNG"}), optimize=True)
+    for key in ("/DecodeParms", "/Decode"):
+        if key in xobj:
+            del xobj[key]
+    if photo:
+        xobj.write(buf.getvalue(), filter=Name.DCTDecode)
+    else:
+        xobj.write(_png_idat(buf.getvalue()), filter=Name.FlateDecode, decode_parms=_predictor(img.width))
+    xobj.Width, xobj.Height = img.size
+    xobj.BitsPerComponent = 8
+    xobj.ColorSpace = Name.DeviceGray
     return True
 
 
@@ -125,10 +187,11 @@ def _gray_lossless(xobj: pikepdf.Stream, img: Image.Image, filters) -> bool:
     else:
         buf = io.BytesIO()
         img.convert("L").save(buf, format="PNG", optimize=True)
-        xobj.write(_png_idat(buf.getvalue()), filter=Name.FlateDecode,
-                   decode_parms=pikepdf.Dictionary(Predictor=15, Colors=1, BitsPerComponent=8, Columns=img.width))
+        xobj.write(_png_idat(buf.getvalue()), filter=Name.FlateDecode, decode_parms=_predictor(img.width))
     xobj.BitsPerComponent = 8
     xobj.ColorSpace = Name.DeviceGray
+    if "/Decode" in xobj:
+        del xobj["/Decode"]
     return True
 
 
@@ -334,7 +397,7 @@ def run(ctx: ToolContext) -> list[dict]:
         else:
             texts = NOTES.get(ctx.locale, NOTES["es"])
             parts = [texts["smaller" if after < before else "larger"].format(
-                before=_size(before, ctx.locale), after=_size(after, ctx.locale), saved=round(100 * (before - after) / before) if before else 0)]
+                before=_size(before, ctx.locale), after=_size(after, ctx.locale), saved=min(99, round(100 * (before - after) / before)) if before else 0)]
             note = " ".join(parts + [texts[key] for key in ("pdfa", "tags") if stats.get(key)])
         outputs.append({"path": str(dst), "name": derived_name(inp.name, "-comprimido", "pdf"), "note": note})
     return with_batch_zip(ctx, outputs, "comprimidos.zip")

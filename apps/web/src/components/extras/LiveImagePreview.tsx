@@ -85,7 +85,7 @@ export function LiveImagePreview({
   const busy = live.busy;
   const failed = !busy && live.error !== null;
   const compare = !before.broken && !!beforeUrl;
-  const saving = output && input.size ? Math.round((1 - output.bytes.length / input.size) * 100) : null;
+  const saving = output && input.size ? Math.min(99, Math.round((1 - output.bytes.length / input.size) * 100)) : null;
   const dims = (d: Dims | null) => (d ? ` · ${t("pixels", { width: d.width, height: d.height })}` : "");
   return (
     <figure

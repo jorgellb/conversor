@@ -14,6 +14,7 @@ from pikepdf import Name
 
 CMYK = ("/DeviceCMYK", "/CalCMYK")
 INKS = ("/Separation", "/DeviceN")
+INVERTED = [1.0, 0.0] * 4  # el /Decode de los JPEG de Photoshop
 
 
 def filters_of(xobj: pikepdf.Stream) -> list[str]:
@@ -74,6 +75,21 @@ def shown(xobj: pikepdf.Stream) -> Image.Image:
     return _from_pdfium(xobj)
 
 
+def inks(xobj: pikepdf.Stream) -> Image.Image:
+    """Una imagen CMYK de 8 bits con sus tintas de verdad (0 es papel), sin pasar por RGB."""
+    img = pikepdf.PdfImage(xobj).as_pil_image()
+    if img.mode != "CMYK":
+        raise ValueError("no es CMYK")
+    if "/DCTDecode" not in filters_of(xobj):
+        return img
+    decode = xobj.get("/Decode")
+    if decode is None:
+        return ImageChops.invert(img)  # Pillow la ha leído como invertida y no lo está
+    if [float(v) for v in decode] == INVERTED:
+        return img
+    raise ValueError("/Decode poco común")
+
+
 def with_alpha(xobj: pikepdf.Stream, img: Image.Image) -> Image.Image:
     """La imagen con la transparencia que le da el PDF (/SMask o /Mask), si tiene."""
     if "A" in img.getbands() or "transparency" in img.info:
@@ -105,7 +121,7 @@ def print_jpeg(xobj: pikepdf.Stream) -> bytes:
     como los de Photoshop), sale byte a byte; si no, se vería en negativo y se guarda invertido, sin salir de CMYK."""
     data = xobj.read_raw_bytes()
     decode = xobj.get("/Decode")
-    if decode is not None and [float(v) for v in decode] == [1, 0] * 4:
+    if decode is not None and [float(v) for v in decode] == INVERTED:
         return data
     img = Image.open(io.BytesIO(data))
     if img.mode != "CMYK" or decode is not None:
@@ -116,7 +132,7 @@ def print_jpeg(xobj: pikepdf.Stream) -> bytes:
     if isinstance(space, pikepdf.Array) and space[0] == Name.ICCBased:
         extra["icc_profile"] = space[1].read_bytes()
     buf = io.BytesIO()
-    ImageChops.invert(img).save(buf, format="JPEG", quality=95, subsampling=0, **extra)
+    inks(xobj).save(buf, format="JPEG", quality=95, subsampling=0, **extra)
     return buf.getvalue()
 
 

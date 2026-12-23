@@ -625,7 +625,7 @@ export function ToolRunner({
       : 0;
   const saving =
     state.kind === "done" && state.inputSize > 0 && outputSize > 0 && outputSize < state.inputSize
-      ? Math.round((1 - outputSize / state.inputSize) * 100)
+      ? Math.min(99, Math.round((1 - outputSize / state.inputSize) * 100)) // «100 % menos» no puede ser
       : 0;
   // Lo que no se va a rehacer por su tamaño se sabe al elegirlo: en vez del recuadro, una línea (D-318, D-319).
   const liveFiles = liveInputs(files);
