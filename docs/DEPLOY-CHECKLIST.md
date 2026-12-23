@@ -102,7 +102,10 @@ Marca cada punto en el VPS. Lo que no se pueda hacer queda como pendiente en `PR
 - [ ] Desde `workeroffice`, la misma petición con `HTTPS_PROXY=http://egressweb:4750` sale, y hacia `http://10.0.0.1/` o `http://169.254.169.254/` la niega `egressweb`.
 - [ ] `web-a-pdf` con una página pública y con un enlace a un PDF devuelve el PDF; con `http://127.0.0.1/` la API responde `INVALID_OPTIONS`.
 - [ ] `gotenbergweb` no responde desde `api` ni desde los workers que no son `workeroffice` (solo está en `webrender`).
-- [ ] `GET https://api.{{DOMINIO}}/readyz` responde 200 con `secrets: ok` en `api` y `apiint`.
+- [ ] `GET https://api.{{DOMINIO}}/readyz` responde 200 con `{"ok": true}` y nada más: en producción eso ya incluye que `api`
+      no ve secretos que no le tocan (si no, 503 y el motivo en el log de `api`, «/readyz: no listo»). En la terminal de
+      `apiint`, `python -c "import httpx; print(httpx.get('http://127.0.0.1:8001/readyz').text)"` da el detalle, con
+      `secrets: ok`, el disco, las colas, Gotenberg y `pg_dump`.
 - [ ] Una descarga con el token cambiado devuelve 403 y `files.` envía las cabeceras de 4.4.
 - [ ] `workersignverify` descarga la lista de confianza de la UE al arrancar: en su log, «lista de confianza de la UE
       actualizada» con unos 30 países, y `/srv/eutl/actual.json` existe; verificar-firmas-pdf con un PDF firmado con un

@@ -116,7 +116,8 @@ def create_app() -> FastAPI:
         body = {"error": {"code": code, "message": message(code, locale_of(request))}}
         return JSONResponse(body, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
-    for module in (health, tools, session, jobs, me, panel, admin, billing, share, signreq, ai, imports):
+    app.include_router(health.make_router(internal=False))
+    for module in (tools, session, jobs, me, panel, admin, billing, share, signreq, ai, imports):
         app.include_router(module.router)
     return app
 

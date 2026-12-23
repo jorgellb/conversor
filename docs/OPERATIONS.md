@@ -36,7 +36,8 @@ actualiza también `CLOUDFLARE_IP_RANGES` (o `packages/core/core/clientip.py`).
 
 ## Disco lleno
 
-1. `/readyz` y `/es/admin` muestran uso, reservas y guarda.
+1. `/es/admin` muestra uso, reservas y guarda; también el `/readyz` de `apiint`, desde su terminal en Coolify:
+   `python -c "import httpx; print(httpx.get('http://127.0.0.1:8001/readyz').text)"` (el público solo dice si está listo).
 2. Lanza la purga desde el panel (o espera a `cleanup_expired`).
 3. Si sigue lleno, baja `FILE_TTL_USER_HOURS` temporalmente o amplía el volumen. Las herramientas de navegador siguen
    funcionando mientras la guarda está activa.

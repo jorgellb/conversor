@@ -291,7 +291,7 @@ def create_internal_app() -> FastAPI:
                 registry: Registry = Depends(registry_dep)):
         return overview_data(session, r, settings, registry)
 
-    app.include_router(health.router)
+    app.include_router(health.make_router(internal=True))
     return app
 
 

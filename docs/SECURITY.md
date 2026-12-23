@@ -3,7 +3,10 @@
 ## Matriz de secretos (12.1)
 
 Definida en `packages/core/core/envguard.py`. `/readyz` falla en producción si un contenedor ve una variable que no le
-toca; un worker en esa situación no arranca (código 78).
+toca; un worker en esa situación no arranca (código 78). En producción, el `/readyz` público solo responde `{"ok": true}` o
+`{"ok": false}`: qué variables sobran, el disco, las colas y Gotenberg los dice el de `apiint` (sin dominio, solo en la red
+interna) y, si algo falla, el log del contenedor. El resultado se guarda 5 segundos, así que llamarlo sin parar no abre
+conexiones.
 
 | Contenedor | Secretos permitidos |
 | --- | --- |
