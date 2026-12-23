@@ -211,15 +211,6 @@ def _create(session: Session, settings: Settings, r, owner: Owner, body: Request
         if not _take(r, _recipient_key(s.email), signreq.INVITES_PER_RECIPIENT_DAY):
             raise AppError(ErrorCode.RATE_LIMITED, status=429, detail="request_recipient")
         taken.append(_recipient_key(s.email))
-    # Los sellos de la solicitud (uno por firmante, el final y el del certificado) cuentan para la cuenta desde ya.
-    from tools.sign import firmar
-
-    seals = len(body.signers) + 2
-    try:
-        firmar.reserve_account(settings, ("user", owner.id), seals)
-    except AppError as exc:
-        raise AppError(ErrorCode.QUOTA_EXCEEDED, status=429, detail="seal_account_limit") from exc
-
     now = datetime.now(timezone.utc)
     filename = sanitize_filename(output.filename or "documento.pdf")
     req = SignatureRequest(
@@ -228,13 +219,22 @@ def _create(session: Session, settings: Settings, r, owner: Owner, body: Request
         message=body.message.strip() or None, sequential=body.sequential, locale=body.locale, owner_email=owner.email.lower(),
         original_sha256=job.inputs[0].sha256 if job.inputs else None, document_sha256=output.sha256, final_files=[],
         final_attempts=0)
-    session.add(req)
-    session.flush()
     folder = signreq.request_dir(settings, req)
-    folder.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(output.path, folder / filename)
     effects = signreq.Effects()
+    # Los sellos de la solicitud (uno por firmante, el final y el del certificado) cuentan para la cuenta desde ya.
+    from tools.sign import firmar
+
+    seals = len(body.signers) + 2
     try:
+        firmar.reserve_account(settings, ("user", owner.id), seals)
+    except AppError as exc:
+        raise AppError(ErrorCode.QUOTA_EXCEEDED, status=429, detail="seal_account_limit") from exc
+    # Desde la reserva, todo dentro del `try`: un disco lleno al copiar también devuelve los sellos y quita la carpeta.
+    try:
+        session.add(req)
+        session.flush()
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(output.path, folder / filename)
         signers = []
         for i, (planned_signer, s) in enumerate(zip(planned, body.signers)):
             signer = Signer(id=uuid.uuid4(), request_id=req.id, email=s.email, name=s.name, sign_order=i,
