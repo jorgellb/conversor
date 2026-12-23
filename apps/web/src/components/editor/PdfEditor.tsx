@@ -253,7 +253,7 @@ export function PdfEditor({
   const [author, setAuthor] = useState("");
   const xfdfInput = useRef<HTMLInputElement>(null);
   const [xfdfError, setXfdfError] = useState(false);
-  // Redacción (A.6): color del recuadro, texto opcional, términos que deben desaparecer y texto de PDFium para buscar.
+  // Censurar (A.6): color del recuadro, texto opcional, términos que deben desaparecer y texto de PDFium para buscar.
   const [redactColor, setRedactColor] = useState("#000000");
   const [redactLabel, setRedactLabel] = useState("");
   const [redactMethod, setRedactMethod] = useState<"rasterizar" | "eliminar">("rasterizar");

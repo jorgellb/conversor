@@ -29,7 +29,7 @@ Códigos estables que devuelven la API (`error.code`) y las herramientas de nave
 | `AI_CONSENT_REQUIRED` | Para usar la IA, acepta antes el aviso de la herramienta. | To use AI, first accept the tool's notice. |
 | `AI_BUDGET_EXHAUSTED` | La IA ha llegado hoy a su límite de uso. | AI has reached today's usage limit. |
 | `AI_UNAVAILABLE` | La IA no está disponible ahora mismo: vuelve a intentarlo en unos minutos. | AI is not available right now: try again in a few minutes. |
-| `REDACTION_FAILED` | La comprobación de la redacción ha fallado y, por seguridad, no se entrega el resultado. Vuelve a intentarlo rasterizando las páginas afectadas. | The redaction check failed, so for safety the result is not delivered. Try again rasterising the affected pages. |
+| `REDACTION_FAILED` | No se ha podido comprobar que lo tapado ya no está en el archivo y, por seguridad, no se entrega el resultado. Vuelve a intentarlo rasterizando las páginas afectadas. | The redaction check failed, so for safety the result is not delivered. Try again rasterising the affected pages. |
 | `URL_UNREACHABLE` | No se ha podido abrir esa dirección: comprueba que existe y que es pública. | That address could not be opened: check that it exists and is public. |
 | `MAIL_FAILED` | No se ha podido enviar el correo. Inténtalo de nuevo más tarde. | The email could not be sent. Please try again later. |
 | `NO_IMAGES` | El PDF no contiene imágenes que extraer con esas opciones: baja «Ignorar imágenes de menos de (px)» o convierte las páginas enteras con «PDF a JPG». | The PDF contains no images to extract with those options: lower “Ignore images smaller than (px)” or convert whole pages with “PDF to JPG”. |

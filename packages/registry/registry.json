@@ -3928,7 +3928,7 @@
     {
       "slug_es": "redactar-pdf",
       "slug_en": "redact-pdf",
-      "name_es": "Redactar PDF",
+      "name_es": "Censurar PDF",
       "name_en": "Redact PDF",
       "summary_es": "Tapa de forma segura nombres, DNI, IBAN y otros datos: desaparecen del archivo, no solo de la vista.",
       "summary_en": "Securely black out names, ID numbers, IBANs and other data: they are removed from the file, not just hidden.",
@@ -3956,6 +3956,7 @@
         "proteger-pdf"
       ],
       "canonical_of": null,
+      "path_es": "censurar-pdf",
       "ai": false,
       "ai_option": null,
       "options_schema": {

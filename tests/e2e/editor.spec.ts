@@ -152,7 +152,9 @@ test("PDF con contraseña en una herramienta de navegador (D-17)", async ({ page
   expect(out.getPage(0).getRotation().angle).toBe(90);
 });
 
-test("redactar-pdf: buscar, redactar todas las coincidencias y comprobar el resultado", async ({ page }) => {
+test("Censurar PDF (redactar-pdf): buscar, tapar todas las coincidencias y comprobar el resultado", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1400, height: 1400 });
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -161,16 +163,16 @@ test("redactar-pdf: buscar, redactar todas las coincidencias y comprobar el resu
   p1.drawText("DNI 12345678Z", { x: 40, y: 300, size: 12, font });
   doc.addPage([400, 400]).drawText("Segunda hoja sin datos", { x: 40, y: 330, size: 14, font });
   const sent = watchUploads(page);
-  await page.goto("/es/redactar-pdf");
+  await page.goto("/es/censurar-pdf");
   await page
     .locator('input[type="file"][accept=".pdf"]')
     .setInputFiles({ name: "cliente.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
-  await expect(page.getByRole("heading", { name: "Redacción" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Qué tapar y cómo" })).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("Buscar texto").fill("juan perez");
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
   await expect(page.getByText("1 coincidencia")).toBeVisible();
-  await page.getByRole("button", { name: "Redactar todas las coincidencias" }).click();
-  await page.getByRole("button", { name: "Redactar los patrones marcados" }).click();
+  await page.getByRole("button", { name: "Tapar todas las coincidencias" }).click();
+  await page.getByRole("button", { name: "Tapar los patrones marcados" }).click();
   await expect(page.getByRole("button", { name: "Quitar el área" })).toHaveCount(2);
   const bytes = await saveAndDownload(page);
   const text = await pdfText(bytes);
@@ -180,7 +182,7 @@ test("redactar-pdf: buscar, redactar todas las coincidencias y comprobar el resu
   expect(sent).toEqual([]);
 });
 
-test("redactar-pdf: «eliminar solo el contenido bajo el área» conserva el resto del texto (D-153)", async ({
+test("Censurar PDF (redactar-pdf): «eliminar solo el contenido bajo el área» conserva el resto del texto (D-153)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1400, height: 1400 });
@@ -188,17 +190,17 @@ test("redactar-pdf: «eliminar solo el contenido bajo el área» conserva el res
   const font = await doc.embedFont(StandardFonts.Helvetica);
   doc.addPage([400, 400]).drawText("Cliente: Juan Pérez García", { x: 40, y: 330, size: 14, font });
   const sent = watchUploads(page);
-  await page.goto("/es/redactar-pdf");
+  await page.goto("/es/censurar-pdf");
   await page
     .locator('input[type="file"][accept=".pdf"]')
     .setInputFiles({ name: "cliente.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
-  await expect(page.getByRole("heading", { name: "Redacción" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Qué tapar y cómo" })).toBeVisible({ timeout: 30_000 });
   // Por defecto, rasterizar (A.6).
   await expect(page.getByLabel("rasterizar las páginas afectadas a 300 ppp")).toBeChecked();
   await page.getByLabel("eliminar solo el contenido bajo el área").check();
   await page.getByLabel("Buscar texto").fill("juan perez");
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
-  await page.getByRole("button", { name: "Redactar todas las coincidencias" }).click();
+  await page.getByRole("button", { name: "Tapar todas las coincidencias" }).click();
   const bytes = await saveAndDownload(page);
   const text = await pdfText(bytes);
   expect(text[0]).not.toContain("Juan");

@@ -57,7 +57,7 @@ type MessageFormatElement = ReturnType<IntlMessageFormat["getAst"]>[number];
 
 describe("registro y mensajes", () => {
   it("los slugs son únicos por idioma y no chocan con las páginas fijas", () => {
-    const tools = (registry as { tools: { slug_es: string; slug_en: string }[] }).tools;
+    const tools = (registry as { tools: { slug_es: string; slug_en: string; path_es?: string }[] }).tools;
     const fixed = [
       "precios",
       "privacidad",
@@ -83,7 +83,8 @@ describe("registro y mensajes", () => {
       "pdf-converter",
       "file-converter",
     ];
-    const es = tools.map((t) => t.slug_es);
+    // Con la dirección propia de las que han cambiado de nombre, y también la de antes, que redirige a ella.
+    const es = tools.flatMap((t) => (t.path_es ? [t.slug_es, t.path_es] : [t.slug_es]));
     const en = tools.map((t) => t.slug_en);
     expect(new Set(es).size).toBe(es.length);
     expect(new Set(en).size).toBe(en.length);

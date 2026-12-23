@@ -202,7 +202,8 @@ def tools() -> str:
         if t.get("canonical_of"):
             state += f", alias de `{t['canonical_of']}`"
         page = "no aplica (alias)" if t.get("canonical_of") else content.get(t["slug_es"], "pendiente")
-        lines.append(f"| `{t['slug_es']}` / `{t['slug_en']}` | {WHERE[t['where']]} | {t['worker_group'] or '—'} | "
+        address = f" (dirección `{t['path_es']}`)" if t.get("path_es") else ""
+        lines.append(f"| `{t['slug_es']}`{address} / `{t['slug_en']}` | {WHERE[t['where']]} | {t['worker_group'] or '—'} | "
                      f"{t['cost_class']} | {t['phase']} | {state} | {', '.join(t['inputs']) or '—'} → "
                      f"{', '.join(t['outputs']) or 'pantalla'} | {page} |")
     lines += ["", "## Desactivadas y por qué (01-1, regla 7)", ""]

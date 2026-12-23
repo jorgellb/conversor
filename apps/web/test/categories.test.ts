@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { VIEW_NAMESPACES } from "../src/components/ViewMessages";
-import { CATEGORIES, TOOLS } from "../src/lib/registry";
+import { CATEGORIES, slugOf, TOOLS } from "../src/lib/registry";
 import {
   alternatePaths,
   CATEGORY_PAGES,
@@ -12,6 +12,7 @@ import {
   categoryPath,
   languageSlugs,
   STATIC_PAGES,
+  toolPath,
 } from "../src/lib/site";
 import { otherLanguagePath } from "../src/lib/language-path";
 
@@ -34,7 +35,7 @@ describe("apartados de categoría", () => {
       const slugs = Object.values(CATEGORY_PAGES).map((s) => s[locale]);
       expect(new Set(slugs).size).toBe(slugs.length);
       const taken = new Set([
-        ...TOOLS.map((t) => (locale === "en" ? t.slug_en : t.slug_es)),
+        ...TOOLS.map((t) => slugOf(t, locale)),
         ...Object.values(STATIC_PAGES).map((s) => s[locale]),
       ]);
       expect(slugs.filter((s) => taken.has(s))).toEqual([]);
@@ -72,8 +73,7 @@ describe("apartados de categoría", () => {
       const slugs = languageSlugs(locale);
       // Cada herramienta y página fija, igual que con el mapa de rutas completo (y su hreflang).
       for (const tool of TOOLS) {
-        const from = `/${locale}/${locale === "es" ? tool.slug_es : tool.slug_en}`;
-        expect(otherLanguagePath(from, slugs)).toBe(`/${other}/${other === "es" ? tool.slug_es : tool.slug_en}`);
+        expect(otherLanguagePath(toolPath(locale, tool), slugs)).toBe(toolPath(other, tool));
       }
       for (const page of Object.values(STATIC_PAGES)) {
         expect(otherLanguagePath(`/${locale}/${page[locale]}`, slugs)).toBe(`/${other}/${page[other]}`);

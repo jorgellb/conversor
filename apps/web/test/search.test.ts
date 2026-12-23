@@ -95,6 +95,24 @@ describe("buscador de la cabecera (D-312)", () => {
     expect(es.tools.some((t) => t.id === "pub-a-pdf")).toBe(false);
     expect(find("docx").tools.length).toBeGreaterThan(0);
   });
+  it.each([
+    "redactar",
+    "tachar",
+    "ocultar datos",
+    "anonimizar",
+    "redact",
+    "censurar",
+    "tapar datos",
+    "redac",
+    "redctar pdf",
+  ])("«%s» encuentra «Censurar PDF», que se llamaba «Redactar PDF»", (query) =>
+    expect(find(query).tools.find((t) => t.id === "redactar-pdf")).toMatchObject({
+      name: "Censurar PDF",
+      href: "/es/censurar-pdf",
+    }),
+  );
+  it("«redactar» también es escribir", () =>
+    expect(find("redactar").tools.map((t) => t.id)).toEqual(["redactar-pdf", "escribir-pdf"]));
   it("sin las apagadas, y las más usadas existen", () => {
     expect(es.tools.some((t) => t.id === "heic-a-pdf")).toBe(false);
     expect(es.popular).toEqual([

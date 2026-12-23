@@ -59,7 +59,7 @@ MESSAGES: dict[str, dict[str, str]] = {
                     "en": "The email could not be sent. Please try again later."},
     "URL_UNREACHABLE": {"es": "No se ha podido abrir esa dirección: comprueba que existe y que es pública.",
                         "en": "That address could not be opened: check that it exists and is public."},
-    "REDACTION_FAILED": {"es": "La comprobación de la redacción ha fallado y, por seguridad, no se entrega el resultado. Vuelve a intentarlo rasterizando las páginas afectadas.",
+    "REDACTION_FAILED": {"es": "No se ha podido comprobar que lo tapado ya no está en el archivo y, por seguridad, no se entrega el resultado. Vuelve a intentarlo rasterizando las páginas afectadas.",
                          "en": "The redaction check failed, so for safety the result is not delivered. Try again rasterising the affected pages."},
     "FILE_TOO_LARGE": {"es": "El archivo supera el tamaño máximo de tu plan.", "en": "The file exceeds your plan's size limit."},
     "TOO_MANY_FILES": {"es": "Has añadido más archivos de los que admite tu plan en una tarea.", "en": "You added more files than your plan allows per task."},

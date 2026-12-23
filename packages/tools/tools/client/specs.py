@@ -262,7 +262,7 @@ class AplanarOptions(BaseModel):
 class RedactarOptions(BaseModel):
     color: str = opt("#000000", "Color del recuadro", "Box colour", pattern=COLOR_PATTERN)
     texto: str = opt("", "Texto en el recuadro", "Text in the box", max_length=40)
-    # «Eliminar solo el contenido bajo el área» pasa las pruebas de redacción de 16.4 con texto, imágenes y vectores (D-153).
+    # «Eliminar solo el contenido bajo el área» pasa las pruebas de 16.4 con texto, imágenes y vectores (D-153).
     metodo: Literal["rasterizar", "eliminar"] = opt(
         "rasterizar", "Método", "Method",
         labels={"rasterizar": ("Rasterizar las páginas afectadas (300 ppp)", "Rasterise affected pages (300 dpi)"),
@@ -885,10 +885,10 @@ SPECS: list[ToolSpec] = [
            "Busca un texto en muchos PDF a la vez y exporta los resultados a CSV, sin subir nada.",
            "Search for text in many PDFs at once and export the results to CSV, without uploading anything.",
            phase="F2", related=("lector-pdf", "ocr-pdf")),
-    client("redactar-pdf", "redact-pdf", "Redactar PDF", "Redact PDF", RedactarOptions, PDF, PDF,
+    client("redactar-pdf", "redact-pdf", "Censurar PDF", "Redact PDF", RedactarOptions, PDF, PDF,
            "Tapa de forma segura nombres, DNI, IBAN y otros datos: desaparecen del archivo, no solo de la vista.",
            "Securely black out names, ID numbers, IBANs and other data: they are removed from the file, not just hidden.",
-           max_files=1, related=("ocr-pdf", "proteger-pdf")),
+           max_files=1, related=("ocr-pdf", "proteger-pdf"), path_es="censurar-pdf"),
     client("webp-a-pdf", "webp-to-pdf", "WEBP a PDF", "WEBP to PDF", ImagenesAPdfOptions, ("webp",), (*PDF, "zip"),
            "Convierte imágenes WEBP en un PDF en tu navegador.", "Convert WEBP images into a PDF in your browser.", related=("imagenes-a-pdf",)),
     client("gif-a-pdf", "gif-to-pdf", "GIF a PDF", "GIF to PDF", ImagenesAPdfOptions, ("gif",), (*PDF, "zip"),

@@ -72,6 +72,13 @@ const SYNONYMS: Record<string, string[]> = {
   presentacion: ["powerpoint", "ppt"],
   cancion: ["audio", "mp3"],
   musica: ["audio", "mp3"],
+  // «Censurar PDF» se llamaba «Redactar PDF», del inglés «redact»; «redactar» es también escribir.
+  redactar: ["censurar", "escribir"],
+  redact: ["censurar"],
+  tachar: ["censurar", "anotar"],
+  tapar: ["censurar"],
+  ocultar: ["censurar"],
+  anonimizar: ["censurar"],
   borrar: ["eliminar", "quitar"],
   quitar: ["eliminar"],
   remove: ["delete"],
