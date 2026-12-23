@@ -212,7 +212,7 @@ def build() -> dict:
             healthcheck=hc(["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d conversor"], "10s", "20s"),
         ),
         "valkey": svc(
-            "valkey/valkey:9.2.1-alpine",
+            "valkey/valkey:9.2.2-alpine",
             command=["valkey-server", "--requirepass", "${SERVICE_PASSWORD_VALKEY}", "--save", "60", "1000", "--appendonly", "no",
                      "--maxmemory", "400mb", "--maxmemory-policy", "noeviction"],
             environment={"VALKEY_PASSWORD": "${SERVICE_PASSWORD_VALKEY}"},

@@ -32,15 +32,15 @@
     "qrcode-generator": "2.0.4",
     "utif2": "4.1.0",
     "wasm-feature-detect": "1.10.1",
-    "zxing-wasm": "3.1.8"
+    "zxing-wasm": "3.1.9"
   },
   "devDependencies": {
     "@embedpdf/pdfium": "2.15.1",
     "@jsquash/png": "3.1.1",
     "@techstark/opencv-js": "5.0.0-release.1",
     "@types/diff-match-patch": "1.0.36",
-    "@types/node": "26.6.11",
-    "typescript": "7.0.2",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }

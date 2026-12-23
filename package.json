@@ -21,9 +21,9 @@
   },
   "devDependencies": {
     "@cantoo/pdf-lib": "2.11.1",
-    "@lhci/cli": "0.16.1",
-    "@playwright/test": "1.65.2",
-    "oxfmt": "0.82.0",
-    "oxlint": "1.97.0"
+    "@lhci/cli": "0.18.0",
+    "@playwright/test": "1.66.1",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0"
   }
 }

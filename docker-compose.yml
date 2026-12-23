@@ -55,7 +55,7 @@ services:
       retries: 10
 
   valkey:
-    image: valkey/valkey:9.2.1-alpine
+    image: valkey/valkey:9.2.2-alpine
     logging: *logging
     command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "400mb", "--maxmemory-policy", "noeviction"]
     networks: [internal]
@@ -66,7 +66,7 @@ services:
       retries: 10
 
   mailpit:
-    image: axllent/mailpit:v1.34.1
+    image: axllent/mailpit:v1.35.1
     logging: *logging
     networks: [internal, edge]
     ports: ["127.0.0.1:8025:8025"]

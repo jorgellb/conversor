@@ -5,39 +5,39 @@ description = "Herramientas PDF y conversor de archivos: API, núcleo y workers"
 requires-python = ">=3.12,<3.14"
 license = { text = "Propietaria" }
 dependencies = [
-  "fastapi==0.166.0",
-  "uvicorn==0.56.0",
+  "fastapi==0.168.3",
+  "uvicorn==0.58.0",
   "sqlalchemy==2.1.10",
   "alembic==1.20.1",
   "psycopg[binary]==3.3.10",
   "pydantic==2.14.4",
   "pydantic-settings==2.16.4",
   "celery==5.7.0",
-  "redis==8.2.0",
+  "redis==8.2.1",
   # kombu lo importa con el transporte de Redis sin declararlo: en las imágenes que no lo traen por otra dependencia
   # (cad y mesh), el worker no arrancaba.
   "packaging==26.4",
   "httpx==0.29.0",
   "pyjwt[crypto]==2.15.1",
   "cryptography==51.0.1",
-  "pyyaml==6.0.4",
+  "pyyaml==6.0.5",
   "defusedxml==0.7.1",
-  "python-multipart==0.0.34",
+  "python-multipart==0.0.37",
 ]
 
 [project.optional-dependencies]
 # hacer-pdf-rellenable (F4-B1): pyHanko (MIT) crea los campos de firma; workerpdf no firma ni tiene el token.
 # reportlab (BSD): el PDF de las facturas del pase (D-273), en la imagen de la API, que instala este extra.
-pdf = ["pikepdf==10.18.4", "pypdfium2==5.15.2", "pillow==13.0.0", "img2pdf==0.6.3", "pyHanko==0.38.2", "pyhanko-certvalidator==0.33.1",
+pdf = ["pikepdf==10.18.5", "pypdfium2==5.15.2", "pillow==13.0.0", "img2pdf==0.6.3", "pyHanko==0.38.2", "pyhanko-certvalidator==0.33.1",
        "reportlab==5.1.3"]
 office = [
-  "pikepdf==10.18.4",
+  "pikepdf==10.18.5",
   "pypdfium2==5.15.2",
   "pillow==13.0.0",
   "img2pdf==0.6.3",
   # markdown-a-pdf y txt-a-pdf (A.8)
-  "markdown-it-py==4.3.0",
-  "mdit-py-plugins==0.7.0",
+  "markdown-it-py==4.4.0",
+  "mdit-py-plugins==0.8.0",
   "pygments==2.21.0",
   "charset-normalizer==3.5.3",
   # csv-a-pdf: el CSV se pasa antes a una hoja (D-277); la misma versión que en `utils`.
@@ -45,10 +45,10 @@ office = [
 ]
 # imagen-a-texto (F3, lote C): img2pdf (LGPL, ya lo trae OCRmyPDF) pasa las imágenes a PDF y python-docx escribe el DOCX.
 # factur-x: pdf-a-factura-electronica (F4-E3) incrusta el XML con los metadatos de Factur-X tras pasar el PDF a PDF/A-3.
-ocr = ["ocrmypdf==17.15.1", "pikepdf==10.18.4", "pypdfium2==5.15.2", "pillow==13.0.0", "img2pdf==0.6.3", "python-docx==1.2.0", "factur-x==7.10"]
+ocr = ["ocrmypdf==17.15.1", "pikepdf==10.18.5", "pypdfium2==5.15.2", "pillow==13.0.0", "img2pdf==0.6.3", "python-docx==1.2.0", "factur-x==7.10"]
 # workermedia (F2, lote C): cómics, DjVu, HEIC, correo y DXF. Nunca extract-msg (GPL), PyMuPDF ni ezdxf[draw] (AGPL).
 media = [
-  "pikepdf==10.18.4",
+  "pikepdf==10.18.5",
   "pypdfium2==5.15.2",
   "pillow==13.0.0",
   "img2pdf==0.6.3",
@@ -60,21 +60,21 @@ media = [
   # F5, lote C: RAW (LibRaw en rawpy, sin los demosaicos GPL), PSD, vectorizar y quitar fondo (rembg con su modelo
   # descargado al construir; nunca bria-rmbg, D-96).
   "rawpy==0.28.0",
-  "psd-tools==1.27.0",
+  "psd-tools==1.28.0",
   "vtracer==1.0.0",
-  "rembg==2.0.90",
+  "rembg==2.0.94",
   "onnxruntime==1.32.0",
   "pymatting==1.1.16",
   "numba==0.68.1",
   "scikit-image==0.26.0",
 ]
 convert = [
-  "docling==2.157.0",
+  "docling==2.159.1",
   "python-docx==1.2.0",
   "openpyxl==3.1.5",
   "python-pptx==1.0.2",
   "lxml==6.2.1",
-  "pikepdf==10.18.4",
+  "pikepdf==10.18.5",
   "pypdfium2==5.15.2",
   "pillow==13.0.0",
 ]
@@ -82,25 +82,25 @@ convert = [
 # quita PyAV (sus ruedas traen x264 y x265, GPL; D-111): el audio lo decodifica el FFmpeg LGPL de la imagen, aparte.
 # F3, lote D (pdf-a-audio): onnxruntime para Kokoro (6.4) y pypdfium2 y pikepdf para el texto del PDF. Nunca kokoro,
 # kokoro-onnx, misaki ni phonemizer-fork: cargarían espeak-ng (GPL) dentro del proceso (11).
-av = ["faster-whisper==1.2.1", "ctranslate2==4.9.2", "python-docx==1.2.0", "onnxruntime==1.32.0", "pypdfium2==5.15.2", "pillow==13.0.0",
-      "pikepdf==10.18.4"]
+av = ["faster-whisper==1.2.1", "ctranslate2==4.9.4", "python-docx==1.2.0", "onnxruntime==1.32.0", "pypdfium2==5.15.2", "pillow==13.0.0",
+      "pikepdf==10.18.5"]
 # IA (F3): texto de los PDF y resultados en DOCX; las peticiones van con httpx (dependencia común). openpyxl (MIT) escribe
 # los XLSX de imagen-a-excel y ticket-a-excel (F3, lote C). pysubs2 (MIT, Python puro y sin dependencias) lee y escribe
 # los SRT, VTT y ASS de traducir-subtitulos (F3, lote E); se adelanta de F6 (7.13), donde también lo usará utils.
-ai = ["pikepdf==10.18.4", "pypdfium2==5.15.2", "python-docx==1.2.0", "python-pptx==1.0.2", "pillow==13.0.0", "fastembed==0.9.1",
+ai = ["pikepdf==10.18.5", "pypdfium2==5.15.2", "python-docx==1.2.0", "python-pptx==1.0.2", "pillow==13.0.0", "fastembed==0.10.0",
       "onnxruntime==1.32.0", "openpyxl==3.1.5", "pysubs2==1.9.1"]
 # Firma (F4, lote A): pyHanko y pyhanko-certvalidator (MIT) con PKCS#11 (python-pkcs11, MIT; el extra de pyHanko pide la
 # 0.9.x), imágenes y fuentes OpenType para la firma visible y `etsi` (xsdata y signxml, MIT y Apache-2.0) para leer la
 # lista de confianza de la UE. Nunca xmlsig (AGPL, 11).
 # verificar-firma (F6-G, D-219): signxml y lxml, las versiones de `utils`, para las firmas XAdES en `sign.verify`.
 sign = ["pyHanko[pkcs11,image-support,opentype,etsi]==0.38.2", "pyhanko-certvalidator==0.33.1", "python-pkcs11==0.9.5",
-        "pikepdf==10.18.4", "pypdfium2==5.15.2", "pillow==13.0.0", "signxml==5.4.0", "lxml==6.2.1"]
+        "pikepdf==10.18.5", "pypdfium2==5.15.2", "pillow==13.0.0", "signxml==5.6.1", "lxml==6.2.1"]
 # Facturas electrónicas (F4, lote D; grupo utils): factur-x (BSD; trae los XSD y el Schematron oficiales de Factur-X
 # 1.09, que usan los escenarios propios de KoSIT), lxml y signxml (Apache-2.0) para Facturae y su firma XAdES; nunca
 # xmlsig (AGPL, 11). KoSIT es Java y va como programa aparte dentro de la imagen.
 # F6-B (D-213): openpyxl (MIT) para xlsx-a-csv, csv-a-xlsx y excel-a-json y charset-normalizer (MIT) para los CSV; las
 # mismas versiones que en los extras `convert` y `office`. PyYAML y defusedxml ya son dependencias comunes.
-utils = ["factur-x==7.10", "lxml==6.2.1", "signxml==5.4.0", "pikepdf==10.18.4", "pypdfium2==5.15.2", "pillow==13.0.0",
+utils = ["factur-x==7.10", "lxml==6.2.1", "signxml==5.6.1", "pikepdf==10.18.5", "pypdfium2==5.15.2", "pillow==13.0.0",
          "openpyxl==3.1.5", "charset-normalizer==3.5.3",
          # F6-F (D-215): fuentes con fontTools (MIT) y brotli (MIT) para WOFF2.
          "fonttools==4.69.1", "brotli==1.2.1",
@@ -115,11 +115,11 @@ utils = ["factur-x==7.10", "lxml==6.2.1", "signxml==5.4.0", "pikepdf==10.18.4", 
          # F6-H2 (D-223): fitparse (MIT) lee los FIT de los relojes y ciclocomputadores.
          "fitparse==1.2.0",
          # F6-I (D-224): vobject (Apache-2.0) para vCard e icalendar (BSD-2-Clause) para iCalendar.
-         "vobject==0.9.12", "icalendar==7.3.3"]
+         "vobject==0.9.13", "icalendar==7.3.3"]
 # workermesh (F7-A, D-244): trimesh (MIT) para STL, OBJ y PLY y lib3mf (BSD-2-Clause) para 3MF; numpy, scipy y networkx
 # (BSD) son las dependencias que usa trimesh al leer y fusionar vértices.
 # F7-B (D-248): pyassimp (ISC, ctypes) sobre libassimp5 del sistema (BSD-3-Clause) para FBX, DAE y 3DS, en un proceso hijo.
-mesh = ["trimesh==5.2.2", "lib3mf==2.5.0", "numpy==2.5.5", "scipy==1.18.1", "networkx==3.7", "lxml==6.2.1", "pillow==13.0.0",
+mesh = ["trimesh==5.2.5", "lib3mf==2.5.0", "numpy==2.5.5", "scipy==1.18.1", "networkx==3.7", "lxml==6.2.1", "pillow==13.0.0",
         "pyassimp==5.2.5",
         # F7-C (D-250): usd-core (LicenseRef-TOST-1.0, permitido en 11) para USD y USDZ.
         "usd-core==26.11",
@@ -129,13 +129,13 @@ mesh = ["trimesh==5.2.2", "lib3mf==2.5.0", "numpy==2.5.5", "scipy==1.18.1", "net
         "svgelements==1.9.6", "vtracer==1.0.0", "fonttools==4.69.1", "ezdxf==1.4.5"]
 # workercad (F7-D, D-251): OpenCascade en cadquery-ocp-novtk (Apache-2.0; OCCT, LGPL-2.1 con excepción, dentro) más lo de
 # `mesh` para escribir las mallas teseladas.
-cad = ["cadquery-ocp-novtk==8.0.1.1.0", "trimesh==5.2.2", "lib3mf==2.5.0", "numpy==2.5.5", "scipy==1.18.1", "networkx==3.7",
+cad = ["cadquery-ocp-novtk==8.0.1.1.0", "trimesh==5.2.5", "lib3mf==2.5.0", "numpy==2.5.5", "scipy==1.18.1", "networkx==3.7",
        "lxml==6.2.1", "pillow==13.0.0",
        # F7-E (D-252): ezdxf (MIT, sin el extra «draw») comprueba el DXF de LibreDWG y lo dibuja para dwg-a-pdf, como en media.
        "ezdxf==1.4.5"]
 # fpdf2 (LGPL-3.0) solo genera muestras de prueba en scripts/fixtures (1.8); nunca llega a una imagen. certomancer (MIT)
 # hace la PKI de pruebas de F4 (CA, TSA, OCSP y CRL, dobles de 0.1) en las pruebas y en el Compose de desarrollo.
-dev = ["pytest==9.2.0", "respx==0.23.1", "pip-licenses==6.0.1", "fpdf2==2.9.0", "certomancer[web-api]==0.16.0"]
+dev = ["pytest==9.2.0", "respx==0.23.1", "pip-licenses==6.0.2", "fpdf2==2.9.0", "certomancer[web-api]==0.16.0"]
 
 [tool.pytest.ini_options]
 pythonpath = ["packages/core", "packages/tools", "apps/api"]
