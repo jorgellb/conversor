@@ -1,6 +1,5 @@
 // Conversiones de imagen en el navegador (7.11 y A.10): convertir-imagen y sus atajos por formato, svg-a-png y svg-a-jpg,
 // crear-favicon, quitar-metadatos-foto e imagen-a-base64. Nada sale del dispositivo.
-import UTIF, { type IFD } from "utif2";
 
 import {
   ToolError,
@@ -15,10 +14,12 @@ import {
 import { encodeBmp, encodeGif, encodeIco, encodeTiff, type IcoEntry } from "./encoders";
 import { extractExif, insertExif, resetOrientation, stripJpegMetadata } from "./exif";
 import type { Decoded, DrawTarget, Fit, ImageCodec } from "./imagetools";
+import type { PdfRenderer } from "./render";
+import { tiffPage, tiffPages } from "./tiff";
 import { insertPngExif, insertWebpExif, removeMetadata, type MetadataMode, type MetadataReport } from "./metadata";
 import type { FontKind, FontLoader, FontStyle } from "./pdfutil";
 import { checkImagePixels } from "./inputs";
-import { MAX_PIXELS, checkPixels, orient, rgba, type Rgba } from "./rasters";
+import { MAX_PIXELS, checkPixels, type Rgba } from "./rasters";
 import { IMAGE_MIME, isAnimated, sniffImage, type SniffedImage } from "./sniff";
 import { decodeWasm, encodeAvif, encodeWebp, renderSvg, svgHasText, type SvgFit, type WasmLoader } from "./wasmcodecs";
 
@@ -42,6 +43,8 @@ export interface ImageEnv {
   fonts?: FontLoader;
   progress?: Progress;
   locale?: Locale;
+  /** PDFium, para los colores de los TIFF en CMYK o con perfil. */
+  renderer?: PdfRenderer;
 }
 
 const TEXTS = {
@@ -135,34 +138,6 @@ function linksExternalImages(svg: Uint8Array): boolean {
   return /<(?:[\w-]+:)?image\b[^>]*\bhref\s*=\s*["'](?!data:|#)[^"']/i.test(new TextDecoder().decode(svg));
 }
 
-function tiffPages(bytes: Uint8Array): { buffer: ArrayBuffer; pages: IFD[] } {
-  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-  let ifds: IFD[];
-  try {
-    ifds = UTIF.decode(buffer);
-  } catch {
-    throw new ToolError("CORRUPT_FILE", "TIFF");
-  }
-  const tag = (ifd: IFD, t: number) => Number((ifd[`t${t}`] as number[] | undefined)?.[0] ?? 0);
-  // Fuera las miniaturas y versiones reducidas (NewSubfileType con el bit 0).
-  const pages = ifds.filter((ifd) => !(tag(ifd, 254) & 1) && tag(ifd, 256) > 0 && tag(ifd, 257) > 0);
-  if (!pages.length) throw new ToolError("CORRUPT_FILE", "TIFF");
-  return { buffer, pages };
-}
-
-function tiffPage(buffer: ArrayBuffer, ifd: IFD, maxPixels?: number): Rgba {
-  const tag = (t: number) => Number((ifd[`t${t}`] as number[] | undefined)?.[0] ?? 0);
-  checkPixels(tag(256), tag(257), maxPixels);
-  try {
-    UTIF.decodeImage(buffer, ifd);
-  } catch {
-    throw new ToolError("CORRUPT_FILE", "TIFF");
-  }
-  const px = UTIF.toRGBA8(ifd);
-  const img = rgba(ifd.width, ifd.height, new Uint8ClampedArray(px.buffer, px.byteOffset, px.byteLength));
-  return orient(img, tag(274) || 1);
-}
-
 interface FrameOptions {
   /** Todas las páginas de un TIFF (si no, la primera y un aviso). */
   allPages?: boolean;
@@ -174,7 +149,7 @@ interface FrameOptions {
 /**
  * Decodifica la imagen (o cada página de un TIFF) y llama a `fn` con ella; la cierra después.
  * Tipo real por los bytes: JPEG, PNG, GIF, BMP e ICO con el navegador; AVIF y WebP también con jSquash si el
- * navegador no puede; TIFF con UTIF; SVG con resvg.
+ * navegador no puede; TIFF con `tiff.ts`; SVG con resvg.
  */
 export async function withFrames(
   file: InFile,
@@ -198,7 +173,11 @@ export async function withFrames(
     const count = o.allPages ? pages.length : 1;
     if (!o.allPages && pages.length > 1) notes.push(t.firstPage(file.name, pages.length));
     for (let i = 0; i < count; i += 1)
-      await run(await need(codec.fromRgba, "fromRgba")(tiffPage(buffer, pages[i], o.maxPixels)), i, count);
+      await run(
+        await need(codec.fromRgba, "fromRgba")(await tiffPage(buffer, pages[i], env.renderer, o.maxPixels)),
+        i,
+        count,
+      );
     return kind;
   }
   if (kind === "svg") {

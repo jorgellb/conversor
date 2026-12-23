@@ -16,6 +16,7 @@ import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -185,16 +186,46 @@ def bomb_detail(exc: BaseException, max_pixels: int) -> str:
     return pixels_detail(int(found.group(1)), max_pixels) if found else pixels_detail(max_pixels + 1, max_pixels)
 
 
+@lru_cache(maxsize=1)
+def _teach_tiff() -> None:
+    """Pillow no abre los TIFF en CMYK con transparencia que guarda Photoshop, solo con canales sin nombre: se leen igual (D-375)."""
+    from PIL import TiffImagePlugin
+
+    for order in (b"II", b"MM"):
+        for extra in (1, 2):
+            TiffImagePlugin.OPEN_INFO.setdefault((order, 5, (1,), 1, (8,) * 5, (extra,)), ("CMYK", "CMYKX"))
+
+
+def _whole_tiff(src) -> bool:
+    """¿Es un TIFF con su cabecera en orden? Entonces no está dañado: es que Pillow no conoce ese modo de color."""
+    from PIL import TiffImagePlugin
+
+    try:
+        with open(src, "rb") as f:
+            head = f.read(8)
+            if head[:4] not in (b"II*\x00", b"MM\x00*"):
+                return False
+            tags = TiffImagePlugin.ImageFileDirectory_v2(head)
+            f.seek(tags.next)
+            tags.load(f)
+            return all(tags.get(tag) for tag in (256, 257)) and 262 in tags and (273 in tags or 324 in tags)
+    except Exception:  # noqa: BLE001 — cortado o ilegible
+        return False
+
+
 @contextmanager
 def open_image(src, max_pixels: int):
     """Abre una imagen sin descomprimirla y corta las bombas de píxeles (12.3)."""
     from PIL import Image, UnidentifiedImageError
 
+    _teach_tiff()
     try:
         img = Image.open(src)
     except Image.DecompressionBombError as exc:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, bomb_detail(exc, max_pixels)) from exc
     except (UnidentifiedImageError, OSError, SyntaxError, TypeError, ValueError) as exc:  # cabeceras sin medidas o imposibles
+        if _whole_tiff(src):
+            raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "image_samples") from exc
         raise ToolError(ErrorCode.CORRUPT_FILE, "Imagen no válida") from exc
     try:
         if img.width * img.height > max_pixels:

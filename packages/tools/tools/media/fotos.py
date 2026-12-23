@@ -10,6 +10,7 @@ from pathlib import Path
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name, open_image, reading_input, run_engine, sanitize_filename, zip_files
 from tools.media.imagenes import _heif_decoder, _natural
+from tools.modos import screen
 from tools.pdf.common import with_batch_zip
 
 NOTES = {
@@ -215,10 +216,10 @@ def _layer_name(name: str, used: set[str]) -> str:
     return candidate
 
 
-def _cmyk_layer(img):
-    """Una capa en CMYK o Lab (PNG no los admite) en RGB, con su transparencia."""
+def _cmyk_layer(img, cmyk_profile: str = ""):
+    """Una capa en CMYK o Lab (PNG no los admite) en RGB, con su transparencia. psd-tools ya aplica el perfil si lo hay."""
     alpha = img.getchannel("A") if "A" in img.getbands() else None
-    rgb = img.convert("RGB")
+    rgb = screen(img, cmyk_profile).convert("RGB")
     if alpha is not None:
         rgb.putalpha(alpha)
     return rgb
@@ -257,7 +258,7 @@ def run_psd(ctx: ToolContext) -> list[dict]:
                     continue
                 path = work / f"capa-{k:04d}.png"
                 if img.mode not in PNG_MODES:
-                    img = _cmyk_layer(img)
+                    img = _cmyk_layer(img, ctx.settings.CMYK_ICC_PROFILE)
                 img.save(path, format="PNG")
                 files.append((path, f"{_layer_name(layer.name, used)}.png"))
             if skipped:
@@ -282,7 +283,7 @@ def run_psd(ctx: ToolContext) -> list[dict]:
         name = derived_name(inp.name, "", "png")
         dst = ctx.output(name)
         if merged.mode not in PNG_MODES:
-            merged = merged.convert("RGB")  # un PSD en CMYK sin perfil ICC
+            merged = screen(merged, ctx.settings.CMYK_ICC_PROFILE)  # un PSD en CMYK sin perfil ICC
         buf = io.BytesIO()
         merged.save(buf, format="PNG")
         dst.write_bytes(buf.getvalue())

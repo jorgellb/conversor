@@ -13,6 +13,10 @@
       "a": "JPG comprime con pérdida, así que algo de detalle se va, aunque con el 90 % por defecto cuesta notarlo. Si necesitas una copia exacta, pasa el TIFF a PNG con Convertir imagen, que no pierde nada."
     },
     {
+      "q": "¿Sirve para los TIFF de imprenta, en CMYK?",
+      "a": "Sí. Los colores se calculan con el perfil que lleva el archivo o, si no lleva ninguno, con uno habitual de imprenta, y el JPG sale en RGB para que se vea bien en cualquier pantalla. También admite los de 16 bits, en Lab y con otros perfiles, como Adobe RGB."
+    },
+    {
       "q": "¿Puedo juntar todas las páginas en un solo archivo?",
       "a": "En JPG no, porque cada JPG es una sola imagen. Para tener todas las páginas juntas usa TIFF a PDF, que coloca cada página del TIFF en una página del documento."
     },

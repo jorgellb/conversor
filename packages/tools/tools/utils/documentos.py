@@ -103,6 +103,7 @@ def web_image(ctx: ToolContext, data: bytes, name: str) -> tuple[bytes, str] | N
     from PIL import Image, UnidentifiedImageError
 
     from tools.base import open_image
+    from tools.modos import screen
 
     path = ctx.work / "conv-imagen.bin"
     path.write_bytes(data)
@@ -110,6 +111,7 @@ def web_image(ctx: ToolContext, data: bytes, name: str) -> tuple[bytes, str] | N
         with open_image(path, ctx.settings.IMAGE_MAX_PIXELS) as img:
             img.seek(0)
             buf = io.BytesIO()
+            img = screen(img, ctx.settings.CMYK_ICC_PROFILE)
             img.convert("RGBA" if img.mode in ("RGBA", "LA", "P") else "RGB").save(buf, "PNG", optimize=True)
     except (UnidentifiedImageError, OSError, ValueError, ToolError):
         return None

@@ -147,6 +147,8 @@ RUN apt-get update && cd /tmp && apt-get download pst-utils \
 
 FROM base AS worker-media
 ARG REMBG_MODEL=u2net
+# El CMYK sin perfil (PSD de psd-a-png) se ve con el mismo FOGRA39 que en worker-pdf (D-375).
+COPY infra/icc/FOGRA39L_coated.icc /usr/share/color/icc/colord/FOGRA39L_coated.icc
 # DjVuLibre (`ddjvu`, GPL, solo como proceso externo), libarchive para CBZ y CBR, y heif-dec de la etapa anterior.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends djvulibre-bin libarchive13 libde265-0 libpng16-16 \

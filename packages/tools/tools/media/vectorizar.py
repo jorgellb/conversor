@@ -5,6 +5,7 @@ import io
 
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name, open_image
+from tools.modos import screen
 from tools.pdf.common import with_batch_zip
 
 # Lado mayor con el que se vectoriza: más píxeles solo dan más trazados (y archivos enormes) sin ganar forma.
@@ -36,7 +37,7 @@ def run(ctx: ToolContext) -> list[dict]:
             from PIL import ImageOps
 
             img = ImageOps.exif_transpose(img)
-            img = img.convert("RGBA")
+            img = screen(img, ctx.settings.CMYK_ICC_PROFILE).convert("RGBA")
             if max(img.size) > MAX_SIDE:
                 scale = MAX_SIDE / max(img.size)
                 img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.Resampling.LANCZOS)

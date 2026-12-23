@@ -37,18 +37,29 @@ function profileName(icc: Uint8Array): string {
 
 const profiles = new WeakMap<PDFDocument, { icc: Uint8Array; ref: PDFRef }[]>();
 
-/** El perfil como flujo del PDF, uno por documento. Nada si es sRGB (lo que ya se da por hecho), no es válido o no encaja. */
+/** ¿Cambia los colores? No si es sRGB (lo que ya se da por hecho), no es válido o no encaja con los canales. */
+export function usefulProfile(icc: Uint8Array | null, channels: number): icc is Uint8Array {
+  if (!icc || icc.length < 132 || be32(icc, 0) > icc.length || ascii(icc, 36, 4) !== "acsp") return false;
+  if (SPACES[ascii(icc, 16, 4)]?.n !== channels) return false;
+  return ["mntr", "scnr", "prtr", "spac"].includes(ascii(icc, 12, 4)) && !/sRGB/i.test(profileName(icc));
+}
+
+/** El perfil como flujo del PDF, uno por documento, si hace falta. */
 function profileRef(doc: PDFDocument, icc: Uint8Array | null, channels: number): PDFRef | null {
-  if (!icc || icc.length < 132 || be32(icc, 0) > icc.length || ascii(icc, 36, 4) !== "acsp") return null;
+  if (!usefulProfile(icc, channels)) return null;
   const space = SPACES[ascii(icc, 16, 4)];
-  if (space?.n !== channels || !["mntr", "scnr", "prtr", "spac"].includes(ascii(icc, 12, 4))) return null;
-  if (/sRGB/i.test(profileName(icc))) return null;
   const known = profiles.get(doc) ?? [];
   const same = known.find((p) => p.icc.length === icc.length && p.icc.every((v, i) => v === icc[i]));
   if (same) return same.ref;
   const ref = doc.context.register(doc.context.flateStream(icc, { N: channels, Alternate: space.device }));
   profiles.set(doc, [...known, { icc, ref }]);
   return ref;
+}
+
+/** El espacio de color de una imagen de 1, 3 o 4 canales: con su perfil si lo cambia o, si no, el del dispositivo. */
+export function colourSpace(doc: PDFDocument, icc: Uint8Array | null, channels: number): string | (string | PDFRef)[] {
+  const ref = profileRef(doc, icc, channels);
+  return ref ? ["ICCBased", ref] : { 1: "DeviceGray", 3: "DeviceRGB", 4: "DeviceCMYK" }[channels]!;
 }
 
 /** Perfil de un JPEG: va en uno o varios bloques APP2 numerados. */
@@ -197,7 +208,7 @@ function alphaOf(png: Png, stride: number): Uint8Array | null {
 }
 
 /** Un XObject ya registrado, con la forma que esperan `drawImage` y los demás. */
-async function asImage(doc: PDFDocument, ref: PDFRef, width: number, height: number): Promise<PDFImage> {
+export async function asImage(doc: PDFDocument, ref: PDFRef, width: number, height: number): Promise<PDFImage> {
   const embedder = Object.assign(Object.create(PngEmbedder.prototype), {
     width,
     height,
@@ -234,8 +245,7 @@ export async function embedPng(doc: PDFDocument, bytes: Uint8Array): Promise<PDF
         stride,
         Array.from({ length: colors }, (_, k) => k * bytesPer),
       );
-  const profile = profileRef(doc, png.icc, type === 3 ? 3 : colors);
-  const base = profile ? ["ICCBased", profile] : colors === 3 || type === 3 ? "DeviceRGB" : "DeviceGray";
+  const base = colourSpace(doc, png.icc, type === 3 ? 3 : colors);
   const palette = png.palette && context.register(context.flateStream(png.palette));
   const alpha = alphaOf(png, stride);
   const common = { Type: "XObject", Subtype: "Image", Width: width, Height: height };

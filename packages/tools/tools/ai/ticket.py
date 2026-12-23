@@ -142,7 +142,7 @@ def _preprocess(ctx: ToolContext, src: Path, n: int, k: int) -> Path:
     """Escala de grises, contraste y, en tickets pequeños, el doble de tamaño: Tesseract lee mejor la letra térmica."""
     from PIL import Image, ImageFilter, ImageOps
 
-    from tools.ocr.imagen import to_8bit
+    from tools.modos import to_8bit
 
     with Image.open(src) as img:
         gray = ImageOps.autocontrast(to_8bit(img).convert("L").filter(ImageFilter.MedianFilter(3)))

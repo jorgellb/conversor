@@ -104,7 +104,7 @@ def test_phone_photo_mpo_follows_its_exif_orientation(make_ctx, fixtures_dir):
 def test_to_8bit_scales_high_bit_depth_modes():
     from PIL import Image
 
-    from tools.ocr.imagen import to_8bit
+    from tools.modos import to_8bit
 
     def values(img) -> list[int]:
         return list(img.get_flattened_data())

@@ -137,7 +137,7 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | OpenJDK 17 (paquete de Debian) | GPL-2.0 con excepción de enlace (Classpath) | Para ejecutar veraPDF |
 | poppler-utils (`pdftocairo`) | GPL-2.0/GPL-3.0 | Programa externo en `workerpdf`: pdf-a-svg |
 | libtiff-tools (`tiffcp`) | libtiff (permisiva, tipo BSD) | pdf-a-tiff |
-| Perfil `FOGRA39L_coated.icc` (colord, copiado en `infra/icc` con su SHA-256, D-154) | CC0-1.0 | CMYK en pdf-a-jpg y pdf-a-tiff |
+| Perfil `FOGRA39L_coated.icc` (colord, copiado en `infra/icc` con su SHA-256, D-154) | CC0-1.0 | CMYK en pdf-a-jpg, pdf-a-tiff y psd-a-png |
 
 Prohibidos y comprobados por la CI: Ghostscript, MuPDF, PyMuPDF, pdf2docx, extract-msg, pillow-heif y el resto de la
 lista de 11. Las imágenes son privadas porque llevan programas GPL (Calibre, DjVuLibre) como procesos externos (3.3).

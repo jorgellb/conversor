@@ -542,6 +542,8 @@ DETAILS: dict[str, dict[str, str]] = {
                         "en": "The document is password-protected: enter it in “Password” or save it without one in Word, Excel or LibreOffice."},
     "image_pixels": {"es": "La imagen tiene {need} megapíxeles y aquí se admiten {max}: redúcela antes con «Redimensionar imagen».",
                      "en": "The image has {need} megapixels and {max} are allowed here: shrink it first with “Resize image”."},
+    "image_samples": {"es": "Esta imagen guarda el color de una forma que no sabemos leer: ábrela en tu programa y guárdala en RGB de 8 bits.",
+                      "en": "This image stores colour in a way we cannot read: open it in your program and save it as 8-bit RGB."},
     "pdf_no_pages": {"es": "«{pages}» no tiene ninguna página legible: si está cortado o dañado, prueba con «Reparar PDF».",
                      "en": "“{pages}” has no readable pages: if it is cut off or damaged, try “Repair PDF”."},
     "repair_failed": {"es": "No queda ninguna página que recuperar: al archivo le falta casi todo. Vuelve a descargarlo o pide otra copia.",

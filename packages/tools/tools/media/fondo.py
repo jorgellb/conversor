@@ -12,6 +12,7 @@ from pathlib import Path
 from core.errors import ErrorCode, ToolError
 from core.settings import Settings
 from tools.base import ToolContext, derived_name, open_image
+from tools.modos import screen
 from tools.pdf.common import with_batch_zip
 
 ALLOWED_MODELS = ("u2net", "isnet-general-use")
@@ -75,7 +76,7 @@ def run(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(ctx.inputs), None)
         notes = []
         with open_image(inp.path, ctx.settings.IMAGE_MAX_PIXELS) as img:
-            img = ImageOps.exif_transpose(img).convert("RGB")
+            img = screen(ImageOps.exif_transpose(img), ctx.settings.CMYK_ICC_PROFILE).convert("RGB")
             matting = o.bordes_finos and img.width * img.height <= MATTING_MAX_PIXELS
             if o.bordes_finos and not matting:
                 notes.append(NOTES.get(ctx.locale, NOTES["es"])["matting"].format(name=inp.name))

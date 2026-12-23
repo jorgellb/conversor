@@ -107,6 +107,34 @@ test("tiff-a-jpg: un JPG por página y ZIP; gif-a-png avisa de la animación", a
   expect(await decodedSize(page, await download(page, /anim\.png/), "image/png")).toEqual([10, 10]);
 });
 
+test("tiff-a-jpg con un TIFF de imprenta en CMYK: sus colores, en el navegador de verdad (D-375)", async ({ page }) => {
+  // Fallaba siempre: la biblioteca usaba `window`, que no existe en un Web Worker.
+  await page.goto("/es/tiff-a-jpg");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "folleto.tif",
+    mimeType: "image/tiff",
+    buffer: readFileSync("packages/client-tools/test/fixtures/cmyk-jpeg.tif"),
+  });
+  await run(page);
+  const jpg = await download(page, /folleto\.jpg/);
+  const [cyan, magenta, yellow, white] = await page.evaluate(async (data) => {
+    const bin = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const bmp = await createImageBitmap(new Blob([bin], { type: "image/jpeg" }));
+    const c = new OffscreenCanvas(bmp.width, bmp.height).getContext("2d")!;
+    c.drawImage(bmp, 0, 0);
+    return [
+      [8, 8],
+      [24, 8],
+      [8, 24],
+      [24, 24],
+    ].map(([x, y]) => Array.from(c.getImageData(x, y, 1, 1).data.subarray(0, 3)));
+  }, jpg.toString("base64"));
+  expect(cyan[2] - cyan[0], `${cyan}`).toBeGreaterThan(120);
+  expect(magenta[0] - magenta[1], `${magenta}`).toBeGreaterThan(120);
+  expect(yellow[0] - yellow[2], `${yellow}`).toBeGreaterThan(120);
+  expect(Math.min(...white), `${white}`).toBeGreaterThan(245);
+});
+
 test("svg-a-png al doble con texto (fuentes Noto) y svg-a-jpg con ancho personalizado", async ({ page }) => {
   const svg = Buffer.from(
     '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><text x="4" y="28" font-size="24" font-family="Helvetica">Año</text></svg>',

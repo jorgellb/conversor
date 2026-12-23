@@ -280,7 +280,14 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
       checkImagePixels(file);
       return env.toPng!(file);
     });
-  const images: ImageEnv = { codec, wasm: env.wasm, fonts: env.fonts, progress: p, locale: env.locale };
+  const images: ImageEnv = {
+    codec,
+    wasm: env.wasm,
+    fonts: env.fonts,
+    progress: p,
+    locale: env.locale,
+    renderer: env.renderer,
+  };
   if (Object.hasOwn(FIXED_FORMAT, slug))
     return convertirImagen(files, { ...options, formato: FIXED_FORMAT[slug] }, images);
   switch (slug) {
@@ -296,7 +303,7 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
     case "imagen-a-base64":
       return imagenABase64(files, options, images);
     case "leer-codigo-qr":
-      return leerCodigoQr(files, options, { ...images, renderer: env.renderer, renderMaxPixels: env.renderMaxPixels });
+      return leerCodigoQr(files, options, { ...images, renderMaxPixels: env.renderMaxPixels });
     case "generar-codigo-qr":
       return exportarQr(files, options, images);
     case "crear-collage":

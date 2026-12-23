@@ -16,6 +16,7 @@ from core.ai.translate import NAMES
 from core.errors import ErrorCode, ToolError
 from tools.ai import comun, salida
 from tools.base import ToolContext, derived_name, open_image
+from tools.modos import screen
 
 MAX_PAGES = 10
 SIDE = 2000
@@ -29,7 +30,7 @@ TEXTS = {
 
 
 def _jpeg(image) -> str:
-    image = image.convert("RGB")
+    image = screen(image).convert("RGB")
     scale = min(1.0, SIDE / max(image.size))
     if scale < 1:
         image = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))))

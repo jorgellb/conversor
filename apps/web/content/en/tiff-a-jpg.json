@@ -13,6 +13,10 @@
       "a": "JPG is a lossy format, so some detail goes, although at the default 90% it is hard to notice. If you need an exact copy, turn the TIFF into PNG with Convert image, which loses nothing."
     },
     {
+      "q": "Does it work with print TIFFs, in CMYK?",
+      "a": "Yes. Colours are worked out with the profile stored in the file or, if there is none, with a usual print profile, and the JPG comes out in RGB so it looks right on any screen. 16-bit files, Lab files and other profiles such as Adobe RGB work too."
+    },
+    {
       "q": "Can I put all the pages in a single file?",
       "a": "Not as JPG, because each JPG holds one image. To keep every page together use TIFF to PDF, which places each page of the TIFF on a page of the document."
     },

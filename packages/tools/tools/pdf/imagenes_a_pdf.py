@@ -82,6 +82,8 @@ def run(ctx: ToolContext) -> list[dict]:
     return outputs
 
 
-def _frames(blob: bytes) -> int:
+def _frames(blob: bytes | list[bytes]) -> int:
+    if isinstance(blob, list):
+        return len(blob)
     with Image.open(io.BytesIO(blob)) as img:  # ya comprobada en image_blob
         return getattr(img, "n_frames", 1) if img.format == "TIFF" else 1

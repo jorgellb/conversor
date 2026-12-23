@@ -13,6 +13,7 @@ from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
 from tools.base import InputFile, ToolContext, derived_name, open_image, pixels_detail, run_engine
+from tools.modos import screen, to_8bit, upright
 from tools.pdf.common import with_batch_zip
 
 IMAGE_INPUTS = ("jpg", "png", "webp", "tiff", "bmp", "gif")
@@ -57,31 +58,6 @@ def _orientation(img) -> int:
     return value if 1 <= value <= 8 else 1
 
 
-def to_8bit(img):
-    """Gris de 16 bits (I;16*, I) o de coma flotante (F) a gris de 8 bits sin quemar la imagen.
-
-    `convert("L")` o `convert("RGB")` recortan a 255 cualquier valor mayor, así que una página de 16 bits saldría casi
-    blanca. Los modos de 16 bits se dividen entre 257 (65.535 → 255); los de 32 bits y los de coma flotante se llevan
-    de su mínimo a su máximo a 0-255 (o se dejan si ya están en 0-255; F en 0-1 se multiplica por 255).
-    """
-    mode = img.mode
-    if mode.startswith("I;16"):
-        return img.convert("I").point(lambda v: v / 257).convert("L")
-    if mode not in ("I", "F"):
-        return img
-    lo, hi = img.getextrema()
-    if mode == "F" and 0 <= lo and hi <= 1:
-        scale, offset = 255.0, 0.0
-    elif 0 <= lo and hi <= 255:
-        scale, offset = 1.0, 0.0
-    elif 0 <= lo and hi <= 65535 and mode == "I":
-        scale, offset = 1 / 257, 0.0
-    else:
-        scale = 255.0 / (hi - lo) if hi > lo else 1.0
-        offset = 0.5 - lo * scale  # redondeo: el modo I trunca
-    return img.point(lambda v: v * scale + offset).convert("L")
-
-
 def frames(ctx: ToolContext, inp: InputFile, n: int, max_frames: int | None = None) -> list[tuple[Path, int]]:
     """Cada página de la imagen (los TIFF pueden tener varias) como PNG o JPEG listo para OCR, con su resolución.
 
@@ -90,7 +66,7 @@ def frames(ctx: ToolContext, inp: InputFile, n: int, max_frames: int | None = No
     fotos en cualquier formato. Un JPEG normal y derecho se usa tal cual (img2pdf no lo recomprime); un MPO (el JPEG de
     los móviles con mapa de ganancia HDR) se trata como JPEG, pero solo con su primera imagen.
     """
-    from PIL import Image, ImageOps, ImageSequence
+    from PIL import Image, ImageSequence
 
     limit = max_frames if max_frames is not None else ctx.plan.pdf_pages
     out: list[tuple[Path, int]] = []
@@ -110,8 +86,8 @@ def frames(ctx: ToolContext, inp: InputFile, n: int, max_frames: int | None = No
                 raise ToolError(ErrorCode.LIMIT_EXCEEDED, pixels_detail(frame.width * frame.height, ctx.settings.IMAGE_MAX_PIXELS))
             try:
                 # Cada página de un TIFF puede llevar su propia orientación.
-                page = ImageOps.exif_transpose(frame) if (_orientation(frame) if k else orientation) != 1 else frame.copy()
-                page = to_8bit(page)
+                page = upright(frame)
+                page = screen(page)
                 if page.mode in ("RGBA", "LA", "P", "PA") or "transparency" in page.info:
                     rgba = page.convert("RGBA")
                     page = Image.new("RGB", rgba.size, "white")
