@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Se copian las etiquetas del archivo?",
-      "a": "No. El MP3 sale sin título, artista, álbum ni carátula; solo lleva el audio de la primera pista."
+      "a": "Sí, si las lleva, aunque muchos AAC no tienen ninguna. El MP3 lleva el audio de la primera pista."
     },
     {
       "q": "¿Cuánto tiempo guardáis mis audios?",

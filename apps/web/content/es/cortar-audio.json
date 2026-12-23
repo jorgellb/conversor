@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Se conservan el título y la carátula?",
-      "a": "No: los metadatos del original, como el título, el artista o la carátula, no se copian al archivo recortado."
+      "a": "Sí, en las canciones que llevan artista o álbum: el trozo conserva sus etiquetas y su carátula. En WAV y en AAC no se guardan, y en OGG se pierde la carátula."
     }
   ]
 }

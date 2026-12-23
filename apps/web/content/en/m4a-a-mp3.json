@@ -19,7 +19,7 @@
     },
     {
       "q": "Are the title, artist and cover art kept?",
-      "a": "No. The MP3 carries only the audio, without the M4A's tags or image. If you need them, add them afterwards with a tag editor."
+      "a": "Yes, for songs: the title, artist, album, track number and cover art carry over. The account that bought the song is not copied. iPhone voice memos come out with no data, because their title is often the street where they were recorded."
     },
     {
       "q": "How long can each M4A be?",

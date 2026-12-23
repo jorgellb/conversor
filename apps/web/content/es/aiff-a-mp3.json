@@ -19,7 +19,7 @@
     },
     {
       "q": "¿Se conservan los datos de la pista?",
-      "a": "No. El MP3 solo lleva el audio: el nombre de la pista, el artista y la carátula que guardaba el AIFF no se copian."
+      "a": "Sí. Si el AIFF lleva artista o álbum, el MP3 conserva esos datos, el nombre de la pista y la carátula."
     },
     {
       "q": "¿Cuántos minutos puedo convertir?",

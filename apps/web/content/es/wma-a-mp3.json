@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Se mantienen los datos del álbum?",
-      "a": "No. El título, el artista, el álbum y la carátula que guardaba el WMA no pasan al MP3, que lleva solo el audio."
+      "a": "Sí. El título, el artista, el álbum y el número de pista del WMA pasan al MP3."
     },
     {
       "q": "¿Dónde quedan mis archivos?",

@@ -21,7 +21,7 @@ import numpy as np
 
 from core.errors import ErrorCode, ToolError
 from core.settings import Settings
-from tools.av.audio import BASE, checked_input, ffmpeg
+from tools.av.audio import BASE, LIMITS, checked_input, ffmpeg, threads
 from tools.base import InputFile, ToolContext, derived_name, run_engine
 from tools.pdf.common import with_batch_zip
 
@@ -142,9 +142,9 @@ def decode_pcm(ctx: ToolContext, inp: InputFile, demuxer: str, duration: float, 
     cap = min(wanted, limit) + 1.0  # un segundo de margen: así se nota si había más audio que el permitido
     span = ["-ss", f"{start:.3f}"] if start > 0 else []
     max_mb = int(cap * RATE * 2 / (1024 * 1024)) + 2
-    run_engine([ffmpeg(), *BASE, *span, "-f", demuxer, "-i", str(inp.path), "-t", f"{cap:.3f}", "-map", "0:a:0", "-vn", "-sn", "-dn",
+    run_engine([ffmpeg(), *BASE, *threads(ctx), *span, "-f", demuxer, "-i", str(inp.path), "-t", f"{cap:.3f}", "-map", "0:a:0", "-vn", "-sn", "-dn",
                 "-ac", "1", "-ar", str(RATE), "-c:a", "pcm_s16le", "-f", "s16le", "-threads", str(max(1, ctx.threads)), "-y",
-                str(dst)], cwd=ctx.work, timeout=int(max(120, cap + 120)), mem_mb=1024, max_file_mb=max_mb)
+                str(dst)], cwd=ctx.work, timeout=int(max(120, cap + 120)), max_file_mb=max_mb, **LIMITS)
     if not dst.exists() or dst.stat().st_size < 2:
         raise ToolError(ErrorCode.CORRUPT_FILE, "Sin audio que transcribir")
     real = dst.stat().st_size / 2 / RATE

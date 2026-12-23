@@ -23,7 +23,7 @@
     },
     {
       "q": "Are the title and artist kept?",
-      "a": "No. Only the audio track goes into the MP3: the OGG's tags, such as the title, artist or album, and the cover art are not copied."
+      "a": "Yes, for songs: if the OGG carries an artist or an album, they go into the MP3 with the title, track number and cover art. A voice note comes out with no data at all."
     },
     {
       "q": "What if I need a WAV to edit the audio?",

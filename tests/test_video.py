@@ -342,3 +342,68 @@ def test_m4v_and_quicktime_branded_mp4_are_accepted(tmp_path):
     renamed = tmp_path / "clip-qt.mp4"
     renamed.write_bytes(mov.read_bytes())
     assert matches(detect(renamed, ".mp4"), ".mp4", ("mp4",))
+
+
+# --- D-381: sonido que se oye en todas partes, HDR y colores de los GIF ---------------------------------------------
+
+def _make(path: Path, *args: str) -> Path:
+    subprocess.run(["ffmpeg", "-v", "error", *args, "-y", str(path)], check=True)
+    return path
+
+
+def _streams_of(path: str) -> tuple[dict, dict]:
+    out = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,channels,channel_layout,color_space,"
+                                     "color_transfer,pix_fmt", "-of", "json", path], capture_output=True, check=True).stdout)["streams"]
+    kinds = {s["codec_type"]: s for s in out}
+    return kinds.get("video", {}), kinds.get("audio", {})
+
+
+def _pixel(path: str) -> tuple[int, ...]:
+    """El color del centro, leído como lo lee un reproductor que supone BT.709."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-frames:v", "1", "-vf", "crop=16:16,scale=1:1:in_color_matrix=bt709,format=rgb24",
+                          "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    return tuple(raw)
+
+
+def _surround(tmp_path: Path, name: str, video: str = "libvpx-vp9") -> Path:
+    return _make(tmp_path / name, "-f", "lavfi", "-i", "testsrc2=s=128x96:r=10:d=1", "-f", "lavfi", "-i", "sine=440:d=1", "-filter_complex",
+                 "[1:a]aformat=channel_layouts=5.1(side)[a]", "-map", "0:v", "-map", "[a]", "-c:v", video, "-c:a", "ac3")
+
+
+def test_surround_sound_of_a_film(make_ctx, tmp_path):
+    """El AC-3 5.1 hacía fallar MP4 a WebM y, copiado a un MP4, no suena en Chrome, en Firefox ni en muchos Android."""
+    film = _surround(tmp_path, "peli.mkv", "mpeg4")
+    out = run("mkv-a-mp4", make_ctx("mkv-a-mp4", [film]))[0]
+    picture, sound = _streams_of(out["path"])
+    assert (picture["codec_name"], sound["codec_name"], sound["channel_layout"]) == ("mpeg4", "aac", "5.1")
+    assert "solo se ha recodificado el sonido" in out["note"] and "DivX" in out["note"]
+    out = run("mp4-a-webm", make_ctx("mp4-a-webm", [_surround(tmp_path, "peli.mp4", "mpeg4")]))[0]
+    assert (_streams_of(out["path"])[1]["codec_name"], _streams_of(out["path"])[1]["channel_layout"]) == ("opus", "5.1")
+    # Al comprimir, estéreo: a 96 kbps, seis canales suenan mal.
+    out = run("comprimir-video", make_ctx("comprimir-video", [film], {"resolucion": "480"}))[0]
+    assert _streams_of(out["path"])[1]["channels"] == 2 and "estéreo" in out["note"]
+
+
+@pytest.mark.parametrize("transfer", ["arib-std-b67", "smpte2084"])
+def test_hdr_keeps_its_colours_on_a_normal_screen(make_ctx, tmp_path, transfer):
+    from tools.av.video import _has_zscale
+
+    if not _has_zscale():
+        pytest.skip("FFmpeg sin zscale")
+    src = _make(tmp_path / "hdr.webm", "-f", "lavfi", "-i", "color=c=0x3060C0:s=128x96:r=10:d=1", "-vf",
+                "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p10le,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv,"
+                f"zscale=t=linear:npl=203,format=gbrpf32le,zscale=t={transfer}:p=bt2020:m=bt2020nc:r=tv:npl=203,format=yuv420p10le", "-c:v", "libvpx-vp9",
+                "-b:v", "1M", "-color_primaries", "bt2020", "-color_trc", transfer, "-colorspace", "bt2020nc")
+    for tool in ("webm-a-mp4", "video-a-gif"):
+        out = run(tool, make_ctx(tool, [src]))[0]
+        assert all(abs(a - b) <= 8 for a, b in zip(_pixel(out["path"]), (0x30, 0x60, 0xC0))), (tool, _pixel(out["path"]))
+        assert "HDR" in out["note"]
+    assert _streams_of(run("webm-a-mp4", make_ctx("webm-a-mp4", [src]))[0]["path"])[0]["color_transfer"] == "bt709"
+
+
+@pytest.mark.parametrize("color", [(192, 0, 0), (0, 192, 0), (48, 96, 192)])
+def test_gif_to_mp4_keeps_pure_colours(make_ctx, tmp_path, color):
+    src = _make(tmp_path / "plano.gif", "-f", "lavfi", "-i", f"color=c=0x{bytes(color).hex()}:s=128x96:r=10:d=1")
+    out = run("gif-a-mp4", make_ctx("gif-a-mp4", [src]))[0]
+    assert _streams_of(out["path"])[0]["color_space"] == "bt709"
+    assert all(abs(a - b) <= 8 for a, b in zip(_pixel(out["path"]), color)), _pixel(out["path"])

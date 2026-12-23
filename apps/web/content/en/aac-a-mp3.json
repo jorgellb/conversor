@@ -23,7 +23,7 @@
     },
     {
       "q": "Are the file's tags copied?",
-      "a": "No. The MP3 comes out without title, artist, album or cover art; it only carries the audio of the first track."
+      "a": "Yes, if it has any, although many AAC files have none. The MP3 carries the audio of the first track."
     },
     {
       "q": "How long do you keep my audio?",

@@ -11,7 +11,7 @@ import shutil
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
-from tools.av.audio import BASE, checked_input, ffmpeg
+from tools.av.audio import BASE, LIMITS, Music, checked_input, ffmpeg, run_audio, threads
 from tools.av.specs import parse_time
 from tools.base import ToolContext, derived_name, run_engine
 from tools.pdf.common import with_batch_zip
@@ -50,10 +50,10 @@ def _labels(ctx: ToolContext) -> dict[str, str]:
     return NOTES.get(ctx.locale, NOTES["es"])
 
 
-def _encode(ctx: ToolContext, args: list[str], spec: tuple[str, list[str], str], dst: Path, seconds: float) -> None:
-    muxer, codec, _ = spec
-    run_engine([ffmpeg(), *BASE, *args, "-vn", "-sn", "-dn", "-map_metadata", "-1", *codec, "-f", muxer,
-                "-threads", str(max(1, ctx.threads)), "-y", str(dst)], cwd=ctx.work, timeout=int(max(120, seconds * 3 + 60)), mem_mb=1024)
+def _encode(ctx: ToolContext, args: list[str], spec: tuple[str, list[str], str], dst: Path, seconds: float,
+            music: Music | None = None) -> None:
+    muxer, codec, ext = spec
+    run_audio(ctx, args, [*codec, "-f", muxer], dst, ext, seconds, music)
 
 
 def _deliver(ctx: ToolContext, tmp: Path, name: str, notes: list[str]) -> dict:
@@ -70,9 +70,9 @@ def real_duration(ctx: ToolContext, demuxer: str, path: Path, estimated: float) 
     """La duración de verdad: en los formatos que solo la estiman, decodificando el audio entero."""
     if demuxer not in ESTIMATED:
         return estimated
-    res = run_engine([ffmpeg(), "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,pipe", "-f", demuxer,
+    res = run_engine([ffmpeg(), *BASE, *threads(ctx), "-f", demuxer,
                       "-i", str(path), "-map", "0:a:0", "-progress", "pipe:1", "-f", "null", "-"],
-                     cwd=ctx.work, timeout=int(max(120, ctx.plan.audio_minutes * 60)), mem_mb=1024)
+                     cwd=ctx.work, timeout=int(max(120, ctx.plan.audio_minutes * 60)), **LIMITS)
     found = re.findall(r"out_time_us=(\d+)", (res.stdout or b"").decode("ascii", "replace"))
     seconds = int(found[-1]) / 1_000_000 if found else estimated
     if seconds > ctx.plan.audio_minutes * 60:
@@ -85,7 +85,7 @@ def run_cut(ctx: ToolContext) -> list[dict]:
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
-        demuxer, duration, _ = checked_input(ctx, inp)
+        demuxer, duration, stream = checked_input(ctx, inp)
         duration = real_duration(ctx, demuxer, inp.path, duration)
         start = parse_time(o.inicio) or 0.0
         end = parse_time(o.fin) if o.fin.strip() else duration
@@ -101,7 +101,7 @@ def run_cut(ctx: ToolContext) -> list[dict]:
             filters.append(f"afade=t=out:st={length - fade:.3f}:d={fade:.3f}")
         spec, as_mp3 = output_spec(inp.ext, o.salida)
         tmp = ctx.work / f"corte-{n}.{spec[2]}"
-        _encode(ctx, ["-f", demuxer, "-i", str(inp.path), "-map", "0:a:0", "-af", ",".join(filters)], spec, tmp, length)
+        _encode(ctx, ["-f", demuxer, "-i", str(inp.path), "-map", "0:a:0", "-af", ",".join(filters)], spec, tmp, length, stream["music"])
         notes = [_labels(ctx)["as_mp3"].format(fmt=inp.ext.upper())] if as_mp3 else []
         outputs.append(_deliver(ctx, tmp, derived_name(inp.name, "-recortado", spec[2]), notes))
     return with_batch_zip(ctx, outputs, "audios-recortados.zip")
@@ -153,9 +153,9 @@ def run_join(ctx: ToolContext) -> list[dict]:
 
 def _measure(ctx: ToolContext, demuxer: str, path: Path, target: str, seconds: float) -> dict:
     """Primera pasada de loudnorm: lo que mide del audio (JSON en la salida de errores)."""
-    res = run_engine([ffmpeg(), "-nostdin", "-hide_banner", "-protocol_whitelist", "file,pipe", "-f", demuxer, "-i", str(path),
+    res = run_engine([ffmpeg(), "-nostdin", "-hide_banner", "-protocol_whitelist", "file,pipe", *threads(ctx), "-f", demuxer, "-i", str(path),
                       "-map", "0:a:0", "-af", f"loudnorm=I={target}:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
-                     cwd=ctx.work, timeout=int(max(120, seconds * 2 + 60)), mem_mb=1024)
+                     cwd=ctx.work, timeout=int(max(120, seconds * 2 + 60)), **LIMITS)
     text = (res.stderr or b"").decode("utf-8", "replace")
     found = re.findall(r"\{[^{}]*\"input_i\"[^{}]*\}", text)
     if not found:
@@ -177,7 +177,7 @@ def run_normalize(ctx: ToolContext) -> list[dict]:
                     f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
         spec, as_mp3 = output_spec(inp.ext, o.salida)
         tmp = ctx.work / f"normalizado-{n}.{spec[2]}"
-        _encode(ctx, ["-f", demuxer, "-i", str(inp.path), "-map", "0:a:0", "-af", f"{loudnorm},aresample={rate}"], spec, tmp, duration)
+        _encode(ctx, ["-f", demuxer, "-i", str(inp.path), "-map", "0:a:0", "-af", f"{loudnorm},aresample={rate}"], spec, tmp, duration, stream["music"])
         notes = [_labels(ctx)["loudness"].format(before=m["input_i"], after=o.objetivo)]
         if as_mp3:
             notes.append(_labels(ctx)["as_mp3"].format(fmt=inp.ext.upper()))
@@ -208,7 +208,7 @@ def run_speed(ctx: ToolContext) -> list[dict]:
         filters = tempo_chain(o.velocidad) if o.conservar_tono else [f"asetrate={round(rate * o.velocidad)}", f"aresample={rate}"]
         spec, as_mp3 = output_spec(inp.ext, o.salida)
         tmp = ctx.work / f"velocidad-{n}.{spec[2]}"
-        _encode(ctx, ["-f", demuxer, "-i", str(inp.path), "-map", "0:a:0", "-af", ",".join(filters)], spec, tmp, duration / o.velocidad)
+        _encode(ctx, ["-f", demuxer, "-i", str(inp.path), "-map", "0:a:0", "-af", ",".join(filters)], spec, tmp, duration / o.velocidad, stream["music"])
         notes = [_labels(ctx)["as_mp3"].format(fmt=inp.ext.upper())] if as_mp3 else []
         outputs.append(_deliver(ctx, tmp, derived_name(inp.name, f"-x{o.velocidad:g}".replace(".", ","), spec[2]), notes))
     return with_batch_zip(ctx, outputs, "audios-velocidad.zip")

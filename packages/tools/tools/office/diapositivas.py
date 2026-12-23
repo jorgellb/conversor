@@ -89,7 +89,7 @@ def run_images(ctx: ToolContext) -> list[dict]:
 
 def run_video(ctx: ToolContext) -> list[dict]:
     from tools.av.audio import BASE, ffmpeg
-    from tools.av.video import FFMPEG_STACK_MB, av1
+    from tools.av.video import FFMPEG_STACK_MB, FROM_RGB, av1
 
     o = ctx.options
     if not ctx.plan.video:
@@ -132,7 +132,7 @@ def run_video(ctx: ToolContext) -> list[dict]:
         lines.append(f"file '{frames[-1].name}'")
         (folder / "lista.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         # Diapositivas quietas: 5 fotogramas por segundo bastan; con fundidos, 15 para que sean suaves.
-        vf = ["fps=5", "format=yuv420p"]
+        vf = ["fps=5", FROM_RGB]
         if o.transicion and len(frames) > 1:
             # Fundido a negro al entrar y al salir de cada diapositiva. Cada filtro solo actúa en su ventana (`enable`):
             # sin ella, `fade` deja en negro todo lo de antes de su entrada y lo de después de su salida, y con varias
@@ -142,7 +142,7 @@ def run_video(ctx: ToolContext) -> list[dict]:
                 start, end = k * o.segundos, (k + 1) * o.segundos
                 fades += [f"fade=t=in:st={start}:d=0.4:enable='between(t,{start},{start + 0.4})'",
                           f"fade=t=out:st={end - 0.4}:d=0.4:enable='between(t,{end - 0.4},{end})'"]
-            vf = ["fps=15", *fades, "format=yuv420p"]
+            vf = ["fps=15", *fades, FROM_RGB]
         ext = "webm" if o.formato == "webm" else "mp4"
         # Diapositivas casi siempre quietas: VP9 en tiempo real y AV1 con un preset rápido dan el mismo resultado mucho antes.
         codec = (["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "34", "-row-mt", "1", "-deadline", "realtime", "-cpu-used", "8"] if ext == "webm"

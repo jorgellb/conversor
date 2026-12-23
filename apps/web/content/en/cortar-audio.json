@@ -23,7 +23,7 @@
     },
     {
       "q": "Are the title and the cover art kept?",
-      "a": "No: the original's metadata, such as the title, the artist or the cover art, is not copied to the trimmed file."
+      "a": "Yes, for songs that carry an artist or an album: the trimmed file keeps their tags and cover art. WAV and AAC do not store them, and OGG loses the cover art."
     }
   ]
 }

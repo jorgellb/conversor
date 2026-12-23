@@ -19,7 +19,7 @@
     },
     {
       "q": "¿Se mantienen el título, el artista y la carátula?",
-      "a": "No. El MP3 lleva solo el audio, sin las etiquetas ni la imagen del M4A. Si las necesitas, añádelas después con un editor de etiquetas."
+      "a": "Sí, en las canciones: pasan el título, el artista, el álbum, el número de pista y la carátula. La cuenta con la que se compró no se copia. Las notas de voz del iPhone salen sin datos, porque su título suele ser la calle donde se grabaron."
     },
     {
       "q": "¿Cuánto puede durar cada M4A?",

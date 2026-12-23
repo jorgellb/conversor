@@ -12,7 +12,7 @@ import struct
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
-from tools.av.audio import BITRATE, encode
+from tools.av.audio import BITRATE, run_audio
 from tools.base import ToolContext, derived_name, run_engine
 from tools.pdf.common import with_batch_zip
 
@@ -144,7 +144,8 @@ def run(ctx: ToolContext) -> list[dict]:
             shutil.move(raw, dst)
         else:
             out = ctx.work / f"midi-{n}.mp3"
-            encode(ctx, ["-f", "wav", "-i", str(raw)], [], ["-c:a", "libmp3lame", *BITRATE[o.calidad]], out, seconds + TAIL_SECONDS)
+            run_audio(ctx, ["-f", "wav", "-i", str(raw), "-map", "0:a:0"], ["-c:a", "libmp3lame", *BITRATE[o.calidad]], out, "mp3",
+                      seconds + TAIL_SECONDS)
             shutil.move(out, dst)
         outputs.append({"path": str(dst), "name": name, "note": None})
     return with_batch_zip(ctx, outputs, f"{ctx.tool}.zip")

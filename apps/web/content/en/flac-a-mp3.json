@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "Are the album's tags and cover art kept?",
-      "a": "No. The MP3 comes out with the audio only: the FLAC's title, artist, track number and cover art are not copied. To organise your library, add them afterwards with a tag editor."
+      "a": "Yes: the title, artist, album, track number, year, genre and cover art carry over. Comments and other data in the FLAC are not copied."
     },
     {
       "q": "Will I hear the difference from the FLAC?",

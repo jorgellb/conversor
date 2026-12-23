@@ -23,7 +23,7 @@
     },
     {
       "q": "Is the album information kept?",
-      "a": "No. The title, artist, album and cover art stored in the WMA do not carry over to the MP3, which contains only the audio."
+      "a": "Yes. The WMA's title, artist, album and track number carry over to the MP3."
     },
     {
       "q": "Where do my files end up?",

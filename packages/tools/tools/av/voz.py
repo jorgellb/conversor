@@ -167,7 +167,7 @@ class Mp3Writer:
 
     def flush(self) -> None:
         """Codifica lo pendiente como un tramo más (se llama en una pausa entre párrafos)."""
-        from tools.av.audio import BASE, ffmpeg
+        from tools.av.audio import BASE, LIMITS, ffmpeg
 
         self._file.close()
         if self.pending:
@@ -175,7 +175,7 @@ class Mp3Writer:
             run_engine([ffmpeg(), *BASE, "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", str(self.pcm), "-ar", "44100",
                         "-c:a", "libmp3lame", "-b:a", BITRATE[self.bitrate], "-write_xing", "0", "-id3v2_version", "0",
                         "-map_metadata", "-1", "-threads", "1", "-f", "mp3", "-y", str(part)],
-                       cwd=self.ctx.work, timeout=int(120 + self.pending / 24_000), mem_mb=1024)
+                       cwd=self.ctx.work, timeout=int(120 + self.pending / 24_000), **LIMITS)
             with open(self.joined, "ab") as out, open(part, "rb") as src:
                 shutil.copyfileobj(src, out)
             part.unlink(missing_ok=True)
@@ -184,7 +184,7 @@ class Mp3Writer:
         self._file = open(self.pcm, "wb")  # noqa: SIM115
 
     def finish(self, dst: Path, title: str) -> None:
-        from tools.av.audio import BASE, ffmpeg
+        from tools.av.audio import BASE, LIMITS, ffmpeg
 
         self.flush()
         self._file.close()
@@ -193,7 +193,7 @@ class Mp3Writer:
             raise ToolError(ErrorCode.INVALID_OPTIONS, "tts_empty")
         run_engine([ffmpeg(), *BASE, "-f", "mp3", "-i", str(self.joined), "-map", "0:a:0", "-c:a", "copy", "-map_metadata", "-1",
                     "-metadata", f"title={title[:200]}", "-id3v2_version", "3", "-f", "mp3", "-y", str(dst)],
-                   cwd=self.ctx.work, timeout=int(120 + self.seconds / 20), mem_mb=1024)
+                   cwd=self.ctx.work, timeout=int(120 + self.seconds / 20), **LIMITS)
         self.joined.unlink(missing_ok=True)
 
     def close(self) -> None:

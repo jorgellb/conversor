@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Se conservan el título y el artista?",
-      "a": "No. Al MP3 solo pasa la pista de audio: las etiquetas del OGG, como el título, el artista o el álbum, y la carátula no se copian."
+      "a": "Sí, en las canciones: si el OGG lleva artista o álbum, pasan al MP3 junto con el título, el número de pista y la carátula. Una nota de voz sale sin ningún dato."
     },
     {
       "q": "¿Y si necesito un WAV para editar el audio?",

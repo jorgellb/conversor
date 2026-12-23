@@ -1,11 +1,14 @@
 """mp4-a-webm, webm-a-mp4, mov-a-mp4, mkv-a-mp4, avi-a-mp4, video-a-gif y gif-a-mp4 (7.9, F5-V1, D-241) con FFmpeg LGPL.
 
 - Solo con vídeo en el plan (9.3: Pro, hasta 1 h y 1 GB) y dentro de sus minutos.
-- Si los códecs de entrada caben en el contenedor de salida (H.264, HEVC o AV1 con AAC, MP3, Opus o AC-3 en MP4; VP8,
+- Si los códecs de entrada caben en el contenedor de salida (H.264, HEVC o AV1 con AAC, MP3, Opus o FLAC en MP4; VP8,
   VP9 o AV1 con Opus o Vorbis en WebM), se remultiplexa con `-c copy`: tarda segundos y no se codifica nada.
 - Si no, se recodifica: a WebM con VP9 y Opus; a MP4 con H.264 solo si `VIDEO_H264_ENCODING_ENABLED` está encendido (y el
   FFmpeg tiene codificador de H.264: la compilación LGPL no trae x264) y, si no, con AV1 (SVT-AV1) y AAC, y se avisa.
 - Recodificar un vídeo HEVC (iPhone) es decodificar HEVC: necesita `HEVC_DECODE_ENABLED` (11); remultiplexarlo, no.
+- El sonido AC-3, E-AC-3 o ALAC cabe en un MP4, pero Chrome, Firefox y muchos Android no lo reproducen y el vídeo sale mudo:
+  se pasa a AAC, que tarda segundos (D-381).
+- Al recodificar, un vídeo HDR se adapta a pantallas normales; sin eso sale lavado (D-381).
 - Se quitan los metadatos globales (fecha, GPS, aplicación) y se conservan el giro y el resto de la pista.
 """
 from __future__ import annotations
@@ -18,13 +21,13 @@ from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
 from core.flags import thematic_enabled
-from tools.av.audio import BASE, ffmpeg
+from tools.av.audio import BASE, FFMPEG_STACK_MB, ffmpeg, threads
 from tools.base import InputFile, ToolContext, derived_name, reading_input, run_engine
 from tools.pdf.common import with_batch_zip
 
 DEMUXER = {"mp4": "mov", "mov": "mov", "m4v": "mov", "mkv": "matroska", "webm": "matroska", "avi": "avi", "gif": "gif"}
 COPY_OK = {
-    "mp4": ({"h264", "hevc", "av1", "mpeg4"}, {"aac", "mp3", "opus", "ac3", "eac3", "alac", "flac"}),
+    "mp4": ({"h264", "hevc", "av1", "mpeg4"}, {"aac", "mp3", "opus", "flac"}),
     "webm": ({"vp8", "vp9", "av1"}, {"opus", "vorbis"}),
 }
 TARGET = {"mp4-a-webm": "webm", "webm-a-mp4": "mp4", "mov-a-mp4": "mp4", "mkv-a-mp4": "mp4", "avi-a-mp4": "mp4"}
@@ -36,14 +39,20 @@ TEXTS = {
            "av1": "Recodificado a AV1: el MP4 con H.264 no está disponible. Se reproduce en los navegadores, en Windows 10 y 11, en "
                   "Android y en los Mac y iPhone recientes.",
            "h264": "Recodificado a H.264 y AAC.", "vp9": "Recodificado a VP9 y Opus.",
-           "audio": "La imagen va sin recodificar; solo se ha recodificado el sonido, que no cabe en el nuevo formato.",
+           "audio": "La imagen va sin recodificar; solo se ha recodificado el sonido, para que se oiga en los navegadores y los móviles.",
+           "divx": "La imagen está en MPEG-4 (DivX o Xvid), que los navegadores y algunos móviles no reproducen: si no se ve, pásalo por "
+                   "Comprimir vídeo, que la recodifica.",
+           "hdr": "El vídeo era HDR: los colores se han adaptado a una pantalla normal.",
            "tracks": "Solo va la primera pista de sonido; las demás y los subtítulos no se incluyen.",
            "noaudio": "El vídeo no tiene sonido.", "cut": "El vídeo se acaba antes: el GIF dura {s} s desde el inicio elegido."},
     "en": {"copy": "Remuxed without re-encoding: picture and sound are the same as the original.",
            "av1": "Re-encoded to AV1: MP4 with H.264 is not available. It plays in browsers, on Windows 10 and 11, Android and recent "
                   "Macs and iPhones.",
            "h264": "Re-encoded to H.264 and AAC.", "vp9": "Re-encoded to VP9 and Opus.",
-           "audio": "The picture is not re-encoded; only the sound was, because it does not fit the new format.",
+           "audio": "The picture is not re-encoded; only the sound was, so that it plays in browsers and on phones.",
+           "divx": "The picture is MPEG-4 (DivX or Xvid), which browsers and some phones do not play: if you cannot see it, run it "
+                   "through Compress video, which re-encodes it.",
+           "hdr": "The video was HDR: its colours have been adapted to a normal screen.",
            "tracks": "Only the first audio track is kept; the others and the subtitles are not included.",
            "noaudio": "The video has no sound.", "cut": "The video ends sooner: the GIF lasts {s} s from the chosen start."},
 }
@@ -57,7 +66,7 @@ def probe(path: Path, demuxer: str, cwd: Path) -> dict:
     ffprobe = shutil.which("ffprobe") or "ffprobe"
     with reading_input(1):
         res = run_engine([ffprobe, "-v", "error", "-protocol_whitelist", "file,pipe", "-f", demuxer, "-show_entries",
-                          "format=duration:stream=index,codec_type,codec_name,width,height,duration:stream_disposition=attached_pic"
+                          "format=duration:stream=index,codec_type,codec_name,width,height,duration,channels,color_transfer:stream_disposition=attached_pic"
                           ":stream_side_data=rotation,displaymatrix", "-of", "json", str(path)],
                          cwd=cwd, timeout=120, mem_mb=512)
     try:
@@ -78,14 +87,53 @@ def encoders() -> frozenset[str]:
 # SVT-AV1 no acepta lados de menos de 64 px: se rellena con negro hasta 64 (un GIF de 48 × 48, por ejemplo).
 AV1_PAD = "pad=w='max(iw,64)':h='max(ih,64)':x='(ow-iw)/2':y='(oh-ih)/2'"
 EVEN = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+# De RGB (un GIF, unas diapositivas) a vídeo, con los colores en BT.709 y dicho en el archivo: sin eso FFmpeg usa BT.601 sin
+# marcarlo y, en los reproductores que suponen BT.709, un rojo puro sale anaranjado (D-381).
+FROM_RGB = ("scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
+            "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709")
+HDR = {"arib-std-b67", "smpte2084"}  # HLG (móviles y televisión) y PQ (HDR10)
+# El blanco de referencia (203 nits) queda en el blanco normal y los tonos medios no cambian; solo se suavizan las luces altas.
+TO_SDR = ("zscale=tin={transfer}:pin=bt2020:min=bt2020nc:t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:param=0.8:desat=0,"
+          "zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
 
 
 def av1(crf: int, video: dict | None = None) -> list[str]:
     """SVT-AV1 con el paralelismo acotado: sin `lp` dimensiona sus búferes por los núcleos de la máquina y a 1080p no cabe
     en 1400 MB de datos (D-242; `-threads` no lo limita). Por encima de 1080p, `lp=1`: con 2 un 4K no cabe ni en 2600 MB y
-    con 1 se queda en 1 GB (D-245)."""
+    con 1 y mirando 16 fotogramas por delante se queda en unos 2 GB, también si es HDR (D-245, D-381)."""
     pixels = int((video or {}).get("width") or 0) * int((video or {}).get("height") or 0)
-    return ["-c:v", "libsvtav1", "-crf", str(crf), "-preset", "8", "-svtav1-params", "lp=1" if pixels > 2_400_000 else "lp=2"]
+    return ["-c:v", "libsvtav1", "-crf", str(crf), "-preset", "8", "-svtav1-params", "lp=1:lookahead=16" if pixels > 2_400_000 else "lp=2"]
+
+
+@lru_cache(maxsize=1)
+def _has_zscale() -> bool:
+    try:
+        out = subprocess.run([ffmpeg(), "-hide_banner", "-filters"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return " zscale " in out
+
+
+def sdr(video: dict) -> str:
+    """El filtro que pasa un vídeo HDR a colores normales, o nada si no lo es."""
+    transfer = video.get("color_transfer")
+    return TO_SDR.format(transfer=transfer) if transfer in HDR and _has_zscale() else ""
+
+
+def surround(audio: dict | None) -> bool:
+    return int((audio or {}).get("channels") or 0) > 2
+
+
+def audio_args(codec: str, kbps: int, audio: dict | None, stereo: bool = False) -> list[str]:
+    """AAC u Opus a `kbps` por pareja de canales. Con más de dos canales, `stereo` los mezcla en dos; si no, se pasan a una
+    disposición de las corrientes: el «5.1(side)» del AC-3 hacía fallar a Opus y daba un AAC fuera de lo normal (D-381)."""
+    args = ["-c:a", "libopus" if codec == "opus" else "aac"]
+    if not surround(audio):
+        return [*args, "-b:a", f"{kbps}k"]
+    if stereo:
+        return [*args, "-ac", "2", "-b:a", f"{kbps}k"]
+    return [*args, "-af", "aformat=channel_layouts=5.1|7.1|3.0|quad" if codec == "opus" else "aformat=channel_layouts=5.1|3.0|4.0",
+            "-b:a", f"{min(448, kbps * -(-int(audio['channels']) // 2))}k"]
 
 
 def h264_encoder() -> str | None:
@@ -141,15 +189,6 @@ def cap(ctx: ToolContext) -> list[str]:
     return ["-t", str(ctx.plan.video_minutes * 60)]
 
 
-def threads(ctx: ToolContext) -> list[str]:
-    return ["-threads", str(max(1, ctx.threads))]
-
-
-# Pila de FFmpeg y de cada uno de sus hilos: con las 8 MB de serie, SVT-AV1 1.7 (Ubuntu 24.04) no cabe en 1400 MB de
-# datos al crear sus hilos (D-269). 2 MB es la pila de hilo habitual y sobra para FFmpeg.
-FFMPEG_STACK_MB = 2
-
-
 def memory_mb(video: dict) -> int:
     """Memoria de datos de FFmpeg: SVT-AV1 y libvpx necesitan unos 2 GB a 4K (D-245); el contenedor av.heavy tiene 3."""
     pixels = int(video.get("width") or 0) * int(video.get("height") or 0)
@@ -158,12 +197,12 @@ def memory_mb(video: dict) -> int:
 
 def ensure_time(ctx: ToolContext, duration: float, video: dict, recode: bool) -> None:
     """Estimación del trabajo de toda la tarea frente a su límite de tiempo: recodificar 1080p con 2 núcleos va a unas 3
-    veces la duración (AV1 2,1 y VP9 2,7, D-245), proporcional a los píxeles; copiar, casi nada. Si no cabe, se dice
+    veces la duración (AV1 2,1 y VP9 2,7, D-245), proporcional a los píxeles y una vez más si es HDR; copiar, casi nada. Si no cabe, se dice
     antes de empezar en lugar de cortarlo a medias."""
     from core.registry import load_registry
 
     pixels = int(video.get("width") or 0) * int(video.get("height") or 0)
-    factor = 3.0 * max(0.25, pixels / (1920 * 1080)) * 2 / max(1, ctx.threads) if recode else 0.05
+    factor = (4.0 if sdr(video) else 3.0) * max(0.25, pixels / (1920 * 1080)) * 2 / max(1, ctx.threads) if recode else 0.05
     work = getattr(ctx, "_video_work", 0.0) + duration * factor
     budget = load_registry().require(ctx.tool).time_limit * 0.85
     if work > budget:
@@ -181,7 +220,8 @@ def _encode_args(target: str, video: dict, audio: dict | None) -> tuple[list[str
         return args, "copy"
     if video.get("codec_name") == "hevc" and not copy_video and not thematic_enabled("HEVC_DECODE_ENABLED"):
         raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "video_hevc")
-    even = ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p"]
+    chain = ",".join(filter(None, [sdr(video), EVEN]))
+    even = ["-vf", chain, "-pix_fmt", "yuv420p"]
     if copy_video:
         vargs, note = ["-c:v", "copy"], "copy"
     elif target == "webm":
@@ -189,13 +229,13 @@ def _encode_args(target: str, video: dict, audio: dict | None) -> tuple[list[str
     elif (enc := h264_encoder()) is not None:
         vargs, note = ["-c:v", enc, *(["-crf", "23", "-preset", "medium"] if enc == "libx264" else ["-b:v", "4M"]), *even], "h264"
     else:
-        vargs, note = [*av1(32, video), "-vf", f"{EVEN},{AV1_PAD}", "-pix_fmt", "yuv420p"], "av1"
+        vargs, note = [*av1(32, video), "-vf", f"{chain},{AV1_PAD}", "-pix_fmt", "yuv420p"], "av1"
     if audio is None:
         aargs = []
     elif copy_audio:
         aargs = ["-c:a", "copy"]
     else:
-        aargs = ["-c:a", "libopus", "-b:a", "128k"] if target == "webm" else ["-c:a", "aac", "-b:a", "160k"]
+        aargs = audio_args("opus", 128, audio) if target == "webm" else audio_args("aac", 160, audio)
     # La imagen se copia y solo se recodifica el sonido: «audio».
     return vargs + aargs, ("audio" if copy_video else note)
 
@@ -223,7 +263,12 @@ def run(ctx: ToolContext) -> list[dict]:
         shutil.move(tmp, dst)
         kinds = [s.get("codec_type") for s in _info.get("streams", [])]
         lost = kinds.count("audio") > 1 or "subtitle" in kinds
-        notes = [t[note]] + ([t["noaudio"]] if audio is None else []) + ([t["tracks"]] if lost else [])
+        notes = [t[note]]
+        if note in ("copy", "audio") and video.get("codec_name") == "mpeg4":
+            notes.append(t["divx"])
+        elif note not in ("copy", "audio") and sdr(video):
+            notes.append(t["hdr"])
+        notes += ([t["noaudio"]] if audio is None else []) + ([t["tracks"]] if lost else [])
         outputs.append({"path": str(dst), "name": name, "note": " ".join(notes)})
     return with_batch_zip(ctx, outputs, f"videos-{target}.zip")
 
@@ -244,7 +289,7 @@ def run_gif(ctx: ToolContext) -> list[dict]:
         length = min(o.duracion, MAX_GIF_SECONDS, duration - start)
         dither = "bayer:bayer_scale=3" if o.calidad == "ligera" else "sierra2_4a"
         # Nunca se amplía: un vídeo de 320 px a «800» se queda en 320.
-        graph = (f"[0:V:0]fps={o.fps},scale='min(iw,{o.ancho})':-2:flags=lanczos,split[a][b];[a]palettegen=max_colors={128 if o.calidad == 'ligera' else 256}"
+        graph = (f"[0:V:0]fps={o.fps},{sdr(video) + ',' if sdr(video) else ''}scale='min(iw,{o.ancho})':-2:flags=lanczos,split[a][b];[a]palettegen=max_colors={128 if o.calidad == 'ligera' else 256}"
                  f":stats_mode=diff[p];[b][p]paletteuse=dither={dither}:diff_mode=rectangle")
         tmp = ctx.work / f"video-{n}.gif"
         args = [ffmpeg(), *BASE, *threads(ctx), "-ss", f"{start:.3f}", "-t", f"{length:.3f}", "-f", demuxer, "-i", str(inp.path),
@@ -256,8 +301,10 @@ def run_gif(ctx: ToolContext) -> list[dict]:
         name = derived_name(inp.name, "", "gif")
         dst = ctx.output(name)
         shutil.move(tmp, dst)
-        note = t["cut"].format(s=f"{length:.1f}".rstrip("0").rstrip(".")) if length < o.duracion - 0.05 else None
-        outputs.append({"path": str(dst), "name": name, "note": note})
+        notes = [t["cut"].format(s=f"{length:.1f}".rstrip("0").rstrip("."))] if length < o.duracion - 0.05 else []
+        if sdr(video):
+            notes.append(t["hdr"])
+        outputs.append({"path": str(dst), "name": name, "note": " ".join(notes) or None})
     return with_batch_zip(ctx, outputs, "gifs.zip")
 
 
@@ -273,7 +320,7 @@ def run_gif_mp4(ctx: ToolContext) -> list[dict]:
         codec = (["-c:v", enc, *(["-crf", "20"] if enc == "libx264" else ["-b:v", "3M"])] if enc
                  else av1(30, video))
         tmp = ctx.work / f"gif-{n}.mp4"
-        args = [ffmpeg(), *BASE, *threads(ctx), "-f", "gif", "-i", str(inp.path), *cap(ctx), "-vf", f"{EVEN},{'' if enc else AV1_PAD + ','}format=yuv420p",
+        args = [ffmpeg(), *BASE, *threads(ctx), "-f", "gif", "-i", str(inp.path), *cap(ctx), "-vf", f"{EVEN},{'' if enc else AV1_PAD + ','}{FROM_RGB}",
                 "-an", "-map_metadata", "-1", *codec, "-movflags", "+faststart", "-y", tmp.name]
         run_engine(args, cwd=ctx.work, timeout=int(max(300, duration * 8 + 120)), mem_mb=memory_mb(video), limit_data=True, stack_mb=FFMPEG_STACK_MB,
                    max_file_mb=2048)

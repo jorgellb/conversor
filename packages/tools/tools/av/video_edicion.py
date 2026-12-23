@@ -21,7 +21,8 @@ from core.errors import ErrorCode, ToolError
 from core.flags import thematic_enabled
 from tools.av.audio import BASE, ffmpeg
 from tools.av.specs import parse_time
-from tools.av.video import AV1_PAD, EVEN, FFMPEG_STACK_MB, av1 as av1_args, cap, checked, ensure_time, h264_encoder, memory_mb, threads
+from tools.av.video import (AV1_PAD, EVEN, FFMPEG_STACK_MB, TEXTS as VIDEO_TEXTS, audio_args, av1 as av1_args, cap, checked, ensure_time,
+                            h264_encoder, memory_mb, sdr, surround, threads)
 from tools.base import InputFile, ToolContext, derived_name, run_engine
 from tools.pdf.common import with_batch_zip
 
@@ -44,6 +45,7 @@ TEXTS = {
            "compressed": "Comprimido con {codec}: {before} → {after} ({pct} % menos).",
            "not_smaller": "Este vídeo ya estaba bien comprimido: el resultado no pesaba menos, así que se devuelve el original.",
            "no_audio": "El vídeo ya no tenía sonido.",
+           "stereo": "El sonido envolvente pasa a estéreo.",
            "mp4": "Sale en MP4 porque el formato original no admite el códec del resultado."},
     "en": {"copy": "Not re-encoded: picture and sound are the original's.",
            "fast_cut": "Fast cut without re-encoding: the video starts at the keyframe before the chosen start, up to a few "
@@ -55,6 +57,7 @@ TEXTS = {
            "compressed": "Compressed with {codec}: {before} → {after} ({pct}% smaller).",
            "not_smaller": "This video was already well compressed: the result was not smaller, so the original is returned.",
            "no_audio": "The video already had no sound.",
+           "stereo": "The surround sound is now stereo.",
            "mp4": "It comes out as MP4 because the original format does not support the result's codec."},
 }
 CODEC_NAME = {"vp9": "VP9", "h264": "H.264", "av1": "AV1"}
@@ -62,6 +65,10 @@ CODEC_NAME = {"vp9": "VP9", "h264": "H.264", "av1": "AV1"}
 
 def _t(ctx: ToolContext) -> dict:
     return TEXTS.get(ctx.locale, TEXTS["es"])
+
+
+def _hdr(ctx: ToolContext, video: dict) -> str:
+    return f" {VIDEO_TEXTS.get(ctx.locale, VIDEO_TEXTS['es'])['hdr']}" if sdr(video) else ""
 
 
 def _ext(inp: InputFile) -> str:
@@ -72,17 +79,18 @@ def _size(n: int) -> str:
     return f"{n / 1024 / 1024:.1f} MB" if n >= 1024 * 1024 else f"{max(1, n // 1024)} KB"
 
 
-def encoder(ext: str, level: str = "ligera", video: dict | None = None) -> tuple[str, list[str], list[str], str]:
+def encoder(ext: str, level: str = "ligera", video: dict | None = None, audio: dict | None = None,
+            stereo: bool = False) -> tuple[str, list[str], list[str], str]:
     """(extensión de salida, argumentos de imagen, de sonido, códec) al recodificar: VP9 y Opus en WebM; H.264 (con su
     interruptor) o AV1 con AAC en MP4 para el resto (MOV, MKV y AVI salen en MP4)."""
     vp9, av1, x264, opus_k, aac_k = CRF[level]
     if ext == "webm":
         return "webm", ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", str(vp9), "-row-mt", "1", "-deadline", "good", "-cpu-used", "4"], \
-            ["-c:a", "libopus", "-b:a", f"{opus_k}k"], "vp9"
+            audio_args("opus", opus_k, audio, stereo), "vp9"
     if (enc := h264_encoder()) is not None:
         rate = ["-crf", str(x264), "-preset", "medium"] if enc == "libx264" else ["-b:v", {"ligera": "3M", "media": "1800k", "fuerte": "900k"}[level]]
-        return "mp4", ["-c:v", enc, *rate], ["-c:a", "aac", "-b:a", f"{aac_k}k"], "h264"
-    return "mp4", av1_args(av1, video), ["-c:a", "aac", "-b:a", f"{aac_k}k"], "av1"
+        return "mp4", ["-c:v", enc, *rate], audio_args("aac", aac_k, audio, stereo), "h264"
+    return "mp4", av1_args(av1, video), audio_args("aac", aac_k, audio, stereo), "av1"
 
 
 def _needs_hevc(video: dict) -> None:
@@ -115,8 +123,8 @@ def _streams(audio: dict | None, keep_audio: bool = True) -> list[str]:
     return ["-map", "0:V:0", *(["-map", "0:a:0"] if audio and keep_audio else [])]  # V: sin carátulas (D-245)
 
 
-def _even_scale(extra: str = "", codec: str = "") -> list[str]:
-    chain = ",".join(filter(None, [extra, EVEN, AV1_PAD if codec == "av1" else ""]))
+def _even_scale(video: dict, extra: str = "", codec: str = "") -> list[str]:
+    chain = ",".join(filter(None, [sdr(video), extra, EVEN, AV1_PAD if codec == "av1" else ""]))
     return ["-vf", chain, "-pix_fmt", "yuv420p"]
 
 
@@ -168,12 +176,12 @@ def run_trim(ctx: ToolContext) -> list[dict]:
             recode = False
         else:
             _needs_hevc(video)
-            out_ext, vargs, aargs, codec = encoder(ext, video=video)
+            out_ext, vargs, aargs, codec = encoder(ext, video=video, audio=audio)
             ext = out_ext
             tmp = ctx.work / f"corte-{n}.{ext}"
             args = [ffmpeg(), *BASE, *threads(ctx), "-ss", f"{start:.3f}", "-f", demuxer, "-i", str(inp.path), "-t", f"{length:.3f}",
-                    *_streams(audio), *vargs, *_even_scale(codec=codec), *(aargs if audio else []), *_common(ext), "-y", tmp.name]
-            note = t["precise"].format(codec=CODEC_NAME[codec]) + (f" {t['mp4']}" if SAME[_ext(inp)] != ext else "")
+                    *_streams(audio), *vargs, *_even_scale(video, codec=codec), *(aargs if audio else []), *_common(ext), "-y", tmp.name]
+            note = t["precise"].format(codec=CODEC_NAME[codec]) + _hdr(ctx, video) + (f" {t['mp4']}" if SAME[_ext(inp)] != ext else "")
             recode = True
         _run(ctx, args, length, recode, video)
         dst, name = _finish(ctx, tmp, inp, "-recortado" if ctx.locale != "en" else "-trimmed", ext)
@@ -233,14 +241,14 @@ def run_rotate(ctx: ToolContext) -> list[dict]:
             note, recode = t["matrix"], False
         else:
             _needs_hevc(video)
-            out_ext, vargs, aargs, codec = encoder(ext, video=video)
+            out_ext, vargs, aargs, codec = encoder(ext, video=video, audio=audio)
             flip = {"horizontal": "hflip", "vertical": "vflip"}.get(o.voltear, "")
             # FFmpeg ya aplica al decodificar el giro guardado (autorotate); aquí se suma el pedido.
             chain = ",".join(filter(None, [TRANSPOSE.get(angle, ""), flip]))
             tmp = ctx.work / f"giro-{n}.{out_ext}"
-            args = [ffmpeg(), *BASE, *threads(ctx), "-f", demuxer, "-i", str(inp.path), *_streams(audio), *vargs, *_even_scale(chain, codec), *cap(ctx),
+            args = [ffmpeg(), *BASE, *threads(ctx), "-f", demuxer, "-i", str(inp.path), *_streams(audio), *vargs, *_even_scale(video, chain, codec), *cap(ctx),
                     *(["-c:a", "copy"] if audio and _audio_fits(out_ext, audio) else aargs if audio else []), *_common(out_ext), "-y", tmp.name]
-            note = t["pixels"].format(codec=CODEC_NAME[codec]) + (f" {t['mp4']}" if out_ext != ext else "")
+            note = t["pixels"].format(codec=CODEC_NAME[codec]) + _hdr(ctx, video) + (f" {t['mp4']}" if out_ext != ext else "")
             ext, recode = out_ext, True
         _run(ctx, args, duration, recode, video)
         dst, name = _finish(ctx, tmp, inp, "-girado" if ctx.locale != "en" else "-rotated", ext)
@@ -274,7 +282,7 @@ def run_compress(ctx: ToolContext) -> list[dict]:
         demuxer, _info, duration, video, audio = checked(ctx, inp)
         _needs_hevc(video)
         ext = SAME[_ext(inp)]
-        out_ext, vargs, aargs, codec = encoder(ext, o.nivel, video)
+        out_ext, vargs, aargs, codec = encoder(ext, o.nivel, video, audio, stereo=True)
         suffix = "-comprimido" if ctx.locale != "en" else "-compressed"
         if codec == "av1" and min(int(video.get("width") or 0), int(video.get("height") or 0)) < 64:
             # Demasiado pequeño para AV1 (y para ganar nada): el original sin metadatos (y sin sonido, si se pidió).
@@ -289,7 +297,7 @@ def run_compress(ctx: ToolContext) -> list[dict]:
         fps = "fps=30" if o.fps_30 else ""
         tmp = ctx.work / f"comprimido-{n}.{out_ext}"
         args = [ffmpeg(), *BASE, *threads(ctx), "-f", demuxer, "-i", str(inp.path), *_streams(audio, o.sonido), *vargs,
-                *_even_scale(",".join(filter(None, [scale, fps])), codec), *(aargs if audio and o.sonido else ["-an"]), *cap(ctx),
+                *_even_scale(video, ",".join(filter(None, [scale, fps])), codec), *(aargs if audio and o.sonido else ["-an"]), *cap(ctx),
                 *_common(out_ext), *threads(ctx), "-y", tmp.name]
         _run(ctx, args, duration, True, video)
         if not tmp.exists() or not tmp.stat().st_size:
@@ -304,6 +312,7 @@ def run_compress(ctx: ToolContext) -> list[dict]:
         dst, name = _finish(ctx, tmp, inp, suffix, out_ext)
         note = t["compressed"].format(codec=CODEC_NAME[codec], before=_size(before), after=_size(after),
                                       pct=min(99, round(100 * (1 - after / before))))
+        note += (f" {t['stereo']}" if o.sonido and surround(audio) else "") + _hdr(ctx, video)
         return {"path": str(dst), "name": name, "note": note + (f" {t['mp4']}" if out_ext != ext else "")}
 
     return _batch(ctx, each, "videos-comprimidos.zip")

@@ -19,7 +19,7 @@
     },
     {
       "q": "Is the track information kept?",
-      "a": "No. The MP3 carries only the audio: the track name, artist and cover art stored in the AIFF are not copied."
+      "a": "Yes. If the AIFF carries an artist or an album, the MP3 keeps them, along with the track name and the cover art."
     },
     {
       "q": "How many minutes can I convert?",

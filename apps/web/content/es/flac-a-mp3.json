@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "¿Se mantienen las etiquetas y la carátula del álbum?",
-      "a": "No. El MP3 sale solo con el audio: el título, el artista, el número de pista y la carátula del FLAC no se copian. Para ordenar tu biblioteca, añádelos después con un editor de etiquetas."
+      "a": "Sí: pasan el título, el artista, el álbum, el número de pista, el año, el género y la carátula. Los comentarios y otros datos del FLAC no se copian."
     },
     {
       "q": "¿Notaré la diferencia con el FLAC?",
