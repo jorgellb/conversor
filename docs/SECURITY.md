@@ -90,6 +90,13 @@ Los modelos locales (rembg, faster-whisper) van dentro de las imágenes con su S
 Límite por minuto por IP en la API y en `pre-create` (por IP y por usuario), tokens anónimos por IP y día, cuotas por
 plan y por clase de coste, IPv6 agrupada por /64 y `CF-Connecting-IP` solo desde rangos de Cloudflare.
 
+El aviso de PayPal (`POST /v1/billing/webhook`) no gasta ese límite: tiene el suyo, 120 por minuto y por IP
+(`WEBHOOK_PER_MINUTE`), y PayPal repite lo que reciba un 429. Antes de preguntar a PayPal si la firma es buena (una
+llamada de hasta 20 s) se descartan con 400, sin llamar ni abrir la base de datos, los avisos sin las cinco cabeceras, con
+un algoritmo que no es `SHA256withRSA`, con un certificado que no está en el host de PayPal del modo configurado o con
+una hora ilegible o de más de un día en el futuro. Por antiguo no se rechaza ninguno: PayPal repite un aviso fallido
+durante 3 días y no documenta si conserva la hora del primer envío.
+
 ## Riesgos aceptados y pendientes
 
 - Sin Docker en el entorno de desarrollo de esta entrega: falta comprobar en el VPS que Coolify conserva `runtime`,
