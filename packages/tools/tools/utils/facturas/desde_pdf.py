@@ -63,15 +63,18 @@ IBAN_LENGTH = {"ES": 24, "PT": 25, "FR": 27, "DE": 22, "IT": 27, "NL": 18, "BE":
 # El número: tras «factura», «invoice» o «nº», un término que lleve alguna cifra (no «simplificada», «rectificativa»…).
 NUMBER_RE = re.compile(r"\b(?:factura|invoice)\b(?:\s+(?:simplificada|rectificativa|completa))?\s*(?:n\.?[ºo°]|núm(?:ero)?|numero|number|no\.?|#)?"
                        r"\s*[:#.]?\s*([A-Z0-9][A-Z0-9/\-.]{0,30})", re.I)
-TOTAL_RE = re.compile(r"\b(?:total\s+(?:factura|a\s+pagar|invoice|due|amount)|importe\s+total|total)\b\s*[:=]?\s*(?:€|eur)?\s*"
-                      r"(-?\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|-?\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)?", re.I)
+# El importe, entero: con o sin separador de millares («1234,56», «1.234,56», «1 234,56», «1,234.56»); un porcentaje no lo es.
+TOTAL_RE = re.compile(r"\b(?:total\s+(?:factura|a\s+pagar|invoice|due|amount)|importe\s+total|total)\b\s*(?:[:=]\s*)?(?:(?:€|eur)\s*)?"
+                      r"(-?(?:\d{1,3}(?:,\d{3})+\.\d{2}|(?:\d{1,3}(?:[. \u00a0\u202f]\d{3})+|\d{1,12})(?:[.,]\d{1,2})?))(?!\d|[.,/-]\d|\s*%)", re.I)
 ISSUE_LABEL = re.compile(r"fecha(?:\s+de)?\s+(?:factura|expedici[óo]n|emisi[óo]n)|invoice\s+date|issue\s+date|^\s*fecha\b", re.I | re.M)
 DUE_LABEL = re.compile(r"vencimiento|vence|due\s+date|fecha\s+de\s+pago", re.I)
 
 
 def _amount(text: str) -> float | None:
-    t = text.strip().replace(" ", "")
-    if "," in t:
+    t = re.sub(r"\s", "", text)
+    if "," in t and t.rfind(".") > t.rfind(","):
+        t = t.replace(",", "")  # «1,234.56»
+    elif "," in t:
         t = t.replace(".", "").replace(",", ".")
     elif re.fullmatch(r"-?\d{1,3}(\.\d{3})+", t):
         t = t.replace(".", "")  # «1.234»: punto de millares

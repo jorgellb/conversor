@@ -1,7 +1,8 @@
 // Rangos de páginas (A.0), con la misma semántica que core/options.py en el servidor.
 import { ToolError } from "./tool-error";
 
-const RANGE_RE = /^\s*(\d+)?\s*(-)?\s*(\d+)?\s*$/;
+// El segundo número, solo tras el guion: «2 4» se quedaba con la página 2 sin avisar de que sobraba el 4.
+const RANGE_RE = /^\s*(?:(\d{1,9})\s*)?(?:(-)\s*(?:(\d{1,9})\s*)?)?$/;
 
 /** «1-3, 5, 8-», «impares», «pares» o «todas» → índices desde 0, sin repetir y en el orden escrito. */
 export function parsePageRanges(spec: string | null | undefined, total: number): number[] {

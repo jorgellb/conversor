@@ -39,7 +39,7 @@ describe("rangos (A.0), igual que el servidor", () => {
     expect(parsePageRanges(spec as string, total as number)).toEqual(expected);
   });
 
-  it.each(["0", "5-2", "abc", "10"])("rechaza %s", (spec) => {
+  it.each(["0", "5-2", "abc", "10", "1 3", "1-2 3"])("rechaza %s", (spec) => {
     expect(() => parsePageRanges(spec, 3)).toThrow();
   });
 });

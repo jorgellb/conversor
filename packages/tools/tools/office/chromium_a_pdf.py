@@ -92,7 +92,7 @@ def _convert(ctx: ToolContext, files: list[tuple[str, bytes, str]], fields: dict
 # --- HTML ---------------------------------------------------------------------------------------------------------
 
 _ATTR_RE = re.compile(r"""(?P<pre>\b(?:src|href|poster|background|data)\s*=\s*)(?P<q>["'])(?P<url>[^"'<>]*)(?P=q)""", re.I)
-_CSS_URL_RE = re.compile(r"""(?P<pre>url\(\s*)(?P<q>["']?)(?P<url>[^"')]+)(?P=q)(?P<post>\s*\))""", re.I)
+_CSS_URL_RE = re.compile(r"""(?P<pre>url\(\s*+)(?P<q>["']?)(?P<url>[^"'()]++)(?P=q)(?P<post>\s*\))""", re.I)
 _IMPORT_RE = re.compile(r"""(?P<pre>@import\s+)(?P<q>["'])(?P<url>[^"']+)(?P=q)""", re.I)
 _SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*:", re.I)
 

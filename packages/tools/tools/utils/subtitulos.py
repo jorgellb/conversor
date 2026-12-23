@@ -69,7 +69,7 @@ def cue_text(event, style, keep_tags: bool, escape: bool = False, styles: dict |
     styles = styles or {}
     pos = 0
     text = html.unescape(event.text) if unescape else event.text  # las entidades de WebVTT («&amp;») vuelven a ser su carácter
-    for m in (ORDER if braces else OVERRIDE).finditer(text):
+    for m in (ORDER if braces else OVERRIDE).finditer(text, 0, text.rfind("}") + 1):
         if not drawing:
             out.append(_plain(text[pos:m.start()], escape))
         pos = m.end()

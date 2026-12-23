@@ -267,8 +267,8 @@ def check_office_expansion(path: Path, ext: str) -> None:
                 if rels_name not in sizes:
                     continue
                 rels = zf.read(rels_name).decode("utf-8", "replace")
-                targets = dict(re.findall(r'Id="([^"]+)"[^>]*Target="([^"]+)"', rels))
-                targets.update({k: v for v, k in re.findall(r'Target="([^"]+)"[^>]*Id="([^"]+)"', rels)})
+                targets = dict(re.findall(r'Id="([^"]+)"[^>]{0,2000}Target="([^"]+)"', rels))
+                targets.update({k: v for v, k in re.findall(r'Target="([^"]+)"[^>]{0,2000}Id="([^"]+)"', rels)})
                 for rid in re.findall(r'r:(?:embed|link)="([^"]+)"', zf.read(name).decode("utf-8", "replace")):
                     target = targets.get(rid)
                     if target:

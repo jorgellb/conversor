@@ -36,7 +36,7 @@ ABBREVIATIONS = {
     "mr", "mrs", "ms", "prof", "st", "vs", "no", "inc", "ltd", "co", "jr", "sr", "approx", "dept", "est", "e.g", "i.e",
     "p.ej", "ee.uu", "ss", "ibid", "op", "cit",
 }
-SENTENCE_END = re.compile(r"[.!?…]+[\"”»’')\]]*\s+(?=[\"“«¿¡(\[]?[A-ZÁÉÍÓÚÑÜ0-9])")
+SENTENCE_END = re.compile(r"(?<![.!?…])[.!?…]+[\"”»’')\]]*\s+(?=[\"“«¿¡(\[]?[A-ZÁÉÍÓÚÑÜ0-9])")
 CLAUSE_BREAK = re.compile(r"([,;:])\s+|\s+([—–])\s+")
 # Lo que queda dentro de un trozo y espeak-ng tomaría como final de cláusula (o no sabe leer) se cambia por un espacio.
 STRAY = re.compile(r"[;:!?¡¿()\[\]{}«»\"“”„…—–•·▪●◦■□►‣⁃*_#|<>~^=\\]")
@@ -119,7 +119,7 @@ def strip_furniture(pages: list[str], reference: list[str] | None = None) -> lis
     repeated = {k for k, c in counts.items() if c >= need and k.strip("# ") and len(k) <= MAX_FURNITURE}
 
     def furniture(line: str) -> bool:
-        return bool(PAGE_NUMBER.match(line)) or _norm(line) in repeated
+        return len(line.strip()) <= MAX_FURNITURE and bool(PAGE_NUMBER.match(line.strip())) or _norm(line) in repeated
 
     out = []
     for lines in split:
@@ -268,7 +268,7 @@ def _speakable(text: str) -> str:
 
 
 def _end_mark(sentence: str) -> str:
-    tail = re.sub(r"[\"”»’')\]\s]+$", "", sentence)[-3:]
+    tail = re.sub(r"[\"”»’')\]\s]+$", "", sentence[-100:])[-3:]
     if "?" in tail:
         return "?"
     if "!" in tail:

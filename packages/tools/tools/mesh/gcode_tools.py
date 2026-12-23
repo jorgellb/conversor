@@ -160,7 +160,7 @@ def _duration(text: str) -> int | None:
     if text.isdigit():
         return int(text)
     total, found = 0, False
-    for value, unit in re.findall(r"(\d+)\s*([dhms])", text):
+    for value, unit in re.findall(r"(?<!\d)(\d{1,9})\s*([dhms])", text):
         total += int(value) * {"d": 86400, "h": 3600, "m": 60, "s": 1}[unit]
         found = True
     return total if found else None

@@ -10,7 +10,7 @@ from core.errors import ErrorCode, ToolError
 
 MAX_BYTES = 8 * 1024 * 1024  # un ASS con fuentes incrustadas puede pasar de 1 MB; una película en SRT ocupa unos 100 KB
 MAX_EVENTS = 30_000
-VTT_SETTINGS = re.compile(r"-->[ \t]*\S+[ \t]+\S", re.MULTILINE)
+VTT_SETTINGS = re.compile(r"-->[ \t]{0,50}\S{1,50}[ \t]+\S", re.MULTILINE)
 VTT_VOICE = re.compile(r"<v[ .]")
 
 

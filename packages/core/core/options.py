@@ -29,7 +29,8 @@ class Orientation(StrEnum):
     landscape = "landscape"
 
 
-_RANGE_RE = re.compile(r"^\s*(\d+)?\s*(-)?\s*(\d+)?\s*$")
+# El segundo número, solo tras el guion: «2 4» se quedaba con la página 2 sin avisar de que sobraba el 4.
+_RANGE_RE = re.compile(r"^\s*(?:(\d{1,9})\s*)?(?:(-)\s*(?:(\d{1,9})\s*)?)?$")
 RANGE_RE = _RANGE_RE  # un tramo de A.0 («3», «3-7», «8-», «-4»)
 
 
@@ -48,6 +49,7 @@ def parse_page_ranges(spec: str | None, total: int) -> list[int]:
     if s in {"pares", "even"}:
         return list(range(1, total, 2))
     pages: list[int] = []
+    seen: set[int] = set()
     for part in s.split(","):
         if not part.strip():
             continue
@@ -63,7 +65,8 @@ def parse_page_ranges(spec: str | None, total: int) -> list[int]:
         if start < 1 or end < start:
             raise ValueError(f"range_invalid:{part.strip()[:30]}")
         for p in range(start, min(end, total) + 1):
-            if p - 1 not in pages:
+            if p - 1 not in seen:
+                seen.add(p - 1)
                 pages.append(p - 1)
     if not pages:
         raise ValueError(f"range_empty:{total}")

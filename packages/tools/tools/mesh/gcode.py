@@ -372,7 +372,6 @@ def write_bgcode(doc: Bgcode, compress: bool = True, progress=None) -> bytes:
 
 PRINTER_KEYS = ("printer_model", "filament_type", "nozzle_diameter", "bed_temperature", "brim_width", "fill_density", "layer_height",
                 "temperature", "ironing", "support_material", "max_layer_z", "extruder_colour")
-KV = re.compile(r"^([^=]+?)\s*=\s?(.*)$")
 THUMB_BEGIN = re.compile(rb"^; thumbnail(?:_(QOI|JPG|PNG))? begin (\d+)x(\d+) (\d+)", re.I)
 
 
@@ -422,9 +421,9 @@ def split_gcode(text: bytes) -> Bgcode:
             in_config = False
             continue
         if in_config:
-            m = KV.match(stripped.lstrip(b";").strip().decode("utf-8", "replace"))
-            if m:
-                doc.slicer_meta.append((m.group(1).strip(), m.group(2).strip()))
+            key, equals, value = stripped.lstrip(b";").strip().decode("utf-8", "replace").partition("=")
+            if key and equals:
+                doc.slicer_meta.append((key.strip(), value.strip()))
             continue
         if stripped.startswith(b";") and b" = " in stripped and not seen_moves:
             key, value = stripped.lstrip(b";").strip().decode("utf-8", "replace").split(" = ", 1)
