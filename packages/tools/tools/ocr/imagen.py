@@ -195,8 +195,9 @@ def straighten(ctx: ToolContext, page: tuple[Path, int], rotate: bool, deskew: b
     return dst, dpi
 
 
-def osd_rotation(ctx: ToolContext, image: Path) -> int:
-    """Grados (0, 90, 180 o 270, en sentido horario) que hay que girar la imagen según Tesseract; 0 si no está seguro."""
+def osd_rotation(ctx: ToolContext, image: Path, sure: float = 2.0) -> int:
+    """Grados (0, 90, 180 o 270, en sentido horario) que hay que girar la imagen según Tesseract; 0 si su confianza no llega a
+    `sure`."""
     import re
 
     exe = shutil.which("tesseract") or "tesseract"
@@ -208,7 +209,7 @@ def osd_rotation(ctx: ToolContext, image: Path) -> int:
     out = result.stdout.decode("utf-8", errors="replace")
     rotate = re.search(r"Rotate:\s*(\d+)", out)
     confidence = re.search(r"Orientation confidence:\s*([\d.]+)", out)
-    if not rotate or not confidence or float(confidence.group(1)) < 2.0:
+    if not rotate or not confidence or float(confidence.group(1)) < sure:
         return 0
     return int(rotate.group(1)) % 360
 

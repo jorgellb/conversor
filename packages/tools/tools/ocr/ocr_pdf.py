@@ -37,6 +37,11 @@ def _merge(inputs: list[Path], dst: Path, max_pages: int) -> None:
     merged.save(dst)
 
 
+# Confianza de Tesseract a partir de la cual una página está girada. OCRmyPDF pide 14, y casi ninguna llega: de 78 páginas de
+# lado o del revés solo ponía derechas 6. Con 3 son 32 y no gira mal ninguna; con 2 ya estropea alguna que estaba bien.
+SURE_TURN = 3.0
+
+
 def _ocr_one(ctx: ToolContext, src: Path, dst: Path, sidecar: Path | None, force: bool) -> None:
     import ocrmypdf
     from ocrmypdf import exceptions as ocr_exc
@@ -58,6 +63,8 @@ def _ocr_one(ctx: ToolContext, src: Path, dst: Path, sidecar: Path | None, force
         value = metadata_text(value)
         if value:
             kwargs[key] = value
+    if o.autorrotar:
+        kwargs["rotate_pages_threshold"] = SURE_TURN
     if o.limpiar:
         kwargs["plugins"] = ["tools.ocr.limpieza"]
     if sidecar is not None:
@@ -77,6 +84,46 @@ def _ocr_one(ctx: ToolContext, src: Path, dst: Path, sidecar: Path | None, force
 
 
 NO_TEXT = {"es": "No se ha reconocido texto: el archivo está vacío.", "en": "No text was recognised: the file is empty."}
+
+TURNED = {"es": ("La página {pages} está girada y su texto no se lee bien: repítelo con «Autorrotar páginas».",
+                 "Las páginas {pages} están giradas y su texto no se lee bien: repítelo con «Autorrotar páginas»."),
+          "en": ("Page {pages} is rotated and its text is not read well: run it again with “Auto-rotate pages”.",
+                 "Pages {pages} are rotated and their text is not read well: run it again with “Auto-rotate pages”.")}
+TURNED_CHECKED = 40  # páginas escaneadas que se miran como mucho: cada una es una pasada corta de Tesseract
+TURNED_SHOWN = 10
+
+
+def turned_note(ctx: ToolContext, src: Path) -> str | None:
+    """Aviso con las páginas escaneadas de lado o del revés: sin «Autorrotar páginas», de ellas sale un texto sin sentido."""
+    import pypdfium2 as pdfium
+
+    from tools.ocr.imagen import osd_rotation
+
+    turned, checked = [], 0
+    image = ctx.work / "orientacion.png"
+    doc = pdfium.PdfDocument(str(src))
+    try:
+        for i in range(len(doc)):
+            if checked == TURNED_CHECKED:
+                break
+            page = doc[i]
+            tp = page.get_textpage()
+            scanned = len(tp.get_text_range(0, 60).strip()) < 20
+            tp.close()
+            if scanned:
+                checked += 1
+                page.render(scale=min(3.0, 2000 / max(page.get_size())), grayscale=True).to_pil().save(image)
+                if osd_rotation(ctx, image, sure=SURE_TURN):
+                    turned.append(i + 1)
+            page.close()
+    finally:
+        doc.close()
+        image.unlink(missing_ok=True)
+    if not turned:
+        return None
+    pages = ", ".join(str(n) for n in turned[:TURNED_SHOWN]) + ("…" if len(turned) > TURNED_SHOWN else "")
+    return TURNED.get(ctx.locale, TURNED["es"])[len(turned) > 1].format(pages=pages)
+
 
 def metadata_text(value: str) -> str:
     """OCRmyPDF no admite en los metadatos caracteres fuera del plano básico (emojis) ni de control: se quitan (D-284)."""
@@ -152,14 +199,15 @@ def run(ctx: ToolContext) -> list[dict]:
                 _ocr_one(ctx, src, pdf_out, sidecar, force=True)
             else:
                 raise
+        turned = None if o.autorrotar else turned_note(ctx, src)
         if o.salida == "txt":
             final = ctx.output(derived_name(name, "", "txt"))
             text = full_text(sidecar, pdf_out)
             final.write_text(text, encoding="utf-8")
-            note = None if text.strip() else NO_TEXT.get(ctx.locale, NO_TEXT["es"])
+            note = turned if text.strip() else NO_TEXT.get(ctx.locale, NO_TEXT["es"])
             outputs.append({"path": str(final), "name": derived_name(name, "", "txt"), "note": note})
         else:
             final = ctx.output(derived_name(name, "-ocr", "pdf"))
             shutil.copyfile(pdf_out, final)
-            outputs.append({"path": str(final), "name": derived_name(name, "-ocr", "pdf")})
+            outputs.append({"path": str(final), "name": derived_name(name, "-ocr", "pdf"), "note": turned})
     return with_batch_zip(ctx, outputs, "ocr.zip")
