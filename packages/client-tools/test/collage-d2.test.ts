@@ -420,7 +420,7 @@ describe("exportación a tamaño real y documentación", () => {
     ).outputs[0].bytes;
     expect(String.fromCharCode(...jpg.subarray(6, 10))).toBe("JFIF");
     expect([jpg[13], (jpg[14] << 8) | jpg[15], (jpg[16] << 8) | jpg[17]]).toEqual([1, 300, 300]);
-  });
+  }, 120_000); // dibuja dos hojas enteras, una a 300 ppp: con la máquina ocupada pasa de 30 s
 
   it("PDF de documentación: pies con número, fecha y texto, encabezado y números de página (texto real del PDF)", async () => {
     const jpeg = await solidJpeg([90, 160, 90]);

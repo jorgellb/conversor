@@ -140,7 +140,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
-          key: docling-modelos-2.145.0
+          key: docling-modelos-2.159.1
       - name: Motores
         run: |
           scripts/apt_ci.sh libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui \
