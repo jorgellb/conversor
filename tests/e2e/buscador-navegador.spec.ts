@@ -43,6 +43,31 @@ test("desde una herramienta, «/» lo abre con las más usadas, corrige la errat
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("PDF a Word");
 });
 
+test.describe("con la conexión lenta", () => {
+  test.use({ serviceWorkers: "block" }); // si la petición sale del service worker, WebKit no deja retrasarla
+
+  test("Intro antes de que llegue la lista abre lo buscado en cuanto llega", async ({ page }) => {
+    let release = () => {};
+    const ready = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/api/search/es", async (route) => {
+      await ready;
+      await route.continue();
+    });
+    await page.goto("/es/comprimir-pdf");
+    const dialog = await shortcut(page, "/");
+    const input = dialog.getByRole("combobox", { name: "Buscar una herramienta" });
+    await input.fill("unir");
+    await input.press("Enter");
+    // Se sigue escribiendo: vale lo último que se busca, no la primera pulsación.
+    await input.fill("pdf a word");
+    await input.press("Enter");
+    await expect(dialog.getByText("Cargando")).toBeVisible();
+    release();
+    await expect(page).toHaveURL(/\/es\/pdf-a-word$/);
+    await expect(dialog).toBeHidden();
+  });
+});
+
 test("en inglés con Ctrl+K; Esc lo cierra y el foco vuelve al botón; lo que no existe se dice", async ({ page }) => {
   await page.goto("/en/merge-pdf");
   const dialog = await shortcut(page, "Control+k");

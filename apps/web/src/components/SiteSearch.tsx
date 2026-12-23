@@ -55,11 +55,35 @@ export function SiteSearch({ locale, labels }: { locale: string; labels: SiteSea
   const [active, setActive] = useState(0);
   const [recents, setRecents] = useState<string[]>([]);
   const id = useId();
+  /** Lo buscado al pulsar Intro antes de que llegara la lista: se abre en cuanto llega, sin tener que pulsar otra vez. */
+  const waiting = useRef("");
+
+  const close = () => dialogRef.current?.close();
+
+  const go = useCallback(
+    (href: string) => {
+      close();
+      // Las páginas con cámara o micrófono se abren con una carga completa, como sus enlaces (PageLink, D-246).
+      if (OWN_PERMISSIONS.test(href)) window.location.assign(href);
+      else router.push(href);
+    },
+    [router],
+  );
 
   const load = useCallback(() => {
     setFailed(false);
-    loadSearchIndex(locale).then(setIndex, () => setFailed(true));
-  }, [locale]);
+    loadSearchIndex(locale).then(
+      (loaded) => {
+        setIndex(loaded);
+        const [first] = waiting.current
+          ? findTools(waiting.current, loaded.tools, 1, vocabulary(loaded.tools)).tools
+          : [];
+        waiting.current = "";
+        if (first && dialogRef.current?.open) go(first.href);
+      },
+      () => setFailed(true),
+    );
+  }, [locale, go]);
 
   const open = useCallback(() => {
     const dialog = dialogRef.current;
@@ -67,6 +91,7 @@ export function SiteSearch({ locale, labels }: { locale: string; labels: SiteSea
     setRecents(recent());
     setQuery("");
     setActive(0);
+    waiting.current = "";
     dialog.showModal();
     load();
   }, [load]);
@@ -100,15 +125,6 @@ export function SiteSearch({ locale, labels }: { locale: string; labels: SiteSea
     const found = findTools(query, index.tools, 8, vocab);
     return { items: found.tools, heading: null, corrected: found.corrected };
   }, [index, query, recents, vocab, labels.recent, labels.popular]);
-
-  const close = () => dialogRef.current?.close();
-
-  function go(href: string) {
-    close();
-    // Las páginas con cámara o micrófono se abren con una carga completa, como sus enlaces (PageLink, D-246).
-    if (OWN_PERMISSIONS.test(href)) window.location.assign(href);
-    else router.push(href);
-  }
 
   useEffect(() => {
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
@@ -166,6 +182,7 @@ export function SiteSearch({ locale, labels }: { locale: string; labels: SiteSea
               onChange={(e) => {
                 setQuery(e.target.value);
                 setActive(0);
+                waiting.current = "";
               }}
               onKeyDown={(e) => {
                 // En un campo de búsqueda, Chromium y Firefox gastan el primer Esc en vaciarlo: aquí cierra siempre.
@@ -178,6 +195,9 @@ export function SiteSearch({ locale, labels }: { locale: string; labels: SiteSea
                 } else if (e.key === "Enter" && count) {
                   e.preventDefault();
                   go(view.items[Math.min(active, count - 1)].href);
+                } else if (e.key === "Enter" && !index) {
+                  e.preventDefault();
+                  waiting.current = query.trim();
                 }
               }}
             />
