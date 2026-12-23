@@ -1,6 +1,6 @@
 // Punto de entrada: ejecuta una herramienta de navegador por su slug (se usa dentro de un Web Worker).
 import { crearFactura } from "./invoice";
-import { ToolError, extOf, loadPdf, type InFile, type Progress, type ToolResult } from "./common";
+import { ToolError, extOf, isSigned, loadPdf, type InFile, type Progress, type ToolResult } from "./common";
 import { editarPdf, insertarFirma, rellenarPdf } from "./edit";
 import { hacerRellenable } from "./forms";
 import { aplanar, cambiarTamano, folleto, recortar, variasPorHoja } from "./layout";
@@ -228,12 +228,42 @@ export async function unlockInputs(
 /** Herramientas que abren cada archivo según lo que es por dentro, no por su extensión. */
 const BY_CONTENT = new Set(["leer-codigo-qr"]);
 
+/** Las que devuelven el mismo PDF cambiado: si llevaba una firma digital, deja de ser válida. */
+const REWRITES = new Set([
+  "unir-pdf",
+  "dividir-pdf",
+  "girar-pdf",
+  "eliminar-paginas-pdf",
+  "extraer-paginas-pdf",
+  "organizar-pdf",
+  "numerar-paginas-pdf",
+  "marca-de-agua-pdf",
+  "editar-pdf",
+  "rellenar-pdf",
+  "recortar-pdf",
+  "cambiar-tamano-pagina-pdf",
+  "aplanar-pdf",
+  "anotar-pdf",
+  "marcadores-pdf",
+  "redactar-pdf",
+  "hacer-pdf-rellenable",
+  "crear-formulario-pdf",
+  "firmar-pdf",
+]);
+
 export async function runClientTool(
   slug: string,
   inputs: InFile[],
   options: AnyOptions,
   env: ClientEnv = {},
 ): Promise<ToolResult> {
+  const result = await dispatch(slug, inputs, options, env);
+  if (!REWRITES.has(slug)) return result;
+  const signed = inputs.filter((f) => extOf(f.name) === "pdf" && isSigned(f.bytes)).map((f) => f.name);
+  return signed.length ? { ...result, notes: [...result.notes, notesFor(env.locale).signatureLost(signed)] } : result;
+}
+
+async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env: ClientEnv = {}): Promise<ToolResult> {
   const p = env.progress;
   // Vacío o con otro contenido que el de su extensión: el motivo, antes de que el lector falle sin decir por qué.
   checkInputs(inputs, BY_CONTENT.has(slug));

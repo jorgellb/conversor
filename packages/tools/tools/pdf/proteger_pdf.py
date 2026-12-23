@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import secrets
 import string
+import unicodedata
 
 import pikepdf
 
@@ -24,14 +25,30 @@ def _random_password(length: int = 24) -> str:
     return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
+def _password(ctx: ToolContext, field: str) -> str:
+    """La contraseña como la escribirá cualquier teclado al abrir el PDF, si el cifrado la admite."""
+    text = unicodedata.normalize("NFC", ctx.secrets.get(field) or "")
+    if ctx.options.cifrado == "aes128":
+        try:
+            text.encode("latin-1")
+        except UnicodeEncodeError as exc:
+            raise ToolError(ErrorCode.INVALID_OPTIONS, "protect_aes128_password") from exc
+    elif len(text.encode()) > 127:  # AES-256 solo mira los primeros 127 bytes
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "protect_long_password")
+    return text
+
+
 def run(ctx: ToolContext) -> list[dict]:
     o = ctx.options
-    user_pw = ctx.secrets.get("contrasena_apertura") or ""
-    owner_pw = ctx.secrets.get("contrasena_propietario") or ""
+    user_pw = _password(ctx, "contrasena_apertura")
+    owner_pw = _password(ctx, "contrasena_propietario")
     restricted = not all([o.permitir_modificar, o.permitir_comentar, o.permitir_imprimir, o.permitir_imprimir_alta,
-                          o.permitir_ensamblar, o.permitir_formularios, o.permitir_copiar, o.permitir_copiar_accesibilidad])
+                          o.permitir_ensamblar, o.permitir_formularios, o.permitir_copiar])
     if not user_pw and not restricted:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "protect_nothing")
+    if restricted and user_pw and user_pw == owner_pw:
+        # Quien abre con la de propietario puede hacerlo todo: con la misma en las dos, los permisos no servirían de nada.
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "protect_same_password")
     generated_note = None
     if not owner_pw:
         # Sin contraseña de propietario se genera una al azar que no se guarda en ningún sitio; si hay permisos
@@ -40,7 +57,7 @@ def run(ctx: ToolContext) -> list[dict]:
         if restricted:
             generated_note = NOTES.get(ctx.locale, NOTES["es"])["owner_generated"]
     allow = pikepdf.Permissions(
-        accessibility=o.permitir_copiar_accesibilidad,
+        # `accessibility` no se ofrece: con AES el formato PDF ya no deja prohibirlo (D-370).
         extract=o.permitir_copiar,
         modify_annotation=o.permitir_comentar,
         modify_assembly=o.permitir_ensamblar,

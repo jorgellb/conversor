@@ -162,7 +162,7 @@ const FOLLOW_UPS_SHOWN = 12;
 const PLAN_LIMITS = new Set(["QUOTA_EXCEEDED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "LIMIT_EXCEEDED"]);
 
 /** «Archivo dañado» que reparar-pdf no arregla: uno vacío o una imagen que no se puede leer (client-tools, inputs.ts). */
-const UNREPAIRABLE = /^(file_empty|file_damaged):/;
+const UNREPAIRABLE = /^(file_empty|file_damaged|pdf_certificate):/;
 
 /** Tarea terminada del servidor → lo que enseña la página. */
 function stateOf(job: JobView, inputSize: number): State {
@@ -1013,6 +1013,13 @@ export function ToolRunner({
                   {f.note && f.note !== "NOT_SMALLER" && f.note !== "zip" && (
                     <span className="muted w-full text-sm">{f.note}</span>
                   )}
+                  {/* Con un solo archivo, los avisos van aquí y no tras la vista previa, donde en un móvil no se ven. */}
+                  {!many &&
+                    state.notes.map((n) => (
+                      <p key={n} className="muted w-full text-sm">
+                        {n}
+                      </p>
+                    ))}
                   <CloudSave url={f.url} name={f.name} local={f.local} />
                   {!f.local && state.jobId && f.position !== undefined && hasSession() && (
                     <MailShare jobId={state.jobId} position={f.position} />
@@ -1040,11 +1047,12 @@ export function ToolRunner({
               );
             })}
           </ul>
-          {state.notes.map((n) => (
-            <p key={n} className="muted text-sm">
-              {n}
-            </p>
-          ))}
+          {state.files.length !== 1 &&
+            state.notes.map((n) => (
+              <p key={n} className="muted text-sm">
+                {n}
+              </p>
+            ))}
           {spec.slug === "imprimir-pdf" && <PrintExtras files={state.files} />}
           {spec.slug === "folleto-pdf" && files[0] && state.files.some((f) => f.local && f.name.endsWith(".pdf")) && (
             <BookletPreview

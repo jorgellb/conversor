@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "Can I unlock a PDF without knowing the password?",
-      "a": "No. The tool only opens the file with the correct password; it does not try combinations or use password dictionaries."
+      "a": "No. The tool only opens the file with the correct password; it does not try combinations or use password dictionaries. If the PDF opens without a password but does not allow printing or copying, you need the owner password."
     },
     {
       "q": "Is the password I type stored?",

@@ -4,6 +4,7 @@
 // vistas propias piden la contraseña, collage rechaza la foto enorme, una híbrida que no cabe en el navegador pasa al
 // servidor (simulado) y comparar y buscar dicen qué falta.
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createDeflate } from "node:zlib";
 
 import { PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
@@ -122,6 +123,30 @@ test("un archivo vacío dice que está vacío, también en una imagen", async ({
   await expect(failure.getByRole("button", { name: "Reparar el PDF" })).toHaveCount(0);
   failure = await failWith(page, "png-a-jpg", [file("vacia.png", Buffer.alloc(0))]);
   await expect(failure.getByRole("alert")).toContainText("«vacia.png» está vacío (0 bytes)");
+});
+
+/** PDF de muestra de las pruebas de client-tools: uno firmado y otro cifrado para un certificado (D-370). */
+const sample = (name: string) => readFileSync(path.join(__dirname, "../../packages/client-tools/test/fixtures", name));
+
+test("un PDF cifrado con un certificado lo dice, sin pedir una contraseña ni ofrecer repararlo", async ({ page }) => {
+  for (const slug of ["girar-pdf", "pdf-a-jpg"]) {
+    const failure = await failWith(page, slug, [file("Acta.pdf", sample("cifrado-certificado.pdf"))]);
+    await expect(failure.getByRole("alert")).toContainText("«Acta.pdf» está cifrado con un certificado o una licencia");
+    await expect(failure.getByRole("button", { name: "Reparar el PDF" })).toHaveCount(0);
+  }
+});
+
+test("al cambiar un PDF firmado, el resultado avisa de que la firma deja de valer", async ({ page }) => {
+  await page.goto("/es/girar-pdf");
+  await page.locator('input[type="file"]').setInputFiles([file("Contrato.pdf", sample("firmado.pdf"))]);
+  await page.getByRole("button", { name: "Empezar", exact: true }).click();
+  await expect(page.locator("a[download]").first()).toBeVisible({ timeout: 30_000 });
+  const note = page.getByText("«Contrato.pdf» lleva una firma digital");
+  await expect(note).toBeVisible();
+  // Junto a «Descargar» y encima de la vista previa: debajo, en un móvil no se ve.
+  await expect(page.locator(".result-preview")).toBeVisible();
+  const [above, below] = [await note.boundingBox(), await page.locator(".result-preview").boundingBox()];
+  expect(above!.y + above!.height).toBeLessThanOrEqual(below!.y);
 });
 
 test("un PDF sin páginas en pdf-a-jpg no devuelve un ZIP vacío", async ({ page }) => {

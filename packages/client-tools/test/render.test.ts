@@ -109,4 +109,35 @@ describe("pdf-a-jpg / pdf-a-png", () => {
     expect(() => stack([tile, tile], 150)).toThrow();
     expect(toGray(tile, 128).data[0]).toBe(0);
   });
+
+  it("una página muy alargada cabe en el lado que admite WebP", () => {
+    const s = renderScale({ width: 20, height: 14_400 }, 600, 100_000_000);
+    expect(Math.round(14_400 * s)).toBeLessThanOrEqual(16_383);
+    expect(Math.round(14_400 * s)).toBeGreaterThan(16_300);
+  });
+
+  it("la imagen lleva los ppp con los que se hizo, también si se ha tenido que reducir", async () => {
+    // Cabeceras de verdad: JFIF con densidad sin unidades y PNG sin pHYs, como las que escribe el navegador.
+    const jpeg = [0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9];
+    const png = [0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...new Array(17).fill(0)];
+    const real = async (_: Raster, format: string) => new Uint8Array(format === "jpg" ? jpeg : png);
+    const export1 = async (slug: string, salida: string, renderMaxPixels?: number) => {
+      const res = await runClientTool(
+        slug,
+        [{ name: "a.pdf", bytes: PDF }],
+        { ...OPTS, dpi: 300, paginas: "1", salida },
+        { renderer: fakeRenderer(), encoder: real, renderMaxPixels },
+      );
+      return new DataView(res.outputs[0].bytes.buffer, res.outputs[0].bytes.byteOffset);
+    };
+    for (const salida of ["una_por_pagina", "una_sola"]) {
+      const jpg = await export1("pdf-a-jpg", salida);
+      expect([jpg.getUint8(13), jpg.getUint16(14), jpg.getUint16(16)]).toEqual([1, 300, 300]);
+      const out = await export1("pdf-a-png", salida);
+      expect(out.getUint32(37)).toBe(0x70485973); // «pHYs», justo tras IHDR
+      expect([out.getUint32(41), out.getUint32(45), out.getUint8(49)]).toEqual([11811, 11811, 1]);
+    }
+    // 100 × 50 puntos a 300 ppp son 86 806 píxeles: con la mitad de sitio, los ppp de verdad son 300 / √2.
+    expect((await export1("pdf-a-jpg", "una_por_pagina", 43_403)).getUint16(14)).toBe(212);
+  });
 });

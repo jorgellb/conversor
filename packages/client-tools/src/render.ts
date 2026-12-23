@@ -1,5 +1,16 @@
 // pdf-a-jpg, pdf-a-png y pdf-a-imagenes en el navegador (A.9): PDFium renderiza y aquí se decide el resto.
-import { MIME, ToolError, stem, zipOutputs, type InFile, type OutFile, type Progress, type ToolResult } from "./common";
+import {
+  MIME,
+  ToolError,
+  foreignLock,
+  stem,
+  zipOutputs,
+  type InFile,
+  type OutFile,
+  type Progress,
+  type ToolResult,
+} from "./common";
+import { setJpegDpi, setPngDpi } from "./dpi";
 import { parsePageRanges } from "./ranges";
 import { megapixels } from "./rasters";
 
@@ -49,6 +60,7 @@ export async function openPdfFile<D extends RenderDoc>(
     doc = await renderer.open(file.bytes, password);
   } catch (err) {
     if (!(err instanceof ToolError)) throw err;
+    if (foreignLock(file.bytes)) throw new ToolError("CORRUPT_FILE", `pdf_certificate:${file.name}`);
     if (err.code === "CORRUPT_FILE") throw new ToolError("CORRUPT_FILE", `pdf_damaged:${file.name}`);
     if (err.code === "PASSWORD_REQUIRED" || err.code === "WRONG_PASSWORD") throw new ToolError(err.code, file.name);
     throw err;
@@ -60,12 +72,20 @@ export async function openPdfFile<D extends RenderDoc>(
   return doc;
 }
 
-/** Escala para los DPI pedidos sin pasar del límite de píxeles por página (12.3). */
+/** El lado que admiten WebP y el lienzo de Safari; solo llegan a él las páginas muy alargadas (un tique, una pancarta). */
+const MAX_SIDE = 16_383;
+
+/** Escala para los DPI pedidos sin pasar del límite de píxeles por página (12.3) ni del lado máximo. */
 export function renderScale(size: { width: number; height: number }, dpi: number, maxPixels: number): number {
   const scale = dpi / 72;
   const pixels = size.width * scale * size.height * scale;
-  return pixels > maxPixels ? scale * Math.sqrt(maxPixels / pixels) : scale;
+  const fits = pixels > maxPixels ? scale * Math.sqrt(maxPixels / pixels) : scale;
+  return Math.min(fits, (MAX_SIDE - 1) / Math.max(size.width, size.height, 1));
 }
+
+/** Con los ppp de verdad dentro del archivo: sin ellos, una página a 300 ppp se colocaba o se imprimía cuatro veces mayor. */
+const withDpi = (bytes: Uint8Array, format: string, dpi: number): Uint8Array =>
+  format === "jpg" ? setJpegDpi(bytes, dpi) : format === "png" ? setPngDpi(bytes, dpi) : bytes;
 
 export function toGray(img: Raster, threshold?: number): Raster {
   const out = new Uint8ClampedArray(img.data.length);
@@ -136,8 +156,11 @@ export async function pdfAImagenes(
         );
       }
       const rendered: Raster[] = [];
+      let dpi: number = o.dpi;
       for (const [n, i] of indices.entries()) {
-        let img = await doc.render(i, renderScale(doc.pageSize(i), o.dpi, maxPixels));
+        const scale = renderScale(doc.pageSize(i), o.dpi, maxPixels);
+        dpi = scale * 72;
+        let img = await doc.render(i, scale);
         if (o.color === "gris") img = toGray(img);
         if (o.color === "bn") img = toGray(img, 128);
         if (o.salida === "una_sola") {
@@ -145,13 +168,18 @@ export async function pdfAImagenes(
         } else {
           const name = `${stem(file.name)}-${i + 1}.${format}`;
           const path = many && o.organizacion === "carpeta_por_archivo" ? `${stem(file.name)}/${name}` : name;
-          images.push({ name: path, bytes: await encode(img, format, o.calidad), mime: MIME[format] });
+          images.push({
+            name: path,
+            bytes: withDpi(await encode(img, format, o.calidad), format, dpi),
+            mime: MIME[format],
+          });
         }
         progress?.((fileIndex + (n + 1) / indices.length) / files.length);
       }
       if (o.salida === "una_sola") {
         const name = `${stem(file.name)}.${format}`;
-        images.push({ name, bytes: await encode(stack(rendered, maxPixels), format, o.calidad), mime: MIME[format] });
+        const sheet = await encode(stack(rendered, maxPixels), format, o.calidad);
+        images.push({ name, bytes: withDpi(sheet, format, dpi), mime: MIME[format] });
       }
     } finally {
       doc.close();

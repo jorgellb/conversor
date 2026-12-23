@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "¿Puedo desbloquear un PDF sin saber la contraseña?",
-      "a": "No. La herramienta solo abre el archivo con la contraseña correcta; no prueba combinaciones ni usa diccionarios de claves."
+      "a": "No. La herramienta solo abre el archivo con la contraseña correcta; no prueba combinaciones ni usa diccionarios de claves. Si el PDF se abre sin contraseña pero no deja imprimir o copiar, hace falta la de propietario."
     },
     {
       "q": "¿Se guarda la contraseña que escribo?",

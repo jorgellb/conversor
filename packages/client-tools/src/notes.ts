@@ -18,6 +18,10 @@ export const NOTES = {
     blankNotCropped: (page: number) => `Página ${page + 1}: en blanco, no se recorta.`,
     noAnnotations: (file: string) => `${file}: no tenía anotaciones que aplanar.`,
     pageOverSize: "Alguna página supera por sí sola el tamaño máximo.",
+    signatureLost: (files: string[]) =>
+      files.length === 1
+        ? `«${files[0]}» lleva una firma digital y, al cambiarlo, la firma deja de ser válida: guarda también el original firmado.`
+        : `Estos archivos llevan una firma digital y, al cambiarlos, deja de ser válida: ${files.join(", ")}. Guarda también los originales firmados.`,
     watermarkNotFlattened: "No se ha podido aplanar en este navegador; la marca de agua se ha añadido sin aplanar.",
     xfaRemoved: "El formulario tenía una capa XFA, que no es compatible: se han rellenado sus campos AcroForm.",
     xfaRemovedDesign: "El PDF tenía una capa XFA, que no es compatible: se ha quitado y los campos son AcroForm.",
@@ -55,6 +59,10 @@ export const NOTES = {
     blankNotCropped: (page: number) => `Page ${page + 1}: blank, not cropped.`,
     noAnnotations: (file: string) => `${file}: it had no annotations to flatten.`,
     pageOverSize: "Some page is larger than the maximum size on its own.",
+    signatureLost: (files: string[]) =>
+      files.length === 1
+        ? `“${files[0]}” carries a digital signature, and changing it makes that signature invalid: keep the signed original too.`
+        : `These files carry a digital signature, and changing them makes it invalid: ${files.join(", ")}. Keep the signed originals too.`,
     watermarkNotFlattened: "This browser could not flatten the file; the watermark was added without flattening.",
     xfaRemoved: "The form had an XFA layer, which is not supported: its AcroForm fields were filled in.",
     xfaRemovedDesign: "The PDF had an XFA layer, which is not supported: it was removed and the fields are AcroForm.",

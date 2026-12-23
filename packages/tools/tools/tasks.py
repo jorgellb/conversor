@@ -159,6 +159,10 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
             if stage is None:
                 check_inputs(ctx)  # vacíos, cortados o sin páginas, con su nombre, antes de gastar un motor (D-351)
             outputs = load_impl(spec)(ctx)
+            if any(i.ext == "pdf" for i in inputs) and any(str(o["path"]).lower().endswith(".pdf") for o in outputs):
+                from tools.pdf.common import with_signature_notes
+
+                outputs = with_signature_notes(ctx, outputs)
         # Solo chat-pdf acaba sin archivos; en las demás, un «terminado» sin nada que descargar es un archivo sin contenido.
         if not outputs and spec.ai is None:
             raise ToolError(ErrorCode.CORRUPT_FILE, "sin resultado")
@@ -184,7 +188,7 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
         if (exc.transient or full) and attempt < MAX_ATTEMPTS:
             result = again()
         else:
-            text = None if full else named_damage(code, exc.detail, inputs)
+            text = None if full else named_damage(code, exc.detail, inputs, exc.path)
             patiently(lambda s: fail(s, job_id, attempt, code, text))
             result = code
     except Exception as exc:  # noqa: BLE001

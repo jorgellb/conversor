@@ -489,6 +489,13 @@ DETAILS: dict[str, dict[str, str]] = {
     "date_invalid": {"es": "La fecha «{pages}» no es válida.", "en": "The date “{pages}” is not valid."},
     "protect_nothing": {"es": "Escribe una contraseña o quita algún permiso: si no, el PDF quedaría igual.",
                         "en": "Enter a password or remove a permission: otherwise the PDF would stay the same."},
+    "unlock_owner": {"es": "Este PDF se abre sin contraseña, pero tiene restricciones: para quitarlas, escribe la contraseña de propietario.",
+                     "en": "This PDF opens without a password, but it has restrictions: to remove them, enter the owner password."},
+    "protect_same_password": {"es": "La contraseña de propietario tiene que ser distinta de la de abrir: con la misma, quien abra el PDF podría saltarse los permisos.",
+                              "en": "The owner password must differ from the one to open: with the same one, anyone opening the PDF could bypass the permissions."},
+    "protect_aes128_password": {"es": "Con AES-128 la contraseña solo admite letras y signos latinos, sin «€» ni emojis: cámbiala o elige AES-256.",
+                                "en": "With AES-128 the password only takes Latin letters and signs, no “€” or emoji: change it or choose AES-256."},
+    "protect_long_password": {"es": "La contraseña es demasiado larga: usa menos letras.", "en": "The password is too long: use fewer characters."},
     "sigfield_none": {"es": "Añade al menos un campo de firma.", "en": "Add at least one signature field."},
     "sigfield_page": {"es": "Un campo va en la página {need} y el documento tiene {max}.", "en": "A field is on page {need} and the document has {max}."},
     "sigfield_taken": {"es": "El PDF ya tiene un campo llamado «{pages}»: ponle otro nombre al nuevo.",
@@ -537,6 +544,10 @@ DETAILS: dict[str, dict[str, str]] = {
                      "en": "The image has {need} megapixels and {max} are allowed here: shrink it first with “Resize image”."},
     "pdf_no_pages": {"es": "«{pages}» no tiene ninguna página legible: si está cortado o dañado, prueba con «Reparar PDF».",
                      "en": "“{pages}” has no readable pages: if it is cut off or damaged, try “Repair PDF”."},
+    "pdf_certificate": {"es": "«{pages}» está cifrado con un certificado o una licencia, no con una contraseña: solo puede abrirlo quien tenga ese permiso, con su programa. Pide una copia sin cifrar.",
+                        "en": "“{pages}” is encrypted with a certificate or a licence, not with a password: only someone with that permission can open it, in their own program. Ask for an unencrypted copy."},
+    "pdf_wrong_password": {"es": "La contraseña no abre «{pages}». Si cada PDF tiene la suya, súbelos por separado.",
+                           "en": "The password does not open “{pages}”. If each PDF has its own, upload them separately."},
 }
 
 # Detalles con forma de clave que solo sirven para el registro: la persona ve el texto del código, que ya basta (un pago
@@ -598,7 +609,9 @@ class AppError(Exception):
 
 
 class ToolError(AppError):
-    """Error de una herramienta durante el proceso; `transient` indica si merece reintento."""
+    """Error de una herramienta durante el proceso; `transient` indica si merece reintento y `path`, de qué entrada es."""
+
+    path = None
 
     def __init__(self, code: ErrorCode | str, detail: str | None = None, transient: bool = False):
         super().__init__(code, status=422, detail=detail)

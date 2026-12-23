@@ -74,8 +74,15 @@ def check_input(path: Path, name: str, ext: str) -> None:
     elif ext in OLE2_FAMILY or ext == "ole2":
         if ole2_truncated(path):
             raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("file_damaged", name))
-    elif ext == "pdf" and pdf_pages(path) == 0:
-        raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("pdf_no_pages", name))
+    elif ext == "pdf":
+        pages = pdf_pages(path)
+        if pages == 0:
+            raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("pdf_no_pages", name))
+        if pages is None:
+            from tools.pdf.common import foreign_lock
+
+            if foreign_lock(path):
+                raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("pdf_certificate", name))
 
 
 def check_inputs(ctx) -> None:
@@ -83,11 +90,14 @@ def check_inputs(ctx) -> None:
         check_input(inp.path, inp.name, inp.ext)
 
 
-def named_damage(code: str, detail: str | None, inputs) -> str | None:
+def named_damage(code: str, detail: str | None, inputs, path: Path | None = None) -> str | None:
     """Detalle con el nombre para un «archivo dañado» genérico de un trabajo con una sola entrada: la persona sabe cuál
-    es y qué hacer («Reparar PDF» si es un PDF). Los detalles que ya tienen su propio texto se quedan como están."""
+    es y qué hacer («Reparar PDF» si es un PDF). Los detalles que ya tienen su propio texto se quedan como están. Con
+    varios PDF, dice también cuál (`path`) no se abre con la contraseña."""
     from core.errors import DETAILS
 
+    if code == ErrorCode.WRONG_PASSWORD and not detail and len(inputs) > 1:
+        return next((file_detail("pdf_wrong_password", i.name) for i in inputs if i.path == path), None)
     if code != ErrorCode.CORRUPT_FILE or len(inputs) != 1:
         return detail
     if detail and detail.partition(":")[0] in DETAILS:

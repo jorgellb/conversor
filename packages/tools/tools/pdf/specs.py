@@ -45,7 +45,6 @@ class ProtegerOptions(BaseModel):
     permitir_ensamblar: bool = opt(True, "Permitir ensamblar", "Allow assembling", advanced=True)
     permitir_formularios: bool = opt(True, "Permitir rellenar formularios", "Allow filling forms", advanced=True)
     permitir_copiar: bool = opt(True, "Permitir copiar", "Allow copying", advanced=True)
-    permitir_copiar_accesibilidad: bool = opt(True, "Permitir copiar por accesibilidad", "Allow copying for accessibility", advanced=True)
     cifrado: Literal["aes256", "aes128"] = opt("aes256", "Cifrado", "Encryption", advanced=True,
                                                labels={"aes256": ("AES-256", "AES-256"), "aes128": ("AES-128 (lectores antiguos)", "AES-128 (old readers)")})
 

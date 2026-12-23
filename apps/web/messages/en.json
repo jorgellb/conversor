@@ -503,6 +503,7 @@
       "margins_empty": "With those margins page {pages} is left empty: reduce them.",
       "order_invalid": "“{pages}” is not a valid page order: write it like 3, 1-2, 9-7.",
       "page_missing": "Page {need} does not exist: the document has {max}.",
+      "pdf_certificate": "“{pages}” is encrypted with a certificate or a licence, not with a password: only someone with that permission can open it, in their own program. Ask for an unencrypted copy.",
       "pdf_damaged": "“{pages}” is damaged or is not a valid PDF: try “Repair PDF”.",
       "pdf_no_pages": "“{pages}” has no readable pages: if it is cut off or damaged, try “Repair PDF”.",
       "print_none": "There are no pages to print: check the range.",

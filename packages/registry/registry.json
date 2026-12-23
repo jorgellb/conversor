@@ -12228,16 +12228,6 @@
               "es": "Permitir copiar"
             }
           },
-          "permitir_copiar_accesibilidad": {
-            "default": true,
-            "title": "Permitir copiar por accesibilidad",
-            "type": "boolean",
-            "x-advanced": true,
-            "x-title": {
-              "en": "Allow copying for accessibility",
-              "es": "Permitir copiar por accesibilidad"
-            }
-          },
           "cifrado": {
             "default": "aes256",
             "enum": [

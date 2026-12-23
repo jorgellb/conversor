@@ -14,17 +14,18 @@ from tools.pdf import raster
 FORCED = {"pdf-a-jpg": "jpg", "pdf-a-png": "png", "pdf-a-webp": "webp"}
 
 
-def _scale_for(page, dpi: int, max_pixels: int) -> float:
+# Lado máximo que admite cada formato.
+MAX_SIDE = {"jpg": 65_500, "webp": 16_383, "png": 1_000_000}
+
+
+def _scale_for(page, dpi: int, max_pixels: int, fmt: str) -> float:
+    """La de los ppp pedidos, o menos si la imagen pasaría del máximo de píxeles o del lado que admite el formato."""
     w, h = page.get_size()
     scale = dpi / 72
     pixels = (w * scale) * (h * scale)
     if pixels > max_pixels:
         scale *= (max_pixels / pixels) ** 0.5
-    return scale
-
-
-# Lado máximo que admite cada formato.
-MAX_SIDE = {"jpg": 65_500, "webp": 16_383, "png": 1_000_000}
+    return min(scale, (MAX_SIDE[fmt] - 1) / max(w, h, 1))
 
 
 def _check_sheet(doc, pages: list[int], dpi: int, fmt: str, max_pixels: int) -> None:
@@ -32,7 +33,7 @@ def _check_sheet(doc, pages: list[int], dpi: int, fmt: str, max_pixels: int) -> 
     width = height = 0
     for idx in pages:
         page = doc[idx]
-        scale = _scale_for(page, dpi, max_pixels)
+        scale = _scale_for(page, dpi, max_pixels, fmt)
         w, h = page.get_size()
         page.close()
         width, height = max(width, int(w * scale) + 1), height + int(h * scale) + 1
@@ -52,13 +53,14 @@ def _convert(img: Image.Image, color: str, fmt: str, profile: str) -> tuple[Imag
     return img.convert("RGB"), None
 
 
-def _save(img: Image.Image, path: Path, fmt: str, quality: int, icc: bytes | None = None) -> None:
+def _save(img: Image.Image, path: Path, fmt: str, quality: int, dpi: float, icc: bytes | None = None) -> None:
+    """Con los ppp de verdad dentro del archivo: sin ellos, una página a 300 ppp se colocaba o se imprimía cuatro veces mayor."""
     if fmt == "jpg":
-        img.save(path, format="JPEG", quality=quality, optimize=True, **({"icc_profile": icc} if icc else {}))
+        img.save(path, format="JPEG", quality=quality, optimize=True, dpi=(dpi, dpi), **({"icc_profile": icc} if icc else {}))
     elif fmt == "webp":
         img.save(path, format="WEBP", quality=quality, method=4)
     else:
-        img.save(path, format="PNG", optimize=True)
+        img.save(path, format="PNG", optimize=True, dpi=(dpi, dpi))
 
 
 def run(ctx: ToolContext) -> list[dict]:
@@ -89,13 +91,14 @@ def run(ctx: ToolContext) -> list[dict]:
                 _check_sheet(doc, pages, o.dpi, fmt, ctx.settings.RENDER_MAX_PIXELS)
             for k, idx in enumerate(pages):
                 page = doc[idx]
-                bitmap = page.render(scale=_scale_for(page, o.dpi, ctx.settings.RENDER_MAX_PIXELS))
+                scale = _scale_for(page, o.dpi, ctx.settings.RENDER_MAX_PIXELS, fmt)
+                bitmap = page.render(scale=scale)
                 img, icc = _convert(bitmap.to_pil(), o.color, fmt, ctx.settings.CMYK_ICC_PROFILE)
                 if o.salida == "una_sola":
                     rendered.append(img)
                 else:
                     path = ctx.work / f"{n:03d}-{idx + 1:05d}.{fmt}"
-                    _save(img, path, fmt, quality, icc)
+                    _save(img, path, fmt, quality, scale * 72, icc)
                     arc = f"{stem}/{stem}-{idx + 1}.{fmt}" if o.organizacion == "carpeta_por_archivo" and total_inputs > 1 else f"{stem}-{idx + 1}.{fmt}"
                     files.append((path, arc))
                 ctx.report((n + (k + 1) / len(pages)) / total_inputs, None)
@@ -104,14 +107,14 @@ def run(ctx: ToolContext) -> list[dict]:
                 height = sum(i.height for i in rendered)
                 if width * height > ctx.settings.RENDER_MAX_PIXELS * 2:
                     raise ToolError(ErrorCode.LIMIT_EXCEEDED, "La imagen única sería demasiado grande")
-                mode = rendered[0].mode if rendered[0].mode != "1" else "L"
+                mode = rendered[0].mode
                 sheet = Image.new(mode, (width, height), (0, 0, 0, 0) if mode == "CMYK" else "white")
                 y = 0
                 for img in rendered:
                     sheet.paste(img, (0, y))
                     y += img.height
                 path = ctx.work / f"{n:03d}-todas.{fmt}"
-                _save(sheet, path, fmt, quality, icc)
+                _save(sheet, path, fmt, quality, scale * 72, icc)
                 files.append((path, f"{stem}.{fmt}"))
         finally:
             doc.close()

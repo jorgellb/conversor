@@ -131,6 +131,34 @@ function withPages(doc: PDFDocument, file: InFile): PDFDocument {
   return doc;
 }
 
+/** Si los bytes llevan ese texto (ASCII) tal cual, y cuántas veces como mucho interesa contar. */
+function countText(bytes: Uint8Array, text: string, limit = Infinity): number {
+  const first = text.charCodeAt(0);
+  let found = 0;
+  for (let at = bytes.indexOf(first); at >= 0 && found < limit; at = bytes.indexOf(first, at + 1)) {
+    let k = 1;
+    while (k < text.length && bytes[at + k] === text.charCodeAt(k)) k += 1;
+    if (k === text.length) found += 1;
+  }
+  return found;
+}
+
+/**
+ * Cifrado con un certificado o con la licencia de otro programa: ninguna contraseña lo abre. El cifrado con contraseña se
+ * llama siempre /Standard, y el diccionario que lo dice no se puede comprimir.
+ */
+export function foreignLock(bytes: Uint8Array): boolean {
+  return countText(bytes, "/Encrypt", 1) > 0 && countText(bytes, "/Standard", 1) === 0;
+}
+
+/**
+ * Si lleva alguna firma digital: /ByteRange, que dice qué bytes cubre, va siempre a la vista. La marca de Adobe que activa
+ * funciones de Reader (/UR3) se guarda igual y no es una firma de nadie.
+ */
+export function isSigned(bytes: Uint8Array): boolean {
+  return countText(bytes, "/ByteRange") > countText(bytes, "/UR3");
+}
+
 export async function loadPdf(
   file: InFile,
   password?: string,
@@ -145,6 +173,7 @@ export async function loadPdf(
     doc.getPageCount();
   } catch (err) {
     const text = String((err as Error)?.message);
+    if (foreignLock(file.bytes)) throw new ToolError("CORRUPT_FILE", `pdf_certificate:${file.name}`);
     if (!password && (err instanceof EncryptedPDFError || /encrypt|password/i.test(text))) {
       // Solo con contraseña de permisos se abre sin ninguna, como en cualquier lector (y como en el servidor, D-198).
       try {

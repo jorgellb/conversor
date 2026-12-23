@@ -503,6 +503,7 @@
       "margins_empty": "Con esos márgenes la página {pages} se queda vacía: redúcelos.",
       "order_invalid": "«{pages}» no es un orden de páginas válido: escríbelo como 3, 1-2, 9-7.",
       "page_missing": "La página {need} no existe: el documento tiene {max}.",
+      "pdf_certificate": "«{pages}» está cifrado con un certificado o una licencia, no con una contraseña: solo puede abrirlo quien tenga ese permiso, con su programa. Pide una copia sin cifrar.",
       "pdf_damaged": "«{pages}» está dañado o no es un PDF válido: prueba con «Reparar PDF».",
       "pdf_no_pages": "«{pages}» no tiene ninguna página legible: si está cortado o dañado, prueba con «Reparar PDF».",
       "print_none": "No hay páginas que imprimir: revisa el rango.",

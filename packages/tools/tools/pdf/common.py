@@ -1,6 +1,8 @@
 """Utilidades PDF comunes: apertura con contraseña, límites de páginas y lotes."""
 from __future__ import annotations
 
+import mmap
+import unicodedata
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -45,26 +47,103 @@ def sound_copy(path: Path, dst: Path) -> Path:
         return path
 
 
-def _open(path: Path, password: str | None) -> pikepdf.Pdf:
-    """RC4 y AES-128 codifican la contraseña en Latin-1 y AES-256 en UTF-8: con «ñ» o acentos se prueban las dos (D-277)."""
-    try:
-        return mend_trailer(pikepdf.open(path, password=password or ""))
-    except pikepdf.PasswordError:
-        if not password or password.isascii():
-            raise
+def password_bytes(password: str) -> list[bytes]:
+    """Las formas en que otro programa pudo guardar esta contraseña: AES-256 usa UTF-8 y corta a 127 bytes; RC4 y AES-128, un
+    solo byte por letra, cada programa con su tabla (D-277). «ñ» puede venir en un carácter o en dos (n y ~)."""
+    forms = dict.fromkeys([password, unicodedata.normalize("NFC", password), unicodedata.normalize("NFKC", password)])
+    found = dict.fromkeys(f.encode()[:127] for f in forms)
+    for form in forms:
+        for codec in ("latin-1", "pdfdoc", "cp1252"):
+            try:
+                found[form.encode(codec)] = None
+            except (UnicodeEncodeError, ValueError):
+                continue
+    return list(found)
+
+
+def open_any(path: Path, password: str | None) -> pikepdf.Pdf:
+    """`pikepdf.open` con la contraseña en todas sus formas; si no vale ninguna, `PasswordError`."""
+    tries = [password or ""] if not password or password.isascii() else password_bytes(password)
+    for n, secret in enumerate(tries, 1):
         try:
-            latin = password.encode("latin-1")
-        except UnicodeEncodeError:
-            raise
-        return mend_trailer(pikepdf.open(path, password=latin))
+            return mend_trailer(pikepdf.open(path, password=secret))
+        except pikepdf.PasswordError:
+            if n == len(tries):
+                raise
+    raise AssertionError("sin contraseñas que probar")
+
+
+def locked(path: Path, password: str | None) -> ToolError:
+    """El error de un PDF que no se abre con esa contraseña, o sin ninguna. Con varios, `path` dice cuál es."""
+    err = ToolError(ErrorCode.WRONG_PASSWORD if password else ErrorCode.PASSWORD_REQUIRED)
+    err.path = path
+    return err
+
+
+def foreign_lock(path: Path) -> bool:
+    """Cifrado con un certificado o con la licencia de otro programa (DRM): ninguna contraseña lo abre."""
+    try:
+        with pikepdf.open(path):
+            return False
+    except pikepdf.PasswordError:
+        return False
+    except pikepdf.PdfError as exc:
+        return "unsupported encryption filter" in str(exc)
+
+
+def is_signed(path: Path) -> bool:
+    """Si lleva alguna firma digital. `/ByteRange` va siempre a la vista: la firma dice con él qué bytes cubre. La marca de
+    Adobe que activa funciones de Reader (/UR3) se guarda igual y no es una firma de nadie."""
+    with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        def count(token: bytes) -> int:
+            n, at = 0, data.find(token)
+            while at >= 0:
+                n, at = n + 1, data.find(token, at + 1)
+            return n
+
+        return count(b"/ByteRange") > count(b"/UR3")
+
+
+def _extends(original: Path, result: Path) -> bool:
+    """El resultado empieza con los mismos bytes: copia igual o guardado incremental, que respeta las firmas."""
+    with open(original, "rb") as a, open(result, "rb") as b:
+        while chunk := a.read(1024 * 1024):
+            if b.read(len(chunk)) != chunk:
+                return False
+    return True
+
+
+SIGNATURE_LOST = {
+    "es": "«{name}» lleva una firma digital y, al cambiarlo, la firma deja de ser válida: guarda también el original firmado.",
+    "en": "“{name}” carries a digital signature, and changing it makes that signature invalid: keep the signed original too.",
+}
+
+
+def with_signature_notes(ctx, outputs: list[dict]) -> list[dict]:
+    """Avisa cuando un PDF firmado sale con su firma dentro pero rota: el lector diría «firma no válida» sin que nadie supiera
+    por qué. Un informe o un resumen no la llevan, y una firma nueva se añade sin tocar las anteriores."""
+    signed = [i for i in ctx.inputs if i.ext == "pdf" and is_signed(i.path)]
+    if not signed:
+        return outputs
+    pdfs = [o for o in outputs if str(o["path"]).lower().endswith(".pdf")]
+    for n, inp in enumerate(ctx.inputs):
+        if inp not in signed or not pdfs:
+            continue
+        out = pdfs[n] if len(pdfs) == len(ctx.inputs) else pdfs[0]
+        path = Path(out["path"])
+        if not is_signed(path) or _extends(inp.path, path):
+            continue
+        text = SIGNATURE_LOST.get(ctx.locale, SIGNATURE_LOST["es"]).format(name=inp.name)
+        out["note"] = f"{out['note']} {text}" if out.get("note") else text
+    return outputs
 
 
 @contextmanager
 def open_pdf(path: Path, password: str | None, max_pages: int | None = None):
     try:
-        pdf = _open(path, password)
+        pdf = open_any(path, password)
     except pikepdf.PasswordError as exc:
-        raise ToolError(ErrorCode.WRONG_PASSWORD if password else ErrorCode.PASSWORD_REQUIRED) from exc
+        raise locked(path, password) from exc
     except pikepdf.PdfError as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE) from exc
     try:

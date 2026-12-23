@@ -229,7 +229,7 @@ MINIMOS: dict[str, dict[str, Opt]] = {
     "proteger-pdf": {
         "contrasena_apertura": S, "contrasena_propietario": S,
         **{f"permitir_{name}": D(True) for name in ("modificar", "comentar", "imprimir", "imprimir_alta", "ensamblar",
-                                                     "formularios", "copiar", "copiar_accesibilidad")},
+                                                     "formularios", "copiar")},  # sin «accesibilidad» (D-370)
         "cifrado": E("aes256", "aes256", "aes128"),
     },
     "desbloquear-pdf": {"contrasena": S},
