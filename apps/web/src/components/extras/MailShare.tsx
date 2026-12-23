@@ -1,8 +1,9 @@
 "use client";
 
-// Enviar por correo (8.2.4): solo usuarios registrados; se envía un enlace de 24 horas, nunca el archivo.
+// Enviar por correo (8.2.4): solo usuarios registrados (ToolRunner la pone con la sesión ya sabida); se envía un enlace de
+// 24 horas, nunca el archivo. A quién se puede enviar se pide al abrirla: con varios archivos hay una por fila.
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { api, ApiError } from "@/lib/api-client";
 import { userToken } from "@/lib/identity";
@@ -27,23 +28,24 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
   });
   const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const token = await userToken().catch(() => null);
-      if (!token) return;
-      const data = await api<{ email: string | null; plan: string }>("/v1/me", { token }).catch(() => null);
-      if (!cancelled && data?.email) {
-        setMe({ email: data.email, pro: data.plan === "pro", token });
-        setTo([data.email]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (!me) return null;
+  const loading = useRef(false);
+  async function load() {
+    if (me || loading.current) return;
+    loading.current = true;
+    setState({ kind: "idle" });
+    try {
+      const token = await userToken();
+      if (!token) throw new ApiError("UNAUTHORIZED", "", 401);
+      const data = await api<{ email: string | null; plan: string }>("/v1/me", { token });
+      if (!data.email) throw new ApiError("FORBIDDEN", "", 403);
+      setMe({ email: data.email, pro: data.plan === "pro", token });
+      setTo([data.email]);
+    } catch (err) {
+      setState({ kind: "error", code: err instanceof ApiError ? err.code : "INTERNAL" });
+    } finally {
+      loading.current = false;
+    }
+  }
 
   async function send() {
     if (!me || !box.current) return;
@@ -70,7 +72,7 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
   }
 
   return (
-    <details className="w-full">
+    <details className="w-full" onToggle={(e) => e.currentTarget.open && void load()}>
       <summary className="cursor-pointer text-sm font-medium">{t("title")}</summary>
       <form
         className="mt-2 flex flex-col gap-2"
@@ -80,7 +82,7 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
         }}
       >
         <p className="muted text-sm">{t("note")}</p>
-        {me.pro ? (
+        {me?.pro ? (
           <>
             {to.map((value, i) => (
               <input
@@ -107,12 +109,18 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
             )}
           </>
         ) : (
-          <p className="text-sm">
-            {t("toSelf", { email: me.email })} <span className="muted">{t("freeNote")}</span>
-          </p>
+          me && (
+            <p className="text-sm">
+              {t("toSelf", { email: me.email })} <span className="muted">{t("freeNote")}</span>
+            </p>
+          )
         )}
         <div ref={box} />
-        <button type="submit" className="btn self-start" disabled={state.kind === "sending" || state.kind === "sent"}>
+        <button
+          type="submit"
+          className="btn self-start"
+          disabled={!me || state.kind === "sending" || state.kind === "sent"}
+        >
           {state.kind === "sending" ? t("sending") : t("send")}
         </button>
         {/* Siempre en la página: una zona que aparece ya con su texto no siempre se anuncia. */}

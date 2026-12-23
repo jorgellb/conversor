@@ -1,12 +1,14 @@
 // Qué resultados se pueden ver en la página antes de bajarlos (D-314), y compartir o copiar (D-315). Aparte de los
 // componentes, que se cargan solo al terminar: ToolRunner decide con esto qué enseña sin cargarlos antes.
 
+import { saveData } from "./save-data";
+
 export type PreviewKind = "pdf" | "image" | "audio" | "video" | "text";
 
 /** Formatos que cualquier navegador pinta en un `<img>` (TIFF y HEIC no). */
 const IMAGE = new Set(["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "ico", "svg"]);
 /** Tipo con el que se pregunta al navegador si sabe reproducirlo. */
-export const MEDIA_TYPES: Record<string, string> = {
+const MEDIA_TYPES: Record<string, string> = {
   mp3: "audio/mpeg",
   wav: "audio/wav",
   ogg: "audio/ogg",
@@ -35,6 +37,33 @@ export function previewKind(name: string): PreviewKind | null {
   if (media) return media.startsWith("audio/") ? "audio" : "video";
   if (TEXT.has(ext)) return "text";
   return null;
+}
+
+/** El PDF y la imagen bajan enteros: más que esto no se descarga solo para enseñarlo. */
+const PREVIEW_MAX_BYTES = 20 * 1024 * 1024;
+
+/** De un texto se lee solo el principio. */
+export const TEXT_PREVIEW_BYTES = 8192;
+
+/**
+ * Qué recuadro lleva un resultado, o ninguno. Se decide con lo que se sabe al terminar la tarea (el nombre, el tamaño, de
+ * dónde baja y si el navegador reproduce el formato), sin esperar a nada: el recuadro sale a la vez que «Descargar», con
+ * su alto, y lo que llegue después no mueve la página. `locked`: el PDF sale con contraseña y no hace falta ni probar.
+ */
+export function previewPlan(
+  file: { name: string; size: number; local: boolean },
+  locked = false,
+): PreviewKind | "locked" | null {
+  const kind = previewKind(file.name);
+  if (!kind || !file.size) return null;
+  if (kind === "audio" || kind === "video") {
+    const type = MEDIA_TYPES[file.name.split(".").pop()!.toLowerCase()];
+    return document.createElement(kind).canPlayType(type) ? kind : null;
+  }
+  if (kind === "pdf" && locked) return "locked";
+  // Del servidor no se pide nada que pese mucho, ni con «ahorro de datos».
+  if (!file.local && saveData()) return null;
+  return kind !== "text" && file.size > PREVIEW_MAX_BYTES ? null : kind;
 }
 
 /** Tipo de cada resultado al compartirlo o copiarlo: el servidor de descargas lo sirve como descarga, sin un tipo útil. */

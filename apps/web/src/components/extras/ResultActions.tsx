@@ -2,9 +2,10 @@
 
 // Compartir y copiar el resultado (D-315). «Compartir» abre el menú del sistema (WhatsApp, correo, AirDrop…) con el archivo
 // y solo sale donde el navegador sabe compartir ese tipo; «Copiar» deja en el portapapeles el texto entero o la imagen,
-// para pegarlos sin bajar el archivo. Nada se descarga hasta pulsar.
+// para pegarlos sin bajar el archivo. Nada se descarga hasta pulsar. Van en el código de la página y se sabe a la primera
+// cuáles salen: con varios archivos, un botón que llegara después partiría la fila y empujaría las de debajo.
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { copyKind, decodeText, fileType, SHARE_MAX_BYTES, SHARE_MAX_FILES } from "@/lib/preview";
 
@@ -65,13 +66,10 @@ async function asText(url: string): Promise<string> {
 export function ResultActions({ file, shareFiles, all }: { file: ActionFile; shareFiles: ActionFile[]; all: boolean }) {
   const kind = all ? null : copyKind(file.name, file.size);
   const shareKey = shareFiles.map((f) => f.url).join("\n");
-  const [able, setAble] = useState<{ share: boolean; copy: boolean } | null>(null);
-  useEffect(() => {
-    setAble({ share: shareable(shareFiles), copy: copyable(kind) });
-    // shareKey resume shareFiles: el array es nuevo en cada render.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [shareKey, kind]);
-  if (!able || (!able.share && !able.copy)) return null;
+  // Solo se pinta en el navegador, con el resultado ya hecho. shareKey resume shareFiles: el array es nuevo en cada render.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  const able = useMemo(() => ({ share: shareable(shareFiles), copy: copyable(kind) }), [shareKey, kind]);
+  if (!able.share && !able.copy) return null;
   return (
     <span className="result-actions">
       {able.share && <ShareButton key={shareKey} name={file.name} files={shareFiles} all={all} />}

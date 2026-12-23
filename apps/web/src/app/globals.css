@@ -3952,19 +3952,56 @@ progress:indeterminate::-moz-progress-bar {
   flex-basis: 100%;
 }
 
-/* Vista previa del resultado (D-314): encima del nombre, a todo lo ancho de la fila. */
+/* Vista previa del resultado (D-314), debajo de «Descargar». El recuadro sale con su alto a la vez que el botón y no lo
+   cambia nada de lo que llega después, ni que no llegue. */
 .result-preview {
-  flex: 1 1 100%;
+  --width: 32rem;
+  position: relative;
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.4rem 0.75rem;
-  min-width: 0;
-  margin: 0 0 0.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: min(100%, var(--width));
+  height: 18rem;
+  /* El margen llega hasta el borde: en su propia línea, y no al lado de los botones si caben. */
+  margin: 0.25rem max(0px, 100% - var(--width)) 0 0;
+  padding: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg-deep);
+}
+
+/* Con varios archivos, o si ya se sabe que solo va a decir que tiene contraseña. */
+.result-preview[data-compact],
+.result-preview[data-preview="locked"] {
+  height: 9rem;
+}
+
+.result-preview figcaption {
+  max-width: 34ch;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* En el recuadro bajo, la hoja va al lado de lo que dice y no encima. */
+:is(.result-preview[data-compact], .result-preview[data-preview="locked"]):has(.preview-sheet) {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+}
+
+:is(.result-preview[data-compact], .result-preview[data-preview="locked"]):has(.preview-sheet) figcaption {
+  text-align: left;
 }
 
 .result-preview-page {
+  display: flex;
   flex: none;
+  max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: 0.25rem;
@@ -3975,40 +4012,99 @@ progress:indeterminate::-moz-progress-bar {
 .result-preview-image {
   display: block;
   max-width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
   /* Cuadros detrás: la transparencia (quitar-fondo, PNG) se ve como tal y no como blanco. */
   background: repeating-conic-gradient(var(--line) 0% 25%, var(--paper) 0% 50%) 50% / 16px 16px;
 }
 
+/* El reproductor ya es un recuadro. Su alto es el del más alto de los tres motores. */
+.result-preview[data-preview="audio"] {
+  --width: 28rem;
+  align-items: stretch;
+  height: 3.375rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
 .result-preview audio {
   width: 100%;
-  max-width: 28rem;
 }
 
 .result-preview video {
   max-width: 100%;
-  border-radius: 0.5rem;
+  max-height: 100%;
+  min-height: 0;
   background: #000;
 }
 
-.result-preview-text {
-  flex: 1 1 100%;
-  min-width: 0;
+/* Un texto ocupa todo el ancho y, si es corto, solo lo suyo: con un solo archivo no empuja a «Descargar». */
+.result-preview[data-preview="text"] {
+  --width: 100%;
+  align-items: stretch;
+  justify-content: flex-start;
+  height: auto;
+  min-height: 5rem;
   /* Las 12 líneas y el «…» caben sin desplazarse; con líneas largas que se parten, se desplaza dentro. */
   max-height: 18rem;
+  padding: 0;
+}
+
+.result-preview[data-preview="text"][data-long] {
+  height: 18rem;
+}
+
+.result-preview[data-preview="text"][data-compact] {
+  height: 9rem;
+}
+
+.result-preview-text {
+  min-height: 0;
   overflow: auto;
   margin: 0;
   padding: 0.75rem 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--bg-deep);
+  border-radius: inherit;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* Una hoja con candado o con el formato, donde iría la página que no se puede enseñar. */
+.preview-sheet {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 3.75rem;
+  aspect-ratio: 1 / 1.414;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.25rem;
+  background: var(--paper);
+  color: var(--muted);
+  font: 600 0.75rem/1 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+/* «Preparando la vista previa…» solo se ve si tarda. */
+.preview-wait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  visibility: hidden;
+  animation: preview-wait 0s 800ms forwards;
+}
+
+@keyframes preview-wait {
+  to {
+    visibility: visible;
+  }
 }
 
 /*

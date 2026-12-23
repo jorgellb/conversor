@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { PDFDocument, rgb } from "@cantoo/pdf-lib";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { expectStill, settled, watchSpots } from "./quieto";
 import { PNG } from "./resultado-simulado";
 
 /** Páginas con un recuadro gris claro en medio (no cuenta como tinta) y, si se pide, un adjunto que no se comprime. */
@@ -58,6 +59,47 @@ test("«Empezar» no se mueve mientras llega la vista previa, en escritorio y en
     await expect(page.locator("[data-live-preview]")).toContainText("1 de 3");
     expect(await top(), `${width} px`).toBe(before);
   }
+});
+
+test("«Empezar» tampoco se mueve con un PDF con contraseña o que pesa demasiado", async ({ page }) => {
+  // Con contraseña, el recuadro desaparecía al saberlo; si pesaba demasiado, al llegar el código: todo lo de debajo subía.
+  const doc = await PDFDocument.create();
+  doc.addPage([400, 500]);
+  doc.encrypt({ userPassword: "abrir", ownerPassword: "dueno" });
+  const cases = [
+    { name: "cerrado.pdf", buffer: Buffer.from(await doc.save()), text: "El PDF tiene contraseña: te la pediremos" },
+    {
+      name: "grande.pdf",
+      buffer: await blank(1, 11 * 1024 * 1024),
+      text: "Sin vista previa: el PDF pesa más de 10 MB.",
+    },
+  ];
+  await watchSpots(page, "button:enabled");
+  for (const width of [1280, 390])
+    for (const { name, buffer, text } of cases) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/es/numerar-paginas-pdf");
+      await page.locator('input[type="file"]').setInputFiles({ name, mimeType: "application/pdf", buffer });
+      await expect(page.getByText(text)).toBeVisible();
+      await settled(page);
+      await expect(page.getByText(text)).toBeVisible();
+      await expectStill(page, ["Empezar"], `${name}, ${width} px`);
+    }
+});
+
+test("con contraseña, la vista previa sale en su sitio al escribirla", async ({ page }) => {
+  const doc = await PDFDocument.create();
+  doc.addPage([400, 500]);
+  doc.encrypt({ userPassword: "abrir", ownerPassword: "dueno" });
+  await page.goto("/es/numerar-paginas-pdf");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "cerrado.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
+  await expect(page.locator("[data-live-preview]")).toHaveAttribute("data-live-preview", "locked", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Empezar", exact: true }).click();
+  await page.getByLabel("Contraseña de cerrado.pdf").fill("abrir");
+  await page.locator("form").getByRole("button", { name: "Empezar" }).click();
+  await ready(page.locator("[data-live-preview]"));
 });
 
 test("numerar páginas: el número sale donde dice «Posición», se mueve al cambiarla y se pasa de página", async ({

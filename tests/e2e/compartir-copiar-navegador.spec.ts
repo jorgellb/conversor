@@ -3,34 +3,9 @@
 // Playwright da permiso para leerlo).
 import { expect, test, type Page } from "@playwright/test";
 
-import { JPG, mockServer, pdf, PNG, WEB } from "./resultado-simulado";
+import { fakeShare, JPG, mockServer, pdf, PNG, type Shared, WEB } from "./resultado-simulado";
 
 test.use({ serviceWorkers: "block" });
-
-type Shared = { title?: string; files: { name: string; type: string; size: number }[] };
-
-/** Un menú de compartir que acepta todo menos ZIP y, si `refuseFirst`, rechaza la primera vez como si la pulsación hubiera caducado. */
-async function fakeShare(page: Page, refuseFirst = false) {
-  await page.addInitScript((refuse: boolean) => {
-    const w = window as unknown as { __shared: Shared[] };
-    w.__shared = [];
-    let calls = 0;
-    Object.defineProperty(navigator, "canShare", {
-      configurable: true,
-      value: (data: ShareData) => (data.files ?? []).every((f) => f.type !== "application/zip"),
-    });
-    Object.defineProperty(navigator, "share", {
-      configurable: true,
-      value: async (data: ShareData) => {
-        if (refuse && calls++ === 0) throw new DOMException("Sin pulsación reciente", "NotAllowedError");
-        w.__shared.push({
-          title: data.title,
-          files: (data.files ?? []).map((f) => ({ name: f.name, type: f.type, size: f.size })),
-        });
-      },
-    });
-  }, refuseFirst);
-}
 
 const shared = (page: Page) => page.evaluate(() => (window as unknown as { __shared: Shared[] }).__shared);
 

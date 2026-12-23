@@ -15,13 +15,17 @@ function networkBack(ms = 2000): Promise<void> {
 
 /**
  * Un extra que se carga al mostrarse (D-287). Si su código no llega —la red falla al llegar el resultado, o la pestaña es de
- * antes de un despliegue— se reintenta y, si no, la página sigue sin él: antes desaparecía entera, con el resultado dentro.
+ * antes de un despliegue— se reintenta y, si no, la página sigue sin él (o con `instead`): antes desaparecía entera, con el
+ * resultado dentro.
  */
-export async function optional<P>(load: () => Promise<ComponentType<P>>): Promise<ComponentType<P>> {
+export async function optional<P>(
+  load: () => Promise<ComponentType<P>>,
+  instead: ComponentType<P> = () => null,
+): Promise<ComponentType<P>> {
   try {
     return await load();
   } catch {
     await networkBack();
-    return load().catch(() => () => null);
+    return load().catch(() => instead);
   }
 }

@@ -3,7 +3,7 @@
 import { PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
 import { expect, type Locator, type Page, type Route } from "@playwright/test";
 
-export const WEB = "http://127.0.0.1:3100",
+export const WEB = process.env.WEB_URL ?? "http://127.0.0.1:3100",
   API = "http://127.0.0.1:8100",
   UP = "http://127.0.0.1:8180",
   FILES = "http://127.0.0.1:8190";
@@ -56,8 +56,11 @@ export function wav(): Buffer {
 
 export type Output = { name: string; body: Buffer; type: string };
 
-/** Subida tus, un trabajo que termina con `outputs` y el servidor de descargas que los sirve (con rangos). */
-export async function mockServer(page: Page, tool: string, outputs: Output[]) {
+/**
+ * Subida tus, un trabajo que termina con `outputs` y el servidor de descargas que los sirve (con rangos), cada uno
+ * `delay` milisegundos después de pedirlo.
+ */
+export async function mockServer(page: Page, tool: string, outputs: Output[], delay = 0) {
   const requests: { name: string; range: string | undefined }[] = [];
   let length = 0;
   await page.addInitScript(() =>
@@ -118,10 +121,11 @@ export async function mockServer(page: Page, tool: string, outputs: Output[]) {
       });
     }
     if (path === "/v1/jobs/j1") return route.fulfill(json(done));
+    if (path === "/v1/me") return route.fulfill(json({ email: "ana@ejemplo.test", plan: "free" }));
     return route.fulfill({ status: 404, headers: cors });
   });
   // Como Caddy (4.4): descarga, CORS para la web y misma «site» para pintarla en la página.
-  await page.route(`${FILES}/**`, (route: Route) => {
+  await page.route(`${FILES}/**`, async (route: Route) => {
     const req = route.request();
     const headers = {
       ...cors,
@@ -135,6 +139,7 @@ export async function mockServer(page: Page, tool: string, outputs: Output[]) {
     if (!out) return route.fulfill({ status: 404, headers });
     const range = req.headers().range;
     requests.push({ name, range });
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     const m = range?.match(/^bytes=(\d+)-(\d*)$/);
     if (m) {
       const from = Number(m[1]),
@@ -148,6 +153,53 @@ export async function mockServer(page: Page, tool: string, outputs: Output[]) {
     return route.fulfill({ status: 200, headers: { ...headers, "Content-Type": out.type }, body: out.body });
   });
   return { requests };
+}
+
+export type Shared = { title?: string; files: { name: string; type: string; size: number }[] };
+
+/** Un menú de compartir que acepta todo menos ZIP y, si `refuseFirst`, rechaza la primera vez como si la pulsación hubiera caducado. */
+export async function fakeShare(page: Page, refuseFirst = false) {
+  await page.addInitScript((refuse: boolean) => {
+    const w = window as unknown as { __shared: Shared[] };
+    w.__shared = [];
+    let calls = 0;
+    Object.defineProperty(navigator, "canShare", {
+      configurable: true,
+      value: (data: ShareData) => (data.files ?? []).every((f) => f.type !== "application/zip"),
+    });
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async (data: ShareData) => {
+        if (refuse && calls++ === 0) throw new DOMException("Sin pulsación reciente", "NotAllowedError");
+        w.__shared.push({
+          title: data.title,
+          files: (data.files ?? []).map((f) => ({ name: f.name, type: f.type, size: f.size })),
+        });
+      },
+    });
+  }, refuseFirst);
+}
+
+function jwt(): string {
+  const part = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  return `${part({ alg: "EdDSA" })}.${part({ sub: "u-e2e", exp: Math.floor(Date.now() / 1000) + 900 })}.firma`;
+}
+
+/** Una cuenta con la sesión iniciada, sin servidor de cuentas. */
+export async function signedIn(page: Page) {
+  await page.route("**/api/auth/get-session**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
+        session: { id: "s1", userId: "u-e2e", expiresAt: new Date(Date.now() + 86_400_000).toISOString() },
+      }),
+    }),
+  );
+  await page.route("**/api/auth/token**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }),
+  );
 }
 
 /** La imagen ha cargado (la CSP la deja pasar y el navegador la ha decodificado). */

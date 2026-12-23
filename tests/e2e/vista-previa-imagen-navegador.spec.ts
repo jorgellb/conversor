@@ -2,6 +2,8 @@
 // rehecho al cambiar las opciones y sin enviar nada.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { expectStill, settled, watchSpots } from "./quieto";
+
 /** Una foto «difícil» (degradado con ruido) de 640 × 480 en JPEG de calidad 95, hecha en el propio navegador. */
 async function noisyJpeg(page: Page): Promise<Buffer> {
   const bytes = await page.evaluate(async () => {
@@ -123,13 +125,16 @@ test("un formato que el navegador no pinta (TIFF) dice lo que pesará igualmente
   await expect(preview.getByRole("button", { name: "Tamaño real" })).toHaveCount(0);
 });
 
-test("con una imagen de más de 15 MB no se rehace con cada cambio: lo dice", async ({ page }) => {
+test("con una imagen de más de 15 MB no se rehace con cada cambio: lo dice, sin mover «Empezar»", async ({ page }) => {
+  await watchSpots(page, "button:enabled");
   await page.goto("/es/comprimir-imagen");
   await page
     .locator('input[type="file"]')
     .setInputFiles({ name: "enorme.jpg", mimeType: "image/jpeg", buffer: Buffer.alloc(16 * 1024 * 1024, 1) });
   await expect(page.getByText("Sin vista previa: la imagen pesa más de 15 MB.")).toBeVisible();
+  await settled(page);
   await expect(page.locator(".live-image")).toHaveCount(0);
+  await expectStill(page, ["Empezar"], "imagen grande");
 });
 
 test("en inglés", async ({ page }) => {

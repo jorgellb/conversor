@@ -7,7 +7,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, type SyntheticEvent } from "react";
 
 import { formatSize } from "@/lib/file-name";
-import { LIVE_IMAGE_MAX_MB } from "@/lib/live-preview";
 import { useLiveRun } from "@/lib/use-live-run";
 
 interface Dims {
@@ -67,9 +66,8 @@ export function LiveImagePreview({
   const t = useTranslations("tool");
   const locale = useLocale();
   const input = files[0] ?? null;
-  const tooBig = !!input && input.size > LIVE_IMAGE_MAX_MB * 1024 * 1024;
   // Con varias imágenes, la primera: lo que pesa y cómo se ve una dice cómo saldrán las demás.
-  const inputs = useMemo(() => (input && !tooBig ? [input] : null), [input, tooBig]);
+  const inputs = useMemo(() => (input ? [input] : null), [input]);
   const live = useLiveRun(slug, inputs, options, passwords, paused, true);
   const output = live.result?.outputs.find((o) => !o.name.toLowerCase().endsWith(".zip")) ?? null;
   const outputBlob = useMemo(
@@ -84,8 +82,6 @@ export function LiveImagePreview({
   const [actual, setActual] = useState(false);
 
   if (!input) return null;
-  if (tooBig)
-    return <p className="live-preview-note muted text-sm">{t("livePreviewImageTooBig", { mb: LIVE_IMAGE_MAX_MB })}</p>;
   const busy = live.busy;
   const failed = !busy && live.error !== null;
   const compare = !before.broken && !!beforeUrl;

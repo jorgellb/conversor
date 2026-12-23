@@ -10,6 +10,11 @@ export function clearIdentity(): void {
   cachedJwt = null;
 }
 
+/** Si ya se sabe que hay sesión, sin preguntar a nadie: tras una tarea de servidor, el token ya se ha pedido. */
+export function hasSession(): boolean {
+  return cachedJwt !== null;
+}
+
 function expOf(token: string): number {
   try {
     return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000;

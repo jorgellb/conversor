@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
 import { billingConfig, needsPass, passState } from "@/lib/billing";
@@ -12,13 +12,20 @@ import { useEarlyInput } from "@/lib/early-input";
 import { handOff, takeHandOff } from "@/lib/handoff";
 import { CLIENT_MAX_MB, runHybrid, runsInBrowser, serverCanTake } from "@/lib/hybrid";
 import { acceptOf, extOf, formatSize, nameParts } from "@/lib/file-name";
-import { existingToken, identityToken } from "@/lib/identity";
+import { existingToken, hasSession, identityToken } from "@/lib/identity";
 import { isPageDefault } from "@/lib/option-defaults";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { applicationRole } from "@/lib/roles";
-import { MAX_PREVIEWS, previewKind } from "@/lib/preview";
-import { LIVE_IMAGE_PREVIEW, LIVE_PREVIEW } from "@/lib/live-preview";
+import { MAX_PREVIEWS, previewPlan, TEXT_PREVIEW_BYTES } from "@/lib/preview";
+import {
+  LIVE_IMAGE_MAX_MB,
+  LIVE_IMAGE_PREVIEW,
+  LIVE_PREVIEW,
+  LIVE_PREVIEW_MAX_MB,
+  liveInputs,
+  tooBigForLive,
+} from "@/lib/live-preview";
 import { printPdf } from "@/lib/print";
 import { saveData } from "@/lib/save-data";
 import { optional } from "@/lib/lazy-load";
@@ -39,7 +46,10 @@ import { useLeaveWarning, useTabStatus } from "@/lib/tab-status";
 import dynamic from "next/dynamic";
 
 import type { AiReady } from "./AiPanel";
+import { CloudSave } from "./extras/CloudButtons";
 import { FileSources } from "./extras/FileSources";
+import { PreviewNote, PreviewWait } from "./extras/PreviewNote";
+import { ResultActions } from "./extras/ResultActions";
 import { FileList } from "./FileList";
 import { defaultsOf, OptionsForm, visible } from "./OptionsForm";
 import { solveTurnstile } from "./turnstile";
@@ -50,14 +60,12 @@ const AiPanel = dynamic(() => optional(() => import("./AiPanel").then((m) => m.A
 const BookletPreview = dynamic(() => optional(() => import("./extras/BookletPreview").then((m) => m.BookletPreview)), {
   loading: () => null,
 });
-const CloudSave = dynamic(() => optional(() => import("./extras/CloudButtons").then((m) => m.CloudSave)), {
-  loading: () => null,
-});
 const CropPicker = dynamic(() => optional(() => import("./extras/CropPicker").then((m) => m.CropPicker)), {
   loading: () => null,
 });
+// Su línea está desde el principio: con varios archivos, empujaba las filas de debajo.
 const MailShare = dynamic(() => optional(() => import("./extras/MailShare").then((m) => m.MailShare)), {
-  loading: () => null,
+  loading: () => <div className="h-5 w-full" />,
 });
 const LinkShare = dynamic(() => optional(() => import("./extras/LinkShare").then((m) => m.LinkShare)), {
   loading: () => null,
@@ -72,14 +80,15 @@ const PassOffer = dynamic(() => optional(() => import("./billing/PassOffer").the
 const PrintExtras = dynamic(() => optional(() => import("./extras/PrintExtras").then((m) => m.PrintExtras)), {
   loading: () => null,
 });
-// Vista previa del resultado (D-314): solo al terminar.
-const ResultPreview = dynamic(() => optional(() => import("./extras/ResultPreview").then((m) => m.ResultPreview)), {
-  loading: () => null,
-});
-// Compartir y copiar el resultado (D-315).
-const ResultActions = dynamic(() => optional(() => import("./extras/ResultActions").then((m) => m.ResultActions)), {
-  loading: () => null,
-});
+// Vista previa del resultado (D-314): solo al terminar, dentro de un recuadro que ya está puesto.
+const ResultPreview = dynamic(
+  () =>
+    optional(
+      () => import("./extras/ResultPreview").then((m) => m.ResultPreview),
+      ({ file }) => <PreviewNote reason="unreadable" name={file.name} />,
+    ),
+  { loading: () => <PreviewWait /> },
+);
 // Vista previa en vivo de las opciones (D-318): solo en sus herramientas y con un PDF elegido.
 // Las dos, mientras llega su código, con un recuadro vacío del mismo alto: aparecer después empujaba «Empezar» hacia abajo
 // justo cuando se iba a pulsar, y el clic se perdía si el botón se movía entre pulsar y soltar.
@@ -133,6 +142,8 @@ type State =
       inputSize: number;
       expiresAt?: string | null;
       jobId?: string;
+      /** Los PDF salen con contraseña (proteger-pdf): no hay nada que enseñar de ellos. */
+      locked?: boolean;
     }
   | { kind: "error"; code: string; message?: string; detail?: string; server?: boolean; serverHint?: boolean };
 
@@ -406,7 +417,8 @@ export function ToolRunner({
           show({ kind: "error", code: "PASS_REQUIRED" });
           return;
         }
-        const next = stateOf(job, inputSize);
+        const result = stateOf(job, inputSize);
+        const next = result.kind === "done" ? { ...result, locked: Boolean(cleanOptions.contrasena_apertura) } : result;
         // Se dice que el archivo ha ido al servidor: el aviso de la página promete el navegador «siempre que se puede».
         show(outcome.retried && next.kind === "done" ? { ...next, notes: [t("movedToServer")] } : next);
         if (job.status !== "succeeded") return;
@@ -477,15 +489,24 @@ export function ToolRunner({
     };
   }, [spec.slug, spec.where]);
 
-  // El resultado recibe el foco: el botón «Empezar» lo pierde al desactivarse y un lector de pantalla no se enteraba.
+  // El resultado recibe el foco: el botón «Empezar» lo pierde al desactivarse y un lector de pantalla no se enteraba. Si no
+  // se ve hasta «Descargar», se trae a la vista antes de pintarlo y de golpe: con el desplazamiento suave de la página, el
+  // botón se iba moviendo mientras se intentaba pulsar.
+  useLayoutEffect(() => {
+    const heading = resultRef.current;
+    if (state.kind !== "done" || !heading) return;
+    heading.focus({ preventScroll: true });
+    const last = heading.parentElement?.querySelector("a[download]") ?? heading;
+    const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    if (heading.getBoundingClientRect().top < top || last.getBoundingClientRect().bottom > window.innerHeight)
+      heading.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [state.kind]);
   // Con un error, el aviso se lee solo (role="alert") y el foco, si se había perdido (Chromium lo pasa al <body> al
   // desactivar el botón; Firefox lo deja en él), va a lo que lo arregla o a «Empezar» para volver a intentarlo.
   useEffect(() => {
-    if (state.kind === "done") resultRef.current?.focus();
-    else if (state.kind === "error") {
-      const at = document.activeElement;
-      if (!at || at === document.body || at === startRef.current) (remedyRef.current ?? startRef.current)?.focus();
-    }
+    if (state.kind !== "error") return;
+    const at = document.activeElement;
+    if (!at || at === document.body || at === startRef.current) (remedyRef.current ?? startRef.current)?.focus();
   }, [state.kind]);
   useEffect(() => {
     const target = focusNext.current;
@@ -605,14 +626,21 @@ export function ToolRunner({
     state.kind === "done" && state.inputSize > 0 && outputSize > 0 && outputSize < state.inputSize
       ? Math.round((1 - outputSize / state.inputSize) * 100)
       : 0;
-  // Las primeras salidas que se pueden ver; el ZIP de «Descargar todo», no.
-  const livePreview = LIVE_PREVIEW.has(spec.slug) && files.some((f) => extOf(f.name) === "pdf");
-  const previewed = new Set(
+  // Lo que no se va a rehacer por su tamaño se sabe al elegirlo: en vez del recuadro, una línea (D-318, D-319).
+  const liveFiles = liveInputs(files);
+  const livePreview = LIVE_PREVIEW.has(spec.slug) && liveFiles.length > 0;
+  const liveTooBig = livePreview && tooBigForLive(liveFiles, LIVE_PREVIEW_MAX_MB);
+  const liveImage = LIVE_IMAGE_PREVIEW.has(spec.slug) && files.length > 0;
+  const liveImageTooBig = liveImage && tooBigForLive(files.slice(0, 1), LIVE_IMAGE_MAX_MB);
+  // Las primeras salidas que se pueden ver (el ZIP de «Descargar todo», no), con lo que lleva dentro su recuadro.
+  const previews = new Map(
     state.kind === "done"
       ? state.files
-          .filter((f) => !(f.name.endsWith(".zip") && state.files.length > 1) && previewKind(f.name))
+          .flatMap((f) => {
+            const plan = previewPlan(f, state.locked);
+            return plan ? [[f.url, plan] as const] : [];
+          })
           .slice(0, MAX_PREVIEWS)
-          .map((f) => f.url)
       : [],
   );
 
@@ -752,7 +780,7 @@ export function ToolRunner({
         <section aria-label={t("options")}>
           <h2 className="mb-2 font-semibold">{t("options")}</h2>
           {/* Con vista previa en vivo (D-318), la página va al lado de las opciones; en el móvil, debajo. */}
-          <div className={livePreview ? "options-with-preview" : undefined}>
+          <div className={livePreview && !liveTooBig ? "options-with-preview" : undefined}>
             <OptionsForm
               properties={properties}
               values={values}
@@ -762,7 +790,7 @@ export function ToolRunner({
               hidden={["rangos", ...Object.keys(preset ?? {})]}
               moreLabel={t("moreOptions")}
             />
-            {livePreview && (
+            {livePreview && !liveTooBig && (
               <LivePreview
                 slug={spec.slug}
                 files={files}
@@ -772,8 +800,15 @@ export function ToolRunner({
               />
             )}
           </div>
+          {(liveTooBig || liveImageTooBig) && (
+            <p className="live-preview-note muted text-sm">
+              {liveTooBig
+                ? t("livePreviewTooBig", { mb: LIVE_PREVIEW_MAX_MB })
+                : t("livePreviewImageTooBig", { mb: LIVE_IMAGE_MAX_MB })}
+            </p>
+          )}
           {/* Las imágenes necesitan ancho para compararlas: debajo de las opciones (D-319). */}
-          {LIVE_IMAGE_PREVIEW.has(spec.slug) && files.length > 0 && (
+          {liveImage && !liveImageTooBig && (
             <LiveImagePreview
               slug={spec.slug}
               files={files}
@@ -943,10 +978,11 @@ export function ToolRunner({
           )}
           <ul className="flex flex-col gap-3">
             {state.files.map((f) => {
-              const zipAll = f.name.endsWith(".zip") && state.files.length > 1;
+              const many = state.files.length > 1;
+              const zipAll = f.name.endsWith(".zip") && many;
+              const preview = previews.get(f.url);
               return (
                 <li key={f.url} className="result-file">
-                  {previewed.has(f.url) && <ResultPreview file={f} compact={state.files.length > 1} />}
                   <span className="result-file-name">
                     {/* Si no cabe, se recorta el nombre y no la extensión. */}
                     <span title={f.name}>
@@ -977,11 +1013,27 @@ export function ToolRunner({
                     <span className="muted w-full text-sm">{f.note}</span>
                   )}
                   <CloudSave url={f.url} name={f.name} local={f.local} />
-                  {!f.local && state.jobId && f.position !== undefined && (
+                  {!f.local && state.jobId && f.position !== undefined && hasSession() && (
                     <MailShare jobId={state.jobId} position={f.position} />
                   )}
                   {spec.slug === "compartir-pdf" && !f.local && state.jobId && f.position !== undefined && (
                     <LinkShare jobId={state.jobId} position={f.position} />
+                  )}
+                  {/* La vista previa, debajo de «Descargar»: con un solo archivo, nada de lo que llega tarde queda encima
+                      del botón. Con varios, el recuadro tiene su alto desde el principio y no empuja las filas de debajo. */}
+                  {preview && (
+                    <figure
+                      className="result-preview"
+                      data-preview={preview}
+                      data-compact={many || undefined}
+                      data-long={(preview === "text" && f.size > TEXT_PREVIEW_BYTES) || undefined}
+                    >
+                      {preview === "locked" ? (
+                        <PreviewNote reason="locked" name={f.name} />
+                      ) : (
+                        <ResultPreview file={f} kind={preview} compact={many} />
+                      )}
+                    </figure>
                   )}
                 </li>
               );
