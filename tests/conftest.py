@@ -15,6 +15,11 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# Desde el principio, y no al arrancar los servicios: una prueba que los arrancaba a mitad de su archivo y luego restauraba
+# el entorno dejaba APP_ENV sin valor, y las siguientes se creían en producción (solo pasaba con un reparto concreto).
+os.environ.setdefault("APP_ENV", "development")
+os.environ.setdefault("SERVICE_ROLE", "test")
 sys.path[:0] = [str(ROOT / "packages/core"), str(ROOT / "packages/tools"), str(ROOT / "apps/api"), str(ROOT / "scripts/fixtures")]
 
 def _pg_bin() -> Path:

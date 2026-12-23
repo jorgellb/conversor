@@ -29,8 +29,23 @@ for spec in specs:
 print("\n".join(bad))
 print(f"cargadas {len(specs) - len(bad)} de {len(specs)}", file=sys.stderr)
 sys.exit(1 if bad or not specs else 0)'
+# Recién subida, el registro puede tardar unos segundos en servirla («manifest unknown»).
+fetch() {
+  local try
+  for try in 1 2 3 4 5 6; do
+    docker image inspect "$1" >/dev/null 2>&1 && return 0
+    docker pull --quiet "$1" >/dev/null && return 0
+    [ "$try" = 6 ] || sleep "${CHECK_IMAGES_WAIT:-10}"
+  done
+  return 1
+}
 for image in "$@"; do
-  found=$(docker run --rm --network none --entrypoint sh "$image" -c "$probe" || true)
+  # Una imagen que no se ha podido mirar no está bien: antes salía «OK» si `docker run` fallaba.
+  if ! fetch "$image" || ! found=$(docker run --rm --network none --entrypoint sh "$image" -c "$probe"); then
+    echo "NO SE HA PODIDO COMPROBAR $image"
+    status=1
+    continue
+  fi
   if [ -n "$found" ]; then
     echo "PROHIBIDO en $image:"
     echo "$found"
