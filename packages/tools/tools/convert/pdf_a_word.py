@@ -12,6 +12,7 @@ from pathlib import Path
 from tools.base import ToolContext, derived_name
 from tools.convert.docling_util import convert_with_words, libreoffice, subset_pdf
 from tools.convert.documento_docx import docx_from_document
+from tools.convert.enderezar import straighten
 from tools.pdf.common import with_batch_zip
 
 
@@ -40,6 +41,7 @@ def has_headers(doc) -> bool:
 
 
 def editable_with_docling(ctx: ToolContext, src: Path, out_name: str, images_for_vectors: bool, ocr: bool) -> tuple[Path, bool]:
+    src = straighten(src, ctx.work) if ocr else src
     doc, words = convert_with_words(src, ocr, getattr(ctx.options, "idiomas", None), pictures=False)
     return docx_from_document(doc, ctx.output(out_name), src, 300 if images_for_vectors else 150, words), has_headers(doc)
 

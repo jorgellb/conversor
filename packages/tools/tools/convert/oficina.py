@@ -18,6 +18,7 @@ import pikepdf
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name, xml_text
 from tools.convert.docling_util import convert_with_words, libreoffice, page_of, subset_pdf, table_rows
+from tools.convert.enderezar import straighten
 from tools.numeros import parse_number
 from tools.convert.pdf_a_word import NOTES as WORD_NOTES
 from tools.convert.pdf_a_word import docx_from_document, has_headers
@@ -87,6 +88,7 @@ def run_text(ctx: ToolContext) -> list[dict]:
             produced = libreoffice(ctx, local, LO_FILTER[target], "writer_pdf_import")
             note = _labels(ctx)["faithful"]
         else:
+            src = straighten(src, ctx.work) if o.ocr_si_no_hay_texto else src
             doc, words = _document_with_words(ctx, src, pictures=False)
             docx = docx_from_document(doc, ctx.work / f"documento-{n}.docx", src, 300 if o.modo == "editable_imagenes" else 150, words)
             if has_headers(doc):
@@ -251,6 +253,7 @@ def run_sheet(ctx: ToolContext) -> list[dict]:
             out["note"] = note
             outputs.append(out)
             continue
+        src = straighten(src, ctx.work) if o.ocr_si_no_hay_texto else src
         doc = _document(ctx, src, pictures=o.modo == "editable_imagenes")
         note = workbook_from_document(doc, xlsx, pages, o.hojas == "todas_en_una", o.numeros, ctx.locale, labels)
         if o.modo == "editable_imagenes":
@@ -453,6 +456,7 @@ def run_slides(ctx: ToolContext) -> list[dict]:
             produced = libreoffice(ctx, local, LO_FILTER[target], "impress_pdf_import")
             note = _labels(ctx)["faithful"]
         else:
+            local = straighten(local, ctx.work) if o.ocr_si_no_hay_texto else local
             doc = _document(ctx, local, scale=2.0)
             pptx = presentation_from_document(doc, local, ctx.work / f"presentacion-{n}.pptx", o.modo, ctx.work)
             produced = pptx if target == "pptx" else libreoffice(ctx, pptx, LO_FILTER[target])

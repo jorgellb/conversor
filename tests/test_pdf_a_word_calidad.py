@@ -15,6 +15,7 @@ from docling_core.types.doc import (BoundingBox, CoordOrigin, DocItemLabel, Docl
                                     TableData)
 
 from tools.convert.documento_docx import docx_from_document  # noqa: E402
+from tools.convert.enderezar import skew, straighten  # noqa: E402
 from tools.convert.estructura import Box, improve, reading_order  # noqa: E402
 from tools.convert.letras import PdfText  # noqa: E402
 
@@ -244,6 +245,19 @@ def scan(path: Path, angle: float) -> Path:
 
     path.write_bytes(img2pdf.convert(buffer.getvalue(), layout_fun=img2pdf.get_fixed_dpi_layout_fun((150, 150))))
     return path
+
+
+def test_a_crooked_scan_is_straightened_before_the_ocr(tmp_path):
+    """Con unos grados de inclinación, Tesseract se salta párrafos enteros."""
+    import pypdfium2 as pdfium
+
+    crooked = scan(tmp_path / "torcido.pdf", 2.0)
+    fixed = straighten(crooked, tmp_path)
+    assert fixed != crooked and abs(skew(pdfium.PdfDocument(crooked)[0].render(scale=1.2).to_pil()) + 2.0) <= 0.3
+    assert skew(pdfium.PdfDocument(fixed)[0].render(scale=1.2).to_pil()) == 0.0
+    straight = scan(tmp_path / "recto.pdf", 0.0)
+    digital = make_pdf(tmp_path / "digital.pdf", [[(72, 700, "Un documento con su texto de verdad.", "F1", 11)]])
+    assert straighten(straight, tmp_path) == straight and straighten(digital, tmp_path) == digital
 
 
 def test_ocr_words_give_paragraphs_too(tmp_path):
