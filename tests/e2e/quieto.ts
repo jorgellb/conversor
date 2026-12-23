@@ -10,17 +10,19 @@ export async function watchSpots(page: Page, selector: string) {
   await page.addInitScript((sel: string) => {
     const seen: Spots = {};
     (window as unknown as { __spots: Spots }).__spots = seen;
-    const note = (list: string[], at: string) => {
-      if (list[list.length - 1] !== at) list.push(at);
+    // Un píxel no es moverse: a mitad de píxel, WebKit redondea el mismo sitio unas veces arriba y otras abajo. Se compara
+    // con el último sitio apuntado, no con el fotograma anterior: así tampoco se escapa un movimiento lento.
+    const note = (list: string[], x: number, y: number) => {
+      const [lastX, lastY] = (list[list.length - 1] ?? "NaN,NaN").split(",").map(Number);
+      if (!(Math.abs(x - lastX) <= 1 && Math.abs(y - lastY) <= 1)) list.push(`${Math.round(x)},${Math.round(y)}`);
     };
     const frame = () => {
       for (const el of document.querySelectorAll<HTMLElement>(sel)) {
         const box = el.getBoundingClientRect();
         const entry = (seen[el.getAttribute("download") ?? el.innerText] ??= { page: [], window: [] });
-        note(entry.page, `${Math.round(box.left + scrollX)},${Math.round(box.top + scrollY)}`);
+        note(entry.page, box.left + scrollX, box.top + scrollY);
         // Una vez visto, cuenta también cualquier desplazamiento de la ventana.
-        if (entry.window.length || (box.bottom > 0 && box.top < innerHeight))
-          note(entry.window, `${Math.round(box.left)},${Math.round(box.top)}`);
+        if (entry.window.length || (box.bottom > 0 && box.top < innerHeight)) note(entry.window, box.left, box.top);
       }
       requestAnimationFrame(frame);
     };
