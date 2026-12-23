@@ -19,6 +19,7 @@ from tools.base import ToolContext, derived_name
 from tools.convert.docling_util import convert_with_words, libreoffice, page_of, subset_pdf, table_rows
 from tools.convert.documento_pptx import pptx_from_document
 from tools.convert.enderezar import straighten
+from tools.convert.fiel import faithful
 from tools.convert.estructura import join_tables
 from tools.numeros import parse_amount
 from tools.convert.pdf_a_word import NOTES as WORD_NOTES
@@ -86,7 +87,7 @@ def run_text(ctx: ToolContext) -> list[dict]:
         if o.modo == "fiel":
             local = ctx.work / f"entrada-{n}.pdf"
             shutil.copyfile(src, local)
-            produced = libreoffice(ctx, local, LO_FILTER[target], "writer_pdf_import")
+            produced = faithful(ctx, local, target)
             note = _labels(ctx)["faithful"]
         else:
             src = straighten(src, ctx.work) if o.ocr_si_no_hay_texto else src

@@ -10,18 +10,18 @@ import shutil
 from pathlib import Path
 
 from tools.base import ToolContext, derived_name
-from tools.convert.docling_util import convert_with_words, libreoffice, subset_pdf
+from tools.convert.docling_util import convert_with_words, subset_pdf
 from tools.convert.documento_docx import docx_from_document
 from tools.convert.enderezar import straighten
+from tools.convert.fiel import faithful
 from tools.pdf.common import with_batch_zip
 
 
 def faithful_with_libreoffice(ctx: ToolContext, src: Path, out_name: str) -> Path:
     local = ctx.work / "entrada.pdf"
     shutil.copyfile(src, local)
-    produced = libreoffice(ctx, local, "docx:MS Word 2007 XML", "writer_pdf_import")
     dst = ctx.output(out_name)
-    shutil.move(produced, dst)
+    shutil.move(faithful(ctx, local, "docx"), dst)
     return dst
 
 
