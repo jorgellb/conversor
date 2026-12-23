@@ -22,7 +22,7 @@ export function crc32(data: Uint8Array, start = 0, end = data.length): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function concat(parts: Uint8Array[]): Uint8Array {
+export function concat(parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let o = 0;
   for (const p of parts) {
@@ -188,7 +188,8 @@ interface JpegLayout {
   scanEnd: number;
 }
 
-function jpegLayout(b: Uint8Array): JpegLayout {
+/** Partes de un JPEG: segmentos de cabecera y dónde empiezan y acaban los datos de la imagen principal. */
+export function jpegLayout(b: Uint8Array): JpegLayout {
   if (b[0] !== 0xff || b[1] !== 0xd8) throw new ToolError("CORRUPT_FILE", "JPEG");
   const segments: JpegLayout["segments"] = [];
   let o = 2;
@@ -264,7 +265,8 @@ function scrubJpegGps(b: Uint8Array, trailerStart: number, report: MetadataRepor
   }
 }
 
-function stripJpeg(b: Uint8Array, keepOrientation: boolean, report: MetadataReport): Uint8Array {
+/** El JPEG sin recomprimir y sin más que la imagen, su perfil de color y las marcas JFIF y Adobe. */
+export function stripJpeg(b: Uint8Array, keepOrientation: boolean, report: MetadataReport): Uint8Array {
   const { segments, scanStart, scanEnd } = jpegLayout(b);
   const kept: Uint8Array[] = [b.subarray(0, 2)];
   let orientation = 1;

@@ -26,6 +26,7 @@ import {
   type ToolResult,
 } from "./common";
 import { exifOrientation, extractExif } from "./exif";
+import { embedJpeg, embedPng } from "./incrustar";
 import { checkImagePixels } from "./inputs";
 import { sniffImage } from "./sniff";
 import { addOutline } from "./pdfutil";
@@ -111,13 +112,13 @@ async function embed(doc: PDFDocument, file: InFile, toPng?: ToPng): Promise<{ i
   try {
     if (ext === "jpg") {
       const orientation = exifOrientation(extractExif(file.bytes));
-      if (toPng && MIRRORED.has(orientation)) return { image: await doc.embedPng(await toPng(file)), orientation: 1 };
-      return { image: await doc.embedJpg(file.bytes), orientation };
+      if (toPng && MIRRORED.has(orientation)) return { image: await embedPng(doc, await toPng(file)), orientation: 1 };
+      return { image: await embedJpeg(doc, file.bytes), orientation };
     }
-    // pdf-lib decodifica el PNG entero para separar la transparencia: con 20 000 × 20 000, 1,6 GB y la pestaña sin memoria.
+    // Un PNG se descomprime entero para comprobarlo: con 20 000 × 20 000, 1,6 GB y la pestaña sin memoria.
     if (ext === "png") {
       checkImagePixels(file);
-      return { image: await doc.embedPng(file.bytes), orientation: 1 };
+      return { image: await embedPng(doc, file.bytes), orientation: 1 };
     }
   } catch (err) {
     if (err instanceof ToolError) throw err;
@@ -125,7 +126,7 @@ async function embed(doc: PDFDocument, file: InFile, toPng?: ToPng): Promise<{ i
     throw new ToolError("CORRUPT_FILE", `file_damaged:${file.name}`);
   }
   if (!toPng) throw new ToolError("UNSUPPORTED_FORMAT", file.name);
-  return { image: await doc.embedPng(await toPng(file)), orientation: 1 };
+  return { image: await embedPng(doc, await toPng(file)), orientation: 1 };
 }
 
 async function addImagePage(doc: PDFDocument, file: InFile, o: ImagenesAPdfOptions, toPng?: ToPng): Promise<void> {

@@ -3,6 +3,7 @@
 import { PDFDocument } from "@cantoo/pdf-lib";
 
 import type { Raster } from "./render";
+import { embedPhoto } from "./incrustar";
 
 /** OpenCV.js no publica tipos que encajen con su API real (5.x): se usa sin tipar y se envuelve aquí. */
 export type OpenCv = any;
@@ -275,7 +276,7 @@ export async function scanToPdf(pages: ScannedPage[], size: ScanPageSize, title 
   doc.setProducer("escaner-pdf");
   doc.setCreator("escaner-pdf");
   for (const p of pages) {
-    const image = p.kind === "png" ? await doc.embedPng(p.bytes) : await doc.embedJpg(p.bytes);
+    const image = await embedPhoto(doc, p.bytes);
     const [pw, ph] = scanPageSize(p.width, p.height, size);
     const page = doc.addPage([pw, ph]);
     const k = Math.min(pw / p.width, ph / p.height);

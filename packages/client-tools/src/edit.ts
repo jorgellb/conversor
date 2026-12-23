@@ -38,6 +38,7 @@ import {
 } from "./common";
 import { embedFont, encodable, type FontKind, type FontLoader, type FontStyle } from "./pdfutil";
 import { notesFor, type Locale } from "./notes";
+import { embedPhoto } from "./incrustar";
 
 type Color = string;
 
@@ -352,7 +353,7 @@ async function drawObject(ctx: DrawContext, obj: EditObject): Promise<void> {
     case "image": {
       let image;
       try {
-        image = obj.format === "png" ? await ctx.doc.embedPng(obj.data) : await ctx.doc.embedJpg(obj.data);
+        image = await embedPhoto(ctx.doc, obj.data);
       } catch {
         throw new ToolError("CORRUPT_FILE", "Imagen no válida");
       }

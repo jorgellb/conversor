@@ -23,6 +23,7 @@ import { sniffImage } from "./sniff";
 import { parsePageRanges } from "./ranges";
 import type { Encoder, PdfRenderer } from "./render";
 import { notesFor, type Locale } from "./notes";
+import { embedPhoto } from "./incrustar";
 
 type Box = [number, number, number, number];
 
@@ -314,9 +315,9 @@ export async function montar(
                   throw new ToolError("UNSUPPORTED_FORMAT", file.name);
                 })
               )(file);
-        // pdf-lib decodifica los PNG enteros: una imagen enorme se rechaza antes (las demás ya pasan por toPng).
+        // Los PNG se descomprimen enteros: una imagen enorme se rechaza antes (las demás ya pasan por toPng).
         if (ext === "png") checkImagePixels(file);
-        const image = await (ext === "jpg" || ext === "jpeg" ? out.embedJpg(bytes) : out.embedPng(bytes)).catch(() => {
+        const image = await embedPhoto(out, bytes).catch(() => {
           throw new ToolError("CORRUPT_FILE", `file_damaged:${file.name}`);
         });
         // Las imágenes entran a su tamaño a 96 ppp (1 px = 0,75 pt).

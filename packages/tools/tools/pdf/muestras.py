@@ -7,6 +7,7 @@ y tintas planas. En esos, y en lo que pikepdf no sabe leer (JBIG2), la da PDFium
 from __future__ import annotations
 
 import io
+import re
 
 import pikepdf
 from PIL import Image, ImageChops
@@ -136,8 +137,20 @@ def print_jpeg(xobj: pikepdf.Stream) -> bytes:
     return buf.getvalue()
 
 
+_MARKER = re.compile(rb"\xff([^\x00\xff\xd0-\xd7])")
+
+
+def _image_end(data: bytes, at: int) -> int:
+    """Dónde acaba la imagen principal (tras su EOI). Detrás van el vídeo de las fotos en movimiento o la segunda imagen de un MPO."""
+    while found := _MARKER.search(data, at):
+        if found[1] == b"\xd9":
+            return found.end()
+        at = found.end() + int.from_bytes(data[found.end():found.end() + 2], "big")  # otro barrido o sus tablas
+    return len(data)
+
+
 def strip_jpeg(data: bytes) -> bytes | None:
-    """El JPEG sin EXIF, XMP, IPTC ni comentarios (cámara, fecha, GPS), con la imagen intacta. None si no llevaba nada."""
+    """El JPEG sin EXIF, XMP, IPTC, comentarios (cámara, fecha, GPS) ni nada tras la imagen, que queda intacta. None si no llevaba."""
     if data[:2] != b"\xff\xd8":
         return None
     out, at = [b"\xff\xd8"], 2
@@ -156,5 +169,5 @@ def strip_jpeg(data: bytes) -> bytes | None:
         if keep:
             out.append(data[at:end])
         at = end
-    clean = b"".join(out) + data[at:]
+    clean = b"".join(out) + data[at:_image_end(data, at)]
     return clean if len(clean) < len(data) else None

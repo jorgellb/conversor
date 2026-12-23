@@ -295,10 +295,10 @@ test("crear-collage: documentación fotográfica con la fecha EXIF, pie propio y
   const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
   const pdf = await PDFDocument.load(readFileSync(await download.path()));
   expect(pdf.getPageCount()).toBe(2);
-  // Las fotos van tal cual (la que tiene EXIF, con él).
+  // Las fotos van sin recomprimir, y la que tiene EXIF, sin él: en el PDF solo queda la fecha del pie.
   const images = imageStreams(pdf).map((b) => Buffer.from(b));
-  expect(images.some((b) => b.equals(dated))).toBe(true);
-  expect(images.some((b) => b.equals(base))).toBe(true);
+  expect(images.length).toBeGreaterThan(0);
+  expect(images.every((b) => b.equals(base))).toBe(true);
   // Texto de pies, encabezado y número de página en cada hoja.
   for (const i of [0, 1]) expect(pageOperators(pdf, i)).toMatch(/\bTj\b|\bTJ\b/);
   expect(sent).toEqual([]);

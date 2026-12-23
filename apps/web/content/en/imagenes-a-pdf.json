@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "Images to PDF puts photos and pictures in different formats into a single document: JPG, PNG, WEBP, GIF, BMP and TIFF, mixed in the same PDF and in the order you want. Use it to hand in work photographed page by page, gather the receipts for a paperwork procedure or create an album that opens on any device.",
-    "Each format is handled carefully: JPEGs are embedded as they are, without recompression; PNGs go in losslessly, and WEBP, GIF and BMP images are first converted to PNG, also without loss. Phone photos keep the orientation they were saved with, so they do not come out sideways.",
+    "Each format is handled carefully: JPEGs are embedded without recompression and without their location or camera data; PNGs go in losslessly, and WEBP, GIF and BMP images are first converted to PNG, also without loss. Phone photos keep the orientation they were saved with, so they do not come out sideways, and their colour profile, so they do not look dull.",
     "The page can be any size from A0 to A6, Letter or Legal, custom measurements in millimetres or inches, or the size of each image at its DPI. Choose automatic, portrait or landscape orientation, a margin from zero to 25 mm or a custom one, and the fit: fit entirely, fill by cropping or actual size. You can merge everything into one PDF with a bookmark per image or create one PDF per image inside a ZIP.",
     "Images are processed in your browser. TIFF files and batches too large for the browser are converted on the server with img2pdf, which does not recompress JPEGs either, and a multi-page TIFF contributes all of its pages. Uploaded files are deleted when your plan's retention period ends: one hour without an account and 24 hours with one."
   ],

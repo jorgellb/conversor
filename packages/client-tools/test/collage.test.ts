@@ -522,7 +522,8 @@ describe("crear-collage: exportación", () => {
   it("aplica la orientación EXIF en el PDF (sin girar los bytes) y en la imagen", async () => {
     const stored = quadrants(40, 20);
     const shown = orient(stored, 6);
-    const jpeg = insertExif(await encode(stored, "jpg"), orientationTiff(6));
+    const plain = await encode(stored, "jpg");
+    const jpeg = insertExif(plain, orientationTiff(6));
     // Celda con la proporción de la foto ya girada (20 × 40): se ve entera, sin recorte.
     const d = doc({ width: 40, height: 60 }, [cell(10, 10, 20, 40, "girada.jpg")]);
     const probes = [
@@ -537,7 +538,7 @@ describe("crear-collage: exportación", () => {
       { doc: d, formato: "pdf", resolucion: 300 },
       env(),
     );
-    expect(rawImages(await open(pdf.outputs[0].bytes))[0].bytes).toEqual(jpeg);
+    expect(rawImages(await open(pdf.outputs[0].bytes))[0].bytes).toEqual(plain); // el EXIF no pasa al PDF
     const page = await renderPdfPage(pdf.outputs[0].bytes, 0, 2);
     const k = (72 / 25.4) * 2;
     for (const p of probes) expect(near(pixel(page, p.mm[0] * k, p.mm[1] * k), p.color), `PDF ${p.mm}`).toBe(true);

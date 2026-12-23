@@ -41,6 +41,7 @@ import {
 
 import { embedFont, encodable, type FontKind, type FontLoader, type FontStyle } from "./pdfutil";
 import { ToolError } from "./tool-error";
+import { embedJpeg, embedPhoto, embedPng } from "./incrustar";
 
 // ——— XML mínimo ———
 
@@ -671,8 +672,9 @@ async function drawImage(ctx: Context, node: SvgNode, m: Matrix): Promise<void> 
     let image = images.get(href);
     if (!image) {
       const bytes = ref ? ref.bytes : Uint8Array.from(atob(match![2].replace(/\s/g, "")), (ch) => ch.charCodeAt(0));
-      const png = ref ? ref.kind === "png" : match![1].toLowerCase() === "png";
-      const pdfImage = png ? await ctx.doc.embedPng(bytes) : await ctx.doc.embedJpg(bytes);
+      // Las del collage (`refs`) ya llevan su giro en la transformación; una incrustada en el SVG se ve derecha, como en el navegador.
+      const embed = !ref ? embedPhoto : ref.kind === "png" ? embedPng : embedJpeg;
+      const pdfImage = await embed(ctx.doc, bytes);
       image = { ref: pdfImage.ref, width: pdfImage.width, height: pdfImage.height };
       images.set(href, image);
     }

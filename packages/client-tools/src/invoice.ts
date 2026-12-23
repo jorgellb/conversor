@@ -16,6 +16,7 @@ import {
   type Party,
 } from "./invoice-calc";
 import { embedFont, encodable, type FontLoader } from "./pdfutil";
+import { embedPhoto } from "./incrustar";
 
 export * from "./invoice-calc";
 
@@ -248,7 +249,7 @@ export async function invoicePdf(inv: Invoice, logo?: Logo, loader?: FontLoader)
   let image: PDFImage | null = null;
   if (logo) {
     try {
-      image = logo.format === "png" ? await doc.embedPng(logo.data) : await doc.embedJpg(logo.data);
+      image = await embedPhoto(doc, logo.data);
     } catch {
       throw new ToolError("UNSUPPORTED_FORMAT", "logotipo");
     }
