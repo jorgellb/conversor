@@ -114,6 +114,27 @@ def test_delete_account_removes_uploads_and_jobs(api, queued, tus_upload, user_t
         assert not s.scalars(select(Job).where(Job.owner_id == uid)).all()
 
 
+@pytest.mark.parametrize("age", [timedelta(hours=24, seconds=5), timedelta(days=6), None], ids=["24-h", "6-dias", "sin-auth_time"])
+def test_delete_account_needs_a_recent_session(api, queued, user_token, age):
+    """Better Auth no borra la cuenta con una sesión de más de 24 h (D-277), pero la API borraba los datos con cualquier JWT."""
+    from core.db import session_scope
+    from core.models import Job
+
+    uid = f"u-{uuid.uuid4().hex[:8]}"
+    queued(user_token(uid))
+    old = {"Authorization": f"Bearer {user_token(uid, session_age=age)}"}
+    res = api.delete("/v1/me", headers=old)
+    assert res.status_code == 403 and res.json()["error"]["code"] == "REAUTH_REQUIRED"
+    assert "24 horas" in res.json()["error"]["message"]
+    assert "24 hours" in api.delete("/v1/me", headers={**old, "Accept-Language": "en"}).json()["error"]["message"]
+    with session_scope() as s:
+        assert s.scalars(select(Job).where(Job.owner_id == uid)).all()
+    # Lo demás de la cuenta sigue funcionando con esa sesión, y al volver a entrar se puede borrar.
+    assert api.get("/v1/me/export", headers=old).status_code == 200
+    fresh = user_token(uid, session_age=timedelta(hours=23, minutes=59))
+    assert api.delete("/v1/me", headers={"Authorization": f"Bearer {fresh}"}).status_code == 200
+
+
 def test_repeated_upload_is_rejected(api, tus_upload, user_token, queued):
     token = user_token()
     _, path = queued(token)

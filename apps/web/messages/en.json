@@ -456,6 +456,7 @@
     "WORKER_LOST": "The task was interrupted. Please try again.",
     "UNAUTHORIZED": "You need to sign in.",
     "FORBIDDEN": "You are not allowed to do this.",
+    "REAUTH_REQUIRED": "For security, you must have signed in within the last 24 hours to delete your account.",
     "NOT_FOUND": "Not found.",
     "REDACTION_FAILED": "The redaction check failed, so for safety the result is not delivered. Try again rasterising the affected pages.",
     "URL_UNREACHABLE": "That address could not be opened: check that it exists and is public.",

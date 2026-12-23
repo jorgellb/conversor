@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { VIEWS, viewOfHash, type ToolMap, type View } from "@/lib/account";
+import { deletionFailure, VIEWS, viewOfHash, type ToolMap, type View } from "@/lib/account";
 import { authClient } from "@/lib/auth-client";
 import { clearIdentity } from "@/lib/identity";
 import { forgetPrefs } from "@/lib/prefs-sync";
@@ -98,7 +98,7 @@ export function AccountPage({ tools = {} }: { tools?: ToolMap }) {
     );
 
   // Better Auth solo borra la cuenta con una sesión de menos de 24 h: se comprueba antes de preguntar y de borrar los
-  // datos, para no dejar la cuenta a medias (D-277).
+  // datos, para no dejar la cuenta a medias (D-277). La API lo vuelve a exigir con la hora que lleva el JWT.
   const canDelete = () => {
     const created = session.data?.session.createdAt;
     const fresh = !created || Date.now() - new Date(created).getTime() <= FRESH_MS;
@@ -114,9 +114,9 @@ export function AccountPage({ tools = {} }: { tools?: ToolMap }) {
       const res = await authClient.deleteUser();
       if (res.error) throw new Error(res.error.code);
       forget();
-    } catch {
+    } catch (err) {
       leaving.current = false;
-      setDanger("error");
+      setDanger(deletionFailure(err));
       return;
     }
     router.replace(`/${locale}`);

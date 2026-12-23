@@ -226,6 +226,23 @@ def test_share_link_hours_per_plan_revoke_and_list(api, internal, user_token, tu
     assert api.post("/v1/shares", json={**body, "hours": 168}, headers=auth(token)).status_code == 200
 
 
+def test_expired_result_cannot_be_shared_before_the_cleanup(api, user_token, tus_upload, fixtures_dir, services, outbox):
+    """El mantenimiento borra los archivos cada pocos minutos: hasta entonces, un enlace nuevo alargaría días un resultado que
+    ya ha caducado (ni por enlace ni por correo)."""
+    from sqlalchemy import create_engine, text
+
+    token = user_token(user_id="comparte-caducado", email="caduca@ejemplo.test")
+    job = _job(api, token, tus_upload, fixtures_dir)
+    with create_engine(services["db_url"]).begin() as conn:
+        conn.execute(text("UPDATE jobs SET expires_at = now() - interval '1 second' WHERE id = :i"), {"i": job["id"]})
+    link = api.post("/v1/shares", json={"job_id": job["id"], "position": 0, "hours": 24, "turnstile_token": "ok"}, headers=auth(token))
+    mail = api.post(f"/v1/jobs/{job['id']}/outputs/0/mail", json={"to": ["caduca@ejemplo.test"], "turnstile_token": "ok"}, headers=auth(token))
+    for res in (link, mail):
+        assert res.status_code == 404 and res.json()["error"]["code"] == "NOT_FOUND"
+        assert "se borra al caducar" in res.json()["error"]["message"]
+    assert outbox == [] and api.get("/v1/shares", headers=auth(token)).json()["shares"] == []
+
+
 def test_share_needs_an_account(api, anon_token, tus_upload, fixtures_dir):
     token = anon_token()
     uid, _ = tus_upload(token, "compartir-pdf", fixtures_dir / "fotos.pdf")

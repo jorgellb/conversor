@@ -15,6 +15,7 @@ import {
   resetMail,
   verifyMail,
 } from "./auth-mails";
+import { jwtClaims } from "./auth-claims";
 import { authMailer, pgQuotaStore } from "./auth-mail-quota";
 import { noticeAfterRequest, noticeAfterUserUpdate } from "./auth-notices";
 import { sendMail, sendNotice } from "./mail";
@@ -126,11 +127,7 @@ function build() {
           issuer: baseURL,
           audience: baseURL,
           expirationTime: "15m",
-          definePayload: ({ user }) => ({
-            email: user.email,
-            email_verified: user.emailVerified,
-            role: (user as { role?: string }).role ?? "user",
-          }),
+          definePayload: jwtClaims,
         },
       }),
       admin(),

@@ -40,6 +40,8 @@ class Owner:
     ip_hash: str | None = None
     email: str | None = None
     email_verified: bool = False
+    # Cuándo se entró en la cuenta (reclamación `auth_time` del JWT, segundos desde 1970); None si el JWT no lo dice.
+    auth_time: float | None = None
 
     @property
     def key(self) -> str:

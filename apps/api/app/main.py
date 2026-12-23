@@ -25,18 +25,27 @@ from core.valkey import get_valkey
 log = logging.getLogger("api")
 
 
+# Los avisos de PayPal no gastan el límite general (llegan todos de unas pocas IP y perder uno es perder un cobro), pero
+# cada uno acaba en una llamada a PayPal: tienen su propio tope, muy por encima de lo que manda PayPal por las ventas de un
+# minuto. Si aun así lo pasara, el 429 hace que lo repita (hasta 25 veces en 3 días).
+WEBHOOK_PATH = "/v1/billing/webhook"
+WEBHOOK_PER_MINUTE = 120
+
+
 def _over_limit(settings, request: Request) -> int:
     """Segundos que faltan para poder seguir si la IP ha pasado de su límite por minuto; 0 si no."""
+    webhook = request.url.path == WEBHOOK_PATH
+    bucket, limit = ("rlw", WEBHOOK_PER_MINUTE) if webhook else ("rl", settings.RATE_LIMIT_PER_MINUTE)
     now = time.time()
     try:
         r = get_valkey()
-        key = f"rl:{hash_ip(settings.ANON_TOKEN_SECRET or 'x', client_ip(request, settings))}:{int(now // 60)}"
+        key = f"{bucket}:{hash_ip(settings.ANON_TOKEN_SECRET or 'x', client_ip(request, settings))}:{int(now // 60)}"
         n = r.incr(key)
         if n == 1:
             r.expire(key, 70)
     except Exception:  # noqa: BLE001 - sin Valkey no se bloquea el tráfico
         return 0
-    return max(1, 60 - int(now % 60)) if n > settings.RATE_LIMIT_PER_MINUTE else 0
+    return max(1, 60 - int(now % 60)) if n > limit else 0
 
 
 HTTP_CODES = {401: ErrorCode.UNAUTHORIZED, 403: ErrorCode.FORBIDDEN, 404: ErrorCode.NOT_FOUND, 405: ErrorCode.NOT_FOUND,
@@ -51,7 +60,7 @@ def create_app() -> FastAPI:
     async def guard(request: Request, call_next):
         path = request.url.path
         request_id = uuid.uuid4().hex[:12]
-        if path.startswith("/v1/") and not path.startswith("/v1/billing/webhook") and request.method != "OPTIONS":
+        if path.startswith("/v1/") and request.method != "OPTIONS":
             # Fuera del bucle de eventos: con Valkey lento, cada petición paraba a todas las demás (D-279).
             wait = await run_in_threadpool(_over_limit, settings, request)
             if wait:
@@ -107,7 +116,8 @@ def create_app() -> FastAPI:
         body = {"error": {"code": code, "message": message(code, locale_of(request))}}
         return JSONResponse(body, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
-    for module in (health, tools, session, jobs, me, panel, admin, billing, share, signreq, ai, imports):
+    app.include_router(health.make_router(internal=False))
+    for module in (tools, session, jobs, me, panel, admin, billing, share, signreq, ai, imports):
         app.include_router(module.router)
     return app
 
