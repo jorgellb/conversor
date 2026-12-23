@@ -17,7 +17,7 @@
     },
     {
       "q": "¿Se mantienen los marcadores?",
-      "a": "No. Las páginas que quedan conservan su contenido y sus anotaciones, pero el índice de marcadores del original no pasa al PDF nuevo. Puedes rehacerlo con Editar marcadores de un PDF."
+      "a": "Sí. Se quedan los marcadores de las páginas que quedan, y los enlaces entre ellas siguen llevando a su sitio. También se conservan la numeración propia (i, ii, 1, 2…), el título, los archivos adjuntos y las capas ocultas, que siguen ocultas. Lo que no se conserva son las etiquetas de accesibilidad."
     },
     {
       "q": "¿Y si solo quiero quedarme con unas pocas páginas?",

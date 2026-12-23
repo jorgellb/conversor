@@ -7,11 +7,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pikepdf
-
 from core.errors import ErrorCode, ToolError
 from core.options import parse_page_ranges
 from tools.base import ToolContext, derived_name
+from tools.paginas import picked
 from tools.pdf.abrir import pdfium_doc
 from tools.pdf.common import open_pdf, with_batch_zip
 
@@ -36,11 +35,8 @@ def ocr_pages(ctx: ToolContext, src: Path, indexes: list[int], languages: list[s
     subset = ctx.work / f"ocr-{src.stem}.pdf"
     # El subconjunto se guarda sin cifrar: OCRmyPDF no abre PDF con contraseña.
     with open_pdf(src, password, ctx.plan.pdf_pages) as pdf:
-        new = pikepdf.Pdf.new()
-        for i in indexes:
-            new.pages.append(pdf.pages[i])
-        new.save(subset)
-        new.close()
+        with picked(pdf, indexes) as new:
+            new.save(subset)
     sidecar = subset.with_suffix(".txt")
     try:
         # Solo interesa el texto lateral: con output_type «none» la salida tiene que ser «-» (OCRmyPDF no escribe nada).

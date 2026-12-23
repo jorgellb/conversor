@@ -15,6 +15,7 @@ import {
   type ToolResult,
 } from "./common";
 import { addPages } from "./copypages";
+import { attachmentCount, keepDocument } from "./documento";
 import { isBlankPage, readTopLevelOutline } from "./pdfutil";
 import { parsePageOrder, parsePageRanges } from "./ranges";
 import { notesFor, type Locale } from "./notes";
@@ -49,10 +50,17 @@ export interface DividirOptions {
   patron_nombre: string;
 }
 
-async function subset(src: PDFDocument, indices: number[]): Promise<PDFDocument> {
+/** El mismo documento con otras páginas. `whole`: sigue siendo él, y no un trozo, así que conserva también sus adjuntos. */
+async function subset(src: PDFDocument, indices: number[], whole = false): Promise<PDFDocument> {
   const out = await PDFDocument.create({ updateMetadata: false });
-  await addPages(out, src, indices);
+  keepDocument(await addPages(out, src, indices), { attachments: whole });
   return out;
+}
+
+/** Los adjuntos no pasan a los trozos: se dice, para que nadie los eche en falta ni los envíe sin saberlo. */
+function attachmentNotes(doc: PDFDocument, file: InFile, locale?: Locale): string[] {
+  const count = attachmentCount(doc);
+  return count ? [notesFor(locale).attachmentsNotCopied(file.name, count)] : [];
 }
 
 export async function girar(files: InFile[], o: GirarOptions, progress?: Progress): Promise<ToolResult> {
@@ -81,15 +89,17 @@ export async function eliminar(files: InFile[], o: EliminarOptions): Promise<Too
     const remove = new Set(parsePageRanges(o.paginas, total));
     const keep = Array.from({ length: total }, (_, i) => i).filter((i) => !remove.has(i));
     if (!keep.length) throw new ToolError("INVALID_OPTIONS", "delete_all");
-    outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(await subset(doc, keep))));
+    outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(await subset(doc, keep, true))));
   }
   return { outputs: withBatchZip(outputs, "pdf-sin-paginas.zip"), notes: [] };
 }
 
-export async function extraer(files: InFile[], o: ExtraerOptions): Promise<ToolResult> {
+export async function extraer(files: InFile[], o: ExtraerOptions, locale?: Locale): Promise<ToolResult> {
   const outputs: OutFile[] = [];
+  const notes: string[] = [];
   for (const file of files) {
     const doc = await loadPdf(file);
+    notes.push(...attachmentNotes(doc, file, locale));
     const indices = parsePageRanges(o.paginas, doc.getPageCount());
     if (o.salida === "un_pdf_por_pagina") {
       for (const i of indices) {
@@ -99,7 +109,7 @@ export async function extraer(files: InFile[], o: ExtraerOptions): Promise<ToolR
       outputs.push(pdfOut(derivedName(file.name, "-extracto", "pdf"), await savePdf(await subset(doc, indices))));
     }
   }
-  return { outputs: withBatchZip(outputs, "paginas-extraidas.zip"), notes: [] };
+  return { outputs: withBatchZip(outputs, "paginas-extraidas.zip"), notes };
 }
 
 /** Orden final de las páginas (índices desde 0). Exportada para la vista de miniaturas. */
@@ -130,7 +140,7 @@ export async function organizar(files: InFile[], o: OrganizarOptions): Promise<T
   for (const file of files) {
     const doc = await loadPdf(file);
     const order = organizedOrder(doc.getPageCount(), o);
-    outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(await subset(doc, order))));
+    outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(await subset(doc, order, true))));
   }
   return { outputs: withBatchZip(outputs, "pdf-ordenados.zip"), notes: [] };
 }
@@ -184,6 +194,7 @@ export async function dividir(
   const notes: string[] = [];
   for (const [fileIndex, file] of files.entries()) {
     const doc = await loadPdf(file);
+    notes.push(...attachmentNotes(doc, file, locale));
     const total = doc.getPageCount();
     const all = Array.from({ length: total }, (_, i) => i);
     let groups: number[][] = [];

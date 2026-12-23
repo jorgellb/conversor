@@ -18,7 +18,7 @@
     },
     {
       "q": "Do annotations come along?",
-      "a": "Yes, each page's annotations travel with it. The original document's bookmarks, however, are not copied to the new PDF."
+      "a": "Yes, each page's annotations travel with it, and so do the bookmarks that lead to the extracted pages. The document's attached files are not copied, so that you do not send them without knowing: if there are any, you are told."
     }
   ]
 }

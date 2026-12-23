@@ -1,15 +1,12 @@
-"""Pasar a PDF cualquier archivo convertible y unir partes con un marcador cada una.
+"""Pasar a PDF cualquier archivo convertible (las partes se unen con `tools.paginas.join`).
 
 Lo usan los adjuntos de eml-a-pdf y msg-a-pdf y solicitud-de-empleo-pdf (F2). Office va por la ruta LibreOffice de
 `gotenberg` (sin red); las imágenes, con img2pdf sin recomprimir los JPEG.
 """
 from __future__ import annotations
 
-import contextlib
 import zipfile
 from pathlib import Path
-
-import pikepdf
 
 from core.errors import ErrorCode, ToolError
 from core.filetype import detect, normalize_ext
@@ -48,27 +45,3 @@ def to_pdf(ctx: ToolContext, src: Path, name: str, key: str) -> Path | None:
     src, office_ext = prepared(ctx, src, office_ext)
     dst.write_bytes(gotenberg.libreoffice(ctx.settings.GOTENBERG_URL, src, f"documento.{office_ext}", lo_fields(OfficeOptions(), None)))
     return dst
-
-
-def merge_with_bookmarks(parts: list[tuple[str, Path]], dst: Path, max_pages: int) -> int:
-    """Une las partes en orden con un marcador por parte; devuelve el número de páginas."""
-    starts: list[tuple[str, int]] = []
-    # Las fuentes siguen abiertas hasta guardar: qpdf puede leer sus flujos al escribir el resultado.
-    with contextlib.ExitStack() as stack:
-        out = stack.enter_context(pikepdf.new())
-        for title, path in parts:
-            try:
-                src = stack.enter_context(pikepdf.open(path))
-            except pikepdf.PasswordError as exc:
-                raise ToolError(ErrorCode.PASSWORD_REQUIRED, title) from exc
-            except pikepdf.PdfError as exc:
-                raise ToolError(ErrorCode.CORRUPT_FILE, title) from exc
-            starts.append((title, len(out.pages)))
-            out.pages.extend(src.pages)
-            if len(out.pages) > max_pages:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(out.pages)}>{max_pages}")
-        with out.open_outline() as outline:
-            for title, page in starts:
-                outline.root.append(pikepdf.OutlineItem(title, page))
-        out.save(dst)
-        return len(out.pages)

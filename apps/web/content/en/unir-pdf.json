@@ -13,7 +13,7 @@
     },
     {
       "q": "Are links and forms kept?",
-      "a": "Yes. Pages keep their annotations and links, and form fields can still be filled in. Each document's original bookmarks are not copied; turn on one bookmark per file if you need them."
+      "a": "Yes. Pages keep their annotations and links, and form fields can still be filled in. Each document's bookmarks and attached files are kept too; if you turn on one bookmark per file, each document's own bookmarks go inside it."
     },
     {
       "q": "What if a PDF has a password?",

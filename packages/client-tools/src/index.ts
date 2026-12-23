@@ -329,7 +329,7 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
     case "eliminar-paginas-pdf":
       return eliminar(files, options);
     case "extraer-paginas-pdf":
-      return extraer(files, options);
+      return extraer(files, options, env.locale);
     case "organizar-pdf":
       return organizar(files, options);
     case "numerar-paginas-pdf":
@@ -402,7 +402,7 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
     case "imprimir-pdf":
       return imprimir(files, options, { renderer: env.renderer, encoder: env.encoder, locale: env.locale }, p);
     case "montar-pdf":
-      return montar(files, options, toPng, p);
+      return montar(files, options, toPng, p, env.locale);
     case "marcadores-pdf":
       return marcadores(files, options);
     case "comparar-pdf":

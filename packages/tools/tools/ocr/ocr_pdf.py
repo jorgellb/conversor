@@ -7,10 +7,9 @@ import subprocess
 from functools import lru_cache
 from pathlib import Path
 
-import pikepdf
-
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
+from tools.paginas import join
 from tools.pdf.common import open_pdf, sound_copy, with_batch_zip
 
 
@@ -25,16 +24,6 @@ def installed_languages() -> set[str]:
         # Máquina saturada: se reintenta la tarea, y como no se guarda en la caché, la próxima vez se vuelve a preguntar.
         raise ToolError(ErrorCode.ENGINE_FAILED, "tesseract --list-langs", transient=True) from exc
     return {line.strip() for line in out.splitlines()[1:] if line.strip()}
-
-
-def _merge(inputs: list[Path], dst: Path, max_pages: int) -> None:
-    merged = pikepdf.Pdf.new()
-    for p in inputs:
-        with open_pdf(p, None, max_pages) as src:
-            merged.pages.extend(src.pages)
-    if len(merged.pages) > max_pages:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED)
-    merged.save(dst)
 
 
 # Confianza de Tesseract a partir de la cual una página está girada. OCRmyPDF pide 14, y casi ninguna llega: de 78 páginas de
@@ -176,7 +165,7 @@ def run(ctx: ToolContext) -> list[dict]:
     sources: list[tuple[Path, str]] = [(i.path, i.name) for i in ctx.inputs]
     if o.unir and len(sources) > 1:
         merged = ctx.work / "unidos.pdf"
-        _merge([p for p, _ in sources], merged, ctx.plan.pdf_pages)
+        join([(name, path) for path, name in sources], merged, ctx.plan.pdf_pages, bookmarks=False)
         sources = [(merged, "documentos-unidos.pdf")]
     outputs = []
     for n, (src, name) in enumerate(sources):

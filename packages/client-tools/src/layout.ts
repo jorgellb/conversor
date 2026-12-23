@@ -33,6 +33,8 @@ import {
   type Progress,
   type ToolResult,
 } from "./common";
+import { addPages, embedAll, embedPages } from "./copypages";
+import { keepDocument, pageForPage } from "./documento";
 import { parsePageRanges } from "./ranges";
 import type { PdfRenderer } from "./render";
 
@@ -94,19 +96,6 @@ function drawUpright(
   return { x: dx, y: dy, width: dw, height: dh };
 }
 
-async function embedAll(target: PDFDocument, source: PDFDocument): Promise<PDFEmbeddedPage[]> {
-  const pages = source.getPages();
-  // Una página sin contenido (en blanco de verdad, sin /Contents) no se puede incrustar: se le da uno vacío (D-318).
-  for (const p of pages) if (!p.node.Contents()) p.pushOperators();
-  return target.embedPages(
-    pages,
-    pages.map((p) => {
-      const b = p.getCropBox();
-      return { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height };
-    }),
-  );
-}
-
 // ---------------------------------------------------------------- cambiar-tamano-pagina-pdf
 
 export interface CambiarTamanoOptions {
@@ -128,8 +117,8 @@ export async function cambiarTamano(
   const outputs: OutFile[] = [];
   for (const [n, file] of files.entries()) {
     const src = await loadPdf(file);
-    const out = await PDFDocument.create();
-    const embedded = await embedAll(out, src);
+    const out = await PDFDocument.create({ updateMetadata: false });
+    const { copier, pages: embedded } = await embedPages(out, src);
     const selected = new Set(parsePageRanges(o.paginas, src.getPageCount()));
     const target = paper(o.tamano, o);
     for (const [i, page] of src.getPages().entries()) {
@@ -144,6 +133,7 @@ export async function cambiarTamano(
       const sheet = out.addPage([TW, TH]);
       drawUpright(sheet, embedded[i], rotationOf(page), 0, 0, TW, TH, o.contenido === "centrar" ? 1 : undefined);
     }
+    keepDocument(pageForPage(src, out, copier), { attachments: true });
     outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(out)));
     progress?.((n + 1) / files.length);
   }
@@ -317,8 +307,7 @@ export async function folleto(
     if (o.salida === "manual") {
       // Impresión a doble cara manual: primero los anversos y después los reversos en orden inverso.
       const reversed = await PDFDocument.create();
-      const backPages = await reversed.copyPages(backs, backs.getPageIndices().reverse());
-      backPages.forEach((p) => reversed.addPage(p));
+      await addPages(reversed, backs, backs.getPageIndices().reverse());
       const parts = [
         pdfOut(`${stem(file.name)}-folleto-anversos.pdf`, await savePdf(fronts)),
         pdfOut(`${stem(file.name)}-folleto-reversos.pdf`, await savePdf(reversed)),

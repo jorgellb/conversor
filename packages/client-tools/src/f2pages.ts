@@ -1,5 +1,13 @@
 // F2 en el navegador (A.4): cortar-paginas-por-la-mitad, imprimir-pdf y montar-pdf.
-import { addPages } from "./copypages";
+import { addPages, copyPages } from "./copypages";
+import {
+  attachmentCount,
+  copyOutline,
+  keepDocument,
+  keepSharedLanguage,
+  writeOutline,
+  type PageCopy,
+} from "./documento";
 import { PDFDocument, PDFName, PDFNumber, degrees, type PDFPage } from "@cantoo/pdf-lib";
 
 import { bookletOrder } from "./booklet-order";
@@ -75,7 +83,7 @@ export async function cortarMitad(files: InFile[], o: CortarMitadOptions, progre
   const outputs: OutFile[] = [];
   for (const [n, file] of files.entries()) {
     const src = await loadPdf(file);
-    const out = await PDFDocument.create();
+    const out = await PDFDocument.create({ updateMetadata: false });
     const total = src.getPageCount();
     // Cada elemento: índice de página de origen y caja (null = página sin cortar).
     const parts: { index: number; box: Box | null }[] = [];
@@ -108,12 +116,14 @@ export async function cortarMitad(files: InFile[], o: CortarMitadOptions, progre
       });
       order = reading;
     }
-    const copies = await addPages(
+    const copy = await addPages(
       out,
       src,
       order.map((p) => p.index),
     );
-    copies.forEach((page, k) => {
+    // La numeración no: de cada hoja salen dos páginas.
+    keepDocument(copy, { labels: false, attachments: true });
+    copy.pages.forEach((page, k) => {
       const box = order[k].box;
       if (box) setBoxes(page, box);
     });
@@ -285,26 +295,40 @@ export async function montar(
   o: MontarOptions,
   toPng?: (f: InFile) => Promise<Uint8Array>,
   progress?: Progress,
+  locale?: Locale,
 ): Promise<ToolResult> {
   const docs = (o.docs ?? []).filter((d) => d.pages.length);
   if (!docs.length) throw new ToolError("INVALID_OPTIONS", "No hay ningún documento con páginas");
   const sources = new Map<number, PDFDocument>();
   const outputs: OutFile[] = [];
+  const extOf = (file: InFile) => {
+    const named = file.name.split(".").pop()?.toLowerCase() ?? "";
+    // Las imágenes, por su contenido: un PNG llamado .jpg fallaba como «archivo dañado».
+    return named === "pdf" ? named : (sniffImage(file.bytes) ?? named);
+  };
   for (const [n, d] of docs.entries()) {
-    const out = await PDFDocument.create();
+    const out = await PDFDocument.create({ updateMetadata: false });
+    // Las páginas de cada PDF se copian de una vez: de una en una, cada página traía otra vez las letras y las imágenes
+    // comunes, y los enlaces entre ellas se perdían.
+    const wanted = new Map<number, number[]>();
     for (const ref of d.pages) {
       const file = files[ref.file];
       if (!file) throw new ToolError("INVALID_OPTIONS", "Página de un archivo que no existe");
-      const named = file.name.split(".").pop()?.toLowerCase() ?? "";
-      // Las imágenes, por su contenido: un PNG llamado .jpg fallaba como «archivo dañado».
-      const ext = named === "pdf" ? named : (sniffImage(file.bytes) ?? named);
+      if (extOf(file) !== "pdf") continue;
+      if (!sources.has(ref.file)) sources.set(ref.file, await loadPdf(file));
+      if (ref.page < 0 || ref.page >= sources.get(ref.file)!.getPageCount())
+        throw new ToolError("INVALID_OPTIONS", "Página fuera de rango");
+      wanted.set(ref.file, [...(wanted.get(ref.file) ?? []), ref.page]);
+    }
+    const copies = new Map<number, PageCopy>();
+    for (const [index, pages] of wanted) copies.set(index, await copyPages(out, sources.get(index)!, pages));
+    const pending = new Map([...copies].map(([index, copy]) => [index, copy.pages.values()]));
+    for (const ref of d.pages) {
+      const file = files[ref.file];
+      const ext = extOf(file);
       let page: PDFPage;
       if (ext === "pdf") {
-        if (!sources.has(ref.file)) sources.set(ref.file, await loadPdf(file));
-        const src = sources.get(ref.file)!;
-        if (ref.page < 0 || ref.page >= src.getPageCount())
-          throw new ToolError("INVALID_OPTIONS", "Página fuera de rango");
-        [page] = await addPages(out, src, [ref.page]);
+        page = out.addPage(pending.get(ref.file)!.next().value!);
       } else {
         const bytes =
           ext === "jpg" || ext === "jpeg" || ext === "png"
@@ -328,9 +352,19 @@ export async function montar(
       }
       if (ref.rotate) page.setRotation(degrees((rotationOf(page) + ref.rotate) % 360));
     }
+    const joined = [...copies.values()];
+    if (joined.length === 1 && joined[0].pages.length === d.pages.length) keepDocument(joined[0]);
+    else {
+      writeOutline(out, joined.flatMap(copyOutline));
+      if (joined.length) keepSharedLanguage(joined);
+    }
     const name = `${(d.name || `documento-${n + 1}`).replace(/[\\/:*?"<>|]+/g, "-").replace(/\.pdf$/i, "")}.pdf`;
     outputs.push(pdfOut(name, await savePdf(out)));
     progress?.((n + 1) / docs.length);
   }
-  return { outputs: withBatchZip(outputs, "documentos.zip"), notes: [] };
+  const notes = [...sources].flatMap(([index, src]) => {
+    const count = attachmentCount(src);
+    return count ? [notesFor(locale).attachmentsNotCopied(files[index].name, count)] : [];
+  });
+  return { outputs: withBatchZip(outputs, "documentos.zip"), notes };
 }

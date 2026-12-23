@@ -128,7 +128,7 @@ def to_pdf(ctx: ToolContext, msgs, stem: str) -> tuple[Path, list[str]]:
     marcador por mensaje; los adjuntos solo si se piden."""
     from tools.media import correo
     from tools.office import gotenberg
-    from tools.office.anyto import merge_with_bookmarks
+    from tools.paginas import join
     from tools.office.anyto import to_pdf as office_to_pdf
 
     t, o = _t(ctx), ctx.options
@@ -176,7 +176,7 @@ def to_pdf(ctx: ToolContext, msgs, stem: str) -> tuple[Path, list[str]]:
     if bad:
         notes.append(t["bad"].format(n=bad))
     dst = ctx.work / f"{sanitize_filename(stem, 'buzon')}.pdf"
-    merge_with_bookmarks(parts, dst, ctx.plan.pdf_pages)
+    join(parts, dst, ctx.plan.pdf_pages)
     return dst, notes
 
 

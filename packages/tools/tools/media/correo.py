@@ -21,7 +21,8 @@ import olefile
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
 from tools.office import gotenberg
-from tools.office.anyto import merge_with_bookmarks, to_pdf
+from tools.office.anyto import to_pdf
+from tools.paginas import join
 from tools.pdf.common import with_batch_zip
 
 ALLOWED_TAGS = {
@@ -323,7 +324,7 @@ def run(ctx: ToolContext) -> list[dict]:
                     parts.append((att.name, pdf))
         name = derived_name(inp.name, "", "pdf")
         dst = ctx.output(name)
-        merge_with_bookmarks(parts, dst, ctx.plan.pdf_pages)
+        join(parts, dst, ctx.plan.pdf_pages)
         note = labels["skipped"].format(names=", ".join(skipped)) if skipped else None
         outputs.append({"path": str(dst), "name": name, "note": note})
     return with_batch_zip(ctx, outputs, "correos-pdf.zip")

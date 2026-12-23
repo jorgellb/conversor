@@ -13,6 +13,7 @@ from core.options import RANGE_RE, parse_page_ranges
 from core.zipguard import check_zip
 from tools.base import ToolContext, derived_name
 from tools.office import gotenberg
+from tools.paginas import picked
 from tools.pdf.common import with_batch_zip
 
 log = logging.getLogger("worker")
@@ -50,18 +51,15 @@ def _all(spec: str) -> bool:
 
 def select_pages(pdf_path: Path, spec: str, max_pages: int) -> None:
     """Rango de páginas aplicado tras convertir, para admitir «8-» y «impares» (A.0). Copia las páginas a un PDF nuevo:
-    solo vale para PDF normal, porque pierde la estructura etiquetada y los metadatos (PDF/A y PDF/UA usan `native_range`)."""
+    solo vale para PDF normal, porque pierde la estructura etiquetada y los metadatos XMP (PDF/A y PDF/UA usan `native_range`)."""
     with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
         total = len(pdf.pages)
         if total > max_pages:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{total}>{max_pages}")
         if not _all(spec):
             keep = _parse(spec, total)
-            new = pikepdf.Pdf.new()
-            for i in keep:
-                new.pages.append(pdf.pages[i])
-            new.save(pdf_path)
-            new.close()
+            with picked(pdf, keep) as new:
+                new.save(pdf_path)
             return
         pdf.save(pdf_path)
 

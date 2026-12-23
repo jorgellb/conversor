@@ -12,13 +12,12 @@ import shutil
 from functools import lru_cache
 from pathlib import Path
 
-import pikepdf
-
 from core.errors import ErrorCode, ToolError
 from core.options import parse_page_ranges
 from tools.base import ToolContext, run_engine
 from tools.convert.estructura import improve
 from tools.convert.letras import Word
+from tools.paginas import picked
 from tools.pdf.common import open_pdf
 
 
@@ -32,12 +31,9 @@ def subset_pdf(ctx: ToolContext, src: Path, spec: str, n: int) -> tuple[Path, li
             keep = parse_page_ranges(spec, total)
         except ValueError as exc:
             raise ToolError(ErrorCode.INVALID_OPTIONS, str(exc)) from exc
-        new = pikepdf.Pdf.new()
-        for i in keep:
-            new.pages.append(pdf.pages[i])
         dst = ctx.work / f"rango-{n}.pdf"
-        new.save(dst)
-        new.close()
+        with picked(pdf, keep) as new:
+            new.save(dst)
         return dst, [i + 1 for i in keep]
 
 

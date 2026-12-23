@@ -15,6 +15,7 @@ import {
 } from "./common";
 import { addOutline, embedFont, encodable, type FontLoader } from "./pdfutil";
 import { addPages } from "./copypages";
+import { copyOutline, keepAttachments, keepSharedLanguage, writeOutline, type PageCopy } from "./documento";
 import type { Locale } from "./notes";
 import { parsePageRanges } from "./ranges";
 import { displayedBox, toUserSpace } from "./stamp";
@@ -100,11 +101,14 @@ export async function unir(
   }
 
   const starts: number[] = [];
+  const copies: PageCopy[] = [];
   for (const [i, part] of parts.entries()) {
     const firstSource = part.doc.getPage(part.indices[0]);
     starts.push(out.getPageCount());
     if (o.portada && font) drawCover(out, part.title, font, firstSource);
-    for (const page of await addPages(out, part.doc, part.indices)) {
+    const copy = await addPages(out, part.doc, part.indices);
+    copies.push(copy);
+    for (const page of copy.pages) {
       if (o.nombre_en_paginas && font) {
         const size = o.tamano_nombre || 10;
         const text = encodable(font, part.title);
@@ -151,11 +155,16 @@ export async function unir(
       );
     });
   }
+  // Los marcadores de cada documento siguen, dentro del de su archivo si se pide uno por archivo.
+  const outlines = copies.map(copyOutline);
   if (o.marcadores)
     addOutline(
       out,
-      parts.map((p, i) => ({ title: p.title, pageIndex: starts[i] })),
+      parts.map((p, i) => ({ title: p.title, pageIndex: starts[i], children: outlines[i] })),
     );
+  else writeOutline(out, outlines.flat());
+  copies.forEach(keepAttachments);
+  keepSharedLanguage(copies);
   const name = parts.length === 1 ? `${parts[0].title}-unido.pdf` : "unido.pdf";
   return { outputs: [pdfOut(name, await savePdf(out))], notes: [] };
 }

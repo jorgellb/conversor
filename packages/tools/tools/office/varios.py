@@ -10,7 +10,8 @@ from defusedxml import ElementTree as SafeET
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
 from tools.office import gotenberg
-from tools.office.anyto import merge_with_bookmarks, to_pdf
+from tools.office.anyto import to_pdf
+from tools.paginas import join
 from tools.office.office_a_pdf import run as office_run
 from tools.office.office_a_pdf import select_pages
 from tools.pdf.common import with_batch_zip
@@ -135,7 +136,7 @@ def run_job_application(ctx: ToolContext) -> list[dict]:
     name = f"solicitud-{Path(cv_name).stem}.pdf"
     dst = ctx.output(name)
     merged = ctx.work / "solicitud.pdf"
-    merge_with_bookmarks(parts, merged, ctx.plan.pdf_pages)
+    join(parts, merged, ctx.plan.pdf_pages)
     if o.indice:
         counts = []
         for _, p in parts:
@@ -154,7 +155,7 @@ def run_job_application(ctx: ToolContext) -> list[dict]:
             if real == index_pages:
                 break
             index_pages = real
-        merge_with_bookmarks([(labels["index"], index), *parts], merged, ctx.plan.pdf_pages)
+        join([(labels["index"], index), *parts], merged, ctx.plan.pdf_pages)
     if not o.marcadores:
         with pikepdf.open(merged, allow_overwriting_input=True) as pdf:
             if "/Outlines" in pdf.Root:
