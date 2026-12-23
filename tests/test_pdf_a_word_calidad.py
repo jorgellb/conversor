@@ -283,3 +283,57 @@ def test_ocr_words_give_paragraphs_too(tmp_path):
     assert texts(doc) == [" ".join(CLAUSES[:2]), " ".join(CLAUSES[2:4]), CLAUSES[4]]
     with PdfText(src, {1: words}) as letters:
         assert letters.body().family == "Calibri" and 8 <= letters.body().size <= 13
+
+
+# --- Texto que no lo es y texto que se queda en una imagen ---
+
+
+def test_words_invented_by_the_ocr_are_dropped(tmp_path):
+    """De la sombra de un recuadro, el OCR de Docling saca «ION» o «Ñ», que acababan en la tabla y en el texto."""
+    cells = [(0, 0, 1, 1, "Barrio", True, (77, 452, 120, 466)), (0, 1, 1, 1, "Actos ION", True, (280, 400, 400, 470)), (1, 0, 1, 1, "Cascajos", False, (77, 412, 130, 426)),
+             (1, 1, 1, 1, "42", False, (384, 412, 400, 426))]
+    src = make_pdf(tmp_path / "p.pdf", [[(77, 455, "Barrio", "F2", 14), (360, 455, "Actos", "F2", 14), (77, 415, "Cascajos", "F1", 14), (384, 415, "42", "F1", 14)]], [(960, 540)])
+    doc = table_doc(cells, 2, 2, (72, 400, 410, 470), doc=make_doc([(960, 540)]))
+    doc.add_text(DocItemLabel.TEXT, "Ñ", prov=prov(500, 300, 520, 310))
+    doc.add_text(DocItemLabel.TEXT, "El texto de verdad.", prov=prov(500, 200, 620, 214))
+    improve(doc, src, {}, {1: [("ION", 285, 405, 330, 412), ("Ñ", 500, 300, 520, 310)]})
+    assert texts(doc) == ["El texto de verdad."]
+    header = doc.tables[0].data.table_cells[1]
+    assert header.text == "Actos" and header.bbox.l > 350 and header.bbox.b > 440
+
+
+def test_ocr_confidence_decides_only_where_there_is_text():
+    from types import SimpleNamespace as N
+
+    docling = pytest.importorskip("docling.datamodel.base_models")
+    assert docling
+    from docling_core.types.doc import BoundingBox
+
+    from tools.convert.docling_util import _ocr_words
+
+    def cell(text, ocr, confidence=1.0):
+        rect = N(to_bounding_box=lambda: BoundingBox(l=0, t=0, r=10, b=10))
+        return N(text=text, from_ocr=ocr, confidence=confidence, rect=rect)
+
+    def page(no, *cells):
+        return N(page_no=no, size=N(height=100), parsed_page=N(textline_cells=list(cells)))
+
+    good, noise = _ocr_words([page(1, cell("Una diapositiva con su texto", False), cell("ION", True, 0.14), cell("OFIÑA", True, 0.92)),
+                              page(2, cell("Pág. 2", False), cell("Un escaneo borroso, con mucho texto", True, 0.4))])
+    assert [w[0] for w in good[1]] == ["OFIÑA"] and [w[0] for w in noise[1]] == ["ION"]
+    assert [w[0] for w in good[2]] == ["Un escaneo borroso, con mucho texto"] and 2 not in noise
+
+
+def test_the_text_of_a_card_is_not_left_in_a_picture(tmp_path):
+    """Una ficha de color con su título y su frase: Docling la da como figura y el texto se quedaba en una imagen."""
+    lines = [(100, 380, "Accesibilidad", "F2", 20), (90, 340, "Rampas y avisos en los doce", "F1", 14), (90, 322, "edificios antes del verano.", "F1", 14)]
+    labels = [(600 + 60 * i, 120, f"T{i}", "F1", 12) for i in range(1, 5)] + [(560, 140 + 40 * i, str(i), "F1", 12) for i in range(6)] + [(620, 370, "Ventas por trimestre", "F1", 12)]
+    src = make_pdf(tmp_path / "p.pdf", [[*lines, *labels]], [(960, 540)], extra="0.92 0.94 0.97 rg 60 200 260 240 re f 0 g")
+    doc = make_doc([(960, 540)])
+    card = doc.add_picture(prov=prov(60, 200, 320, 440))
+    doc.add_heading("Accesibilidad", parent=card, prov=prov(100, 375, 225, 398))
+    doc.add_text(DocItemLabel.TEXT, "Rampas y avisos en los doce edificios antes del verano.", parent=card, prov=prov(90, 318, 280, 354))
+    chart = doc.add_picture(prov=prov(550, 110, 900, 390))
+    doc.add_text(DocItemLabel.TEXT, "Ventas por trimestre", parent=chart, prov=prov(620, 366, 740, 380))
+    improve(doc, src)
+    assert texts(doc) == ["Accesibilidad", "Rampas y avisos en los doce edificios antes del verano."] and len(doc.pictures) == 1

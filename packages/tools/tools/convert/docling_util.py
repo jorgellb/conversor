@@ -18,6 +18,7 @@ from core.errors import ErrorCode, ToolError
 from core.options import parse_page_ranges
 from tools.base import ToolContext, run_engine
 from tools.convert.estructura import improve
+from tools.convert.letras import Word
 from tools.pdf.common import open_pdf
 
 
@@ -58,18 +59,22 @@ def _converter(ocr: bool, languages: tuple[str, ...], pictures: bool, scale: flo
     return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts, backend=PyPdfiumDocumentBackend)})
 
 
-def _ocr_words(pages) -> dict[int, list[tuple[str, float, float, float, float]]]:
-    """Las palabras que ha leído el OCR en cada página y su recuadro, con el origen abajo a la izquierda."""
-    out = {}
+UNSURE = 0.65  # confianza de Tesseract por debajo de la cual, en una página con su texto, lo leído no es texto
+
+
+def _ocr_words(pages) -> tuple[dict[int, list[Word]], dict[int, list[Word]]]:
+    """Las palabras que ha leído el OCR en cada página y su recuadro, con el origen abajo a la izquierda, y aparte las que se
+    ha inventado: en un PDF con su texto, Docling también lee las imágenes, y de la sombra de un recuadro saca «ION»."""
+    good, noise = {}, {}
     for page in pages:
-        cells = [c for c in (page.parsed_page.textline_cells if page.parsed_page else []) if c.from_ocr]
-        words = []
-        for cell in cells:
+        cells = page.parsed_page.textline_cells if page.parsed_page else []
+        read = [c for c in cells if c.from_ocr]
+        digital = sum(len(c.text.strip()) for c in cells if not c.from_ocr) >= sum(len(c.text.strip()) for c in read)
+        for cell in read:
             box = cell.rect.to_bounding_box().to_bottom_left_origin(page_height=page.size.height)
-            words.append((cell.text, box.l, box.b, box.r, box.t))
-        if words:
-            out[page.page_no] = words
-    return out
+            target = noise if digital and cell.confidence < UNSURE else good
+            target.setdefault(page.page_no, []).append((cell.text, box.l, box.b, box.r, box.t))
+    return good, noise
 
 
 def convert(src: Path, ocr: bool, languages: list[str] | None = None, pictures: bool = True, scale: float = 2.0):
@@ -87,8 +92,8 @@ def convert_with_words(src: Path, ocr: bool, languages: list[str] | None = None,
         raise ToolError(ErrorCode.ENGINE_FAILED, "Docling") from exc
     if result.status not in (ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS):
         raise ToolError(ErrorCode.ENGINE_FAILED, f"Docling: {result.status.value}")
-    words = _ocr_words(result.pages)
-    improve(result.document, src, words)
+    words, noise = _ocr_words(result.pages)
+    improve(result.document, src, words, noise)
     return result.document, words
 
 

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from billiard.exceptions import SoftTimeLimitExceeded
 
-from tools.convert.letras import Line, PdfText, matched
+from tools.convert.letras import Line, PdfText, Word, matched
 
 log = logging.getLogger("worker")
 
@@ -436,7 +436,87 @@ def join_tables(doc) -> None:
             whole, header = item, own
 
 
-def improve(doc, src: Path, words: dict | None = None) -> None:
+def drop_noise(doc, letters: PdfText, noise: dict[int, list[Word]]) -> None:
+    """Quita del documento lo que el OCR se ha inventado en las imágenes de una página que ya tiene su texto."""
+    from docling_core.types.doc import TableItem, TextItem
+
+    def without(text: str, page_no: int, box: tuple[float, float, float, float]) -> str:
+        left = text.split()
+        for word, l, b, r, t in noise[page_no]:
+            if box[0] - 1 <= (l + r) / 2 <= box[2] + 1 and box[1] - 1 <= (b + t) / 2 <= box[3] + 1:
+                for token in word.split():
+                    if token in left:
+                        left.reverse()  # la de más atrás: Docling pone lo del OCR detrás del texto del PDF
+                        left.remove(token)
+                        left.reverse()
+        return text if len(left) == len(text.split()) else " ".join(left)
+
+    gone = []
+    for item in [*doc.texts, *doc.tables]:
+        if len(item.prov) != 1 or item.prov[0].page_no not in noise:
+            continue
+        page_no, height = item.prov[0].page_no, doc.pages[item.prov[0].page_no].size.height
+        if isinstance(item, TextItem):
+            clean = without(item.text, page_no, _box(item, doc)[1])
+            if not clean:
+                gone.append(item)
+            elif clean != item.text:
+                item.text = item.orig = clean
+        elif isinstance(item, TableItem):
+            boxes = {id(c): c.bbox.to_bottom_left_origin(page_height=height) for c in item.data.table_cells if c.bbox is not None}
+            for cell in item.data.table_cells:
+                if id(cell) not in boxes:
+                    continue
+                b = boxes[id(cell)]
+                clean = without(cell.text, page_no, (b.l, b.b, b.r, b.t))
+                if clean == cell.text:
+                    continue
+                cell.text = clean
+                # Su recuadro también había crecido: el alto de otra celda de su fila y el ancho de sus letras.
+                row = [boxes[id(c)] for c in item.data.table_cells if c is not cell and id(c) in boxes and c.start_row_offset_idx == cell.start_row_offset_idx
+                       and c.row_span == 1 and c.text.strip()]
+                if row and clean:
+                    band = min(row, key=lambda x: x.t - x.b)
+                    lines = letters.lines(page_no, (b.l, band.b, b.r, band.t))
+                    if lines:
+                        cell.bbox = type(b)(l=min(x.l for x in lines), b=band.b, r=max(x.r for x in lines), t=band.t, coord_origin=b.coord_origin)
+    if gone:
+        doc.delete_items(node_items=gone)
+
+
+def open_boxes(doc, letters: PdfText) -> None:
+    """Un recuadro de color con frases dentro (una ficha, un aviso) no es una figura: su texto sale al documento en vez de
+    quedarse en una imagen. Un gráfico o un esquema, con sus rótulos cortos, sigue siendo una figura."""
+    from docling_core.types.doc import DocItemLabel, SectionHeaderItem, TextItem
+
+    for picture in list(doc.pictures):
+        if len(picture.prov) != 1 or not picture.children:
+            continue
+        page_no, (l, b, r, t) = _box(picture, doc)
+        lines = letters.lines(page_no, (l, b, r, t))
+        own = [c for x in lines for c in x.chars if not c.line]
+        sentences = sum(len(x.chars) for x in lines if len(x.text.split()) >= 3)
+        if len(own) < 40 or len(own) < sum(len(x.chars) for x in lines) or sentences < 0.5 * len(own):
+            continue
+        photo = False
+        for x0, y0, x1, y1 in letters.images(page_no):
+            inside = max(0.0, min(r, x1) - max(l, x0)) * max(0.0, min(t, y1) - max(b, y0))
+            if inside > 0.03 * (r - l) * (t - b) and not any(x0 <= (c.l + c.r) / 2 <= x1 and y0 <= (c.b + c.t) / 2 <= y1 for c in own):
+                photo = True
+        if photo:
+            continue
+        for item, _ in list(doc.iterate_items(root=picture, traverse_pictures=True)):
+            if not isinstance(item, TextItem) or not item.text.strip():
+                continue
+            if isinstance(item, SectionHeaderItem):
+                doc.insert_heading(picture, item.text, level=item.level, prov=item.prov[0], after=False)
+            else:
+                label = item.label if item.label in (DocItemLabel.TEXT, DocItemLabel.CAPTION) else DocItemLabel.TEXT
+                doc.insert_text(picture, label, item.text, prov=item.prov[0], after=False)
+        doc.delete_items(node_items=[picture])
+
+
+def improve(doc, src: Path, words: dict[int, list[Word]] | None = None, noise: dict[int, list[Word]] | None = None) -> None:
     """Los arreglos, uno a uno: si uno no puede con un PDF raro, los demás siguen y el documento queda como estaba."""
     from docling_core.types.doc import GroupItem, ListGroup
 
@@ -447,7 +527,7 @@ def improve(doc, src: Path, words: dict | None = None) -> None:
                 reorder(doc, group)
 
     with PdfText(src, words) as letters:
-        for step in (lambda: drop_page_numbers(doc), lambda: separate_blocks(doc, letters), order, lambda: join_fragments(doc), lambda: split_paragraphs(doc, letters), lambda: promote_headings(doc, letters),
+        for step in (lambda: drop_noise(doc, letters, noise or {}), lambda: open_boxes(doc, letters), lambda: drop_page_numbers(doc), lambda: separate_blocks(doc, letters), order, lambda: join_fragments(doc), lambda: split_paragraphs(doc, letters), lambda: promote_headings(doc, letters),
                      lambda: restore_captions(doc), lambda: join_split_words(doc, letters)):
             try:
                 step()

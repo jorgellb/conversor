@@ -29,6 +29,9 @@ KNOWN = ("Aptos", "Arial", "Book Antiqua", "Bookman Old Style", "Calibri", "Camb
 KNOWN_KEYS = {re.sub(r"[^a-z]", "", k.lower()): k for k in KNOWN}
 
 
+Word = tuple[str, float, float, float, float]  # palabra del OCR: texto, izquierda, abajo, derecha y arriba
+
+
 @dataclass(frozen=True, slots=True)
 class Look:
     """Aspecto de un trozo de texto."""
@@ -184,11 +187,11 @@ def _lines(chars: list[Char]) -> list[Line]:
     return sorted(lines, key=lambda x: -(x.b + x.t) / 2)
 
 
-def ocr_chars(words: list[tuple[str, float, float, float, float]]) -> list[Char]:
+def ocr_chars(words: list[Word]) -> list[Char]:
     """Las palabras de un OCR (texto, izquierda, abajo, derecha, arriba), en su orden, como letras del PDF. Tesseract ya las
     da línea a línea: juntarlas por su altura fallaría en un escaneo torcido. El tamaño es el normal de la página, salvo en
     una línea claramente mayor; ni la letra ni la negrita se saben."""
-    lines: list[list[tuple[str, float, float, float, float]]] = []
+    lines: list[list[Word]] = []
     sizes: list[list[float]] = []
     for text, l, b, r, t in words:
         text = "".join(text.split())
@@ -228,7 +231,7 @@ class PdfText:
     """Las letras de un PDF; cada página se lee la primera vez que se pide. `words`: las palabras del OCR de cada página
     escaneada."""
 
-    def __init__(self, src: Path, words: dict[int, list[tuple[str, float, float, float, float]]] | None = None):
+    def __init__(self, src: Path, words: dict[int, list[Word]] | None = None):
         import pypdfium2 as pdfium
 
         self.pdf = pdfium.PdfDocument(str(src))
@@ -247,6 +250,17 @@ class PdfText:
             chars = _read_page(self.pdf[page_no - 1]) if 0 < page_no <= len(self.pdf) else []
             self.pages[page_no] = chars + ocr_chars(self.words.get(page_no, []))
         return self.pages[page_no]
+
+    def images(self, page_no: int) -> list[tuple[float, float, float, float]]:
+        """Recuadro de cada imagen de la página."""
+        import pypdfium2.raw as c
+
+        return [x.get_bounds() for x in self.pdf[page_no - 1].get_objects(filter=[c.FPDF_PAGEOBJ_IMAGE], max_depth=2)]
+
+    def scanned(self, page_no: int) -> bool:
+        """Si el texto de la página es del OCR y no del PDF."""
+        read = sum(1 for c in self.chars(page_no) if c.line)
+        return read > len(self.chars(page_no)) - read
 
     def lines(self, page_no: int, box: tuple[float, float, float, float]) -> list[Line]:
         """Líneas de un recuadro (izquierda, abajo, derecha, arriba; origen abajo a la izquierda)."""
