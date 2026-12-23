@@ -1,6 +1,7 @@
 """Dependencias comunes de FastAPI."""
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
 
 from fastapi import Depends, Header, Request
@@ -67,6 +68,18 @@ def current_owner(
 def current_user(owner: Owner = Depends(current_owner)) -> Owner:
     if owner.type != "user":
         raise AppError(ErrorCode.UNAUTHORIZED, status=401, detail="account_required")
+    return owner
+
+
+# La misma antigüedad que exige Better Auth para borrar la cuenta (`freshAge`, 24 h por defecto): si la API borrara los
+# datos con una sesión que Better Auth no acepta, la cuenta se quedaría a medias (D-277).
+FRESH_SESSION_SECONDS = 24 * 3600
+
+
+def current_fresh_user(owner: Owner = Depends(current_user)) -> Owner:
+    """Para lo que no se deshace: haber entrado hace menos de 24 h. Un JWT sin `auth_time` cuenta como sesión antigua."""
+    if owner.auth_time is None or time.time() - owner.auth_time >= FRESH_SESSION_SECONDS:
+        raise AppError(ErrorCode.REAUTH_REQUIRED, status=403)
     return owner
 
 

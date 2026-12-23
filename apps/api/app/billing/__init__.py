@@ -7,14 +7,21 @@ antes de capturar, y avisa de devoluciones y retrocesiones.
 from __future__ import annotations
 
 import json
+import logging
+import re
+import threading
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 import httpx
 
 from core.errors import AppError, ErrorCode
 from core.settings import Settings
+
+log = logging.getLogger("api")
 
 
 @dataclass
@@ -82,6 +89,59 @@ class PaymentProvider(ABC):
 def _cents(value: str | None) -> int:
     whole, _, frac = (value or "0").partition(".")
     return int(whole) * 100 + int((frac + "00")[:2])
+
+
+# Cabeceras que puede traer un aviso de verdad: con otras no se pregunta a PayPal. No sustituyen a la firma, solo evitan que
+# cualquiera ocupe un hilo hasta 20 s con una llamada inútil.
+# Por eso no se exige el host ni el algoritmo exactos (quien inventa un aviso puede copiarlos): vale cualquiera de paypal.com,
+# para que un cambio de PayPal no deje fuera cobros de verdad.
+CERT_DOMAIN = "paypal.com"
+AUTH_ALGO = re.compile(r"[A-Za-z0-9]{3,20}with[A-Za-z0-9]{3,20}")
+SIGNATURE_HEADERS = ("paypal-auth-algo", "paypal-cert-url", "paypal-transmission-id", "paypal-transmission-sig",
+                     "paypal-transmission-time")
+# Solo hacia el futuro: PayPal repite un aviso fallido hasta 25 veces en 3 días y su documentación no dice si conserva la
+# hora del primer envío, así que por antiguo no se rechaza ninguno (perder un cobro es peor que una llamada de más, y un
+# aviso repetido no hace nada: es idempotente). Un día absorbe un reloj mal puesto o una hora sin zona.
+TRANSMISSION_AHEAD = timedelta(days=1)
+
+
+# Comprobaciones de firma a la vez en cada proceso: con muchas IP o con PayPal lento, los avisos inventados no pueden quedarse
+# con todos los hilos de la API. Sin hueco se responde 503 y PayPal lo repite; además el pago se captura al volver de PayPal.
+VERIFY_SLOTS = threading.BoundedSemaphore(8)
+
+
+def _is_paypal_cert(url: str) -> bool:
+    try:
+        u = urlsplit(url)
+        host = u.hostname or ""
+        return (u.scheme == "https" and (host == CERT_DOMAIN or host.endswith("." + CERT_DOMAIN)) and u.port in (None, 443)
+                and u.username is None and u.password is None)
+    except ValueError:  # puerto o IPv6 ilegibles
+        return False
+
+
+def _is_plausible_time(value: str) -> bool:
+    try:
+        sent = datetime.fromisoformat(value)
+    except ValueError:
+        return False
+    if sent.tzinfo is None:
+        sent = sent.replace(tzinfo=timezone.utc)
+    return sent - datetime.now(timezone.utc) <= TRANSMISSION_AHEAD
+
+
+def webhook_header_problem(h: dict[str, str]) -> str | None:
+    """La primera cabecera que PayPal no habría mandado, o None. `h`, con los nombres en minúsculas."""
+    for name in SIGNATURE_HEADERS:
+        if not h.get(name):
+            return name
+    if not AUTH_ALGO.fullmatch(h["paypal-auth-algo"]):
+        return "paypal-auth-algo"
+    if not _is_paypal_cert(h["paypal-cert-url"]):
+        return "paypal-cert-url"
+    if not _is_plausible_time(h["paypal-transmission-time"]):
+        return "paypal-transmission-time"
+    return None
 
 
 class PayPalProvider(PaymentProvider):
@@ -188,19 +248,28 @@ class PayPalProvider(PaymentProvider):
         if not self.settings.PAYPAL_WEBHOOK_ID:
             return False
         h = {k.lower(): v for k, v in headers.items()}
+        problem = webhook_header_problem(h)
+        if problem:
+            # Si PayPal cambiara de host o de algoritmo, esto es lo que lo dice (los avisos dejarían de entrar).
+            log.warning("aviso de PayPal rechazado sin comprobar la firma: %s = %.200r", problem, h.get(problem, ""))
+            return False
         try:
             event = json.loads(body)
         except ValueError:
             return False
         payload = {
-            "auth_algo": h.get("paypal-auth-algo", ""), "cert_url": h.get("paypal-cert-url", ""),
-            "transmission_id": h.get("paypal-transmission-id", ""), "transmission_sig": h.get("paypal-transmission-sig", ""),
-            "transmission_time": h.get("paypal-transmission-time", ""), "webhook_id": self.settings.PAYPAL_WEBHOOK_ID,
+            "auth_algo": h["paypal-auth-algo"], "cert_url": h["paypal-cert-url"],
+            "transmission_id": h["paypal-transmission-id"], "transmission_sig": h["paypal-transmission-sig"],
+            "transmission_time": h["paypal-transmission-time"], "webhook_id": self.settings.PAYPAL_WEBHOOK_ID,
             "webhook_event": event,
         }
-        if not all(payload[k] for k in ("auth_algo", "cert_url", "transmission_id", "transmission_sig", "transmission_time")):
-            return False
-        resp = self._call("POST", "/v1/notifications/verify-webhook-signature", body=payload)
+        if not VERIFY_SLOTS.acquire(blocking=False):
+            log.warning("aviso de PayPal aplazado: ya hay demasiadas firmas comprobándose")
+            raise AppError(ErrorCode.RATE_LIMITED, status=503)
+        try:
+            resp = self._call("POST", "/v1/notifications/verify-webhook-signature", body=payload)
+        finally:
+            VERIFY_SLOTS.release()
         return resp.status_code == 200 and resp.json().get("verification_status") == "SUCCESS"
 
 

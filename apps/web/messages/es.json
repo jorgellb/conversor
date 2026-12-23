@@ -456,6 +456,7 @@
     "WORKER_LOST": "La tarea se ha interrumpido. Vuelve a intentarlo.",
     "UNAUTHORIZED": "Tienes que iniciar sesión.",
     "FORBIDDEN": "No tienes permiso para hacer esto.",
+    "REAUTH_REQUIRED": "Por seguridad, para borrar la cuenta tienes que haber entrado hace menos de 24 horas.",
     "NOT_FOUND": "No se ha encontrado.",
     "REDACTION_FAILED": "La comprobación de la redacción ha fallado y, por seguridad, no se entrega el resultado. Vuelve a intentarlo rasterizando las páginas afectadas.",
     "URL_UNREACHABLE": "No se ha podido abrir esa dirección: comprueba que existe y que es pública.",

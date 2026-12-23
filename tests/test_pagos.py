@@ -318,7 +318,8 @@ def _event(kind: str, resource: dict) -> bytes:
     return json.dumps({"id": f"WH-{uuid.uuid4().hex}", "event_type": kind, "resource": resource}).encode()
 
 
-SIGNED = {"paypal-auth-algo": "SHA256withRSA", "paypal-cert-url": "https://api.paypal.com/cert", "paypal-transmission-id": "t1",
+SIGNED = {"paypal-auth-algo": "SHA256withRSA", "paypal-transmission-id": "t1",
+          "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-360caa42-fca2a594-7a8abba8",
           "paypal-transmission-sig": "firma", "paypal-transmission-time": "2026-11-27T10:00:00Z"}
 
 
@@ -348,6 +349,96 @@ def test_paypal_webhook_completes_order_when_browser_closed(api, paypal, user_to
     assert api.get("/v1/billing/pass", headers=headers).json()["active"] is False
     kinds = sorted(i["kind"] for i in api.get("/v1/billing/invoices", headers=headers).json()["invoices"])
     assert kinds == ["F2", "R5"]
+
+
+def _hour(**delta) -> str:
+    return (datetime.now(timezone.utc) + timedelta(**delta)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+LIVE_CERT = "https://api.paypal.com/v1/notifications/certs/CERT-1"
+BAD_HEADERS = {
+    "http": {"paypal-cert-url": "http://api.sandbox.paypal.com/v1/notifications/certs/CERT-1"},
+    "otro-host": {"paypal-cert-url": "https://ejemplo.test/v1/notifications/certs/CERT-1"},
+    "sufijo": {"paypal-cert-url": "https://api.sandbox.paypal.com.ejemplo.test/cert"},
+    "pegado": {"paypal-cert-url": "https://malpaypal.com/cert"},
+    "usuario": {"paypal-cert-url": "https://api.sandbox.paypal.com@ejemplo.test/cert"},
+    "usuario-delante": {"paypal-cert-url": "https://ejemplo.test@api.sandbox.paypal.com/cert"},
+    "puerto": {"paypal-cert-url": "https://api.sandbox.paypal.com:8443/cert"},
+    "puerto-ilegible": {"paypal-cert-url": "https://api.sandbox.paypal.com:x/cert"},
+    "ipv6-ilegible": {"paypal-cert-url": "https://[::1/cert"},
+    "algoritmo": {"paypal-auth-algo": "<script>"},
+    "hora-ilegible": {"paypal-transmission-time": "ayer"},
+    "hora-futura": {"paypal-transmission-time": _hour(days=3)},
+    "sin-firma": {"paypal-transmission-sig": ""},
+}
+
+
+@pytest.mark.parametrize("bad", BAD_HEADERS.values(), ids=BAD_HEADERS)
+def test_paypal_webhook_with_impossible_headers_never_reaches_paypal_or_the_database(api, paypal, monkeypatch, bad):
+    """Un aviso inventado no gasta una llamada a PayPal (hasta 20 s de un hilo) ni una conexión."""
+    from sqlalchemy.orm import Session
+
+    def untouched(*a, **kw):
+        raise AssertionError("el aviso ha llegado a la base de datos")
+
+    for method in ("connection", "execute", "get", "scalars"):
+        monkeypatch.setattr(Session, method, untouched)
+    resp = api.post("/v1/billing/webhook", content=_event("PAYMENT.CAPTURE.COMPLETED", {}), headers={**SIGNED, **bad})
+    assert resp.status_code == 400
+    assert paypal.calls == []
+
+
+@pytest.mark.parametrize("sent", [_hour(minutes=0), _hour(days=-3), _hour(days=-40), _hour(hours=2)],
+                         ids=["ahora", "hace-3-dias", "hace-40-dias", "reloj-adelantado"])
+def test_paypal_webhook_is_not_refused_for_being_old(api, paypal, sent):
+    """PayPal repite un aviso fallido durante 3 días y no dice si conserva la hora del primer envío: por antiguo no se
+    pierde un cobro; la firma la comprueba PayPal."""
+    event = _event("CHECKOUT.ORDER.APPROVED", {"id": "X"})
+    assert api.post("/v1/billing/webhook", content=event, headers={**SIGNED, "paypal-transmission-time": sent}).status_code == 200
+    assert [c[1] for c in paypal.calls][-1] == "/v1/notifications/verify-webhook-signature"
+
+
+def test_paypal_webhook_accepts_any_paypal_host_and_algorithm(api, paypal):
+    """La firma la comprueba PayPal: si cambia de subdominio o de algoritmo, no se pierden cobros."""
+    event = _event("CHECKOUT.ORDER.APPROVED", {"id": "X"})
+    for changed in ({"paypal-cert-url": LIVE_CERT}, {"paypal-cert-url": "https://api-m.paypal.com/v1/notifications/certs/CERT-1"},
+                    {"paypal-auth-algo": "SHA384withECDSA"}):
+        assert api.post("/v1/billing/webhook", content=event, headers={**SIGNED, **changed}).status_code == 200
+
+
+def test_paypal_webhook_does_not_take_every_thread(api, paypal, monkeypatch):
+    """Con todas las comprobaciones ocupadas (PayPal lento o avisos inventados desde muchas IP) se pide que lo repita."""
+    import threading
+
+    from app import billing
+
+    busy = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(billing, "VERIFY_SLOTS", busy)
+    event = _event("CHECKOUT.ORDER.APPROVED", {"id": "X"})
+    busy.acquire()
+    assert api.post("/v1/billing/webhook", content=event, headers=SIGNED).status_code == 503
+    assert paypal.calls == []
+    busy.release()
+    assert [api.post("/v1/billing/webhook", content=event, headers=SIGNED).status_code for _ in range(2)] == [200, 200]
+
+
+def test_webhook_has_its_own_generous_limit(api, paypal, pase, monkeypatch):
+    """No comparte el límite general por minuto, pero una sola IP no puede llamar sin parar."""
+    from app import main
+
+    monkeypatch.setattr(pase, "RATE_LIMIT_PER_MINUTE", 1)
+    monkeypatch.setattr(main, "WEBHOOK_PER_MINUTE", 3)
+    monkeypatch.setattr(main.time, "time", lambda: 1_900_000_000.0)  # el mismo minuto para todas
+    event = _event("CHECKOUT.ORDER.APPROVED", {"id": "X"})
+
+    def post(ip):
+        return api.post("/v1/billing/webhook", content=event, headers={**SIGNED, "X-Forwarded-For": ip})
+
+    ip, other = (f"198.51.100.{uuid.uuid4().int % 120 + base}" for base in (1, 121))
+    assert [post(ip).status_code for _ in range(4)] == [200, 200, 200, 429]
+    assert int(post(ip).headers["Retry-After"]) > 0
+    assert post(other).status_code == 200
+    assert api.get("/v1/billing/config", headers={"X-Forwarded-For": ip}).status_code == 200
 
 
 def test_paypal_amount_mismatch_gives_nothing(api, paypal, user_token):

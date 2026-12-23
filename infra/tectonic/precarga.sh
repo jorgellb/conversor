@@ -47,6 +47,17 @@ for f in precarga.tex precarga-beamer.tex c-*.tex b-*.tex; do
 done
 printf '\\documentclass{article}\\usepackage[backend=bibtex]{biblatex}\\addbibresource{refs.bib}\\begin{document}Texto \\cite{knuth84}.\\printbibliography\\end{document}\n' > biblatex.tex
 retry "$exe" -X compile biblatex.tex >/dev/null
+# Tectonic apunta en hashes/*.lock cuándo comprobó el paquete y a los 7 días vuelve a preguntar a la red, también con
+# --only-cached. El trabajador no tiene red ni puede leer los certificados del sistema (Landlock), así que Tectonic se cae:
+# latex-a-pdf dejaba de funcionar una semana después de construir la imagen (D-358). La versión del paquete va fija en el
+# binario, así que no hay nada que volver a comprobar: la fecha se pone en 2100.
+locks=0
+for lock in "$cache"/bundles/hashes/*.lock; do
+  [ -f "$lock" ] || continue
+  printf 4102444800 > "$lock"
+  locks=$((locks + 1))
+done
+[ "$locks" -gt 0 ] || { echo "precarga: no hay bundles/hashes/*.lock; mira si esta versión de Tectonic guarda la fecha en otro sitio" >&2; exit 1; }
 # Comprobación: con --only-cached, el informe y la bibliografía compilan sin red y sin citas sin resolver.
 "$exe" -X compile --only-cached c-report.tex >/dev/null
 "$exe" -X compile --only-cached --keep-intermediates b-plain.tex >/dev/null

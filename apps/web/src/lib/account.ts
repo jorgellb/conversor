@@ -31,6 +31,14 @@ export function formatBytes(bytes: number, locale: string): string {
   return `${v.toLocaleString(locale, { maximumFractionDigits: i && v < 100 ? 1 : 0 })} ${units[i]}`;
 }
 
+/**
+ * Qué decir si no se ha podido borrar la cuenta: la API pide haber entrado hace menos de 24 h (`REAUTH_REQUIRED`), y eso
+ * se arregla volviendo a entrar; lo demás, reintentando.
+ */
+export function deletionFailure(err: unknown): "stale" | "error" {
+  return (err as { code?: unknown } | null)?.code === "REAUTH_REQUIRED" ? "stale" : "error";
+}
+
 /** «3 h 20 min», «12 min» o vacío si ya ha pasado. */
 export function timeLeft(iso: string, now = Date.now()): string {
   const ms = new Date(iso).getTime() - now;

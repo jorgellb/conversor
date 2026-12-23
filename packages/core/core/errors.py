@@ -19,6 +19,7 @@ class ErrorCode(StrEnum):
     NOT_FOUND = "NOT_FOUND"
     UNAUTHORIZED = "UNAUTHORIZED"
     FORBIDDEN = "FORBIDDEN"
+    REAUTH_REQUIRED = "REAUTH_REQUIRED"
     TOOL_DISABLED = "TOOL_DISABLED"
     TURNSTILE_FAILED = "TURNSTILE_FAILED"
     RATE_LIMITED = "RATE_LIMITED"
@@ -78,6 +79,8 @@ MESSAGES: dict[str, dict[str, str]] = {
     "NOT_FOUND": {"es": "No se ha encontrado.", "en": "Not found."},
     "UNAUTHORIZED": {"es": "Tienes que iniciar sesión.", "en": "You need to sign in."},
     "FORBIDDEN": {"es": "No tienes permiso para esta acción.", "en": "You are not allowed to do this."},
+    "REAUTH_REQUIRED": {"es": "Por seguridad, para borrar la cuenta tienes que haber entrado hace menos de 24 horas.",
+                        "en": "For security, you must have signed in within the last 24 hours to delete your account."},
     "TOOL_DISABLED": {"es": "Esta herramienta no está disponible ahora mismo: vuelve a intentarlo más tarde.", "en": "This tool is not available right now: please try again later."},
     "TURNSTILE_FAILED": {"es": "No hemos podido comprobar que no eres un robot: vuelve a cargar la página e inténtalo otra vez.",
                          "en": "We could not verify that you are human: reload the page and try again."},

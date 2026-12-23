@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.deps import current_owner, current_user, db, settings_dep, valkey_dep
+from app.deps import current_fresh_user, current_owner, current_user, db, settings_dep, valkey_dep
 from core import disk
 from core.jobs import Owner, load_plan, settle_unstarted
 from core.models import (AiConsent, BillingProfile, Invoice, Job, Order, Pass, Profile, Share, SignatureRequest, ToolFeedback,
@@ -103,7 +103,7 @@ def _request_export(session: Session, req) -> dict:
 
 
 @router.delete("")
-def delete_me(owner: Owner = Depends(current_user), session: Session = Depends(db, scope="function"), settings: Settings = Depends(settings_dep),
+def delete_me(owner: Owner = Depends(current_fresh_user), session: Session = Depends(db, scope="function"), settings: Settings = Depends(settings_dep),
               r=Depends(valkey_dep)):
     import shutil
 

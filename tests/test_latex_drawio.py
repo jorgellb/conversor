@@ -7,6 +7,7 @@ import os
 import shutil
 import socket
 import subprocess
+import time
 import urllib.parse
 import zipfile
 import zlib
@@ -47,6 +48,16 @@ def test_latex_compiles_with_math_and_accents(make_ctx, tmp_path):
     tex = "\\documentclass{article}\\usepackage{amsmath}\\begin{document}Año y canción: $\\sum_{i=1}^{n} i$.\\end{document}\n"
     out = run("latex-a-pdf", make_ctx("latex-a-pdf", [_write(tmp_path, "apuntes.tex", tex)]))
     assert out[0]["name"] == "apuntes.pdf" and "Año y canción" in _pdf_text(out[0]["path"])
+
+
+@needs_tectonic
+def test_latex_cache_never_expires():
+    """Tectonic vuelve a mirar en la red el paquete 7 días después de la fecha de `hashes/*.lock`, y sin red ni certificados
+    (Landlock) se cae: la precarga la deja en el futuro para que la imagen no caduque (D-358)."""
+    locks = list((Path(get_settings().TECTONIC_CACHE) / "bundles/hashes").glob("*.lock"))
+    assert locks
+    for lock in locks:
+        assert int(lock.read_text()) > time.time() + 10 * 365 * 86400, f"{lock.name} caduca: ¿se ha llenado con infra/tectonic/precarga.sh?"
 
 
 @needs_tectonic

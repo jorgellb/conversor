@@ -392,6 +392,42 @@ def test_failed_signer_job_is_retried_then_closes_the_request(api, user_token, t
     assert gs() is settings
 
 
+def test_failed_copy_gives_the_seals_back(api, user_token, tus_upload, tmp_path, flow, services, monkeypatch):
+    """Si el documento no se puede copiar (disco lleno), la solicitud no existe: no gasta los sellos del día ni deja carpeta."""
+    from app.routers import signreq as router
+    from core.valkey import get_valkey
+    from tools.sign import firmar
+
+    owner = user_token(user_id="disco-lleno", email="disco@ejemplo.test")
+    job = _prepare(api, owner, tus_upload, tmp_path, ["Ana"])
+    folders = set((Path(services["files"]) / "requests").glob("*"))
+
+    def full(src, dst):
+        Path(dst).write_bytes(b"%PDF-a medias")
+        raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as m:
+        m.setattr(router.shutil, "copyfile", full)
+        assert _create(api, owner, job, [("Ana", "ana-disco@ejemplo.test")]).status_code == 500
+    seals = firmar._account_key(("user", "disco-lleno"))
+    assert int(get_valkey().get(seals) or 0) == 0
+    assert set((Path(services["files"]) / "requests").glob("*")) == folders
+    assert _create(api, owner, job, [("Ana", "ana-disco@ejemplo.test")]).status_code == 201
+    assert int(get_valkey().get(seals)) == 3
+
+
+def test_expired_prepared_document_cannot_be_requested(api, user_token, tus_upload, tmp_path, flow, services):
+    """Un documento preparado que ya ha caducado no abre una solicitud de días aunque el mantenimiento no lo haya borrado."""
+    from sqlalchemy import create_engine, text
+
+    owner = user_token(user_id="prepara-caducado", email="prep@ejemplo.test")
+    job = _prepare(api, owner, tus_upload, tmp_path, ["Ana"])
+    with create_engine(services["db_url"]).begin() as conn:
+        conn.execute(text("UPDATE jobs SET expires_at = now() - interval '1 second' WHERE id = :i"), {"i": job["id"]})
+    assert _create(api, owner, job, [("Ana", "ana-caducada@ejemplo.test")]).status_code == 404
+    assert _mails_to(flow, "ana-caducada@ejemplo.test") == []
+
+
 def test_account_export_and_deletion_include_requests(api, user_token, tus_upload, tmp_path, flow, services):
     owner = user_token(user_id="borra-firmas", email="b@ejemplo.test")
     job = _prepare(api, owner, tus_upload, tmp_path, ["Ana"])
