@@ -57,6 +57,8 @@ media = [
   "olefile==0.47",
   "compressed-rtf==1.0.7",
   "nh3==0.3.8",
+  # Los CSV adjuntos a un correo se pasan a hoja antes de LibreOffice, como los sueltos (D-379).
+  "openpyxl==3.1.5",
   # F5, lote C: RAW (LibRaw en rawpy, sin los demosaicos GPL), PSD, vectorizar y quitar fondo (rembg con su modelo
   # descargado al construir; nunca bria-rmbg, D-96).
   "rawpy==0.28.0",

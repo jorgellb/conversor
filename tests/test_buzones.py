@@ -74,3 +74,31 @@ def test_pst_is_detected_and_off_by_default(tmp_path):
     pst.write_bytes(b"!BDN\x00\x00\x00\x00SM\x17\x00" + bytes(100))
     assert matches(detect(pst, "pst"), "pst", ("pst", "ost"))
     assert not load_registry().require("pst-a-mbox").default_enabled and not load_registry().require("pst-a-pdf").default_enabled
+
+
+def test_a_csv_attached_to_a_mail_keeps_accents_columns_and_codes(make_ctx, tmp_path, fixtures_dir, monkeypatch):
+    """D-379: iba directo a LibreOffice, que lo lee como UTF-8 con comas («C digo») y parte los importes en dos."""
+    from openpyxl import load_workbook
+
+    from tools.office import gotenberg
+
+    page = (fixtures_dir / "texto.pdf").read_bytes()
+    sent = []
+
+    def libreoffice(_url, path, name, _fields):
+        sent.append((name, [[c.value for c in row] for row in load_workbook(path).active.iter_rows()]))
+        return page
+
+    monkeypatch.setattr(gotenberg, "libreoffice", libreoffice)
+    monkeypatch.setattr(gotenberg, "chromium_html_files", lambda *a, **k: page)
+    mail = EmailMessage()
+    mail["Subject"], mail["From"], mail["To"] = "Precios", "ana@ejemplo.test", "luis@ejemplo.test"
+    mail.set_content("Te la adjunto.")
+    mail.add_attachment("Código;Descripción;Precio\r\n08001;Camión de niño;1,50\r\n00042;Peluquería;1.234,56\r\n".encode("cp1252"),
+                        maintype="text", subtype="csv", filename="lista.csv")
+    src = tmp_path / "correo.eml"
+    src.write_bytes(bytes(mail))
+    out = run("eml-a-pdf", make_ctx("eml-a-pdf", [src]))
+    assert not out[0]["note"]
+    assert sent == [("documento.xlsx", [["Código", "Descripción", "Precio"], ["08001", "Camión de niño", "1,50"],
+                                         ["00042", "Peluquería", "1.234,56"]])]

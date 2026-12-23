@@ -14,7 +14,7 @@ from core.zipguard import check_zip
 from tools.base import ToolContext
 from tools.pdf.imagen import a4_layout, image_blob, images_pdf
 from tools.office import gotenberg
-from tools.office.office_a_pdf import lo_fields, prepared
+from tools.office.office_a_pdf import lo_fields, prepared, readable
 from tools.office.specs import OfficeOptions
 
 IMAGES = {"jpg", "png", "gif", "bmp", "tiff", "webp"}
@@ -42,6 +42,6 @@ def to_pdf(ctx: ToolContext, src: Path, name: str, key: str) -> Path | None:
         return None
     if zipfile.is_zipfile(src):
         check_zip(src)
-    src, office_ext = prepared(ctx, src, office_ext)
+    src, office_ext = prepared(ctx, *readable(ctx, src, office_ext))
     dst.write_bytes(gotenberg.libreoffice(ctx.settings.GOTENBERG_URL, src, f"documento.{office_ext}", lo_fields(OfficeOptions(), None)))
     return dst

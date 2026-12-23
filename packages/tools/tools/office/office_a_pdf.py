@@ -128,7 +128,7 @@ class _CsvOptions:
     encabezado: bool = False
 
 
-def _readable(ctx: ToolContext, path: Path, ext: str) -> tuple[Path, str]:
+def readable(ctx: ToolContext, path: Path, ext: str) -> tuple[Path, str]:
     """LibreOffice lee un CSV o un TXT como UTF-8 con comas: perdía los acentos de Windows-1252, partía por la coma decimal
     y quitaba los ceros de los códigos postales (D-277). Se le da una hoja ya leída, con cada celda como texto."""
     if ext == "csv":
@@ -179,7 +179,7 @@ def libreoffice_pdf(ctx: ToolContext, path: Path, ext: str, fields: dict[str, st
         check_native_spec(spec)
     if zipfile.is_zipfile(path):
         check_zip(path)
-    path, ext = _readable(ctx, path, ext)
+    path, ext = readable(ctx, path, ext)
     path, ext = prepared(ctx, path, ext, fit_width and fields.get("singlePageSheets") != "true")
     upload_name = f"documento.{ext}"
     dst.write_bytes(gotenberg.libreoffice(ctx.settings.GOTENBERG_URL, path, upload_name, fields))

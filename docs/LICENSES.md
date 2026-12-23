@@ -86,6 +86,7 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | Pygments | BSD-2-Clause | Código resaltado en markdown-a-pdf |
 | charset-normalizer | MIT | Detección de la codificación en txt-a-pdf y markdown-a-pdf, y de los CSV de F6-B en `workerutils` (D-213) |
 | openpyxl 3.1.5 (y et-xmlfile) en el extra `utils` | MIT | xlsx-a-csv, csv-a-xlsx y excel-a-json (F6-B1, D-213) |
+| openpyxl 3.1.5 (y et-xmlfile) en el extra `media` | MIT | Los CSV adjuntos a un correo o a un buzón, al pasarlo a PDF (D-379) |
 | fontTools 4.68.0 y brotli 1.2.1 en el extra `utils` | MIT; MIT | Conversiones de fuentes TTF, OTF, WOFF y WOFF2 (F6-F, D-215) |
 | asn1crypto 1.5.1 en el extra `utils`; signxml 5.3.0 y lxml 6.1.3 en el extra `sign` | MIT; Apache-2.0 y BSD-3-Clause | csig-a-pdf, p7m-a-pdf y xsig-a-pdf, y las firmas XAdES de verificar-firma en `sign.verify` (F6-G, D-219) |
 | gpxpy 1.6.2 y pyogrio 0.13.0 en el extra `utils` (la rueda trae GDAL 3.12.4, PROJ 9.8.1, curl 8.20 y OpenSSL 3.6.2 enlazados de forma estática) | Apache-2.0; MIT (pyogrio, GDAL y PROJ), curl y Apache-2.0 (OpenSSL) | GPX de F6-H1 y Shapefile a GeoJSON y KML: pyogrio solo en un proceso aparte (`tools/utils/ogr_shp.py`), nunca GDAL en el proceso del worker (D-220). Sustituye a gdal-bin de Debian, que por libheif1 metía libx265 (GPL) en la imagen (D-267) |
