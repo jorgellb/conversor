@@ -17,7 +17,7 @@ import pikepdf
 
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name, xml_text
-from tools.convert.docling_util import convert, libreoffice, page_of, subset_pdf, table_rows
+from tools.convert.docling_util import convert_with_words, libreoffice, page_of, subset_pdf, table_rows
 from tools.numeros import parse_number
 from tools.convert.pdf_a_word import NOTES as WORD_NOTES
 from tools.convert.pdf_a_word import docx_from_document, has_headers
@@ -61,8 +61,12 @@ def _deliver(ctx: ToolContext, produced: Path, name: str) -> dict:
 
 
 def _document(ctx: ToolContext, src: Path, pictures: bool = True, scale: float = 1.0):
+    return _document_with_words(ctx, src, pictures, scale)[0]
+
+
+def _document_with_words(ctx: ToolContext, src: Path, pictures: bool = True, scale: float = 1.0):
     o = ctx.options
-    return convert(src, o.ocr_si_no_hay_texto, getattr(o, "idiomas", None), pictures=pictures, scale=scale)
+    return convert_with_words(src, o.ocr_si_no_hay_texto, getattr(o, "idiomas", None), pictures=pictures, scale=scale)
 
 
 # --- ODT y RTF ----------------------------------------------------------------------------------------------------
@@ -83,8 +87,8 @@ def run_text(ctx: ToolContext) -> list[dict]:
             produced = libreoffice(ctx, local, LO_FILTER[target], "writer_pdf_import")
             note = _labels(ctx)["faithful"]
         else:
-            doc = _document(ctx, src, scale=2.0 if o.modo == "editable_imagenes" else 1.0)
-            docx = docx_from_document(doc, ctx.work / f"documento-{n}.docx")
+            doc, words = _document_with_words(ctx, src, pictures=False)
+            docx = docx_from_document(doc, ctx.work / f"documento-{n}.docx", src, 300 if o.modo == "editable_imagenes" else 150, words)
             if has_headers(doc):
                 note = WORD_NOTES.get(ctx.locale, WORD_NOTES["es"])["headers"]
             produced = libreoffice(ctx, docx, LO_FILTER[target])

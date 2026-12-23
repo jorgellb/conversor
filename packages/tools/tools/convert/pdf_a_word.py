@@ -1,17 +1,17 @@
 """pdf-a-word (7.4 y A.9).
 
 - Modos «editable»: Docling (backend pypdfium2) reconstruye títulos, párrafos, listas, tablas e imágenes
-  con python-docx. El resultado es editable y recompone el flujo; no copia el diseño exacto.
+  con python-docx (documento_docx.py). El resultado es editable y recompone el flujo; no copia el diseño exacto.
 - Modo «fiel»: importación de PDF de LibreOffice (cajas posicionadas), en `workeroffice`.
 """
 from __future__ import annotations
 
-import io
 import shutil
 from pathlib import Path
 
-from tools.base import ToolContext, derived_name, xml_text
-from tools.convert.docling_util import convert, libreoffice, subset_pdf, table_rows
+from tools.base import ToolContext, derived_name
+from tools.convert.docling_util import convert_with_words, libreoffice, subset_pdf
+from tools.convert.documento_docx import docx_from_document
 from tools.pdf.common import with_batch_zip
 
 
@@ -39,56 +39,9 @@ def has_headers(doc) -> bool:
                for item, _ in doc.iterate_items(included_content_layers=layers))
 
 
-def docx_from_document(doc, dst: Path) -> Path:
-    """Títulos, párrafos, listas, tablas e imágenes de Docling en un DOCX que recompone el flujo."""
-    from docling_core.types.doc import DocItemLabel, PictureItem, TableItem, TextItem
-    from docx import Document
-    from docx.shared import Inches
-
-    out = Document()
-    for item, level in doc.iterate_items():
-        if isinstance(item, TableItem):
-            rows = table_rows(item, doc)
-            if not rows:
-                continue
-            table = out.add_table(rows=len(rows), cols=max(1, max(len(r) for r in rows)))
-            table.style = "Table Grid"
-            for r_i, row in enumerate(rows):
-                for c, value in enumerate(row):
-                    table.cell(r_i, c).text = xml_text(value)
-        elif isinstance(item, PictureItem):
-            image = item.get_image(doc)
-            if image is not None:
-                buf = io.BytesIO()
-                image.save(buf, format="PNG")
-                buf.seek(0)
-                out.add_picture(buf, width=Inches(min(6.0, image.width / 96)))
-        elif isinstance(item, TextItem):
-            text = xml_text(item.text).strip()
-            if not text:
-                continue
-            if item.label == DocItemLabel.TITLE:
-                out.add_heading(text, level=0)
-            elif item.label == DocItemLabel.SECTION_HEADER:
-                out.add_heading(text, level=min(max(level, 1), 6))
-            elif item.label == DocItemLabel.LIST_ITEM:
-                if getattr(item, "enumerated", False):
-                    # El número del original («3.», «b)»): la numeración de Word empezaría otra vez o seguiría de otra lista.
-                    marker = xml_text(getattr(item, "marker", "") or "").strip()
-                    out.add_paragraph(f"{marker} {text}" if marker else text, style="List Paragraph" if marker else "List Number")
-                else:
-                    out.add_paragraph(text, style="List Bullet")
-            elif item.label in (DocItemLabel.PAGE_HEADER, DocItemLabel.PAGE_FOOTER):
-                continue
-            else:
-                out.add_paragraph(text)
-    out.save(dst)
-    return dst
-
-
 def editable_with_docling(ctx: ToolContext, src: Path, out_name: str, images_for_vectors: bool, ocr: bool) -> tuple[Path, bool]:
-    doc = convert(src, ocr, getattr(ctx.options, "idiomas", None), pictures=True, scale=2.0 if images_for_vectors else 1.0)
-    return docx_from_document(doc, ctx.output(out_name)), has_headers(doc)
+    doc, words = convert_with_words(src, ocr, getattr(ctx.options, "idiomas", None), pictures=False)
+    return docx_from_document(doc, ctx.output(out_name), src, 300 if images_for_vectors else 150, words), has_headers(doc)
 
 
 def run(ctx: ToolContext) -> list[dict]:

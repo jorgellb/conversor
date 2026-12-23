@@ -17,6 +17,7 @@ import pikepdf
 from core.errors import ErrorCode, ToolError
 from core.options import parse_page_ranges
 from tools.base import ToolContext, run_engine
+from tools.convert.estructura import improve
 from tools.pdf.common import open_pdf
 
 
@@ -53,11 +54,31 @@ def _converter(ocr: bool, languages: tuple[str, ...], pictures: bool, scale: flo
     opts.do_table_structure = True
     opts.generate_picture_images = pictures
     opts.images_scale = scale
+    opts.generate_parsed_pages = ocr  # para saber dónde está cada palabra del OCR (`ocr_words`)
     return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts, backend=PyPdfiumDocumentBackend)})
+
+
+def _ocr_words(pages) -> dict[int, list[tuple[str, float, float, float, float]]]:
+    """Las palabras que ha leído el OCR en cada página y su recuadro, con el origen abajo a la izquierda."""
+    out = {}
+    for page in pages:
+        cells = [c for c in (page.parsed_page.textline_cells if page.parsed_page else []) if c.from_ocr]
+        words = []
+        for cell in cells:
+            box = cell.rect.to_bounding_box().to_bottom_left_origin(page_height=page.size.height)
+            words.append((cell.text, box.l, box.b, box.r, box.t))
+        if words:
+            out[page.page_no] = words
+    return out
 
 
 def convert(src: Path, ocr: bool, languages: list[str] | None = None, pictures: bool = True, scale: float = 2.0):
     """DoclingDocument del PDF. Cualquier fallo del modelo se da como ENGINE_FAILED, sin detalles internos."""
+    return convert_with_words(src, ocr, languages, pictures, scale)[0]
+
+
+def convert_with_words(src: Path, ocr: bool, languages: list[str] | None = None, pictures: bool = True, scale: float = 2.0):
+    """Como `convert`, con las palabras del OCR, que `docx_from_document` usa en las páginas escaneadas."""
     from docling.datamodel.base_models import ConversionStatus
 
     try:
@@ -66,7 +87,9 @@ def convert(src: Path, ocr: bool, languages: list[str] | None = None, pictures: 
         raise ToolError(ErrorCode.ENGINE_FAILED, "Docling") from exc
     if result.status not in (ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS):
         raise ToolError(ErrorCode.ENGINE_FAILED, f"Docling: {result.status.value}")
-    return result.document
+    words = _ocr_words(result.pages)
+    improve(result.document, src, words)
+    return result.document, words
 
 
 @lru_cache(maxsize=2)
