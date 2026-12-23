@@ -318,7 +318,6 @@ def _event(kind: str, resource: dict) -> bytes:
     return json.dumps({"id": f"WH-{uuid.uuid4().hex}", "event_type": kind, "resource": resource}).encode()
 
 
-# Con PAYPAL_ENV=sandbox (el valor por defecto) los certificados están en api.sandbox.paypal.com.
 SIGNED = {"paypal-auth-algo": "SHA256withRSA", "paypal-transmission-id": "t1",
           "paypal-cert-url": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-360caa42-fca2a594-7a8abba8",
           "paypal-transmission-sig": "firma", "paypal-transmission-time": "2026-11-27T10:00:00Z"}
@@ -361,14 +360,13 @@ BAD_HEADERS = {
     "http": {"paypal-cert-url": "http://api.sandbox.paypal.com/v1/notifications/certs/CERT-1"},
     "otro-host": {"paypal-cert-url": "https://ejemplo.test/v1/notifications/certs/CERT-1"},
     "sufijo": {"paypal-cert-url": "https://api.sandbox.paypal.com.ejemplo.test/cert"},
-    "subdominio": {"paypal-cert-url": "https://otro.api.sandbox.paypal.com/cert"},
+    "pegado": {"paypal-cert-url": "https://malpaypal.com/cert"},
     "usuario": {"paypal-cert-url": "https://api.sandbox.paypal.com@ejemplo.test/cert"},
     "usuario-delante": {"paypal-cert-url": "https://ejemplo.test@api.sandbox.paypal.com/cert"},
     "puerto": {"paypal-cert-url": "https://api.sandbox.paypal.com:8443/cert"},
     "puerto-ilegible": {"paypal-cert-url": "https://api.sandbox.paypal.com:x/cert"},
     "ipv6-ilegible": {"paypal-cert-url": "https://[::1/cert"},
-    "host-de-live-en-sandbox": {"paypal-cert-url": LIVE_CERT},
-    "algoritmo": {"paypal-auth-algo": "SHA1withRSA"},
+    "algoritmo": {"paypal-auth-algo": "<script>"},
     "hora-ilegible": {"paypal-transmission-time": "ayer"},
     "hora-futura": {"paypal-transmission-time": _hour(days=3)},
     "sin-firma": {"paypal-transmission-sig": ""},
@@ -400,12 +398,28 @@ def test_paypal_webhook_is_not_refused_for_being_old(api, paypal, sent):
     assert [c[1] for c in paypal.calls][-1] == "/v1/notifications/verify-webhook-signature"
 
 
-def test_paypal_webhook_cert_host_follows_the_mode(api, paypal, pase, monkeypatch):
-    monkeypatch.setattr(pase, "PAYPAL_ENV", "live")
+def test_paypal_webhook_accepts_any_paypal_host_and_algorithm(api, paypal):
+    """La firma la comprueba PayPal: si cambia de subdominio o de algoritmo, no se pierden cobros."""
     event = _event("CHECKOUT.ORDER.APPROVED", {"id": "X"})
-    assert api.post("/v1/billing/webhook", content=event, headers=SIGNED).status_code == 400
+    for changed in ({"paypal-cert-url": LIVE_CERT}, {"paypal-cert-url": "https://api-m.paypal.com/v1/notifications/certs/CERT-1"},
+                    {"paypal-auth-algo": "SHA384withECDSA"}):
+        assert api.post("/v1/billing/webhook", content=event, headers={**SIGNED, **changed}).status_code == 200
+
+
+def test_paypal_webhook_does_not_take_every_thread(api, paypal, monkeypatch):
+    """Con todas las comprobaciones ocupadas (PayPal lento o avisos inventados desde muchas IP) se pide que lo repita."""
+    import threading
+
+    from app import billing
+
+    busy = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(billing, "VERIFY_SLOTS", busy)
+    event = _event("CHECKOUT.ORDER.APPROVED", {"id": "X"})
+    busy.acquire()
+    assert api.post("/v1/billing/webhook", content=event, headers=SIGNED).status_code == 503
     assert paypal.calls == []
-    assert api.post("/v1/billing/webhook", content=event, headers={**SIGNED, "paypal-cert-url": LIVE_CERT}).status_code == 200
+    busy.release()
+    assert [api.post("/v1/billing/webhook", content=event, headers=SIGNED).status_code for _ in range(2)] == [200, 200]
 
 
 def test_webhook_has_its_own_generous_limit(api, paypal, pase, monkeypatch):

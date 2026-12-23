@@ -103,9 +103,11 @@ plan y por clase de coste, IPv6 agrupada por /64 y `CF-Connecting-IP` solo desde
 El aviso de PayPal (`POST /v1/billing/webhook`) no gasta ese límite: tiene el suyo, 120 por minuto y por IP
 (`WEBHOOK_PER_MINUTE`), y PayPal repite lo que reciba un 429. Antes de preguntar a PayPal si la firma es buena (una
 llamada de hasta 20 s) se descartan con 400, sin llamar ni abrir la base de datos, los avisos sin las cinco cabeceras, con
-un algoritmo que no es `SHA256withRSA`, con un certificado que no está en el host de PayPal del modo configurado o con
-una hora ilegible o de más de un día en el futuro. Por antiguo no se rechaza ninguno: PayPal repite un aviso fallido
-durante 3 días y no documenta si conserva la hora del primer envío.
+un algoritmo o una dirección del certificado que no pueden ser suyos (tiene que ser https en `paypal.com`) o con una
+hora ilegible o de más de un día en el futuro. Por antiguo no se rechaza ninguno: PayPal repite un aviso fallido
+durante 3 días y no documenta si conserva la hora del primer envío. Cada proceso comprueba como mucho 8 firmas a la
+vez
+(`VERIFY_SLOTS`); sin hueco responde 503 y PayPal lo repite.
 
 ## Riesgos aceptados y pendientes
 

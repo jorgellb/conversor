@@ -164,7 +164,9 @@ def create_request(body: RequestIn, request: Request, owner: Owner = Depends(cur
     job = session.get(Job, body.job_id)
     if job is None or job.owner_type != owner.type or job.owner_id != owner.id or job.tool != signreq.TOOL:
         raise AppError(ErrorCode.NOT_FOUND, status=404, detail="request_job")
-    output = next((o for o in job.outputs if o.position == body.position), None) if job.status == "succeeded" else None
+    # Caducado cuenta como borrado aunque el mantenimiento aún no haya pasado (como en `share._shareable`).
+    ready = job.status == "succeeded" and job.expires_at > datetime.now(timezone.utc)
+    output = next((o for o in job.outputs if o.position == body.position), None) if ready else None
     if (job.options or {}).get("fase", "preparar") != "preparar" or output is None or not Path(output.path).is_file():
         raise AppError(ErrorCode.NOT_FOUND, status=404, detail="request_job")
     if output.size > signreq.MAX_MB * 1024 * 1024:

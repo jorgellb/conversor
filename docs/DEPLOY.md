@@ -74,9 +74,7 @@ La guarda rechaza subidas al 85 % de uso o con menos de `DISK_MIN_FREE_GB` libre
 1. En developer.paypal.com, una aplicación REST (primero en *Sandbox*, luego en *Live*) con su cliente y su secreto.
 2. Un webhook a `https://api.<dominio>/v1/billing/webhook` con los eventos `PAYMENT.CAPTURE.COMPLETED`,
    `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.REFUNDED` y `PAYMENT.CAPTURE.REVERSED`; su id va en `PAYPAL_WEBHOOK_ID`.
-   `PAYPAL_ENV` tiene que ser el modo de esa aplicación: un aviso cuyo certificado no está en `api.paypal.com` (`live`) o
-   `api.sandbox.paypal.com` (`sandbox`) se rechaza con 400 sin preguntar a PayPal, y en el log de `api` sale «aviso de
-   PayPal rechazado sin comprobar la firma» con la cabecera que falla. Haz una compra de prueba en cada modo y mira en el
+   `PAYPAL_ENV` tiene que ser el modo de esa aplicación. Haz una compra de prueba en cada modo y mira en el
    panel de PayPal (*Webhooks events*) que el aviso consta como entregado.
 3. Datos del emisor (autónomo) en `INVOICE_ISSUER_*`. Las devoluciones se hacen desde el panel (Pagos), que devuelve el
    dinero en PayPal y emite la rectificativa; el libro de facturas expedidas se descarga en CSV desde el mismo panel.
