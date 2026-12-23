@@ -69,8 +69,9 @@ DRAW_A_PDF = {
 # Cada familia, solo con lo suyo (D-284); convertir-a-pdf admite cualquier documento y las tiene todas.
 WORD_A_PDF = {**DRAW_A_PDF, "comentarios_margen": D(False)}
 SHEET_A_PDF = {**DRAW_A_PDF, "hoja_una_pagina": D(False)}
+EXCEL_A_PDF = {**SHEET_A_PDF, "ajustar_ancho": D(True)}
 SLIDE_A_PDF = {**DRAW_A_PDF, "diapositivas_ocultas": D(False), "paginas_notas": D(False)}
-OFFICE_A_PDF = {**WORD_A_PDF, **SHEET_A_PDF, **SLIDE_A_PDF}
+OFFICE_A_PDF = {**WORD_A_PDF, **EXCEL_A_PDF, **SLIDE_A_PDF}
 
 LIBROS_A_PDF = {"papel": E("A5", "A5", "A4", "Letter"), "margenes_mm": D(15), "tamano_letra": D(12), "indice": D(True)}
 
@@ -280,10 +281,10 @@ MINIMOS: dict[str, dict[str, Opt]] = {
     # --- A.8 Convertir a PDF ---
     "convertir-a-pdf": OFFICE_A_PDF,
     **{slug: WORD_A_PDF for slug in ("word-a-pdf", "odt-a-pdf", "rtf-a-pdf")},
-    **{slug: SHEET_A_PDF for slug in ("excel-a-pdf", "ods-a-pdf")},
+    "excel-a-pdf": EXCEL_A_PDF, "ods-a-pdf": SHEET_A_PDF,
     **{slug: SLIDE_A_PDF for slug in ("ppt-a-pdf", "odp-a-pdf")},
     **{slug: DRAW_A_PDF for slug in ("odg-a-pdf", "publisher-a-pdf", "pub-a-pdf")},
-    "csv-a-pdf": {"formato": E("pdf", "pdf", "pdfa", "pdfua"), "paginas": D("todas"), "hoja_una_pagina": D(False)},
+    "csv-a-pdf": {"formato": E("pdf", "pdf", "pdfa", "pdfua"), "paginas": D("todas"), "hoja_una_pagina": D(False), "ajustar_ancho": D(True)},
     # 7.5 (F4): A.8 Office con el formato fijado a PDF/UA y sin las opciones de Excel y PowerPoint (D-182).
     "word-a-pdf-accesible": {"paginas": D("todas"), "marcadores": D(True), "campos_formulario": D(True), "calidad_imagenes": D(90),
                              "resolucion_maxima": D(300), "contrasena": S, "comentarios_margen": D(False)},

@@ -16,7 +16,7 @@ from core.options import parse_page_ranges
 from core.zipguard import check_zip
 from tools.base import ToolContext, derived_name, run_engine
 from tools.office import gotenberg
-from tools.office.office_a_pdf import lo_fields
+from tools.office.office_a_pdf import lo_fields, prepared
 from tools.office.specs import OfficeOptions
 from tools.pdf.common import with_batch_zip
 
@@ -29,7 +29,8 @@ def slides_pdf(ctx: ToolContext, inp, n: int) -> Path:
     ext = (inp.ext or Path(inp.name).suffix.lstrip(".")).lower()
     if zipfile.is_zipfile(inp.path):
         check_zip(inp.path)
-    data = gotenberg.libreoffice(ctx.settings.GOTENBERG_URL, inp.path, f"presentacion.{ext}", lo_fields(OfficeOptions(), None))
+    src, ext = prepared(ctx, inp.path, ext)
+    data = gotenberg.libreoffice(ctx.settings.GOTENBERG_URL, src, f"presentacion.{ext}", lo_fields(OfficeOptions(), None))
     dst = ctx.work / f"diapositivas-{n}.pdf"
     dst.write_bytes(data)
     return dst

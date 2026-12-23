@@ -14,11 +14,11 @@ from test_tools import make_ctx, run  # noqa: F401  (fixture)
 from core.errors import ToolError
 from core.registry import load_registry
 
-FAMILY_ONLY = {"hoja_una_pagina", "diapositivas_ocultas", "paginas_notas", "comentarios_margen"}
+FAMILY_ONLY = {"hoja_una_pagina", "ajustar_ancho", "diapositivas_ocultas", "paginas_notas", "comentarios_margen"}
 EXPECTED = {
     "word-a-pdf": {"comentarios_margen"}, "odt-a-pdf": {"comentarios_margen"}, "rtf-a-pdf": {"comentarios_margen"},
-    "pages-a-pdf": {"comentarios_margen"}, "excel-a-pdf": {"hoja_una_pagina"}, "ods-a-pdf": {"hoja_una_pagina"},
-    "numbers-a-pdf": {"hoja_una_pagina"}, "csv-a-pdf": {"hoja_una_pagina"}, "ppt-a-pdf": {"diapositivas_ocultas", "paginas_notas"},
+    "pages-a-pdf": {"comentarios_margen"}, "excel-a-pdf": {"hoja_una_pagina", "ajustar_ancho"}, "ods-a-pdf": {"hoja_una_pagina"},
+    "numbers-a-pdf": {"hoja_una_pagina"}, "csv-a-pdf": {"hoja_una_pagina", "ajustar_ancho"}, "ppt-a-pdf": {"diapositivas_ocultas", "paginas_notas"},
     "odp-a-pdf": {"diapositivas_ocultas", "paginas_notas"}, "keynote-a-pdf": {"diapositivas_ocultas", "paginas_notas"},
     "odg-a-pdf": set(), "visio-a-pdf": set(), "publisher-a-pdf": set(), "pub-a-pdf": set(), "convertir-a-pdf": FAMILY_ONLY,
 }
