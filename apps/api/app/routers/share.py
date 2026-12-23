@@ -19,7 +19,7 @@ from app.deps import client_ip, current_user, db, settings_dep
 from core import external, mails
 from core.errors import AppError, ErrorCode
 from core.jobs import Owner
-from core.models import Job, Share
+from core.models import Job, JobOutput, Share
 from core.quotas import count_mail_share
 from core.settings import Settings
 from core.storage import Store
@@ -100,6 +100,16 @@ class MailIn(BaseModel):
         return out
 
 
+def _shareable(job: Job, position: int) -> JobOutput:
+    """El resultado, si aún se puede compartir. Los archivos de un trabajo caducado siguen en el disco hasta que pasa el
+    mantenimiento: sin mirar la caducidad, un enlace hecho en ese rato los alargaba días."""
+    ready = job.status == "succeeded" and job.expires_at > datetime.now(timezone.utc)
+    output = next((o for o in job.outputs if o.position == position), None) if ready else None
+    if output is None or not Path(output.path).is_file():
+        raise AppError(ErrorCode.NOT_FOUND, status=404, detail="share_gone")
+    return output
+
+
 def _share_copy(src: Path, dst_dir: Path, filename: str) -> Path:
     dst_dir.mkdir(parents=True, exist_ok=True)
     dst = dst_dir / filename
@@ -119,9 +129,7 @@ def mail_output(job_id: str, position: int, body: MailIn, request: Request, owne
         raise AppError(ErrorCode.NOT_FOUND, status=404) from exc
     if job is None or job.owner_type != owner.type or job.owner_id != owner.id:
         raise AppError(ErrorCode.NOT_FOUND, status=404)
-    output = next((o for o in job.outputs if o.position == position), None) if job.status == "succeeded" else None
-    if output is None or not Path(output.path).is_file():
-        raise AppError(ErrorCode.NOT_FOUND, status=404, detail="share_gone")
+    output = _shareable(job, position)
     if not owner.email or not owner.email_verified:
         raise AppError(ErrorCode.FORBIDDEN, status=403, detail="mail_verified")
     if not owner.is_pro and body.to != [owner.email.lower()]:
@@ -208,9 +216,7 @@ def create_share(body: ShareIn, request: Request, owner: Owner = Depends(current
     job = session.get(Job, body.job_id)
     if job is None or job.owner_type != owner.type or job.owner_id != owner.id:
         raise AppError(ErrorCode.NOT_FOUND, status=404)
-    output = next((o for o in job.outputs if o.position == body.position), None) if job.status == "succeeded" else None
-    if output is None or not Path(output.path).is_file():
-        raise AppError(ErrorCode.NOT_FOUND, status=404, detail="share_gone")
+    output = _shareable(job, body.position)
     if not VERIFY["fn"](settings.TURNSTILE_SECRET_KEY, body.turnstile_token, client_ip(request, settings)):
         raise AppError(ErrorCode.TURNSTILE_FAILED, status=403)
     count_mail_share(session, owner.id, settings.MAIL_SHARE_DAILY_LIMIT)  # el mismo cupo diario que enviar por correo
