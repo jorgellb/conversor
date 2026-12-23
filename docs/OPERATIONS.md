@@ -5,7 +5,7 @@
 | Tarea | Frecuencia | Qué hace |
 | --- | --- | --- |
 | `cleanup_expired` | 5 min | Borra trabajos vencidos, subidas `rejected` o sin terminar de más de 24 h y comparticiones vencidas |
-| `requeue_stale` | 1 min | Reencola trabajos `running` sin latido desde hace 3 min; al tercer intento, `WORKER_LOST` |
+| `requeue_stale` | 1 min | Reencola trabajos `running` sin latido desde hace 3 min; al tercer intento, `WORKER_LOST`. También los que siguen en cola a los 15 min y, si Valkey se ha reiniciado, los que ya no están en su cola, sin esperar (D-369) |
 | `disk_alert` | 5 min | Avisa por correo (máximo una vez por hora) si la guarda de disco está activa |
 | `find_orphans` | diaria 04:17 | Directorios sin fila y filas vivas sin directorio |
 | `core.ai.tasks.refresh_models` | al arrancar `workerai` y cada `LLM_MODELS_REFRESH_HOURS` (6 h) | `GET /models` de OpenRouter: guarda los modelos de precio 0 en `llm_models` y recalcula la tasa de éxito de 7 días |

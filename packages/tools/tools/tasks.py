@@ -1,6 +1,7 @@
 """Tarea genérica de los workers: ejecuta una herramienta sobre un trabajo (5.3)."""
 from __future__ import annotations
 
+import errno
 import logging
 import os
 import shutil
@@ -8,15 +9,17 @@ import signal
 from datetime import date
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
+import redis
 from billiard.exceptions import SoftTimeLimitExceeded
+from celery.exceptions import Reject
 from celery.signals import worker_init, worker_process_init
 
 from core import disk, queueguard, quotas
 from core.celeryapp import celery_app
-from core.db import session_scope
+from core.db import OUTAGE, patiently, session_scope
 from core.envguard import harden_process
 from core.errors import AppError, ErrorCode, ToolError
 from core.jobs import MAX_ATTEMPTS, complete, fail, heartbeat, load_plan, requeue, start_attempt
@@ -31,6 +34,9 @@ from tools.entradas import check_inputs, named_damage
 
 log = logging.getLogger("worker")
 HEARTBEAT_SECONDS = 30
+# Con menos sitio que esto en el almacén, un motor que falla falla por eso, aunque diga que el archivo está dañado.
+DISK_FULL_BYTES = 64 * 1024 ** 2
+OUTAGE_PAUSE = 5.0
 
 
 @worker_process_init.connect
@@ -101,12 +107,18 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
         expires_at = job.expires_at
         ai_state = (job.ai_reserved or 0, job.ai_used or 0, job.created_at)
         priority = job.priority
-    queueguard.on_start(r, queue)
+    _tally(queueguard.on_start, r, queue)
     store = Store(settings.FILESTORE_PATH)
+    if attempt > 1:
+        # Un intento que murió a medias deja sus restos: ocupan sitio y un resultado a medias le quita el nombre al bueno.
+        shutil.rmtree(store.work_dir(job_id), ignore_errors=True)
+        if stage is None:
+            shutil.rmtree(store.out_dir(job_id), ignore_errors=True)
     store.ensure_job_dirs(job_id)
-    work = store.work_dir(job_id)
+    # Cada intento, en su carpeta: uno al que se dio por muerto puede seguir vivo, y al acabar borraba la del siguiente.
+    work = store.work_dir(job_id) / str(attempt)
+    work.mkdir(exist_ok=True)
     hb = _Heartbeat(job_id)
-    hb.start()
 
     def report(progress: float, message: str | None = None) -> None:
         hb.progress, hb.message = progress, message
@@ -128,8 +140,20 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
     ai_budget = None
     if spec.ai is not None and spec.ai.used_by(options.model_dump()):
         ai_budget, ctx.ai = _ai_client(settings, r, spec, owner, plan, job_id, ai_state)
+
+    def again() -> str:
+        """Otro intento, dentro de un rato. El sobre cifrado viaja igual que en el primer envío: nunca hay secretos en claro en
+        Valkey."""
+        if not patiently(lambda s: requeue(s, job_id, attempt)):
+            return "descartado"
+        celery_app.send_task("tools.tasks.run_job", args=[job_id, attempt + 1, sealed], queue=queue,
+                             countdown=10 * attempt, soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
+        _tally(queueguard.on_enqueue, r, queue)
+        return "reintento"
+
     started = time.monotonic()
     result = "ok"
+    hb.start()  # nada entre esto y el `finally` que lo para: un latido suelto haría pasar por vivo a un trabajo muerto
     try:
         with deadline():
             if stage is None:
@@ -139,43 +163,39 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
         if not outputs and spec.ai is None:
             raise ToolError(ErrorCode.CORRUPT_FILE, "sin resultado")
         described = [describe_output(Path(o["path"]), o.get("name"), o.get("note")) for o in outputs]
-        with session_scope() as s:
-            if not complete(s, job_id, attempt, described):
-                result = "descartado"
+        if not patiently(lambda s: complete(s, job_id, attempt, described)):
+            result = "descartado"
     except Handoff as step:
         # Sigue en otra cola con un intento nuevo: el intento no se pierde por cambiar de etapa.
-        with session_scope() as s:
-            moved = requeue(s, job_id, attempt, attempts=0, queue=step.queue, worker_group=step.group, stage=step.stage,
-                            message=step.message)
+        moved = patiently(lambda s: requeue(s, job_id, attempt, attempts=0, queue=step.queue, worker_group=step.group,
+                                            stage=step.stage, message=step.message))
         if moved:
             celery_app.send_task("tools.tasks.run_job", args=[job_id, 1, sealed if step.keep_secrets else ""], queue=step.queue,
                                  priority=priority,
                                  soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
-            queueguard.on_enqueue(r, step.queue)
+            _tally(queueguard.on_enqueue, r, step.queue)
         result = "etapa" if moved else "descartado"
     except (TimeUp, SoftTimeLimitExceeded):
-        with session_scope() as s:
-            fail(s, job_id, attempt, ErrorCode.TIMEOUT)
+        patiently(lambda s: fail(s, job_id, attempt, ErrorCode.TIMEOUT))
         result = "timeout"
     except ToolError as exc:
-        if exc.transient and attempt < MAX_ATTEMPTS:
-            with session_scope() as s:
-                again = requeue(s, job_id, attempt)
-            if again:
-                # El sobre cifrado viaja igual que en el primer envío: nunca hay secretos en claro en Valkey.
-                celery_app.send_task("tools.tasks.run_job", args=[job_id, attempt + 1, sealed], queue=queue,
-                                     countdown=10 * attempt, soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
-                queueguard.on_enqueue(r, queue)
-            result = "reintento" if again else "descartado"
+        full = exc.code in (ErrorCode.CORRUPT_FILE, ErrorCode.ENGINE_FAILED, ErrorCode.INTERNAL) and _disk_full(exc, store.root, job_id)
+        code = ErrorCode.DISK_FULL if full else exc.code
+        if (exc.transient or full) and attempt < MAX_ATTEMPTS:
+            result = again()
         else:
-            with session_scope() as s:
-                fail(s, job_id, attempt, exc.code, named_damage(exc.code, exc.detail, inputs))
-            result = exc.code
+            text = None if full else named_damage(code, exc.detail, inputs)
+            patiently(lambda s: fail(s, job_id, attempt, code, text))
+            result = code
     except Exception as exc:  # noqa: BLE001
+        full = _disk_full(exc, store.root, job_id)
+        if (full or isinstance(exc, (*OUTAGE, redis.RedisError))) and attempt < MAX_ATTEMPTS:
+            result = again()
+            return result
         # Un archivo roto que la herramienta no esperaba: la persona lo sabe y la traza queda en el registro (D-282).
-        code = ErrorCode.CORRUPT_FILE if is_damaged_input(exc) else ErrorCode.INTERNAL
-        with session_scope() as s:
-            ours = fail(s, job_id, attempt, code, named_damage(code, None, inputs) if code == ErrorCode.CORRUPT_FILE else None)
+        code = ErrorCode.DISK_FULL if full else ErrorCode.CORRUPT_FILE if is_damaged_input(exc) else ErrorCode.INTERNAL
+        text = named_damage(code, None, inputs) if code == ErrorCode.CORRUPT_FILE else None
+        ours = patiently(lambda s: fail(s, job_id, attempt, code, text))
         if ours:
             log.exception("archivo dañado" if code == ErrorCode.CORRUPT_FILE else "fallo inesperado", extra={"job_id": job_id, "tool": spec.slug_es})
         else:
@@ -185,17 +205,40 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
     finally:
         hb.stop_event.set()
         shutil.rmtree(work, ignore_errors=True)
+        with suppress(OSError):  # si otro intento está dentro, no está vacía
+            work.parent.rmdir()
         if result == "descartado" and _abandoned(job_id):
             store.remove_job(job_id)
         if result != "etapa":
-            disk.release(r, f"job:{job_id}")
+            _tally(disk.release, r, f"job:{job_id}")
         if ai_budget is not None and result not in ("etapa", "reintento"):
             try:
                 ai_budget.settle()
             except Exception:  # noqa: BLE001 - devolver la reserva no debe tapar el resultado
                 log.exception("no se ha podido devolver la reserva de IA", extra={"job_id": job_id})
-        queueguard.on_finish(r, queue, time.monotonic() - started)
+        _tally(queueguard.on_finish, r, queue, time.monotonic() - started)
     return result
+
+
+def _tally(action, *args) -> None:
+    """Contadores y reservas de Valkey: si no responde, mantenimiento los corrige. El trabajo no depende de ellos."""
+    try:
+        action(*args)
+    except redis.RedisError as exc:
+        log.warning("Valkey no responde", extra={"error": type(exc).__name__})
+
+
+def _disk_full(exc: BaseException, root: Path, job_id: str) -> bool:
+    """No es el archivo de la persona ni un fallo de la herramienta: no queda sitio, y puede que dentro de un rato sí."""
+    free = shutil.disk_usage(root).free
+    cause: BaseException | None = exc
+    full = free < DISK_FULL_BYTES
+    while cause is not None and not full:
+        full = isinstance(cause, OSError) and cause.errno in (errno.ENOSPC, errno.EDQUOT)
+        cause = cause.__cause__ or cause.__context__
+    if full:
+        log.error("sin espacio en disco", extra={"job_id": job_id, "free_mb": free // 1024 ** 2, "error": repr(exc)[:300]})
+    return full
 
 
 def _ai_client(settings, r, spec, owner, plan, job_id: str, state):
@@ -230,7 +273,15 @@ def _plan_of(session, job: Job) -> str:
 
 @celery_app.task(name="tools.tasks.run_job", acks_late=True)
 def run_job(job_id: str, attempt: int, sealed: str = "") -> str:
-    return execute(job_id, attempt, sealed)
+    try:
+        return execute(job_id, attempt, sealed)
+    except OUTAGE as exc:
+        # El mensaje vuelve a la cola. Dado por hecho, se perdía, y en unos segundos de corte los workers vaciaban la cola
+        # entera: todos esos trabajos esperaban 15 minutos a que mantenimiento los echara en falta. Si el corte llegó con el
+        # trabajo ya empezado, el mensaje repetido se descarta solo (`start_attempt`).
+        log.warning("base de datos caída: el trabajo vuelve a la cola", extra={"job_id": job_id})
+        time.sleep(OUTAGE_PAUSE)
+        raise Reject("base de datos caída", requeue=True) from exc
 
 
 @worker_init.connect

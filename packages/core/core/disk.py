@@ -58,6 +58,13 @@ def release(r, key: str) -> None:
     r.hdel(RESERVATIONS_KEY, key)
 
 
+def sync(r, live: set[str]) -> int:
+    """Suelta las reservas de lo que ya no está en marcha: si Valkey no respondía justo al acabar, se quedaban para siempre, y
+    sumadas acababan cerrando el servicio por «disco lleno»."""
+    dead = [k for k in r.hkeys(RESERVATIONS_KEY) if k not in live]
+    return r.hdel(RESERVATIONS_KEY, *dead) if dead else 0
+
+
 def transfer(r, old_keys: list[str], new_key: str) -> int:
     """Pasa las reservas de varias subidas a un trabajo."""
     total = 0

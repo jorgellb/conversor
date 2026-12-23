@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import delete, func, select, text
@@ -25,6 +25,8 @@ STALE_SECONDS = 180
 # cada media hora. Los que llevan secretos no se pueden reenviar y tardan más en darse por perdidos.
 QUEUED_LOST = timedelta(minutes=15)
 QUEUED_LOST_SECRETS = timedelta(hours=2)
+# Qué servidor de Valkey tenía las colas la última vez. Al reiniciarse vuelve sin ellas o con las de su última copia a disco.
+QUEUES_SERVER = "queues:server"
 # Registro de uso y de visitantes sin cuenta (política de privacidad).
 KEEP_DAYS = 90
 BATCH = 500
@@ -81,6 +83,10 @@ def cleanup_expired() -> dict:
             s.delete(share)
             counts["shares"] += 1
     counts["auth"] = _drop_expired_auth()
+    with session_scope() as s:
+        live = {f"job:{j}" for j in s.scalars(select(Job.id).where(Job.status.in_(("queued", "running"))))}
+        live |= set(s.scalars(select(Upload.id).where(Upload.state.in_(("uploading", "ready")))))
+    counts["reservations"] = disk.sync(r, live)
     # Solo recuentos: la traza de Celery con «succeeded» está en WARNING para que no salgan argumentos (12.4).
     log.info("cleanup_expired: %s", counts)
     return counts
@@ -116,7 +122,10 @@ def requeue_stale() -> int:
     registry = load_registry()
     n = 0
     limit = utcnow() - timedelta(seconds=STALE_SECONDS)
+    server, restarted = _restarted(r)
     with session_scope() as s:
+        # Antes que los que han muerto a medias: esos pasan a «en cola» aquí mismo y saldrían dos veces.
+        n += _requeue_lost(s, r, registry, restarted)
         for job in s.scalars(select(Job).where(Job.status == "running", Job.heartbeat_at < limit).with_for_update(skip_locked=True)).all():
             if job.attempts >= MAX_ATTEMPTS:
                 job.status = "failed"
@@ -146,30 +155,54 @@ def requeue_stale() -> int:
                 time_limit=spec.time_limit + 60,
             )
             n += 1
-        n += _requeue_lost(s, r, registry)
+    r.set(QUEUES_SERVER, server)
     with session_scope() as s:
         queueguard.sync(r, dict(s.execute(select(Job.queue, func.count()).where(Job.status == "queued").group_by(Job.queue)).all()))
     return n
 
 
-def _requeue_lost(s, r, registry) -> int:
+def _restarted(r) -> tuple[str, datetime | None]:
+    """Identidad del servidor de Valkey y, si no es el de la última vez, cuándo arrancó."""
+    info = r.info("server")
+    same = r.get(QUEUES_SERVER) == info["run_id"]
+    return info["run_id"], None if same else utcnow() - timedelta(seconds=int(info["uptime_in_seconds"]))
+
+
+def _messages(r, queues: set[str]) -> str:
+    """Los mensajes que esperan en esas colas y los que ya tiene un worker, en un solo texto: cada uno lleva a la vista el
+    identificador de su trabajo. Los que tienen los workers se miran dos veces, por si uno cambia de sitio mientras tanto."""
+    steps = celery_app.conf.broker_transport_options["priority_steps"]
+    held = r.hvals("unacked")
+    waiting = [m for q in queues for p in steps for m in r.lrange(f"{q}:{p}" if p else q, 0, -1)]
+    return "\n".join(held + waiting + r.hvals("unacked"))
+
+
+def _requeue_lost(s, r, registry, restarted: datetime | None = None) -> int:
     """Trabajos en cola cuyo mensaje se perdió: sin esto se quedaban así hasta caducar y la idempotencia impedía repetirlos
-    (D-277). Un duplicado no hace daño: `start_attempt` lo descarta. Los de solicitar-firmas los reenvía `signreq`."""
+    (D-277). Un duplicado no hace daño: `start_attempt` lo descarta. Los de solicitar-firmas los reenvía `signreq`.
+    Si Valkey se ha reiniciado, los de antes que ya no están en su cola se mandan sin esperar a echarlos en falta (D-369)."""
     n = 0
     since = func.coalesce(Job.heartbeat_at, Job.created_at)
     now = utcnow()
-    for job in s.scalars(select(Job).where(Job.status == "queued", since < now - QUEUED_LOST, Job.expires_at > now,
-                                           Job.owner_type != "request").with_for_update(skip_locked=True).limit(BATCH)).all():
+    before = max(now - QUEUED_LOST, restarted) if restarted else now - QUEUED_LOST
+    jobs = s.scalars(select(Job).where(Job.status == "queued", since < before, Job.expires_at > now,
+                                       Job.owner_type != "request").with_for_update(skip_locked=True).limit(BATCH)).all()
+    messages = _messages(r, {j.queue for j in jobs}) if restarted and jobs else ""
+    for job in jobs:
         spec = registry.get(job.tool)
         if spec is None:
             continue
+        waiting_since = job.heartbeat_at or job.created_at
+        lost = restarted is not None and waiting_since < restarted and str(job.id) not in messages
+        if not lost and waiting_since > now - QUEUED_LOST:
+            continue
         if job.has_secrets:
-            if (job.heartbeat_at or job.created_at) < now - QUEUED_LOST_SECRETS:
+            if lost or waiting_since < now - QUEUED_LOST_SECRETS:
                 _settle_ai(s, r, job)
                 job.status, job.error_code, job.finished_at = "failed", ErrorCode.WORKER_LOST, now
                 disk.release(r, f"job:{job.id}")
             continue
-        if not r.set(f"requeue:{job.id}:{job.attempts}", "1", nx=True, ex=1800):
+        if not r.set(f"requeue:{job.id}:{job.attempts}", "1", nx=not lost, ex=1800):
             continue
         celery_app.send_task("tools.tasks.run_job", args=[str(job.id), job.attempts + 1, ""], queue=job.queue,
                              priority=job.priority, soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
@@ -183,9 +216,13 @@ def disk_alert() -> bool:
     r = get_valkey()
     st = disk.status(r, Path(settings.FILESTORE_PATH), settings.DISK_MAX_USAGE_PERCENT, settings.DISK_MIN_FREE_GB)
     if st.guard_active and r.set("alert:disk", "1", nx=True, ex=3600):
-        send_mail(settings.SMTP_URL, settings.MAIL_FROM, settings.admin_emails,
-                  f"[{settings.APP_NAME}] Guarda de disco activa",
-                  f"Uso {st.usage_percent:.1f} %, libre {st.free / disk.GB:.1f} GB, reservado {st.reserved / disk.GB:.2f} GB.")
+        try:
+            send_mail(settings.SMTP_URL, settings.MAIL_FROM, settings.admin_emails,
+                      f"[{settings.APP_NAME}] Guarda de disco activa",
+                      f"Uso {st.usage_percent:.1f} %, libre {st.free / disk.GB:.1f} GB, reservado {st.reserved / disk.GB:.2f} GB.")
+        except Exception:
+            r.delete("alert:disk")  # si no ha salido, se intenta en la siguiente pasada y no dentro de una hora
+            raise
     return st.guard_active
 
 
