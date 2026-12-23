@@ -63,8 +63,9 @@ def pdf_pages(path: Path) -> int | None:
         return None
 
 
-def check_input(path: Path, name: str, ext: str) -> None:
-    """Lanza `ToolError` con el nombre del archivo si está vacío, cortado o sin páginas."""
+def check_input(path: Path, name: str, ext: str, repair: bool = False) -> None:
+    """Lanza `ToolError` con el nombre del archivo si está vacío, cortado o sin páginas. Con `repair`, un PDF sin páginas sigue
+    adelante: recuperarlas es el trabajo de reparar-pdf."""
     ext = (ext or Path(name).suffix.lstrip(".")).lower()
     if path.stat().st_size == 0:
         raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("file_empty", name))
@@ -76,18 +77,18 @@ def check_input(path: Path, name: str, ext: str) -> None:
             raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("file_damaged", name))
     elif ext == "pdf":
         pages = pdf_pages(path)
-        if pages == 0:
+        if pages == 0 and not repair:
             raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("pdf_no_pages", name))
         if pages is None:
             from tools.pdf.common import foreign_lock
 
             if foreign_lock(path):
-                raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("pdf_certificate", name))
+                raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, file_detail("pdf_certificate", name))
 
 
 def check_inputs(ctx) -> None:
     for inp in ctx.inputs:
-        check_input(inp.path, inp.name, inp.ext)
+        check_input(inp.path, inp.name, inp.ext, repair=ctx.tool == "reparar-pdf")
 
 
 def named_damage(code: str, detail: str | None, inputs, path: Path | None = None) -> str | None:

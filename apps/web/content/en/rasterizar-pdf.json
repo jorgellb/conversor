@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "Rasterise PDF turns every page into an image and rebuilds the document from them. The result looks the same in any reader and on any printer, because it no longer depends on fonts, transparencies or layers that each program interprets in its own way. It is also a way to deliver a file whose text cannot easily be selected or edited.",
-    "You choose the resolution in dots per inch: 144 dpi by default, from 10 to 300 without an account or with a free account, and up to 600 with the 24-hour pass. Quality, from 1 to 100%, controls the JPEG compression of each page; the default 75% gives a balanced file, and raising resolution or quality buys sharpness at the cost of size.",
+    "You choose the resolution in dots per inch: 144 dpi by default, from 10 to 300 without an account or with a free account, and up to 600 with the 24-hour pass. Quality, from 1 to 100%, controls the JPEG compression of each page; the default 75% gives a balanced file, and raising resolution or quality buys sharpness at the cost of size. A very large drawing or poster comes out at the highest resolution that fits (50 megapixels per page), always with its original page size.",
     "For colour you can leave pages unchanged, turn them grey or convert them to 1-bit black and white. The latter stores pages as lossless PNG and works very well for text-only documents, contracts or line drawings, but it turns photos into a pattern of dots.",
     "Bear in mind what is lost: the text is no longer searchable or selectable, and links, bookmarks and form fields stop working because each page is a single image. Visible comments are drawn into it. If you later need to search the text, run the result through OCR PDF."
   ],

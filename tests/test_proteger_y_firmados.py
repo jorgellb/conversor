@@ -135,7 +135,7 @@ def test_encrypted_for_a_certificate_is_not_damaged(make_ctx, tmp_path, arch):  
     for tool in ("desbloquear-pdf", "pdf-a-jpg", "comprimir-pdf"):
         with pytest.raises(ToolError) as err:
             check_inputs(make_ctx(tool, [locked], secrets={"contrasena": "x"}))
-        assert (err.value.code, err.value.detail) == (ErrorCode.CORRUPT_FILE, "pdf_certificate:Acta.pdf")
+        assert (err.value.code, err.value.detail) == (ErrorCode.UNSUPPORTED_FORMAT, "pdf_certificate:Acta.pdf")
     # Con contraseña normal sigue su camino, y cada herramienta la pide a su manera.
     check_inputs(make_ctx("pdf-a-jpg", [write(tmp_path / "b.pdf", encryption=Encryption(user="u", owner="d", R=6))]))
 
@@ -221,7 +221,7 @@ def test_the_job_shows_the_note_and_the_name(api, user_token, tus_upload, tmp_pa
     assert done["status"] == "succeeded", done
     assert "«Contrato.pdf» lleva una firma digital" in json.dumps(done, ensure_ascii=False)
     failed = job("desbloquear-pdf", [certified(tmp_path / "Acta.pdf", arch)], {"contrasena": "x"})
-    assert failed["error"]["code"] == "CORRUPT_FILE" and "certificado" in failed["error"]["message"]
+    assert failed["error"]["code"] == "UNSUPPORTED_FORMAT" and "certificado" in failed["error"]["message"]
     pair = [write(tmp_path / f"{n}.pdf", encryption=Encryption(user=n, owner="o", allow=Permissions(), R=6)) for n in ("uno", "dos")]
     failed = job("desbloquear-pdf", pair, {"contrasena": "uno"})
     assert failed["error"]["code"] == "WRONG_PASSWORD" and "«dos.pdf»" in failed["error"]["message"]

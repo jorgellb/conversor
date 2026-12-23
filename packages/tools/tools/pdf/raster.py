@@ -29,13 +29,25 @@ def open_doc(path, password: str | None = None):
     return doc
 
 
-def render(doc, index: int, dpi: float, max_pixels: int, draw_annots: bool = True) -> Image.Image:
-    """Página `index` de un `pypdfium2.PdfDocument` a `dpi`, tal como se ve, con el límite de píxeles (12.3)."""
+def page_size(doc, index: int) -> tuple[float, float]:
+    """Ancho y alto en puntos de la página tal como se ve (con su recorte y su giro)."""
+    page = doc[index]
+    try:
+        return page.get_size()
+    finally:
+        page.close()
+
+
+def render(doc, index: int, dpi: float, max_pixels: int, draw_annots: bool = True, fit: bool = False) -> Image.Image:
+    """Página `index` de un `pypdfium2.PdfDocument` a `dpi`, tal como se ve, con el límite de píxeles (12.3). Una hoja muy
+    grande da error o, con `fit`, sale a la mayor resolución que cabe."""
     page = doc[index]
     try:
         w, h = page.get_size()
         scale = dpi / 72
-        if w * scale * h * scale > max_pixels:
+        if w * scale * h * scale > max_pixels and fit:
+            scale *= (max_pixels / (w * scale * h * scale)) ** 0.5
+        elif w * scale * h * scale > max_pixels:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"Página {index + 1}: demasiados píxeles a {dpi:g} ppp")
         return page.render(scale=scale, draw_annots=draw_annots, may_draw_forms=draw_annots).to_pil()
     finally:

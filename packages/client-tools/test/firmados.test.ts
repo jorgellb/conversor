@@ -38,7 +38,7 @@ describe("PDF con firma digital (D-370)", () => {
 
 describe("PDF cifrado con un certificado (D-370)", () => {
   const locked = { name: "Acta.pdf", bytes: fixture("cifrado-certificado.pdf") };
-  const certificate = { code: "CORRUPT_FILE", message: "pdf_certificate:Acta.pdf" };
+  const certificate = { code: "UNSUPPORTED_FORMAT", message: "pdf_certificate:Acta.pdf" };
 
   it("lo dice, en vez de «dañado» o de pedir una contraseña que no existe", async () => {
     await expect(runClientTool("girar-pdf", [locked], { angulo: "90", paginas: "todas" })).rejects.toMatchObject(

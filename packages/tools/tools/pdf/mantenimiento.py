@@ -13,7 +13,7 @@ from pikepdf import Name
 
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
-from tools.pdf import raster
+from tools.pdf import muestras, raster
 from tools.pdf.common import open_pdf, with_batch_zip
 
 # --- reparar-pdf -------------------------------------------------------------------------------------------------
@@ -44,6 +44,17 @@ def _notes(ctx: ToolContext) -> dict[str, str]:
     return NOTES.get(ctx.locale, NOTES["es"])
 
 
+def _same_pages(sizes: list[tuple[float, float]]):
+    """Cada imagen ocupa una hoja del tamaño de la suya (en puntos), a la resolución que haya salido."""
+    left = iter(sizes)
+
+    def layout(width_px, height_px, dpi):
+        width, height = next(left)
+        return width, height, width, height
+
+    return layout
+
+
 def _repair_one(ctx: ToolContext, src: Path, dst: Path) -> str:
     """Orden de intentos de A.5: qpdf y pikepdf, PDFium, y por último rasterizar las páginas legibles."""
     try:
@@ -51,6 +62,8 @@ def _repair_one(ctx: ToolContext, src: Path, dst: Path) -> str:
             pages = len(pdf.pages)
             if pages > ctx.plan.pdf_pages:
                 raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{pages}>{ctx.plan.pdf_pages}")
+            if not pages:
+                raise ValueError("qpdf no encuentra ninguna página")
             pdf.save(dst)
         with pikepdf.open(dst, attempt_recovery=False):
             pass
@@ -64,11 +77,13 @@ def _repair_one(ctx: ToolContext, src: Path, dst: Path) -> str:
     try:
         doc = raster.open_doc(src)
     except Exception as exc:  # noqa: BLE001
-        raise ToolError(ErrorCode.CORRUPT_FILE, "Ningún método puede leer el archivo") from exc
+        raise ToolError(ErrorCode.CORRUPT_FILE, "repair_failed") from exc
     try:
         total = len(doc)
         if total > ctx.plan.pdf_pages:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{total} páginas")
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{total}>{ctx.plan.pdf_pages}")
+        if not total:
+            raise ToolError(ErrorCode.CORRUPT_FILE, "repair_failed")
         try:
             doc.save(str(dst))
             with pikepdf.open(dst, attempt_recovery=False):
@@ -76,10 +91,11 @@ def _repair_one(ctx: ToolContext, src: Path, dst: Path) -> str:
             return _notes(ctx)["pdfium"].format(pages=total)
         except Exception:  # noqa: BLE001 - último recurso
             pass
-        images, lost = [], []
+        images, sizes, lost = [], [], []
         for i in range(total):
             try:
-                img = raster.render(doc, i, 150, ctx.settings.RENDER_MAX_PIXELS).convert("RGB")
+                img = raster.render(doc, i, 150, ctx.settings.RENDER_MAX_PIXELS, fit=True).convert("RGB")
+                sizes.append(raster.page_size(doc, i))
             except ToolError:
                 raise
             except Exception:  # noqa: BLE001 - página ilegible
@@ -89,8 +105,8 @@ def _repair_one(ctx: ToolContext, src: Path, dst: Path) -> str:
             img.save(buf, format="JPEG", quality=85)
             images.append(buf.getvalue())
         if not images:
-            raise ToolError(ErrorCode.CORRUPT_FILE, "Ninguna página legible")
-        dst.write_bytes(img2pdf.convert(images, layout_fun=img2pdf.get_fixed_dpi_layout_fun((150, 150))))
+            raise ToolError(ErrorCode.CORRUPT_FILE, "repair_failed")
+        dst.write_bytes(img2pdf.convert(images, layout_fun=_same_pages(sizes)))
         note = _notes(ctx)["raster"].format(done=len(images), total=total)
         if lost:
             note += _notes(ctx)["lost"].format(pages=", ".join(map(str, lost)))
@@ -156,13 +172,15 @@ def _images(page: pikepdf.Page):
 
 
 def _encode(xobj: pikepdf.Stream, formato: str) -> tuple[bytes, str]:
-    filters = xobj.get("/Filter")
-    if formato == "original" and (filters == Name.DCTDecode or (isinstance(filters, pikepdf.Array) and list(filters) == [Name.DCTDecode])):
-        return xobj.read_raw_bytes(), "jpg"  # JPEG tal cual
-    img = pikepdf.PdfImage(xobj).as_pil_image()
+    if formato == "original" and muestras.filters_of(xobj) == ["/DCTDecode"]:
+        if muestras.is_cmyk(xobj.get("/ColorSpace")):
+            return muestras.print_jpeg(xobj), "jpg"
+        if "/Decode" not in xobj:
+            return xobj.read_raw_bytes(), "jpg"  # JPEG tal cual
+    img = muestras.with_alpha(xobj, muestras.shown(xobj))
     buf = io.BytesIO()
     if formato == "jpg":
-        img.convert("L" if img.mode in ("1", "L", "LA") else "RGB").save(buf, format="JPEG", quality=90)
+        muestras.on_white(img).save(buf, format="JPEG", quality=90)
         return buf.getvalue(), "jpg"
     img.save(buf, format="PNG", optimize=True)
     return buf.getvalue(), "png"
@@ -193,7 +211,7 @@ def run_extract_images(ctx: ToolContext) -> list[dict]:
                         hashes.add(digest)
                     try:
                         data, ext = _encode(xobj, o.formato)
-                    except Exception:  # noqa: BLE001 - JBIG2 u otros códecs que Pillow no lee
+                    except Exception:  # noqa: BLE001 - dañada, o con un códec que nadie lee
                         skipped += 1
                         continue
                     count += 1
@@ -227,9 +245,10 @@ def run_rasterize(ctx: ToolContext) -> list[dict]:
         doc = raster.open_doc(inp.path)
         try:
             images = []
+            sizes = [raster.page_size(doc, i) for i in range(len(doc))]
             for i in range(len(doc)):
                 ctx.report((n + i / max(1, len(doc))) / len(ctx.inputs), None)
-                img = raster.render(doc, i, o.dpi, ctx.settings.RENDER_MAX_PIXELS)
+                img = raster.render(doc, i, o.dpi, ctx.settings.RENDER_MAX_PIXELS, fit=True)
                 buf = io.BytesIO()
                 if o.color == "bn":
                     img.convert("L").convert("1").save(buf, format="PNG", optimize=True)
@@ -238,6 +257,6 @@ def run_rasterize(ctx: ToolContext) -> list[dict]:
                 images.append(buf.getvalue())
         finally:
             doc.close()
-        dst.write_bytes(img2pdf.convert(images, layout_fun=img2pdf.get_fixed_dpi_layout_fun((o.dpi, o.dpi))))
+        dst.write_bytes(img2pdf.convert(images, layout_fun=_same_pages(sizes)))
         outputs.append({"path": str(dst), "name": name})
     return with_batch_zip(ctx, outputs, "pdf-rasterizados.zip")

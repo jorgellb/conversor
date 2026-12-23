@@ -8,12 +8,14 @@ from pikepdf import Name
 
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
+from tools.pdf import muestras
 from tools.pdf.common import open_pdf, with_batch_zip
 
 LABELS = {"/Title": "Título", "/Author": "Autor", "/Subject": "Asunto", "/Keywords": "Palabras clave", "/Creator": "Creador",
-          "/Producer": "Productor", "/CreationDate": "Fecha de creación", "/ModDate": "Fecha de modificación"}
+          "/Producer": "Productor", "/CreationDate": "Fecha de creación", "/ModDate": "Fecha de modificación",
+          "photos": "datos de las fotos (cámara, fecha y lugar)"}
 LABELS_EN = {"/Title": "Title", "/Author": "Author", "/Subject": "Subject", "/Keywords": "Keywords", "/Creator": "Creator",
-             "/Producer": "Producer", "/CreationDate": "Creation date", "/ModDate": "Modification date"}
+             "/Producer": "Producer", "/CreationDate": "Creation date", "/ModDate": "Modification date", "photos": "photo data (camera, date and place)"}
 
 # Avisos del resultado en el idioma de la página (D-42, D-54 y D-151).
 NOTES = {
@@ -57,7 +59,8 @@ def run_edit(ctx: ToolContext) -> list[dict]:
 
 
 def run_remove(ctx: ToolContext) -> list[dict]:
-    """Quita el diccionario Info, el XMP del documento y de las páginas y los datos privados de programas (PieceInfo)."""
+    """Quita el diccionario Info, el XMP y los datos privados de programas (PieceInfo) de todo el documento, y el EXIF, el
+    XMP y el IPTC de las fotos JPEG, que siguen byte a byte."""
     outputs = []
     for inp in ctx.inputs:
         name = derived_name(inp.name, "-sin-metadatos", "pdf")
@@ -70,12 +73,23 @@ def run_remove(ctx: ToolContext) -> list[dict]:
             if isinstance(info, pikepdf.Dictionary):
                 removed += [labels.get(str(k), str(k).lstrip("/")) for k in info.keys()]
                 del pdf.trailer["/Info"]
-            for holder in [pdf.Root, *[p.obj for p in pdf.pages]]:
-                for key in ("/Metadata", "/PieceInfo"):
-                    if key in holder:
-                        if key == "/Metadata" and "XMP" not in removed:
-                            removed.append("XMP")
-                        del holder[key]
+            photos = False
+            for holder in pdf.objects:
+                if not isinstance(holder, (pikepdf.Dictionary, pikepdf.Stream)):
+                    continue
+                if isinstance(holder.get("/Metadata"), pikepdf.Stream):
+                    if "XMP" not in removed:
+                        removed.append("XMP")
+                    del holder["/Metadata"]
+                if "/PieceInfo" in holder:
+                    del holder["/PieceInfo"]
+                if isinstance(holder, pikepdf.Stream) and muestras.filters_of(holder) == ["/DCTDecode"]:
+                    clean = muestras.strip_jpeg(holder.read_raw_bytes())
+                    if clean:
+                        holder.write(clean, filter=Name.DCTDecode, decode_parms=holder.get("/DecodeParms"))
+                        photos = True
+            if photos:
+                removed.append(labels["photos"])
             pdf.save(dst, fix_metadata_version=False)
         note = notes["removed"].format(items=", ".join(removed)) if removed else notes["none"]
         outputs.append({"path": str(dst), "name": name, "note": note})

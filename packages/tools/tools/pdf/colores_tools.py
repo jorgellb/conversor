@@ -63,7 +63,7 @@ def run_gray(ctx: ToolContext) -> list[dict]:
                 doc = raster.open_doc(inp.path)
                 try:
                     for i in raster_pages:
-                        img = raster.render(doc, i, GRAY_DPI, ctx.settings.RENDER_MAX_PIXELS, draw_annots=False).convert("L")
+                        img = raster.render(doc, i, GRAY_DPI, ctx.settings.RENDER_MAX_PIXELS, draw_annots=False, fit=True).convert("L")
                         raster.replace_with_image(pdf, pdf.pages[i], img)
                 finally:
                     doc.close()

@@ -173,7 +173,7 @@ export async function loadPdf(
     doc.getPageCount();
   } catch (err) {
     const text = String((err as Error)?.message);
-    if (foreignLock(file.bytes)) throw new ToolError("CORRUPT_FILE", `pdf_certificate:${file.name}`);
+    if (foreignLock(file.bytes)) throw new ToolError("UNSUPPORTED_FORMAT", `pdf_certificate:${file.name}`);
     if (!password && (err instanceof EncryptedPDFError || /encrypt|password/i.test(text))) {
       // Solo con contraseña de permisos se abre sin ninguna, como en cualquier lector (y como en el servidor, D-198).
       try {

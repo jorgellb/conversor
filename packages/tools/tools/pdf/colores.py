@@ -18,6 +18,8 @@ import pikepdf
 from pikepdf import Name, Operator
 from PIL import Image, ImageOps
 
+from tools.pdf import muestras
+
 RGB = tuple[float, float, float]
 DEVICE = {"/DeviceGray": "gray", "/G": "gray", "/DeviceRGB": "rgb", "/RGB": "rgb", "/DeviceCMYK": "cmyk", "/CMYK": "cmyk"}
 OPS_FILL = {"g": "gray", "rg": "rgb", "k": "cmyk"}
@@ -190,16 +192,26 @@ class Rewriter:
             return True
         start = len(self.reasons)
         try:
-            pil = pikepdf.PdfImage(xobj).as_pil_image()
-        except Exception:  # noqa: BLE001 - JBIG2, JPX sin códec, espacios exóticos
+            pil = muestras.shown(xobj)
+        except Exception:  # noqa: BLE001 - dañada, o con un códec que nadie lee
             self.reasons.append("imagen que no se puede decodificar")
             self._remember(xobj, start)
             return False
+        if self.images == "gris" and pil.mode in ("1", "L", "I;16") and "/Mask" not in xobj:
+            return True  # ya es gris: volver a guardarla solo le quitaría calidad
+        if isinstance(xobj.get("/Mask"), pikepdf.Array):
+            # El color que hace de transparente cambia con los demás: pasa a ser una máscara de verdad.
+            if "A" in pil.getbands():
+                alpha = pil.getchannel("A")
+                xobj.SMask = self.pdf.make_stream(zlib.compress(alpha.tobytes(), 9), Type=Name.XObject, Subtype=Name.Image,
+                                                  Width=alpha.width, Height=alpha.height, ColorSpace=Name.DeviceGray,
+                                                  BitsPerComponent=8, Filter=Name.FlateDecode)
+            del xobj["/Mask"]
         if self.images == "gris":
             out = pil.convert("L")
         else:
             out = ImageOps.invert(pil.convert("L" if pil.mode in ("1", "L", "LA", "I", "I;16") else "RGB"))
-        jpeg = xobj.get("/Filter") == Name.DCTDecode
+        jpeg = bool({"/DCTDecode", "/JPXDecode"} & set(muestras.filters_of(xobj)))  # una foto en Flate pesaría diez veces más
         if jpeg:
             buf = io.BytesIO()
             out.save(buf, format="JPEG", quality=90)

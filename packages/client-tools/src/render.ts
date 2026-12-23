@@ -60,7 +60,7 @@ export async function openPdfFile<D extends RenderDoc>(
     doc = await renderer.open(file.bytes, password);
   } catch (err) {
     if (!(err instanceof ToolError)) throw err;
-    if (foreignLock(file.bytes)) throw new ToolError("CORRUPT_FILE", `pdf_certificate:${file.name}`);
+    if (foreignLock(file.bytes)) throw new ToolError("UNSUPPORTED_FORMAT", `pdf_certificate:${file.name}`);
     if (err.code === "CORRUPT_FILE") throw new ToolError("CORRUPT_FILE", `pdf_damaged:${file.name}`);
     if (err.code === "PASSWORD_REQUIRED" || err.code === "WRONG_PASSWORD") throw new ToolError(err.code, file.name);
     throw err;

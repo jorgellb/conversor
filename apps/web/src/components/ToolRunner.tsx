@@ -162,7 +162,7 @@ const FOLLOW_UPS_SHOWN = 12;
 const PLAN_LIMITS = new Set(["QUOTA_EXCEEDED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "LIMIT_EXCEEDED"]);
 
 /** «Archivo dañado» que reparar-pdf no arregla: uno vacío o una imagen que no se puede leer (client-tools, inputs.ts). */
-const UNREPAIRABLE = /^(file_empty|file_damaged|pdf_certificate):/;
+const UNREPAIRABLE = /^(file_empty|file_damaged):/;
 
 /** Tarea terminada del servidor → lo que enseña la página. */
 function stateOf(job: JobView, inputSize: number): State {
