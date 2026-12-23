@@ -63,9 +63,10 @@ const BookletPreview = dynamic(() => optional(() => import("./extras/BookletPrev
 const CropPicker = dynamic(() => optional(() => import("./extras/CropPicker").then((m) => m.CropPicker)), {
   loading: () => null,
 });
-// Su línea está desde el principio: con varios archivos, empujaba las filas de debajo.
+// Su línea está desde el principio y con el mismo alto que tendrá (`min-h-6` en MailShare): con varios archivos, empujaba las
+// filas de debajo.
 const MailShare = dynamic(() => optional(() => import("./extras/MailShare").then((m) => m.MailShare)), {
-  loading: () => <div className="h-5 w-full" />,
+  loading: () => <div className="h-6 w-full" />,
 });
 const LinkShare = dynamic(() => optional(() => import("./extras/LinkShare").then((m) => m.LinkShare)), {
   loading: () => null,

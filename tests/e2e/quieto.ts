@@ -10,11 +10,11 @@ export async function watchSpots(page: Page, selector: string) {
   await page.addInitScript((sel: string) => {
     const seen: Spots = {};
     (window as unknown as { __spots: Spots }).__spots = seen;
-    // Un píxel no es moverse: a mitad de píxel, WebKit redondea el mismo sitio unas veces arriba y otras abajo. Se compara
-    // con el último sitio apuntado, no con el fotograma anterior: así tampoco se escapa un movimiento lento.
+    // Con decimales y medio píxel de margen: redondear antes de comparar da por movido lo que está a mitad de píxel. Se
+    // compara con el último sitio apuntado, no con el fotograma anterior: así tampoco se escapa un movimiento lento.
     const note = (list: string[], x: number, y: number) => {
       const [lastX, lastY] = (list[list.length - 1] ?? "NaN,NaN").split(",").map(Number);
-      if (!(Math.abs(x - lastX) <= 1 && Math.abs(y - lastY) <= 1)) list.push(`${Math.round(x)},${Math.round(y)}`);
+      if (!(Math.abs(x - lastX) <= 0.5 && Math.abs(y - lastY) <= 0.5)) list.push(`${x.toFixed(2)},${y.toFixed(2)}`);
     };
     const frame = () => {
       for (const el of document.querySelectorAll<HTMLElement>(sel)) {

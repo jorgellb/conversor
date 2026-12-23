@@ -73,7 +73,8 @@ export function MailShare({ jobId, position }: { jobId: string; position: number
 
   return (
     <details className="w-full" onToggle={(e) => e.currentTarget.open && void load()}>
-      <summary className="cursor-pointer text-sm font-medium">{t("title")}</summary>
+      {/* El alto del hueco que la espera en ToolRunner: sin fijarlo depende de la letra de la flecha, y movía las filas de debajo. */}
+      <summary className="min-h-6 cursor-pointer text-sm font-medium">{t("title")}</summary>
       <form
         className="mt-2 flex flex-col gap-2"
         onSubmit={(e) => {
