@@ -18,6 +18,10 @@
       "a": "Yes. If most figures use a decimal comma, such as 12,5 or 1.234,56, they are read that way; if they use a point, such as 12.5, they are read with a point."
     },
     {
+      "q": "What if there is a title above the table?",
+      "a": "Bank statements and many exported lists have one. Title lines and blank lines are skipped, field names come from the header row, and the result tells you which row that was. If you choose the rows layout, everything is kept."
+    },
+    {
       "q": "What if a row has fewer columns?",
       "a": "The missing ones are filled with null (or empty text if you do not convert types), so every object has the same keys."
     },

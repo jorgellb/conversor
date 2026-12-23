@@ -515,13 +515,14 @@ def _column(header: list[str], names: tuple[str, ...], chosen: str) -> int | Non
 
 
 def read_csv_points(ctx: ToolContext, path: Path, budget: Budget) -> tuple[list[Feature], list[str]]:
-    from tools.utils.datos import read_csv
+    from tools.utils.datos import read_csv, table_start
 
     t = NOTES.get(ctx.locale, NOTES["es"])
     o = ctx.options
     rows, _codec, _sep = read_csv(ctx, path, "auto")
     if not rows:
         raise ToolError(ErrorCode.CORRUPT_FILE, "CSV vacío")
+    rows = rows[table_start(rows):]
     header = rows[0]
     lat_i, lon_i = _column(header, LAT_NAMES, o.columna_latitud), _column(header, LON_NAMES, o.columna_longitud)
     if lat_i is None or lon_i is None:

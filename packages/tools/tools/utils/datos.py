@@ -37,6 +37,7 @@ NOTES = {
     "es": {
         "detected": "Codificación detectada: {enc}; separador: {sep}.",
         "fixed": "{n} secuencia(s) con letras mal convertidas («Ã±», «Ã©»…) corregidas.",
+        "above": "El encabezado está en la fila {n}; lo que hay encima no se ha incluido.",
         "nothing": "El archivo ya estaba bien en UTF-8: solo se ha normalizado la salida.",
         "formulas": "{n} fórmula(s) sin valor calculado guardado salen vacías: abre el libro en Excel o LibreOffice, guárdalo y vuelve a convertirlo.",
         "lossy": "{n} carácter(es) que no existen en Windows-1252 se han cambiado por «?».",
@@ -50,6 +51,7 @@ NOTES = {
     "en": {
         "detected": "Encoding detected: {enc}; separator: {sep}.",
         "fixed": "{n} sequence(s) of mis-converted letters (“Ã±”, “Ã©”…) fixed.",
+        "above": "The header is on row {n}; what is above it has been left out.",
         "nothing": "The file was already valid UTF-8: only the output was normalised.",
         "formulas": "{n} formula(s) with no saved calculated value come out empty: open the workbook in Excel or LibreOffice, save it and convert it again.",
         "lossy": "{n} character(s) that do not exist in Windows-1252 were replaced with “?”.",
@@ -261,20 +263,43 @@ def fix_mojibake(text: str) -> tuple[str, int]:
 
 
 def sniff_separator(text: str) -> str:
-    """El separador con el que el encabezado tiene más de una columna y más filas tienen ese mismo número de campos (con
-    las comillas del CSV). `csv.Sniffer` elegía la coma en un CSV español con «;» y decimales con coma (D-220)."""
+    """El separador con el que más filas tienen el mismo número de campos (con las comillas del CSV) y, a igualdad, el que da
+    más columnas. `csv.Sniffer` elegía la coma en un CSV español con «;» y decimales con coma (D-220), y mirar solo la primera
+    línea fallaba en los extractos de banco, que llevan un título encima del encabezado (D-380)."""
     lines = [line for line in text[:65536].splitlines()[:50] if line.strip()]
-    if not lines:
-        return ","
     best, best_key = ",", None
     for order, sep in enumerate((";", "\t", ",", "|")):
-        counts = [len(row) for row in csv.reader(lines, delimiter=sep)]
-        header = counts[0]
-        same = sum(1 for c in counts if c == header) / len(counts)
-        key = (header > 1, round(same, 2), header if same >= 0.5 else 0, -order)
+        parsed = list(csv.reader(lines, delimiter=sep))
+        width, rows = _usual_width(parsed)
+        if width == 1 or (rows * 2 < len(parsed) and (rows < 2 or width == 2)):
+            continue  # un «;» suelto en un texto de una columna no es un separador
+        key = (round(rows / len(parsed), 2), width, -order)
         if best_key is None or key > best_key:
             best, best_key = sep, key
-    return best if best_key and best_key[0] else ","
+    return best
+
+
+def _usual_width(rows) -> tuple[int, int]:
+    """(número de campos más repetido entre las filas de más de uno, cuántas filas lo tienen)."""
+    counts = Counter(len(row) for row in rows if len(row) > 1)
+    return max(counts.items(), key=lambda c: (c[1], c[0])) if counts else (1, 0)
+
+
+def table_start(rows: list[list]) -> int:
+    """Dónde está el encabezado: después de las líneas en blanco y de las de título («Extracto de cuenta…», «Titular: …») que
+    los bancos y muchos programas ponen encima de la tabla. Si no hay una tabla clara, la primera fila con datos."""
+    def filled(row) -> int:
+        return sum(1 for v in row if v is not None and str(v).strip())
+
+    first = next((i for i, row in enumerate(rows) if filled(row)), 0)
+    width, _ = _usual_width(rows[:200])
+    for i, row in enumerate(rows[first:first + 20], first):
+        n = filled(row)
+        # Una fila corta es de título si no llega a la mitad de la tabla; una rellena («Movimientos;;;»), si solo tiene un dato.
+        title = n <= width / 2 if len(row) < width else n <= 1 and width > 2
+        if not title:
+            return i
+    return first
 
 
 def read_csv(ctx: ToolContext, path: Path, separador: str = "auto") -> tuple[list[list[str]], str, str]:
@@ -284,6 +309,11 @@ def read_csv(ctx: ToolContext, path: Path, separador: str = "auto") -> tuple[lis
         text = text[declared.end():]
     sep = SEPARATOR.get(separador) or (declared.group(1) if declared else sniff_separator(text))
     rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=sep))
+    if re.search(rf"{re.escape(sep)} +\"", text):
+        # «Ana, "hola, qué tal"»: con un espacio delante, las comillas no se reconocen y la celda se parte (D-380).
+        spaced = list(csv.reader(io.StringIO(text, newline=""), delimiter=sep, skipinitialspace=True))
+        if _usual_width(spaced)[1] > _usual_width(rows)[1] or len({len(r) for r in spaced}) < len({len(r) for r in rows}):
+            rows = spaced
     while rows and not any(cell.strip() for cell in rows[-1]):
         rows.pop()
     return rows, codec, sep
@@ -1004,13 +1034,17 @@ def _excel_a_json(ctx: ToolContext, inp) -> dict:
     o, t = ctx.options, _t(ctx)
     sheets, missing = sheet_rows(inp.path, o.hojas)
 
+    above = 0
+
     def shape(rows: list[list]):
+        nonlocal above
         rows = [[json_value(v) for v in row] for row in rows]
         if o.forma == "filas" or not rows:
             return rows
-        while rows and all(v is None for v in rows[0]):
-            rows.pop(0)  # la primera fila con datos da las claves
-        if not rows:
+        start = table_start(rows)
+        above = above or (start + 1 if start else 0)
+        rows = rows[start:]  # el encabezado da las claves
+        if all(v is None for v in rows[0]):
             return []
         keys = keys_of(rows[0])
         return [dict(zip(keys, row)) for row in rows[1:]]
@@ -1019,7 +1053,10 @@ def _excel_a_json(ctx: ToolContext, inp) -> dict:
     name = derived_name(inp.name, "", "json")
     dst = ctx.output(name)
     write_json(dst, data)
-    return {"path": str(dst), "name": name, "note": t["formulas"].format(n=missing) if missing else None}
+    notes = [t["formulas"].format(n=missing)] if missing else []
+    if above:
+        notes.append(t["above"].format(n=above))
+    return {"path": str(dst), "name": name, "note": " ".join(notes) or None}
 
 
 def _arreglar(ctx: ToolContext, inp) -> dict:
@@ -1043,6 +1080,8 @@ def _arreglar(ctx: ToolContext, inp) -> dict:
 def _csv_a_json(ctx: ToolContext, inp) -> dict:
     o, t = ctx.options, _t(ctx)
     rows, codec, sep = read_csv(ctx, inp.path, o.separador)
+    skipped = table_start(rows) if o.forma != "filas" else 0
+    rows = rows[skipped:]
     decimal, clear = _decimal_of(rows[1:], sep)
 
     def typed(v: str):
@@ -1067,7 +1106,8 @@ def _csv_a_json(ctx: ToolContext, inp) -> dict:
     dst = ctx.output(name)
     # Un objeto por línea dentro de la lista: se escribe a medida que se lee, con el tope de salida.
     write_capped(dst, _batched(_json_array(items)))
-    return {"path": str(dst), "name": name, "note": t["detected"].format(enc=LABELS.get(codec, codec), sep=SEP_NAMES.get(sep, sep))}
+    note = t["detected"].format(enc=LABELS.get(codec, codec), sep=SEP_NAMES.get(sep, sep))
+    return {"path": str(dst), "name": name, "note": f"{note} {t['above'].format(n=skipped + 1)}" if skipped else note}
 
 
 def _json_array(items):

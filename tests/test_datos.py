@@ -492,3 +492,71 @@ def test_excel_unicode_text_is_accepted(make_ctx, tmp_path):
     assert matches(detect(path, "txt"), "txt", ("csv", "txt"))
     data = json.loads(_out(run("csv-a-json", make_ctx("csv-a-json", [path]))).read_text())
     assert data == [{"Nombre": "Peña", "Año": 1990}]
+
+
+BANK = ("Extracto de cuenta ES12 3456\nTitular:;Ana Núñez\n\nFecha;Concepto;Importe;Saldo\n01/12/2026;Compra, tienda;-12,50;1.234,56\n"
+        "02/12/2026;Nómina;1.500,00;2.734,56\n")
+
+
+def test_a_bank_statement_with_a_title_above_the_table(make_ctx, tmp_path):
+    """D-380: solo se miraba la primera línea, que no lleva separador, y las filas se partían por la coma decimal."""
+    src = tmp_path / "extracto.csv"
+    src.write_text(BANK, encoding="utf-8")
+    out = run("csv-a-json", make_ctx("csv-a-json", [src]))
+    assert json.loads(Path(out[0]["path"]).read_text("utf-8")) == [
+        {"Fecha": "01/12/2026", "Concepto": "Compra, tienda", "Importe": -12.5, "Saldo": 1234.56},
+        {"Fecha": "02/12/2026", "Concepto": "Nómina", "Importe": 1500, "Saldo": 2734.56}]
+    assert "El encabezado está en la fila 4" in out[0]["note"]
+    # En Excel y como filas se conserva todo, también el título.
+    out = run("csv-a-xlsx", make_ctx("csv-a-xlsx", [src]))
+    import openpyxl
+
+    rows = [[c for c in r if c is not None] for r in openpyxl.load_workbook(out[0]["path"]).active.iter_rows(values_only=True)]
+    assert rows[0] == ["Extracto de cuenta ES12 3456"] and rows[4] == ["01/12/2026", "Compra, tienda", -12.5, 1234.56]
+    out = run("csv-a-json", make_ctx("csv-a-json", [src], {"forma": "filas"}))
+    assert json.loads(Path(out[0]["path"]).read_text("utf-8"))[0] == ["Extracto de cuenta ES12 3456"] and "fila 4" not in out[0]["note"]
+
+
+def test_excel_to_json_takes_the_header_below_the_title(make_ctx, tmp_path):
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    for row in (["Ventas de diciembre"], [], ["Tienda", "Mes", "Total"], ["León", "12", 5], ["Ávila", "12", 7]):
+        wb.active.append(row)
+    src = tmp_path / "ventas.xlsx"
+    wb.save(src)
+    out = run("excel-a-json", make_ctx("excel-a-json", [src]))
+    assert json.loads(Path(out[0]["path"]).read_text("utf-8")) == [{"Tienda": "León", "Mes": "12", "Total": 5}, {"Tienda": "Ávila", "Mes": "12", "Total": 7}]
+    assert "fila 3" in out[0]["note"]
+
+
+@pytest.mark.parametrize(("text", "sep", "first", "start"), [
+    (BANK, ";", ["Extracto de cuenta ES12 3456"], 3),
+    ("Movimientos;;;\n;;;\nFecha;Concepto;Importe;Saldo\n1;a, b;-12,50;3,5\n2;c;1,00;4,5\n", ";", ["Movimientos", "", "", ""], 2),
+    ("Clientes, diciembre\nNombre;Ciudad;Total\nAna;León;12,5\nLuis;Ávila;13,5\n", ";", ["Clientes, diciembre"], 1),
+    ("\n\na,b\n1,2\n", ",", [], 2),
+    ("nombre;\nAna;600\nLuis;601\n", ";", ["nombre", ""], 0),  # un encabezado con una casilla vacía no es un título
+    ("correo\nana@ejemplo.test\n", ",", ["correo"], 0),
+    ("frase\nHola; Ana\nAdiós\nHasta luego\n", ",", ["frase"], 0),  # un «;» suelto no es un separador
+    ('nombre, nota\n"Ana", "hola, qué tal"\n', ",", ["nombre", "nota"], 0),
+    ('a,b\nAna,"dijo, ""hola"""\n Luis,x\n', ",", ["a", "b"], 0),
+    ('Producto;Medida\n"Tubo 3;12\nCodo;15\nTe;18\n', ";", ["Producto", "Medida"], 0),
+])
+def test_separator_and_header_row(tmp_path, text, sep, first, start):
+    from tools.utils.datos import read_csv, table_start
+
+    src = tmp_path / "x.csv"
+    src.write_text(text, encoding="utf-8")
+    rows, _, found = read_csv(None, src)
+    assert (found, rows[0], table_start(rows)) == (sep, first, start)
+
+
+def test_quotes_after_a_space_keep_the_cell_whole(tmp_path):
+    from tools.utils.datos import read_csv
+
+    src = tmp_path / "x.csv"
+    src.write_text('nombre, nota\n"Ana", "hola, qué tal"\n', encoding="utf-8")
+    assert read_csv(None, src)[0] == [["nombre", "nota"], ["Ana", "hola, qué tal"]]
+    # Sin nada que arreglar, los espacios del principio de una celda se respetan.
+    src.write_text('a,b\nAna,"dijo, ""hola"""\n Luis,x\n', encoding="utf-8")
+    assert read_csv(None, src)[0] == [["a", "b"], ["Ana", 'dijo, "hola"'], [" Luis", "x"]]

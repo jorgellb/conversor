@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
 from tools.pdf.common import with_batch_zip
-from tools.utils.datos import MAX_DATA_BYTES, _safe_sheet_title, _write_csv, decode, guard_formula, read_csv, unguard
+from tools.utils.datos import MAX_DATA_BYTES, _safe_sheet_title, _write_csv, decode, guard_formula, read_csv, table_start, unguard
 
 MAX_ITEMS = 100_000
 
@@ -370,6 +370,7 @@ def contacts_from_csv(ctx: ToolContext, path: Path) -> tuple[list[Contact], str,
     rows, _codec, _sep = read_csv(ctx, path, "auto")
     if not rows:
         raise ToolError(ErrorCode.CORRUPT_FILE, "agenda_empty")
+    rows = rows[table_start(rows):]  # una lista de Excel suele llevar un título encima (D-380)
     header = [h.strip() for h in rows[0]]
     lower = [h.lower() for h in header]
     template = _template_of(header)
@@ -645,6 +646,7 @@ def events_from_csv(ctx: ToolContext, path: Path) -> tuple[bytes, int, int]:
     rows, _codec, _sep = read_csv(ctx, path, "auto")
     if not rows:
         raise ToolError(ErrorCode.CORRUPT_FILE, "agenda_empty")
+    rows = rows[table_start(rows):]  # una lista de Excel suele llevar un título encima (D-380)
     lower = [h.strip().lower() for h in rows[0]]
     col = {k: next((lower.index(n) for n in names if n in lower), None) for k, names in EV_ALIASES.items()}
     if col["summary"] is None or col["start_date"] is None:

@@ -18,6 +18,10 @@
       "a": "Sí. Si la mayoría de las cifras usan coma decimal, como 12,5 o 1.234,56, se leen así; si usan punto, como 12.5, se leen con punto."
     },
     {
+      "q": "¿Y si el CSV lleva un título encima de la tabla?",
+      "a": "Pasa con los extractos de los bancos y con muchos listados. Las líneas de título y las que están en blanco se saltan, los nombres de los campos salen del encabezado y el resultado dice en qué fila estaba. Si eliges la forma de filas, se conserva todo."
+    },
+    {
       "q": "¿Qué pasa si una fila tiene menos columnas?",
       "a": "Las que faltan se completan con null (o con texto vacío si no conviertes los tipos), así todos los objetos tienen las mismas claves."
     },
