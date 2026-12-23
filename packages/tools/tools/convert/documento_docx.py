@@ -62,17 +62,96 @@ def _light(color: int) -> float:
     return (0.299 * (color >> 16) + 0.587 * (color >> 8 & 255) + 0.114 * (color & 255)) / 255
 
 
-class Writer:
+class Layout:
+    """Lo que se ve en la página y no está en el texto: colores, imágenes y columnas de una tabla."""
+
+    def __init__(self, doc, letters: PdfText | None, dpi: int):
+        self.doc, self.letters, self.dpi = doc, letters, dpi
+        self.image: tuple[int, object] | None = None
+
+    def _page_image(self, page_no: int):
+        """La página a 72 ppp, para mirar sus colores."""
+        if self.image is None or self.image[0] != page_no:
+            self.image = (page_no, self.letters.pdf[page_no - 1].render(scale=1).to_pil().convert("RGB"))
+        return self.image[1]
+
+    def _crop(self, page_no: int, box: tuple[float, float, float, float]):
+        """Un trozo de la página, a la resolución pedida; `box` en puntos del PDF."""
+        page = self.letters.pdf[page_no - 1]
+        width, height = page.get_size()
+        l, b, r, t = box
+        l, b, r, t = max(0.0, l), max(0.0, b), min(width, r), min(height, t)
+        if r - l < 1 or t - b < 1:
+            return None
+        scale = min(self.dpi / 72, 5000 / max(r - l, t - b))
+        return page.render(scale=scale, crop=(l, b, width - r, height - t)).to_pil().convert("RGB")
+
+    def _fill(self, page_no: int, box: tuple[float, float, float, float]) -> int | None:
+        """Color de fondo de una celda, si no es blanco."""
+        image = self._page_image(page_no)
+        l, b, r, t = box
+        x0, y0, x1, y1 = max(0, int(l) - 2), max(0, int(image.height - t) - 2), min(image.width, int(r) + 3), min(image.height, int(image.height - b) + 3)
+        if x1 <= x0 or y1 <= y0:
+            return None
+        colours = Counter(image.crop((x0, y0, x1, y1)).get_flattened_data())
+        (red, green, blue), count = colours.most_common(1)[0]
+        color = red << 16 | green << 8 | blue
+        return color if count > 0.3 * colours.total() and _light(color) < 0.97 else None
+
+    def _widths(self, data, page_no: int, left: float, right: float, total: float, scale: float = 1.0) -> list[float]:
+        """Ancho de cada columna, por dónde está su texto en el PDF, hasta sumar `total`."""
+        height = self.doc.pages[page_no].size.height
+        starts, ends = {}, {}
+        for cell in data.table_cells:
+            if cell.bbox is not None and cell.end_col_offset_idx - cell.start_col_offset_idx == 1 and cell.text.strip():
+                box, c = cell.bbox.to_bottom_left_origin(page_height=height), cell.start_col_offset_idx
+                starts[c] = min(starts.get(c, 1e9), box.l * scale)
+                ends[c] = max(ends.get(c, 0.0), box.r * scale)
+        if len(starts) < data.num_cols:
+            return [total / data.num_cols] * data.num_cols
+        aligned = self._alignments(data, page_no)
+        pad = min(12.0, max(2.0, starts[0] - left))
+        edges = [left]
+        for c in range(1, data.num_cols):
+            edge = (ends[c - 1] + starts[c]) / 2
+            if c not in aligned and starts[c] - pad >= ends[c - 1]:  # su texto empieza junto al borde
+                edge = starts[c] - pad
+            elif aligned.get(c - 1, ("",))[0] == "right" and ends[c - 1] + pad <= starts[c]:
+                edge = ends[c - 1] + pad
+            edges.append(edge)
+        edges.append(right)
+        widths = [max(14.0, b - a) for a, b in zip(edges, edges[1:], strict=False)]
+        return [w * total / sum(widths) for w in widths]
+
+    def _alignments(self, data, page_no: int) -> dict[int, tuple[str, float, float]]:
+        """Alineación de cada columna y sus bordes, por lo que comparten sus celdas."""
+        height = self.doc.pages[page_no].size.height
+        columns: dict[int, list] = {}
+        amounts: dict[int, bool] = {}
+        for cell in data.table_cells:
+            if cell.bbox is not None and cell.text.strip() and not cell.column_header and cell.end_col_offset_idx - cell.start_col_offset_idx == 1:
+                columns.setdefault(cell.start_col_offset_idx, []).append(cell.bbox.to_bottom_left_origin(page_height=height))
+                amounts[cell.start_col_offset_idx] = amounts.get(cell.start_col_offset_idx, True) and bool(AMOUNT.match(cell.text.strip()))
+        out = {}
+        for c, boxes in columns.items():
+            spread = {"left": max(x.l for x in boxes) - min(x.l for x in boxes), "right": max(x.r for x in boxes) - min(x.r for x in boxes),
+                      "center": max(x.l + x.r for x in boxes) / 2 - min(x.l + x.r for x in boxes) / 2}
+            best = min(spread, key=spread.get)
+            if len(boxes) > 1 and spread["left"] > (spread[best] + 0.3 if amounts[c] else 2 * spread[best] + 3) and spread[best] < 6:
+                out[c] = (best, max(x.r for x in boxes), (boxes[0].l + boxes[0].r) / 2)
+        return out
+
+
+class Writer(Layout):
     def __init__(self, doc, letters: PdfText | None, dpi: int):
         from docx import Document
 
-        self.doc, self.letters, self.dpi = doc, letters, dpi
+        super().__init__(doc, letters, dpi)
         self.out = Document()
         self.body = letters.body() if letters else Look("Calibri", 11.0)
         self.pages = self._geometry()
         self.section_size: tuple[int, int] | None = None
         self.last: tuple[int, float, float, float, bool, object] | None = None  # página, derecha, abajo, centro, una línea y párrafo
-        self.image: tuple[int, object] | None = None
         self.current: int | None = None
         self.break_next = False  # el original acaba la página antes de llenarla
         self.open_table: tuple | None = None  # tabla que puede seguir en la página siguiente
@@ -314,17 +393,6 @@ class Writer:
 
     # --- Imágenes y tablas ---
 
-    def _crop(self, page_no: int, box: tuple[float, float, float, float]):
-        """Un trozo de la página, a la resolución pedida; `box` en puntos del PDF."""
-        page = self.letters.pdf[page_no - 1]
-        width, height = page.get_size()
-        l, b, r, t = box
-        l, b, r, t = max(0.0, l), max(0.0, b), min(width, r), min(height, t)
-        if r - l < 1 or t - b < 1:
-            return None
-        scale = min(self.dpi / 72, 5000 / max(r - l, t - b))
-        return page.render(scale=scale, crop=(l, b, width - r, height - t)).to_pil().convert("RGB")
-
     def picture(self, item) -> None:
         from docx.shared import Pt
 
@@ -351,54 +419,6 @@ class Writer:
         paragraph.paragraph_format.space_before = paragraph.paragraph_format.space_after = Pt(BLOCK_GAP)
         self._place(paragraph, page, [(left, right)], 1)
         self.last = (prov.page_no, right, bottom, bottom, False, paragraph)
-
-    def _fill(self, page_no: int, box: tuple[float, float, float, float]) -> int | None:
-        """Color de fondo de una celda, si no es blanco."""
-        if self.image is None or self.image[0] != page_no:
-            self.image = (page_no, self.letters.pdf[page_no - 1].render(scale=1).to_pil().convert("RGB"))
-        image = self.image[1]
-        l, b, r, t = box
-        x0, y0, x1, y1 = max(0, int(l) - 2), max(0, int(image.height - t) - 2), min(image.width, int(r) + 3), min(image.height, int(image.height - b) + 3)
-        if x1 <= x0 or y1 <= y0:
-            return None
-        colours = Counter(image.crop((x0, y0, x1, y1)).get_flattened_data())
-        (red, green, blue), count = colours.most_common(1)[0]
-        color = red << 16 | green << 8 | blue
-        return color if count > 0.3 * colours.total() and _light(color) < 0.97 else None
-
-    def _widths(self, data, page_no: int, page: Page, left: float, right: float) -> list[float]:
-        """Ancho de cada columna, por dónde está su texto en el PDF."""
-        height = self.doc.pages[page_no].size.height
-        starts, ends = {}, {}
-        for cell in data.table_cells:
-            if cell.bbox is not None and cell.end_col_offset_idx - cell.start_col_offset_idx == 1 and cell.text.strip():
-                box, c = cell.bbox.to_bottom_left_origin(page_height=height), cell.start_col_offset_idx
-                starts[c] = min(starts.get(c, 1e9), box.l * page.scale)
-                ends[c] = max(ends.get(c, 0.0), box.r * page.scale)
-        total = min(right - left, page.text_width)
-        if len(starts) < data.num_cols:
-            return [total / data.num_cols] * data.num_cols
-        edges = [left, *((ends[c - 1] + starts[c]) / 2 for c in range(1, data.num_cols)), right]
-        widths = [max(14.0, b - a) for a, b in zip(edges, edges[1:], strict=False)]
-        return [w * total / sum(widths) for w in widths]
-
-    def _alignments(self, data, page_no: int) -> dict[int, tuple[str, float, float]]:
-        """Alineación de cada columna y sus bordes, por lo que comparten sus celdas."""
-        height = self.doc.pages[page_no].size.height
-        columns: dict[int, list] = {}
-        amounts: dict[int, bool] = {}
-        for cell in data.table_cells:
-            if cell.bbox is not None and cell.text.strip() and not cell.column_header and cell.end_col_offset_idx - cell.start_col_offset_idx == 1:
-                columns.setdefault(cell.start_col_offset_idx, []).append(cell.bbox.to_bottom_left_origin(page_height=height))
-                amounts[cell.start_col_offset_idx] = amounts.get(cell.start_col_offset_idx, True) and bool(AMOUNT.match(cell.text.strip()))
-        out = {}
-        for c, boxes in columns.items():
-            spread = {"left": max(x.l for x in boxes) - min(x.l for x in boxes), "right": max(x.r for x in boxes) - min(x.r for x in boxes),
-                      "center": max(x.l + x.r for x in boxes) / 2 - min(x.l + x.r for x in boxes) / 2}
-            best = min(spread, key=spread.get)
-            if len(boxes) > 1 and spread["left"] > (spread[best] + 0.3 if amounts[c] else 2 * spread[best] + 3) and spread[best] < 6:
-                out[c] = (best, max(x.r for x in boxes), (boxes[0].l + boxes[0].r) / 2)
-        return out
 
     def _pitch(self, data, page_no: int) -> float:
         """Alto de una fila de una línea: lo que hay entre las dos más juntas."""
@@ -449,7 +469,7 @@ class Writer:
                 row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
                 row.height_rule, row.height = WD_ROW_HEIGHT_RULE.AT_LEAST, Pt(self._pitch(data, prov.page_no))
             table.autofit = False
-            widths = self._widths(data, prov.page_no, page, left, right)
+            widths = self._widths(data, prov.page_no, left, right, min(right - left, page.text_width), page.scale)
             for column, width in zip(table.columns, widths, strict=True):
                 if not first:
                     column.width = Pt(width)

@@ -10,14 +10,14 @@ from __future__ import annotations
 import io
 import re
 import shutil
-import statistics
 from pathlib import Path
 
 import pikepdf
 
 from core.errors import ErrorCode, ToolError
-from tools.base import ToolContext, derived_name, xml_text
+from tools.base import ToolContext, derived_name
 from tools.convert.docling_util import convert_with_words, libreoffice, page_of, subset_pdf, table_rows
+from tools.convert.documento_pptx import pptx_from_document
 from tools.convert.enderezar import straighten
 from tools.convert.estructura import join_tables
 from tools.numeros import parse_amount
@@ -354,7 +354,6 @@ def run_sheet(ctx: ToolContext) -> list[dict]:
 
 # --- PPTX y ODP ---------------------------------------------------------------------------------------------------
 
-EMU_PER_PT = 12700
 TEXT_OPS = {"Tj", "TJ", "'", '"'}
 
 
@@ -397,137 +396,6 @@ def textless_backgrounds(src: Path, dpi: int, work: Path) -> list[bytes]:
     return out
 
 
-def char_sizes(src: Path) -> dict[int, list[tuple[float, float, float]]]:
-    """Centro (origen arriba a la izquierda) y tamaño de letra de cada carácter, por página (desde 1)."""
-    import pypdfium2.raw as pdfium_c
-
-    sizes: dict[int, list[tuple[float, float, float]]] = {}
-    doc = pdfium_doc(src)
-    try:
-        for i in range(len(doc)):
-            page = doc[i]
-            height = page.get_height()
-            tp = page.get_textpage()
-            chars = []
-            for k in range(tp.count_chars()):
-                left, bottom, right, top = tp.get_charbox(k)
-                if right <= left or top <= bottom:
-                    continue
-                size = pdfium_c.FPDFText_GetFontSize(tp.raw, k)
-                if size < 4:  # tamaño 1 con la escala en la matriz de texto
-                    size = (top - bottom) * 1.3
-                chars.append(((left + right) / 2, height - (bottom + top) / 2, size))
-            sizes[i + 1] = chars
-            tp.close()
-            page.close()
-    finally:
-        doc.close()
-    return sizes
-
-
-def _font_size(chars: list[tuple[float, float, float]], box: tuple[float, float, float, float], text: str) -> float:
-    left, top, width, height = box
-    inside = [s for x, y, s in chars if left - 1 <= x <= left + width + 1 and top - 1 <= y <= top + height + 1]
-    if inside:
-        return max(5.0, min(96.0, statistics.median(inside)))
-    estimate = (width * height / (0.6 * max(1, len(text)))) ** 0.5  # sin capa de texto (OCR): por superficie
-    return max(5.0, min(height, 48.0, estimate))
-
-
-def _bbox(bbox, page_height: float) -> tuple[float, float, float, float]:
-    """Izquierda, arriba, ancho y alto en puntos, con el origen arriba a la izquierda."""
-    b = bbox.to_top_left_origin(page_height=page_height)
-    return b.l, b.t, b.r - b.l, b.b - b.t
-
-
-def presentation_from_document(doc, src: Path, dst: Path, mode: str, work: Path) -> Path:
-    from docling_core.types.doc import DocItemLabel, PictureItem, TableItem, TextItem
-    from pptx import Presentation
-    from pptx.enum.text import MSO_AUTO_SIZE
-    from pptx.util import Emu, Pt
-
-    sizes = {no: (p.size.width, p.size.height) for no, p in doc.pages.items()}
-    if not sizes:
-        raise ToolError(ErrorCode.CORRUPT_FILE, "PDF sin páginas")
-    first_w, first_h = sizes[min(sizes)]
-    prs = Presentation()
-    prs.slide_width, prs.slide_height = Emu(int(first_w * EMU_PER_PT)), Emu(int(first_h * EMU_PER_PT))
-    blank = prs.slide_layouts[6]
-    backgrounds = textless_backgrounds(src, 150, work) if mode == "editable_imagenes" else []
-    chars = char_sizes(src)
-    slides = {}
-    for no in sorted(sizes):
-        slide = prs.slides.add_slide(blank)
-        slides[no] = slide
-        if backgrounds and no - 1 < len(backgrounds):
-            slide.shapes.add_picture(io.BytesIO(backgrounds[no - 1]), 0, 0, prs.slide_width, prs.slide_height)
-
-    def emu(page_no: int, box: tuple[float, float, float, float]) -> tuple[Emu, Emu, Emu, Emu]:
-        w, h = sizes[page_no]
-        sx, sy = first_w / w, first_h / h
-        left, top, width, height = box
-        return (Emu(int(left * sx * EMU_PER_PT)), Emu(int(top * sy * EMU_PER_PT)), Emu(max(1, int(width * sx * EMU_PER_PT))),
-                Emu(max(1, int(height * sy * EMU_PER_PT))))
-
-    def text_box(page_no: int, box: tuple[float, float, float, float], text: str, size: float, bold: bool = False) -> None:
-        left, top, width, height = box
-        shape = slides[page_no].shapes.add_textbox(*emu(page_no, (left, top, width * 1.06 + 2, height)))
-        frame = shape.text_frame
-        frame.word_wrap = True
-        frame.auto_size = MSO_AUTO_SIZE.NONE
-        frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
-        run = frame.paragraphs[0].add_run()
-        run.text = text
-        run.font.size = Pt(round(size, 1))
-        run.font.bold = bold
-
-    for item, _ in doc.iterate_items():
-        if not getattr(item, "prov", None):
-            continue
-        prov = item.prov[0]
-        page_no = prov.page_no
-        if page_no not in slides:
-            continue
-        box = _bbox(prov.bbox, sizes[page_no][1])
-        if isinstance(item, TableItem):
-            if mode == "editable_imagenes":
-                for cell in item.data.table_cells:
-                    if cell.bbox is not None and cell.text.strip():
-                        cbox = _bbox(cell.bbox, sizes[page_no][1])
-                        text_box(page_no, cbox, cell.text.strip(), _font_size(chars.get(page_no, []), cbox, cell.text))
-                continue
-            rows = table_rows(item, doc)
-            if not rows:
-                continue
-            cols = max(len(r) for r in rows)
-            table = slides[page_no].shapes.add_table(len(rows), cols, *emu(page_no, box)).table
-            cell_size = max(6.0, min(14.0, box[3] / max(1, len(rows)) * 0.55))
-            for r, row in enumerate(rows):
-                for c in range(cols):
-                    frame = table.cell(r, c).text_frame
-                    frame.text = xml_text(row[c]) if c < len(row) else ""
-                    for paragraph in frame.paragraphs:
-                        for run in paragraph.runs:
-                            run.font.size = Pt(round(cell_size, 1))
-        elif isinstance(item, PictureItem):
-            if mode == "editable_imagenes":
-                continue  # ya está en el fondo
-            image = item.get_image(doc)
-            if image is not None:
-                buf = io.BytesIO()
-                image.save(buf, format="PNG")
-                buf.seek(0)
-                slides[page_no].shapes.add_picture(buf, *emu(page_no, box))
-        elif isinstance(item, TextItem):
-            text = item.text.strip()
-            if not text:
-                continue
-            heading = item.label in (DocItemLabel.TITLE, DocItemLabel.SECTION_HEADER)
-            text_box(page_no, box, text, _font_size(chars.get(page_no, []), box, text), bold=heading)
-    prs.save(dst)
-    return dst
-
-
 def run_slides(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     target = _target(ctx)
@@ -543,8 +411,9 @@ def run_slides(ctx: ToolContext) -> list[dict]:
             note = _labels(ctx)["faithful"]
         else:
             local = straighten(local, ctx.work) if o.ocr_si_no_hay_texto else local
-            doc = _document(ctx, local, scale=2.0)
-            pptx = presentation_from_document(doc, local, ctx.work / f"presentacion-{n}.pptx", o.modo, ctx.work)
+            doc, words = _document_with_words(ctx, local, pictures=False)
+            backgrounds = textless_backgrounds(local, 150, ctx.work) if o.modo == "editable_imagenes" else None
+            pptx = pptx_from_document(doc, local, ctx.work / f"presentacion-{n}.pptx", backgrounds, words)
             produced = pptx if target == "pptx" else libreoffice(ctx, pptx, LO_FILTER[target])
         out = _deliver(ctx, produced, derived_name(inp.name, "", target))
         out["note"] = note
