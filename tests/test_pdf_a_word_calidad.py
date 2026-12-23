@@ -203,6 +203,14 @@ def test_a_table_that_goes_on_in_the_next_page_is_one(tmp_path):
     assert len(tables) == 1 and [row.cells[0].text for row in tables[0].rows] == ["Municipio", "Ávila", "Arévalo", "Cebreros"]
 
 
+def test_a_word_split_by_a_narrow_cell_is_joined(tmp_path):
+    lines = [(77, 700, "Infraestructu", "F1", 11), (77, 687, "ra", "F1", 11), (277, 700, "Importaciones", "F1", 11), (277, 687, "de vino", "F1", 11)]
+    cells = [(0, 0, 1, 1, "Infraestructu ra", False, (77, 684, 145, 711)), (0, 1, 1, 1, "Importaciones de vino", False, (277, 684, 350, 711))]
+    doc = table_doc(cells, 1, 2, (72, 680, 400, 715))
+    improve(doc, make_pdf(tmp_path / "t.pdf", [lines]))
+    assert [c.text for c in doc.tables[0].data.table_cells] == ["Infraestructura", "Importaciones de vino"]
+
+
 def test_index_rows_have_a_dotted_tab(tmp_path):
     row = "1.1. Principales conclusiones" + "." * 60 + "3"
     src = make_pdf(tmp_path / "i.pdf", [[(72, 700, row, "F1", 11)]])

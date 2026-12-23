@@ -14,6 +14,7 @@ from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name, zip_files
 from tools.convert.docling_util import convert, page_of, subset_pdf, table_data
 from tools.convert.enderezar import straighten
+from tools.convert.estructura import join_tables
 from tools.pdf.common import with_batch_zip
 from tools.utils.datos import guard_formula
 
@@ -26,6 +27,7 @@ def _tables(ctx: ToolContext, src: Path):
     o = ctx.options
     src = straighten(src, ctx.work) if o.ocr_si_no_hay_texto else src
     doc = convert(src, o.ocr_si_no_hay_texto, getattr(o, "idiomas", None), pictures=False)
+    join_tables(doc)
     return doc, [item for item, _ in doc.iterate_items() if isinstance(item, TableItem)]
 
 

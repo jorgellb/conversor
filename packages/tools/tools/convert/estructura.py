@@ -27,6 +27,7 @@ ONE_LINE = 20.0  # un bloque más bajo es de una línea
 END = re.compile(r"[.:;!?…»”)]$")
 CAPTION = re.compile(r"(?:figura|fig\.|gráfic[oa]|ilustración|imagen|tabla|cuadro|figure|table|chart)\s+\d+(?:[.:)\s-]|$)", re.I)
 OPENING = "¿¡«“\"'([{"
+SHORT_WORDS = frozenset("a al con de del e el en es la las lo los no o por que se sin su un una y and as at by for in is it of on or the to".split())
 
 
 @dataclass(frozen=True, slots=True)
@@ -376,6 +377,63 @@ def restore_captions(doc) -> None:
         doc.delete_items(node_items=[item])
 
 
+# --- Tablas --------------------------------------------------------------------------------------------------------
+
+
+def join_split_words(doc, letters: PdfText) -> None:
+    """Una palabra que no cabía en su celda y se partió en dos líneas («Infraestructu ra») vuelve a ser una."""
+    from docling_core.types.doc import TableItem
+
+    for table in [x for x, _ in doc.iterate_items() if isinstance(x, TableItem) and x.prov]:
+        page_no = table.prov[0].page_no
+        height = doc.pages[page_no].size.height
+        for cell in table.data.table_cells:
+            if cell.bbox is None or not re.search(r"[^\W\d]{5,}\s[^\W\d]{1,3}\b", cell.text):
+                continue
+            b = cell.bbox.to_bottom_left_origin(page_height=height)
+            lines = [line.text for line in letters.lines(page_no, (b.l, b.b, b.r, b.t))]
+            for above, below in zip(lines, lines[1:], strict=False):
+                rest = below.split()[0]
+                if re.fullmatch(r"[^\W\d]{5,}", above) and re.fullmatch(r"[^\W\d]{1,3}", rest) and rest.islower() and rest not in SHORT_WORDS:
+                    cell.text = cell.text.replace(f"{above} {rest}", above + rest, 1)
+
+
+def join_tables(doc) -> None:
+    """Una tabla que sigue en la página siguiente queda en una, sin repetir la cabecera, para quien quiere sus datos. El DOCX
+    lo hace por su cuenta, porque necesita saber en qué página está cada celda."""
+    from docling_core.types.doc import TableItem, TextItem
+
+    whole, header = None, []
+    for item in [x for x, _ in doc.iterate_items() if isinstance(x, (TableItem, TextItem))]:
+        if not isinstance(item, TableItem) or not item.prov or not item.data.table_cells:
+            whole = None
+            continue
+        data, page = item.data, item.prov[0].page_no
+        own = [" ".join(c.text.split()) for c in data.table_cells if c.column_header]
+        size = doc.pages[page].size
+        if whole is not None and page == whole.prov[-1].page_no + 1 and data.num_cols == whole.data.num_cols and own in (header, []) \
+                and item.prov[0].bbox.to_top_left_origin(page_height=size.height).t < 0.25 * size.height:
+            skip = max((c.end_row_offset_idx for c in data.table_cells if c.column_header), default=0)
+            cells = [c for c in data.table_cells if c.start_row_offset_idx >= skip]
+            first = [c for c in cells if c.start_row_offset_idx == skip and c.text.strip()]
+            last = [c for c in whole.data.table_cells if c.start_row_offset_idx == whole.data.num_rows - 1 and c.text.strip()]
+            if len(first) == 1 and data.num_cols > 2 and len(last) == data.num_cols:  # una fila partida entre las dos páginas
+                above = next(c for c in last if c.start_col_offset_idx == first[0].start_col_offset_idx)
+                above.text = f"{above.text.strip()} {first[0].text.strip()}"
+                skip += 1
+                cells = [c for c in cells if c.start_row_offset_idx >= skip]
+            shift = whole.data.num_rows - skip
+            for c in cells:
+                c.start_row_offset_idx += shift
+                c.end_row_offset_idx += shift
+            whole.data.table_cells += cells
+            whole.data.num_rows += data.num_rows - skip
+            whole.prov += item.prov
+            doc.delete_items(node_items=[item])
+        else:
+            whole, header = item, own
+
+
 def improve(doc, src: Path, words: dict | None = None) -> None:
     """Los arreglos, uno a uno: si uno no puede con un PDF raro, los demás siguen y el documento queda como estaba."""
     from docling_core.types.doc import GroupItem, ListGroup
@@ -388,7 +446,7 @@ def improve(doc, src: Path, words: dict | None = None) -> None:
 
     with PdfText(src, words) as letters:
         for step in (lambda: drop_page_numbers(doc), lambda: separate_blocks(doc, letters), order, lambda: join_fragments(doc), lambda: split_paragraphs(doc, letters), lambda: promote_headings(doc, letters),
-                     lambda: restore_captions(doc)):
+                     lambda: restore_captions(doc), lambda: join_split_words(doc, letters)):
             try:
                 step()
             except Exception:  # noqa: BLE001 - es una mejora, nunca un motivo para fallar

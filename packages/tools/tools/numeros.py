@@ -37,3 +37,36 @@ def parse_number(text: str, locale: str, currency: bool = False) -> int | float 
         return float(t)
     except ValueError:
         return None
+
+
+AMOUNT = re.compile(r"""^(?P<open>\()?(?P<sign>[-−–])?\s*(?P<before>[€$£])?\s*(?P<number>\d[\d.,\s]*?)\s*(?P<after>€|\$|£|%|EUR|USD|GBP)?
+                        \s*(?P<late>[-−–])?(?P<close>\))?$""", re.X)
+
+
+def parse_amount(text: str, locale: str) -> tuple[int | float, str] | None:
+    """Una cantidad como se escribe en una factura o en un balance («189,90 €», «11,2 %», «(8.120,00)», «85,00-») y el
+    formato de Excel que la pinta igual; None si es texto. Así se puede sumar sin que cambie lo que se ve."""
+    m = AMOUNT.match(text.strip())
+    if m is None or bool(m["open"]) != bool(m["close"]) or (m["before"] and m["after"]) or sum(bool(m[k]) for k in ("open", "sign", "late")) > 1:
+        return None
+    written = re.sub(r"\s", "", m["number"])
+    value = parse_number(written, locale)
+    if value is None:
+        return None
+    thousands, point = (",", ".") if locale == "en" else (".", ",")
+    decimals = len(written.partition(point)[2])
+    if m["late"] and not decimals:
+        return None  # «4300-» es más un código que una cantidad
+    code = ("#,##0" if thousands in written or m["before"] or m["after"] not in (None, "%") else "0") + ("." + "0" * decimals if decimals else "")
+    if m["after"] == "%":
+        value = round(value / 100, decimals + 2)
+        code += "%" if re.search(r"\d%", text) else "\\ %"
+    elif m["after"]:
+        code += f'\\ "{m["after"]}"'
+    elif m["before"]:
+        code = f'"{m["before"]}"{code}'
+    if m["open"]:
+        code = f"{code};({code})"
+    if m["open"] or m["sign"] or m["late"]:
+        value = -value
+    return value, "General" if code == "0" else code
