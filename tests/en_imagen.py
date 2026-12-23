@@ -10,6 +10,7 @@ from __future__ import annotations
 import builtins
 import os
 import sys
+from collections import Counter
 from importlib.machinery import PathFinder
 from pathlib import Path
 
@@ -22,7 +23,7 @@ HERE = str(Path(__file__).resolve())
 current: list[str] = []
 seen: set[str] = set()
 unloaded: dict[str, str] = {}  # archivos de pruebas que no se han podido cargar en esta imagen, y por qué
-ignored = 0
+ignored: Counter[str] = Counter()  # fallos que no son asunto de esta imagen, por motivo
 
 
 def _keep_test_libraries_from_tools() -> None:
@@ -33,12 +34,25 @@ def _keep_test_libraries_from_tools() -> None:
     real = [p for p in sys.path if p != DEPS]
     names = {p.name.split(".")[0] for p in Path(DEPS).iterdir()}
     borrowed = {n for n in names if n.isidentifier() and PathFinder.find_spec(n, real) is None}
+    borrowed -= {"pytest", "_pytest", "pluggy"}  # los pide el complemento de pytest que trae anyio, no una herramienta
     allowed = (DEPS, str(Path(HERE).parents[1]))
     original = builtins.__import__
 
+    def asked_by_test() -> bool:
+        """La prueba llama a una función de una librería de la imagen que la importa al vuelo (`to_numpy()` de pypdfium2). Al
+        cargarse una librería, en cambio, no se le deja ver las del arnés: creería que la imagen las lleva."""
+        frame = sys._getframe(2)
+        if frame.f_code.co_name == "<module>":
+            return False
+        while frame is not None:
+            if frame.f_code.co_filename.startswith((*allowed, CODE)):
+                return not frame.f_code.co_filename.startswith(CODE)
+            frame = frame.f_back
+        return False
+
     def guarded(name, globals=None, locals=None, fromlist=(), level=0):
         source = (globals or {}).get("__file__")
-        if level == 0 and source and name.split(".")[0] in borrowed and not str(source).startswith(allowed):
+        if level == 0 and source and name.split(".")[0] in borrowed and not str(source).startswith(allowed) and not asked_by_test():
             raise ModuleNotFoundError(f"No module named {name!r} en la imagen de {GROUP}", name=name)
         return original(name, globals, locals, fromlist, level)
 
@@ -77,10 +91,9 @@ def pytest_runtest_protocol(item):
 
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_makereport(item, call):
-    global ignored
     report = yield
     if report.failed and (not current or _missing_test_library(call)):
-        ignored += 1
+        ignored[(call.excinfo.exconly() if call.excinfo else "").strip().splitlines()[0][:160]] += 1
         report.outcome, report.longrepr = "skipped", (str(item.path), 0, "no es asunto de esta imagen")
     elif report.when == "call" and report.passed:
         seen.update(current)
@@ -102,9 +115,11 @@ def pytest_terminal_summary(terminalreporter):
     from core.registry import load_registry
 
     mine = {s.slug_es for s in load_registry().specs if s.impl and s.worker_group == GROUP}
-    terminalreporter.write_line(f"{GROUP}: probadas {len(seen & mine)} de {len(mine)} herramientas; {ignored} pruebas no iban con esta imagen")
+    terminalreporter.write_line(f"{GROUP}: probadas {len(seen & mine)} de {len(mine)} herramientas; {ignored.total()} pruebas no iban con esta imagen")
     for file, why in sorted(unloaded.items()):
         terminalreporter.write_line(f"sin cargar {file}: {why}")
+    for why, n in ignored.most_common(8):
+        terminalreporter.write_line(f"ajenas ({n}): {why}")
     if mine - seen:
         terminalreporter.write_line("sin probar: " + ", ".join(sorted(mine - seen)))
 
