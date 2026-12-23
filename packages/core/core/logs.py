@@ -25,16 +25,24 @@ class JsonFormatter(logging.Formatter):
 
 
 SIGN_TOKEN_RE = re.compile(r"(/v1/sign/)[A-Za-z0-9_-]+")
+# Búsquedas que llevan datos de personas en la consulta: nombres de archivo en el historial (`/v1/me/jobs?q=`) y correos
+# en los pedidos del panel (`/v1/admin/billing/orders?q=`). El resto de la consulta (estado, página…) se queda.
+SEARCH_RE = re.compile(r"([?&]q=)[^&\s\"]*")
+
+
+def _redact(text: str) -> str:
+    return SEARCH_RE.sub(r"\1***", SIGN_TOKEN_RE.sub(r"\1***", text))
 
 
 class RedactSignTokens(logging.Filter):
-    """El token del firmante de solicitar-firmas va en la ruta (/v1/sign/{token}, 9.1): fuera de los logs de acceso."""
+    """Fuera de los logs de acceso: el token del firmante de solicitar-firmas, que va en la ruta (/v1/sign/{token}, 9.1),
+    y lo que se busca con `q=` (12.4: los logs no llevan nombres de archivo ni correos)."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.args, tuple):
-            record.args = tuple(SIGN_TOKEN_RE.sub(r"\1***", a) if isinstance(a, str) else a for a in record.args)
+            record.args = tuple(_redact(a) if isinstance(a, str) else a for a in record.args)
         elif isinstance(record.msg, str):
-            record.msg = SIGN_TOKEN_RE.sub(r"\1***", record.msg)
+            record.msg = _redact(record.msg)
         return True
 
 
