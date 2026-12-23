@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 import math
 import os
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -18,7 +19,7 @@ pytest.importorskip("lib3mf")
 import trimesh  # noqa: E402
 
 from core.errors import ToolError  # noqa: E402
-from test_tools import make_ctx, run  # noqa: E402,F401  (fixture)
+from contexto import make_ctx, run  # noqa: E402,F401  (fixture)
 
 
 def _box(tmp_path: Path, name: str = "caja.stl", ascii: bool = False) -> Path:
@@ -203,7 +204,8 @@ _TOOLS_PATH = str(Path(__file__).resolve().parents[1] / "packages" / "tools")
 
 
 def _assimp_export(tmp_path: Path, mesh: trimesh.Trimesh, fmt: str, ext: str) -> Path:
-    """Muestra creada con el propio assimp en un subproceso (necesita libassimp; si no está, la prueba se salta)."""
+    """Muestra creada con el propio assimp en un subproceso (necesita libassimp; si no está, la prueba se salta). La imagen
+    worker-mesh lo lleva solo con los lectores, sin los escritores: ahí se usa la caja ya hecha con esta función (D-376)."""
     import os
     import subprocess
     import sys
@@ -218,6 +220,9 @@ def _assimp_export(tmp_path: Path, mesh: trimesh.Trimesh, fmt: str, ext: str) ->
     code = ("import sys\nfrom tools.mesh.assimp_child import load_pyassimp\npyassimp = load_pyassimp()\n"
             "with pyassimp.load(sys.argv[1]) as s:\n    pyassimp.export(s, sys.argv[2], file_type=sys.argv[3])\n")
     res = subprocess.run([sys.executable, "-c", code, str(src), str(out), fmt], env=env, capture_output=True)
+    ready = Path(__file__).parent / "fixtures" / f"caja.{ext}"
+    if b"Could not import file" in res.stderr and ready.exists() and np.allclose(mesh.extents, (10, 20, 30)):
+        return Path(shutil.copyfile(ready, out))
     if res.returncode or not out.exists():
         # En la CI (que instala libassimp5) no se salta: así se escondió que pyassimp no cargaba en Python 3.12 (D-269).
         (pytest.fail if os.environ.get("CI") else pytest.skip)("assimp no disponible: " + res.stderr.decode()[-200:])
@@ -332,9 +337,9 @@ def test_assimp_formats_in_a_sandboxed_child(make_ctx, tmp_path, fmt, ext, tool)
 
 
 def test_assimp_child_limit_and_crash_isolation(make_ctx, tmp_path):
-    src = _assimp_export(tmp_path, trimesh.creation.icosphere(3), "collada", "dae")
+    src = _assimp_export(tmp_path, trimesh.creation.box((10, 20, 30)), "collada", "dae")
     ctx = make_ctx("dae-a-stl", [src])
-    ctx.plan = ctx.plan.model_copy(update={"mesh_triangles": 100})
+    ctx.plan = ctx.plan.model_copy(update={"mesh_triangles": 10})
     with pytest.raises(ToolError) as err:
         run("dae-a-stl", ctx)
     assert err.value.code == "LIMIT_EXCEEDED"

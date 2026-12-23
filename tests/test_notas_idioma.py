@@ -9,7 +9,7 @@ import pikepdf
 import pytest
 
 from test_pdf_f2 import colorful_pdf
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 from tools.pdf import colores_tools, comprimir_pdf, documento, mantenimiento, proteger_pdf
 
 

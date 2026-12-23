@@ -13,7 +13,7 @@ from pikepdf import Name
 from PIL import Image
 
 from core.errors import ToolError
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 
 HELV = pikepdf.Dictionary(Type=Name.Font, Subtype=Name.Type1, BaseFont=Name.Helvetica)
 

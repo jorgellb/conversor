@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "fixtur
 
 from test_firmas import analyse, arch  # noqa: E402,F401
 from test_sello import TSA, _pdf  # noqa: E402
-from test_tools import make_ctx, run  # noqa: E402,F401
+from contexto import make_ctx, run  # noqa: E402,F401
 
 TOOL = "firmar-pdf"
 

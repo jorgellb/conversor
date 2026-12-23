@@ -124,6 +124,9 @@ def services(tmp_path_factory):
 
 @pytest.fixture(scope="session")
 def fixtures_dir(tmp_path_factory):
+    ready = os.environ.get("MUESTRAS_DIR")
+    if ready:  # dentro de una imagen no están ffmpeg ni LibreOffice para generarlas (D-376); se copian porque hay pruebas que escriben
+        return Path(shutil.copytree(ready, tmp_path_factory.mktemp("muestras") / "listas"))
     from generate import generate
 
     out = tmp_path_factory.mktemp("muestras")

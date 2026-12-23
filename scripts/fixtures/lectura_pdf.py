@@ -12,11 +12,14 @@ Uso: python scripts/fixtures/lectura_pdf.py <directorio>   ·   python scripts/f
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-FONTS = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+# La primera, para las pruebas dentro de una imagen que no lleva letras (scripts/test_en_imagen.sh).
+FONTS = [os.path.join(os.environ.get("MUESTRAS_DIR", ""), "DejaVuSans.ttf"),
+         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
          "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"]
 
 ES = [

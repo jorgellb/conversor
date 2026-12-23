@@ -14,7 +14,7 @@ from PIL import Image
 from pikepdf import Array, Dictionary, Name, Stream, String
 
 from core.errors import DETAILS, ErrorCode, ToolError
-from test_tools import make_ctx, run  # noqa: F401  (fixture)
+from contexto import make_ctx, run  # noqa: F401  (fixture)
 from tools.entradas import check_inputs
 from tools.pdf import muestras
 

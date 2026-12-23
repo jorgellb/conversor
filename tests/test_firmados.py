@@ -18,7 +18,7 @@ from core.errors import ToolError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "fixtures"))
 
 from test_firmas import _blank, _signer, _tsa, arch  # noqa: E402,F401 - fixtures compartidas
-from test_tools import make_ctx, run  # noqa: E402,F401
+from contexto import make_ctx, run  # noqa: E402,F401
 
 pytest.importorskip("signxml")
 

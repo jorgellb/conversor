@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Pasa las pruebas de las herramientas dentro de la imagen de su worker, con el mismo encierro que en Compose: sin red, raíz de
+# solo lectura, sin privilegios y con usuario propio (D-376). Falla si falla una prueba o si el proceso muere.
+# Uso: scripts/test_en_imagen.sh [-c] <imagen de un worker>… [-- argumentos de pytest]
+#   -c  monta el código de esta copia encima del de la imagen (para probar cambios sin construirla).
+# Las muestras se generan fuera (necesitan ffmpeg y LibreOffice, que no van en todas): MUESTRAS_DIR=<carpeta> si ya existen.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+code=(); images=(); extra=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    -c) code=(-v "$PWD/packages:/app/packages:ro" -v "$PWD/config:/app/config:ro"); shift;;
+    --) shift; extra=("$@"); break;;
+    *) images+=("$1"); shift;;
+  esac
+done
+[ ${#images[@]} -gt 0 ] || { echo "Falta la imagen" >&2; exit 2; }
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+# Solo para las pruebas: van detrás de las librerías de la imagen y las herramientas no pueden usarlas (tests/en_imagen.py).
+libs="pytest respx pluggy iniconfig packaging pygments fpdf2 defusedxml fonttools python-docx python-pptx xlsxwriter openpyxl et-xmlfile"
+libs+=" typing-extensions pikepdf img2pdf pypdfium2 pillow lxml numpy"
+python3 -m pip install --quiet --target "$work/deps" --no-deps --only-binary=:all: --python-version 3.12 \
+  -r <(grep -E "^($(tr ' ' '|' <<< "$libs"))==" infra/constraints.txt)
+if [ -n "${MUESTRAS_DIR:-}" ]; then samples=$MUESTRAS_DIR; else
+  samples=$work/muestras; mkdir "$samples"; "${PYTHON:-python3}" scripts/fixtures/generate.py "$samples" >/dev/null
+fi
+chmod -R a+rX "$work" "$samples"
+# Sin argumentos, los archivos que ejecutan herramientas: los de la API, la cuenta o el cobro no dependen de la imagen.
+[ ${#extra[@]} -gt 0 ] || mapfile -t extra < <(grep -lE "make_ctx|load_impl" tests/test_*.py)
+status=0
+for image in "${images[@]}"; do
+  group=$(sed -E 's#.*worker-([a-z]+).*#\1#' <<< "$image")
+  echo "== $group ($image)"
+  docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 512 \
+    --memory "${MEMORIA:-4g}" --tmpfs /tmp:size=1g --tmpfs /srv/files:size=2g,uid=10001,gid=10001 \
+    -v "$PWD:/repo:ro" -v "$work/deps:/deps:ro" -v "$samples:/muestras:ro" "${code[@]}" \
+    -e "GRUPO_WORKER=$group" -e MUESTRAS_DIR=/muestras -e APP_ENV=development -e SERVICE_ROLE=test -e GOTENBERG_URL=http://gotenberg.test \
+    -e PYTHONPATH=/app/packages/core:/app/packages/tools:/app/apps/api:/repo/tests -e DEPS_PRUEBAS=/deps -w /repo --entrypoint python "$image" \
+    -X faulthandler -c 'import sys; sys.path.append("/deps"); import pytest; sys.exit(pytest.main(sys.argv[1:]))' -c /dev/null --rootdir /repo --confcutdir /repo -p en_imagen -p no:cacheprovider -q --no-header --tb=short \
+    -W ignore --basetemp /srv/files/pt "${extra[@]}" || { status=1; echo "FALLA $image"; }
+done
+exit $status

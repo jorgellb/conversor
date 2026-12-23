@@ -10,7 +10,7 @@ import pypdfium2 as pdfium
 import pytest
 from PIL import Image, ImageOps
 
-from test_tools import make_ctx, run  # noqa: F401  (fixture)
+from contexto import make_ctx, run  # noqa: F401  (fixture)
 from tools.pdf import muestras
 from tools.pdf.imagen import image_blob, images_pdf
 

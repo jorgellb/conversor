@@ -14,7 +14,7 @@ import pytest
 
 from helpers import auth
 from test_ia import _model, _models, _set_plan, ai  # noqa: F401 - fixture compartida
-from test_tools import make_ctx  # noqa: F401 - fixture compartida
+from contexto import make_ctx  # noqa: F401 - fixture compartida
 
 pytestmark = [pytest.mark.integration, pytest.mark.needs_tesseract,
               pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract no instalado")]

@@ -18,7 +18,7 @@ import pytest
 
 from core.errors import ErrorCode, ToolError
 from core.registry import load_registry
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 from tools.av import transcribe as tr
 
 pytestmark = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="FFmpeg no instalado")

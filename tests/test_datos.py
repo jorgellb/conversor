@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from core.errors import ToolError
-from test_tools import make_ctx, run  # noqa: F401  (fixture)
+from contexto import make_ctx, run  # noqa: F401  (fixture)
 
 CALC = shutil.which("soffice") and any(Path(p).exists() for p in ("/usr/lib/libreoffice/program/libsclo.so",
                                                                    "/opt/libreoffice/program/libsclo.so"))

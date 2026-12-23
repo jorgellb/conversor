@@ -19,7 +19,7 @@ from PIL import ExifTags, Image
 
 from core.errors import ToolError
 from core.filetype import detect, matches
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 
 pytest.importorskip("rawpy")
 pytest.importorskip("psd_tools")
@@ -101,13 +101,16 @@ def test_detects_psd_psb_and_tiff_raws_only_with_their_signature(tmp_path):
 
 # --- HEIC -----------------------------------------------------------------------------------------------------------
 
-HEIF_TOOLS = shutil.which("heif-enc") and (shutil.which("heif-dec") or shutil.which("heif-convert"))
+HEIF_TOOLS = shutil.which("heif-dec") or shutil.which("heif-convert")
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def heic(tmp_path: Path, name: str = "movil") -> Path | None:
     src = tmp_path / f"{name}.jpg"
     two_colours().save(src, quality=95, exif=_exif())
     dst = tmp_path / f"{name}.heic"
+    if not shutil.which("heif-enc"):  # en la imagen solo va el decodificador: una muestra hecha con este mismo código (D-376)
+        return Path(shutil.copyfile(FIXTURES / "movil.heic", dst))
     proc = subprocess.run(["heif-enc", "-q", "80", "-o", str(dst), str(src)], capture_output=True)
     return dst if proc.returncode == 0 and dst.exists() else None
 

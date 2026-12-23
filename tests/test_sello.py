@@ -20,7 +20,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "fixtures"))
 
 from test_firmas import _signer, arch, analyse  # noqa: E402,F401 - fixtures compartidas
-from test_tools import make_ctx, run  # noqa: E402,F401
+from contexto import make_ctx, run  # noqa: E402,F401
 
 TOOL = "firmar-pdf"
 TSA = "http://certomancer.test/conversor-pruebas/tsa/tsa"
@@ -330,7 +330,7 @@ def test_output_check_rejects_a_certificate_that_is_not_the_key(arch, make_ctx, 
 def test_seal_into_an_empty_field_made_by_hacer_pdf_rellenable(arch, make_ctx, tmp_path):
     """A.3: los campos de firma de hacer-pdf-rellenable se firman con firmar-pdf (campo, D-196)."""
     from core.errors import ToolError
-    from test_tools import run
+    from contexto import run
 
     tool = "hacer-pdf-rellenable"
     form = run(tool, make_ctx(tool, [_pdf(tmp_path, name="ficha.pdf")], {"firmas": [

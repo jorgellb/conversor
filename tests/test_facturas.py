@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "fixtures"))
 
 import facturas  # noqa: E402
 from test_firmas import arch  # noqa: E402,F401 - PKI de pruebas
-from test_tools import make_ctx, run  # noqa: E402,F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: E402,F401 - fixture compartida
 
 TOOL = "validar-factura-electronica"
 

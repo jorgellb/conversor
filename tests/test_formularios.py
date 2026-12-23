@@ -7,7 +7,7 @@ import pikepdf
 import pytest
 
 from test_firmas import arch  # noqa: F401 - PKI de pruebas
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 
 TOOL = "hacer-pdf-rellenable"
 

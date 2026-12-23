@@ -17,7 +17,7 @@ import pytest
 
 from core.errors import ToolError
 from core.registry import load_registry
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 
 pytest.importorskip("docling")
 needs_soffice = pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice no instalado")

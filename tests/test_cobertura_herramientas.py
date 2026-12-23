@@ -9,11 +9,10 @@ from pathlib import Path
 
 import pytest
 import respx
-import trimesh
 from httpx import Response
 
 from test_media_tools import _gotenberg
-from test_tools import make_ctx, run  # noqa: F401  (fixture)
+from contexto import make_ctx, run  # noqa: F401  (fixture)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -62,6 +61,7 @@ def test_epub_to_azw3(make_ctx, tmp_path, monkeypatch):
 
 
 def _box(tmp_path: Path, ext: str) -> Path:
+    trimesh = pytest.importorskip("trimesh")
     path = tmp_path / f"caja.{ext}"
     trimesh.creation.box((10, 20, 30)).export(path)
     return path
@@ -81,6 +81,7 @@ def test_mesh_conversions_keep_the_box(make_ctx, tmp_path, tool, ext, target):
 
 
 def test_x3d_to_stl(make_ctx, tmp_path):
+    trimesh = pytest.importorskip("trimesh")
     from tools.mesh import escena, formats
 
     box = trimesh.creation.box((10, 20, 30))
@@ -93,6 +94,7 @@ def test_x3d_to_stl(make_ctx, tmp_path):
 
 def test_step_family_stp_obj_and_back(make_ctx, tmp_path):
     pytest.importorskip("OCP")
+    trimesh = pytest.importorskip("trimesh")
     from test_cad import EXPECTED, _step
 
     stp = _step(tmp_path, "pieza.stp")

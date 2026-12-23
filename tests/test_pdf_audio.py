@@ -21,7 +21,7 @@ from core.plans import load_plans_file
 from core.registry import load_registry
 from core.settings import Settings, get_settings
 from helpers import auth
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 from tools.av import kokoro, lectura, voz
 
 FIXTURES = Path(__file__).resolve().parents[1] / "scripts" / "fixtures"

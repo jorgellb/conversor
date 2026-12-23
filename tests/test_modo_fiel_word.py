@@ -9,7 +9,7 @@ from pathlib import Path
 import pikepdf
 import pytest
 
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 
 from test_entradas_hostiles_retoques import LIMIT, SIZE, cpu, many
 

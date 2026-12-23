@@ -29,7 +29,7 @@ from core.filetype import detect, matches
 from core.registry import load_registry
 from core.settings import get_settings
 from test_chromium_tools import _parts
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 
 
 def _png(w: int, h: int, color=(200, 30, 30)) -> bytes:

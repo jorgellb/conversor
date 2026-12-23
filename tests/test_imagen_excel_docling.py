@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from core.errors import ErrorCode, ToolError
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 
 pytest.importorskip("docling")
 pytestmark = [pytest.mark.needs_docling, pytest.mark.needs_tesseract,

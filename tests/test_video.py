@@ -11,10 +11,13 @@ from pathlib import Path
 import pytest
 
 from core.errors import ToolError
-from test_tools import make_ctx, run  # noqa: F401  (fixture)
+from contexto import make_ctx, run  # noqa: F401  (fixture)
 
 FFMPEG = shutil.which("ffmpeg")
 pytestmark = pytest.mark.skipif(not FFMPEG, reason="sin ffmpeg")
+# Con qué se hacen las muestras: la imagen worker-av no lleva x264 (GPL, D-111) y sí OpenH264.
+H264 = "libx264" if FFMPEG and " libx264 " in subprocess.run([FFMPEG, "-hide_banner", "-encoders"], capture_output=True, text=True).stdout \
+    else "libopenh264"
 
 
 def _clip(tmp_path: Path, name: str, vcodec: str, acodec: str | None = "aac", seconds: float = 2, size: str = "320x240") -> Path:
@@ -37,7 +40,7 @@ def _probe(path: Path) -> dict:
 
 
 def test_mkv_with_h264_and_aac_is_remuxed(make_ctx, tmp_path):
-    src = _clip(tmp_path, "viaje.mkv", "libx264")
+    src = _clip(tmp_path, "viaje.mkv", H264)
     out = run("mkv-a-mp4", make_ctx("mkv-a-mp4", [src]))
     assert out[0]["name"] == "viaje.mp4" and "sin recodificar" in out[0]["note"]
     info = _probe(Path(out[0]["path"]))
@@ -68,7 +71,7 @@ def test_webm_to_mp4_uses_h264_with_its_flag(make_ctx, tmp_path, monkeypatch):
 
 
 def test_mp4_to_webm_reencodes_to_vp9_and_opus(make_ctx, tmp_path):
-    src = _clip(tmp_path, "demo.mp4", "libx264")
+    src = _clip(tmp_path, "demo.mp4", H264)
     out = run("mp4-a-webm", make_ctx("mp4-a-webm", [src]))
     assert out[0]["name"] == "demo.webm" and "VP9" in out[0]["note"]
     assert _probe(Path(out[0]["path"]))["codecs"] == {"video": "vp9", "audio": "opus"}
@@ -78,7 +81,7 @@ def test_avi_with_mpeg4_and_mp3_is_remuxed_and_video_without_sound(make_ctx, tmp
     src = _clip(tmp_path, "viejo.avi", "mpeg4", "libmp3lame")
     out = run("avi-a-mp4", make_ctx("avi-a-mp4", [src]))
     assert _probe(Path(out[0]["path"]))["codecs"] == {"video": "mpeg4", "audio": "mp3"}
-    mute = _clip(tmp_path, "mudo.mov", "libx264", None)
+    mute = _clip(tmp_path, "mudo.mov", H264, None)
     out = run("mov-a-mp4", make_ctx("mov-a-mp4", [mute]))
     assert _probe(Path(out[0]["path"]))["codecs"] == {"video": "h264"} and "no tiene sonido" in out[0]["note"]
 
@@ -98,7 +101,7 @@ def test_hevc_is_remuxed_but_needs_its_flag_to_reencode(make_ctx, tmp_path, monk
 
 
 def test_video_is_pro_only_and_within_its_minutes(make_ctx, tmp_path):
-    src = _clip(tmp_path, "corto.mp4", "libx264")
+    src = _clip(tmp_path, "corto.mp4", H264)
     with pytest.raises(ToolError) as err:
         run("mp4-a-webm", make_ctx("mp4-a-webm", [src], plan="free"))
     assert err.value.detail == "video_plan"
@@ -119,7 +122,7 @@ def test_not_a_video_is_rejected(make_ctx, tmp_path):
 def test_video_to_gif_and_back(make_ctx, tmp_path):
     from PIL import Image
 
-    src = _clip(tmp_path, "baile.mp4", "libx264", seconds=4, size="640x360")
+    src = _clip(tmp_path, "baile.mp4", H264, seconds=4, size="640x360")
     out = run("video-a-gif", make_ctx("video-a-gif", [src], {"inicio": 1, "duracion": 2, "fps": 10, "ancho": 320}))
     gif = Path(out[0]["path"])
     assert out[0]["name"] == "baile.gif"
@@ -134,7 +137,7 @@ def test_video_to_gif_and_back(make_ctx, tmp_path):
 def test_gif_start_past_the_end_is_an_error_and_it_never_upscales(make_ctx, tmp_path):
     from PIL import Image
 
-    src = _clip(tmp_path, "corto.mp4", "libx264", seconds=2)
+    src = _clip(tmp_path, "corto.mp4", H264, seconds=2)
     with pytest.raises(ToolError) as err:
         run("video-a-gif", make_ctx("video-a-gif", [src], {"inicio": 60, "duracion": 5}))
     assert err.value.detail == "video_cut_range"
@@ -148,7 +151,7 @@ def test_gif_start_past_the_end_is_an_error_and_it_never_upscales(make_ctx, tmp_
 def test_api_rejects_video_without_a_video_plan(api, user_token, tus_upload, tmp_path):
     from helpers import auth
 
-    src = _clip(tmp_path, "corto.mp4", "libx264")
+    src = _clip(tmp_path, "corto.mp4", H264)
     import uuid
 
     token = user_token(user_id=f"video-gratis-{uuid.uuid4().hex[:8]}")
@@ -170,7 +173,7 @@ def _streams_info(path: Path) -> dict:
 
 
 def test_remove_audio_copies_the_picture(make_ctx, tmp_path):
-    src = _clip(tmp_path, "charla.mkv", "libx264")
+    src = _clip(tmp_path, "charla.mkv", H264)
     out = run("quitar-audio-video", make_ctx("quitar-audio-video", [src]))
     assert out[0]["name"] == "charla-sin-audio.mkv" and "Sin recodificar" in out[0]["note"]
     assert _probe(Path(out[0]["path"]))["codecs"] == {"video": "h264"}
@@ -178,7 +181,7 @@ def test_remove_audio_copies_the_picture(make_ctx, tmp_path):
 
 def test_trim_fast_and_precise(make_ctx, tmp_path, monkeypatch):
     monkeypatch.delenv("VIDEO_H264_ENCODING_ENABLED", raising=False)
-    src = _clip(tmp_path, "partido.mp4", "libx264", seconds=6)
+    src = _clip(tmp_path, "partido.mp4", H264, seconds=6)
     out = run("recortar-video", make_ctx("recortar-video", [src], {"inicio": "0:02", "fin": "0:04"}))
     info = _probe(Path(out[0]["path"]))
     assert info["codecs"] == {"video": "h264", "audio": "aac"} and "fotograma clave" in out[0]["note"]
@@ -194,7 +197,7 @@ def test_trim_fast_and_precise(make_ctx, tmp_path, monkeypatch):
 
 
 def test_rotate_mp4_without_reencoding_adds_to_existing_rotation(make_ctx, tmp_path):
-    src = _clip(tmp_path, "movil.mp4", "libx264")
+    src = _clip(tmp_path, "movil.mp4", H264)
     out = run("rotar-video", make_ctx("rotar-video", [src], {"angulo": "90"}))
     rotated = Path(out[0]["path"])
     info = _streams_info(rotated)
@@ -218,7 +221,8 @@ def test_compress_reduces_size_and_resolution_and_never_grows(make_ctx, tmp_path
     monkeypatch.delenv("VIDEO_H264_ENCODING_ENABLED", raising=False)
     big = tmp_path / "grande.mov"
     subprocess.run([FFMPEG, "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=25:duration=3", "-f", "lavfi",
-                    "-i", "sine=duration=3", "-c:v", "libx264", "-crf", "8", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", "-y", str(big)],
+                    "-i", "sine=duration=3", "-c:v", H264, *(["-crf", "8"] if H264 == "libx264" else ["-b:v", "6M"]),
+                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", "-y", str(big)],
                    check=True)
     out = run("comprimir-video", make_ctx("comprimir-video", [big], {"nivel": "fuerte", "resolucion": "480"}))
     path = Path(out[0]["path"])
@@ -227,7 +231,7 @@ def test_compress_reduces_size_and_resolution_and_never_grows(make_ctx, tmp_path
     assert info["video"]["codec_name"] == "av1" and info["video"]["height"] == 480 and info["video"]["width"] == 854
     assert "menos" in out[0]["note"] and "MP4" in out[0]["note"]
     # Un vídeo ya diminuto: se devuelve el original.
-    tiny = _clip(tmp_path, "mini.mp4", "libx264", None, seconds=1, size="64x48")
+    tiny = _clip(tmp_path, "mini.mp4", H264, None, seconds=1, size="64x48")
     out = run("comprimir-video", make_ctx("comprimir-video", [tiny], {"nivel": "ligera"}))
     assert "ya estaba" in out[0]["note"]  # se devuelve el original sin recodificar
     assert _probe(Path(out[0]["path"]))["codecs"] == {"video": "h264"}
@@ -254,7 +258,7 @@ def _with_cover(tmp_path: Path) -> Path:
 
     cover = tmp_path / "portada.png"
     Image.new("RGB", (300, 300), "red").save(cover)
-    clip = _clip(tmp_path, "con-portada-base.mp4", "libx264")
+    clip = _clip(tmp_path, "con-portada-base.mp4", H264)
     out = tmp_path / "con-portada.mp4"
     subprocess.run([FFMPEG, "-v", "error", "-i", str(cover), "-i", str(clip), "-map", "0", "-map", "1", "-c", "copy",
                     "-disposition:v:0", "attached_pic", "-y", str(out)], check=True)
@@ -273,7 +277,7 @@ def test_cover_art_is_never_taken_as_the_video(make_ctx, tmp_path):
 
 def test_compress_caps_the_short_side_of_rotated_phone_videos(make_ctx, tmp_path, monkeypatch):
     monkeypatch.delenv("VIDEO_H264_ENCODING_ENABLED", raising=False)
-    flat = _clip(tmp_path, "vertical-base.mp4", "libx264", size="1280x720", seconds=1)
+    flat = _clip(tmp_path, "vertical-base.mp4", H264, size="1280x720", seconds=1)
     rotated = tmp_path / "vertical.mp4"
     subprocess.run([FFMPEG, "-v", "error", "-display_rotation", "-90", "-i", str(flat), "-c", "copy", "-y", str(rotated)], check=True)
     out = run("comprimir-video", make_ctx("comprimir-video", [rotated], {"resolucion": "480"}))
@@ -282,7 +286,7 @@ def test_compress_caps_the_short_side_of_rotated_phone_videos(make_ctx, tmp_path
 
 
 def test_compress_fallback_respects_choices_and_drops_metadata(make_ctx, tmp_path):
-    tiny = _clip(tmp_path, "mini.mp4", "libx264", seconds=1, size="48x48")
+    tiny = _clip(tmp_path, "mini.mp4", H264, seconds=1, size="48x48")
     out = run("comprimir-video", make_ctx("comprimir-video", [tiny], {"sonido": False}))
     info = _probe(Path(out[0]["path"]))
     assert "ya estaba" in out[0]["note"] and info["codecs"] == {"video": "h264"}
@@ -293,7 +297,7 @@ def test_unknown_duration_is_capped_by_the_plan(make_ctx, tmp_path):
     # Un MKV escrito a una tubería no guarda su duración.
     streamed = tmp_path / "directo.mkv"
     with open(streamed, "wb") as f:
-        subprocess.run([FFMPEG, "-v", "error", "-f", "lavfi", "-i", "testsrc=size=64x64:rate=5:duration=90", "-c:v", "libx264",
+        subprocess.run([FFMPEG, "-v", "error", "-f", "lavfi", "-i", "testsrc=size=64x64:rate=5:duration=90", "-c:v", H264,
                         "-pix_fmt", "yuv420p", "-f", "matroska", "-"], stdout=f, check=True)
     ctx = make_ctx("mkv-a-mp4", [streamed])
     ctx.plan = ctx.plan.model_copy(update={"video_minutes": 1})
@@ -302,8 +306,8 @@ def test_unknown_duration_is_capped_by_the_plan(make_ctx, tmp_path):
 
 
 def test_minutes_count_for_the_whole_task_and_the_work_must_fit_the_time_limit(make_ctx, tmp_path):
-    a = _clip(tmp_path, "a.mp4", "libx264", seconds=2)
-    b = _clip(tmp_path, "b.mp4", "libx264", seconds=2)
+    a = _clip(tmp_path, "a.mp4", H264, seconds=2)
+    b = _clip(tmp_path, "b.mp4", H264, seconds=2)
     ctx = make_ctx("mp4-a-webm", [a, b])
     ctx.plan = ctx.plan.model_copy(update={"video_minutes": 0.05})  # 3 s para toda la tarea
     with pytest.raises(ToolError) as err:
@@ -321,7 +325,7 @@ def test_minutes_count_for_the_whole_task_and_the_work_must_fit_the_time_limit(m
 
 def test_4k_reencode_fits_its_memory(make_ctx, tmp_path, monkeypatch):
     monkeypatch.delenv("VIDEO_H264_ENCODING_ENABLED", raising=False)
-    src = _clip(tmp_path, "4k.mp4", "libx264", seconds=0.4, size="3840x2160", acodec=None)
+    src = _clip(tmp_path, "4k.mp4", H264, seconds=0.4, size="3840x2160", acodec=None)
     out = run("webm-a-mp4", make_ctx("webm-a-mp4", [_clip(tmp_path, "4k.webm", "libvpx-vp9", None, seconds=0.4, size="3840x2160")]))
     assert _streams_info(Path(out[0]["path"]))["video"]["codec_name"] == "av1"
     out = run("mp4-a-webm", make_ctx("mp4-a-webm", [src]))
@@ -331,10 +335,10 @@ def test_4k_reencode_fits_its_memory(make_ctx, tmp_path, monkeypatch):
 def test_m4v_and_quicktime_branded_mp4_are_accepted(tmp_path):
     from core.filetype import detect, matches
 
-    m4v = _clip(tmp_path, "clip.m4v", "libx264")
+    m4v = _clip(tmp_path, "clip.m4v", H264)
     subprocess.run([FFMPEG, "-v", "error", "-i", str(m4v), "-c", "copy", "-brand", "M4V ", "-f", "mp4", "-y", str(tmp_path / "b.m4v")], check=True)
     assert matches(detect(tmp_path / "b.m4v", ".m4v"), ".m4v", ("mov", "m4v"))
-    mov = _clip(tmp_path, "clip.mov", "libx264")
+    mov = _clip(tmp_path, "clip.mov", H264)
     renamed = tmp_path / "clip-qt.mp4"
     renamed.write_bytes(mov.read_bytes())
     assert matches(detect(renamed, ".mp4"), ".mp4", ("mp4",))

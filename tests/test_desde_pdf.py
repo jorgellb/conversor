@@ -20,7 +20,7 @@ from PIL import Image
 
 from core.errors import ToolError
 from core.registry import load_registry
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 
 needs_tiff = pytest.mark.skipif(not (shutil.which("tiffcp") and shutil.which("tiffinfo")), reason="libtiff-tools no instalado")
 needs_tesseract = pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract no instalado")

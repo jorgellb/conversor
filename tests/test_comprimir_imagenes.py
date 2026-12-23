@@ -12,7 +12,7 @@ import pytest
 from PIL import Image, ImageChops, ImageCms
 from pikepdf import Array, Dictionary, Name, Stream, String
 
-from test_tools import make_ctx, run  # noqa: F401  (fixture)
+from contexto import make_ctx, run  # noqa: F401  (fixture)
 
 N = 1800  # más de lo que cabe en una hoja a 144 ppp
 KEYS = {"Type": Name.XObject, "Subtype": Name.Image, "BitsPerComponent": 8}

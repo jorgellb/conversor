@@ -12,6 +12,7 @@ from collections import Counter
 import re
 import time
 import zipfile
+from functools import lru_cache
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
@@ -88,6 +89,19 @@ def _zip_time(mtime) -> tuple[int, ...]:
     return (1980, 1, 1, 0, 0, 0) if t.tm_year < 1980 else tuple(t)[:6] if t.tm_year <= 2107 else (2107, 12, 31, 23, 59, 58)
 
 
+@lru_cache(maxsize=1)
+def _is_encrypted():
+    """`archive_entry_is_encrypted`, que libarchive-c no declara. Sin el tipo del argumento, ctypes corta el puntero a 32 bits:
+    funcionaba mientras la memoria estuviera por debajo de 4 GB y, si no, mataba el proceso entero (D-376)."""
+    import ctypes
+
+    import libarchive
+
+    call = libarchive.ffi.libarchive.archive_entry_is_encrypted
+    call.argtypes, call.restype = [ctypes.c_void_p], ctypes.c_int
+    return call
+
+
 def extract(ctx: ToolContext, path: Path, zf: zipfile.ZipFile, password: str | None) -> dict[str, int | list[str]]:
     """Copia cada archivo del comprimido al ZIP abierto. Devuelve los recuentos y los nombres escritos."""
     import libarchive
@@ -109,7 +123,7 @@ def extract(ctx: ToolContext, path: Path, zf: zipfile.ZipFile, password: str | N
                     zip_like = "zip" in fmt and "7-zip" not in fmt
                 if seen > MAX_MEMBERS:
                     raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"Más de {MAX_MEMBERS} entradas")
-                if not zip_like and libarchive.ffi.libarchive.archive_entry_is_encrypted(entry._entry_p):
+                if not zip_like and _is_encrypted()(entry._entry_p):
                     # libarchive no descifra RAR ni 7z: con datos cifrados entregaría el texto cifrado como si fuera bueno.
                     raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "archive_encrypted_unsupported")
                 name, changed = safe_name(_entry_name(entry, zip_like, seen))

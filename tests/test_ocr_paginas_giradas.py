@@ -5,7 +5,7 @@ import shutil
 
 import pytest
 
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 
 pytest.importorskip("ocrmypdf")
 pytestmark = [pytest.mark.needs_tesseract,

@@ -16,7 +16,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "fixtures"))
 
 from test_firmas import _signer, analyse, arch  # noqa: E402,F401 - fixtures compartidas
-from test_tools import make_ctx, run  # noqa: E402,F401
+from contexto import make_ctx, run  # noqa: E402,F401
 
 TOOL = "solicitar-firmas"
 TSA = "http://certomancer.test/conversor-pruebas/tsa/tsa"

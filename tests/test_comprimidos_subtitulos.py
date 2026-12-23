@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import io
+import os
+import subprocess
+import sys
 import tarfile
 import zipfile
 from pathlib import Path
@@ -10,7 +13,7 @@ import pytest
 
 from core.errors import ToolError
 from test_media_tools import _rar4
-from test_tools import make_ctx, run  # noqa: F401  (fixture)
+from contexto import make_ctx, run  # noqa: F401  (fixture)
 
 libarchive = pytest.importorskip("libarchive")
 
@@ -45,6 +48,25 @@ def _tar(tmp_path: Path, name: str, mode: str, members: list[tarfile.TarInfo | t
                 info.size, info.mtime = len(m[1]), 1_700_000_000
                 tf.addfile(info, io.BytesIO(m[1]))
     return path
+
+
+def test_the_encryption_check_survives_high_memory_addresses(tmp_path):
+    """El puntero se pasaba cortado a 32 bits y el proceso moría si la memoria estaba por encima de 4 GB (D-376)."""
+    code = """
+import sys
+from types import SimpleNamespace
+from pathlib import Path
+import zipfile, libarchive
+from tools.utils import comprimidos
+with libarchive.file_reader(sys.argv[1]) as archive:
+    print(max(entry._entry_p for entry in archive) >> 32 > 0)
+with zipfile.ZipFile(sys.argv[2], "w") as zf:
+    print(comprimidos.extract(SimpleNamespace(tool="tar-a-zip"), Path(sys.argv[1]), zf, None)["files"])
+"""
+    tar = _tar(tmp_path, "a.tar", "w", [("a.txt", b"uno"), ("b.txt", b"dos")])
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p), "GLIBC_TUNABLES": "glibc.malloc.mmap_threshold=64"}
+    done = subprocess.run([sys.executable, "-c", code, str(tar), str(tmp_path / "a.zip")], env=env, capture_output=True, text=True, timeout=60)
+    assert (done.returncode, done.stdout.split()) == (0, ["True", "2"]), done.stderr
 
 
 def test_rar_7z_and_tar_to_zip(make_ctx, tmp_path):

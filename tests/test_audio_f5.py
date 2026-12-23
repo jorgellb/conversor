@@ -14,7 +14,7 @@ from pydantic import ValidationError
 
 from core.errors import ToolError
 from core.filetype import detect
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 
 pytestmark = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="FFmpeg no instalado")
 

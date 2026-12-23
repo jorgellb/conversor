@@ -11,7 +11,7 @@ import pytest
 from helpers import auth
 from test_ia import _model, _models, ai  # noqa: F401 - fixture compartida
 from test_ia_documentos import _out, _run
-from test_tools import make_ctx, run  # noqa: F401 - fixture
+from contexto import make_ctx, run  # noqa: F401 - fixture
 
 pytestmark = pytest.mark.integration
 

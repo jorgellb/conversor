@@ -15,7 +15,7 @@ import pytest
 from PIL import Image, ImageDraw, ImageFont
 
 from core.errors import ToolError
-from test_tools import make_ctx, run  # noqa: F401  (fixture)
+from contexto import make_ctx, run  # noqa: F401  (fixture)
 
 ffmpeg = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg")
 tesseract = pytest.mark.skipif(not shutil.which("tesseract"), reason="tesseract")

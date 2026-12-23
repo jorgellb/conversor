@@ -11,6 +11,10 @@ permissions:
   contents: read
   packages: write
 
+env:
+  # Las mismas versiones que las imágenes (D-288): lo lee `uv pip install`.
+  UV_CONSTRAINT: infra/constraints.txt
+
 jobs:
   changes:
     runs-on: ubuntu-24.04
@@ -32,6 +36,8 @@ jobs:
               - 'config/**'
               - 'workers/**'
               - 'infra/**'
+              - 'scripts/test_en_imagen.sh'
+              - 'tests/en_imagen.py'
             smokescreen:
               - 'infra/smokescreen/Dockerfile'
             web:
@@ -40,9 +46,34 @@ jobs:
               - 'packages/client-tools/**'
               - 'packages/registry/**'
 
-  python:
+  # Las muestras de las pruebas (audio, vídeo y DOCX necesitan FFmpeg y LibreOffice) se generan una vez para todas las imágenes.
+  muestras:
     needs: changes
     if: needs.changes.outputs.python == 'true' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: |
+          scripts/apt_ci.sh ffmpeg libreoffice-writer-nogui fonts-dejavu
+          uv venv .venv
+          uv pip install --python .venv -r pyproject.toml --extra pdf --extra dev
+          mkdir -p "$RUNNER_TEMP/muestras"
+          .venv/bin/python scripts/fixtures/generate.py "$RUNNER_TEMP/muestras"
+          cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf "$RUNNER_TEMP/muestras/"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: muestras
+          path: ${{ runner.temp }}/muestras
+          if-no-files-found: error
+          retention-days: 1
+
+  python:
+    needs: [changes, muestras]
+    # Sin las muestras, la imagen se publica igual y fallan sus pruebas, que van después.
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.changes.outputs.python == 'true' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')) }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -76,6 +107,15 @@ jobs:
           provenance: true
       - name: Sin Ghostscript, MuPDF ni PyMuPDF
         run: scripts/check_images.sh ghcr.io/${{ github.repository_owner }}/conversor-${{ matrix.target }}:sha-${{ github.sha }}
+      - uses: actions/download-artifact@v8
+        if: matrix.target != 'api'
+        with:
+          name: muestras
+          path: ${{ runner.temp }}/muestras
+      # Con todas las librerías juntas no se vio que RAR, 7z y TAR a ZIP morían en su imagen (D-376).
+      - name: Pruebas de las herramientas dentro de su imagen
+        if: matrix.target != 'api'
+        run: MUESTRAS_DIR="$RUNNER_TEMP/muestras" scripts/test_en_imagen.sh ghcr.io/${{ github.repository_owner }}/conversor-${{ matrix.target }}:sha-${{ github.sha }}
 
   web:
     needs: changes

@@ -11,7 +11,7 @@ import pytest
 from core.errors import ToolError
 from core.settings import get_settings
 from test_musica import MUSICXML, SCALE, midi
-from test_tools import make_ctx, run  # noqa: F401  (fixture)
+from contexto import make_ctx, run  # noqa: F401  (fixture)
 
 
 def _udf(tmp_path: Path, content: str, name: str = "d.udf") -> Path:

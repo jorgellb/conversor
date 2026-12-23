@@ -12,7 +12,7 @@ import pytest
 import respx
 
 from helpers import auth
-from test_tools import make_ctx, run  # noqa: F401 - fixture compartida
+from contexto import make_ctx, run  # noqa: F401 - fixture compartida
 
 pytestmark = pytest.mark.integration
 

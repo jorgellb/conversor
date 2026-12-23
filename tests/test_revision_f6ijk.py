@@ -17,7 +17,7 @@ import pytest
 
 from core.errors import ToolError
 from core.settings import get_settings
-from test_tools import make_ctx, run  # noqa: F401  (fixture)
+from contexto import make_ctx, run  # noqa: F401  (fixture)
 
 
 def _write(tmp_path: Path, name: str, data: str | bytes) -> Path:

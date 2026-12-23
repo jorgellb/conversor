@@ -11,7 +11,7 @@ pytest.importorskip("OCP")
 trimesh = pytest.importorskip("trimesh")
 
 from core.errors import ToolError  # noqa: E402
-from test_tools import make_ctx, run  # noqa: E402,F401  (fixture)
+from contexto import make_ctx, run  # noqa: E402,F401  (fixture)
 
 
 def _shapes():

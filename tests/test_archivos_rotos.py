@@ -9,7 +9,7 @@ import zlib
 import pikepdf
 import pytest
 from PIL import Image
-from test_tools import make_ctx, run  # noqa: F401  (fixture)
+from contexto import make_ctx, run  # noqa: F401  (fixture)
 
 from core.errors import ErrorCode, ToolError
 from core.filetype import detect
