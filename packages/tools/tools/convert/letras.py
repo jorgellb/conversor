@@ -10,6 +10,7 @@ import ctypes
 import re
 import statistics
 import unicodedata
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -233,6 +234,7 @@ class PdfText:
         self.pdf = pdfium.PdfDocument(str(src))
         self.words = words or {}
         self.pages: dict[int, list[Char]] = {}
+        self.heights: dict[int, tuple[list[float], list[int]]] = {}  # las letras de cada página, por su altura
 
     def __enter__(self) -> PdfText:
         return self
@@ -249,7 +251,13 @@ class PdfText:
     def lines(self, page_no: int, box: tuple[float, float, float, float]) -> list[Line]:
         """Líneas de un recuadro (izquierda, abajo, derecha, arriba; origen abajo a la izquierda)."""
         l, b, r, t = box
-        return _lines([c for c in self.chars(page_no) if l - 2 <= (c.l + c.r) / 2 <= r + 2 and b - 2 <= (c.b + c.t) / 2 <= t + 2])
+        chars = self.chars(page_no)
+        if page_no not in self.heights:
+            order = sorted(range(len(chars)), key=lambda i: chars[i].b + chars[i].t)
+            self.heights[page_no] = [(chars[i].b + chars[i].t) / 2 for i in order], order
+        heights, order = self.heights[page_no]
+        near = sorted(order[bisect_left(heights, b - 2): bisect_right(heights, t + 2)])
+        return _lines([chars[i] for i in near if l - 2 <= (chars[i].l + chars[i].r) / 2 <= r + 2])
 
     def item_lines(self, item, doc) -> list[Line]:
         """Líneas de un bloque de Docling, de todos sus recuadros."""

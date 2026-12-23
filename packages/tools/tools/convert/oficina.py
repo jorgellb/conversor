@@ -174,7 +174,7 @@ def _totals(table, doc, locale: str) -> list[list[tuple[int, str]]]:
             rows.append((b.t, b.b, [(b.l, b.r, item.text.strip())]))
     out = []
     for _, _, texts in rows:
-        together = LABEL_AND_AMOUNT.match(texts[0][2]) if len(texts) == 1 else None
+        together = LABEL_AND_AMOUNT.match(texts[0][2]) if len(texts) == 1 and len(texts[0][2]) <= 120 else None
         if together:
             left, right, text = texts[0]
             texts = [(left, left + (right - left) * len(together["label"]) / len(text), together["label"]), (right, right, together["amount"].strip())]

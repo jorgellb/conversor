@@ -39,6 +39,7 @@ def parse_number(text: str, locale: str, currency: bool = False) -> int | float 
         return None
 
 
+MAX_AMOUNT = 40  # letras: un texto más largo no es una cantidad, y la expresión tardaría de más en decirlo
 AMOUNT = re.compile(r"""^(?P<open>\()?(?P<sign>[-−–])?\s*(?P<before>[€$£])?\s*(?P<number>\d[\d.,\s]*?)\s*(?P<after>€|\$|£|%|EUR|USD|GBP)?
                         \s*(?P<late>[-−–])?(?P<close>\))?$""", re.X)
 
@@ -46,7 +47,8 @@ AMOUNT = re.compile(r"""^(?P<open>\()?(?P<sign>[-−–])?\s*(?P<before>[€$£]
 def parse_amount(text: str, locale: str) -> tuple[int | float, str] | None:
     """Una cantidad como se escribe en una factura o en un balance («189,90 €», «11,2 %», «(8.120,00)», «85,00-») y el
     formato de Excel que la pinta igual; None si es texto. Así se puede sumar sin que cambie lo que se ve."""
-    m = AMOUNT.match(text.strip())
+    text = text.strip()
+    m = AMOUNT.match(text) if len(text) <= MAX_AMOUNT else None
     if m is None or bool(m["open"]) != bool(m["close"]) or (m["before"] and m["after"]) or sum(bool(m[k]) for k in ("open", "sign", "late")) > 1:
         return None
     written = re.sub(r"\s", "", m["number"])

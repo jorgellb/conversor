@@ -15,7 +15,8 @@ from pathlib import Path
 from tools.base import xml_text
 from tools.convert.letras import Line, Look, PdfText, matched, runs
 
-INDEX_ROW = re.compile(r"^(?P<text>.*?\S)\s*[.·…_]{4,}\s*(?P<page>\d{1,4}|[ivxlc]{1,6})$", re.I | re.S)
+LEADERS = ".·…_"  # los puntos que llevan de un título del índice a su página
+PAGE_NUMBER = re.compile(r"(?<![^\W_])(?:\d{1,4}|[ivxlc]{1,6})$", re.I)
 NUMBERED = re.compile(r"^(\d{1,2}(?:\.\d{1,2})*)\.?\s")
 AMOUNT = re.compile(r"^[-–−+(]*\s*(?:[€$£]\s*)?\d[\d.,\s]*(?:€|%|\$|£|EUR|USD)?\)?$")
 A4 = (595.3, 841.9)
@@ -40,6 +41,21 @@ class Page:
     @property
     def text_width(self) -> float:
         return self.right - self.left
+
+
+def index_entry(text: str, table: bool = False) -> tuple[str, str] | None:
+    """Título y página de una fila de índice («1.1. Métodos ........ 7»); en una tabla (`table`), también sin puntos. Se mira
+    desde el final, una sola vez: con una expresión regular, una línea de miles de puntos no acabaría nunca."""
+    page = PAGE_NUMBER.search(text, max(0, len(text) - 8))
+    if page is None:
+        return None
+    before = text[: page.start()].rstrip()
+    title = before.rstrip(LEADERS)
+    dots = len(before) - len(title)
+    title = title.rstrip()
+    if title and (dots >= 4 or table and page[0].isdigit() and (dots or len(before) < page.start()) and not title[-1].isdigit()):
+        return title, page[0]
+    return None
 
 
 def _light(color: int) -> float:
@@ -247,7 +263,7 @@ class Writer:
 
         prov = item.prov[0] if item.prov else None
         lines = self.lines(item)
-        index = INDEX_ROW.match(text) if not heading else None
+        index = index_entry(text) if not heading else None
         if prov is None:
             self.write(self.paragraph(style), text, lines, base)
             self.last = None
@@ -281,7 +297,7 @@ class Writer:
         paragraph.paragraph_format.space_before, paragraph.paragraph_format.space_after = Pt(round(gap, 1)), Pt(0)
         self.last = (page_no, right, bottom, middle, single, paragraph)
         if index:
-            self.index_row(paragraph, index["text"], index["page"], page)
+            self.index_row(paragraph, *index, page)
             return
         self.write(paragraph, text, lines, base)
         if style is None or heading:
@@ -536,10 +552,10 @@ class Writer:
                 rows.setdefault(cell.start_row_offset_idx, {})[cell.start_col_offset_idx] = cell.text.strip()
         for r in sorted(rows):
             text = " ".join(rows[r][c] for c in sorted(rows[r]))
-            found = INDEX_ROW.match(text) or re.match(r"^(?P<text>.*\D)\s(?P<page>\d{1,4})$", text, re.S)
+            found = index_entry(text, table=True)
             paragraph = self.paragraph()
             if found:
-                self.index_row(paragraph, re.sub(r"\s*[.·…_]{3,}\s*$", "", found["text"]), found["page"], page)
+                self.index_row(paragraph, *found, page)
             else:
                 paragraph.add_run(xml_text(text))
         self.last = None

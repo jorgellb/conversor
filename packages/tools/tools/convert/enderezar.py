@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 
 import pikepdf
+from billiard.exceptions import SoftTimeLimitExceeded
 
 log = logging.getLogger("worker")
 
@@ -82,6 +83,8 @@ def straighten(src: Path, work: Path) -> Path:
                 page.contents_add(b"\nQ")
             pdf.save(dst)
         return dst
+    except SoftTimeLimitExceeded:
+        raise
     except Exception:  # noqa: BLE001 - es una mejora, nunca un motivo para fallar
         log.warning("páginas sin enderezar", exc_info=True)
         return src

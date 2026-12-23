@@ -18,6 +18,8 @@ import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
+from billiard.exceptions import SoftTimeLimitExceeded
+
 from tools.convert.letras import Line, PdfText, matched
 
 log = logging.getLogger("worker")
@@ -388,7 +390,7 @@ def join_split_words(doc, letters: PdfText) -> None:
         page_no = table.prov[0].page_no
         height = doc.pages[page_no].size.height
         for cell in table.data.table_cells:
-            if cell.bbox is None or not re.search(r"[^\W\d]{5,}\s[^\W\d]{1,3}\b", cell.text):
+            if cell.bbox is None or not re.search(r"\b[^\W\d]{5,}\s[^\W\d]{1,3}\b", cell.text):
                 continue
             b = cell.bbox.to_bottom_left_origin(page_height=height)
             lines = [line.text for line in letters.lines(page_no, (b.l, b.b, b.r, b.t))]
@@ -449,5 +451,7 @@ def improve(doc, src: Path, words: dict | None = None) -> None:
                      lambda: restore_captions(doc), lambda: join_split_words(doc, letters)):
             try:
                 step()
+            except SoftTimeLimitExceeded:
+                raise
             except Exception:  # noqa: BLE001 - es una mejora, nunca un motivo para fallar
                 log.warning("documento de Docling sin arreglar", exc_info=True)
