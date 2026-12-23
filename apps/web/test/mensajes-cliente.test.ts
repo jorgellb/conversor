@@ -198,8 +198,9 @@ describe("mensajes que se mandan al navegador", () => {
       expect(pickMessages(all, ["home"])).toHaveProperty("home");
       // Comunes de 19,7 KB a unos 2 KB: el menú, la página de error y la estrella de favoritos.
       expect(JSON.stringify(common).length).toBeLessThan(3_000);
-      // Con la plantilla, el tope de antes (21 000 desde los textos de los archivos raros, D-349).
-      expect(JSON.stringify(tool).length).toBeLessThan(21_000);
+      // Con la plantilla, el tope de antes (21 000 desde los textos de los archivos raros, D-349; 21 500 desde los que dice
+      // el recuadro de la vista previa, D-362).
+      expect(JSON.stringify(tool).length).toBeLessThan(21_500);
     }
   });
 });
