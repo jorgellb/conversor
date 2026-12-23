@@ -4,9 +4,11 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import signal
 from datetime import date
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from billiard.exceptions import SoftTimeLimitExceeded
@@ -34,6 +36,29 @@ HEARTBEAT_SECONDS = 30
 @worker_process_init.connect
 def _harden(**_kwargs) -> None:
     harden_process()
+
+
+class TimeUp(BaseException):
+    """Se acabó el tiempo del trabajo. No hereda de Exception a propósito: ver `deadline`."""
+
+
+@contextmanager
+def deadline():
+    """Mientras dura, el aviso de tiempo agotado de Celery (SIGUSR1) llega como TimeUp. El suyo, SoftTimeLimitExceeded, es una
+    Exception corriente, y cualquier «si falla, sigue sin esto» (de una herramienta, de Docling, de pyHanko…) se lo queda: el
+    trabajo seguía con un resultado falso hasta que lo mataban, y mantenimiento lo repetía otras dos veces."""
+    if threading.current_thread() is not threading.main_thread():  # solo el hilo principal recibe señales
+        yield
+        return
+
+    def up(_signum, _frame):
+        raise TimeUp
+
+    before = signal.signal(signal.SIGUSR1, up)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGUSR1, before)
 
 
 class _Heartbeat(threading.Thread):
@@ -106,9 +131,10 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
     started = time.monotonic()
     result = "ok"
     try:
-        if stage is None:
-            check_inputs(ctx)  # vacíos, cortados o sin páginas, con su nombre, antes de gastar un motor (D-351)
-        outputs = load_impl(spec)(ctx)
+        with deadline():
+            if stage is None:
+                check_inputs(ctx)  # vacíos, cortados o sin páginas, con su nombre, antes de gastar un motor (D-351)
+            outputs = load_impl(spec)(ctx)
         # Solo chat-pdf acaba sin archivos; en las demás, un «terminado» sin nada que descargar es un archivo sin contenido.
         if not outputs and spec.ai is None:
             raise ToolError(ErrorCode.CORRUPT_FILE, "sin resultado")
@@ -127,7 +153,7 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
                                  soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
             queueguard.on_enqueue(r, step.queue)
         result = "etapa" if moved else "descartado"
-    except SoftTimeLimitExceeded:
+    except (TimeUp, SoftTimeLimitExceeded):
         with session_scope() as s:
             fail(s, job_id, attempt, ErrorCode.TIMEOUT)
         result = "timeout"

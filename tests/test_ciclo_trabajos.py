@@ -1,6 +1,7 @@
 """Ciclo de vida de los trabajos, borrado de cuenta y conservación (D-277)."""
 from __future__ import annotations
 
+import time
 import uuid
 from datetime import timedelta
 
@@ -162,3 +163,35 @@ def test_worker_tells_damaged_files_from_its_own_bugs_and_never_delivers_nothing
         with session_scope() as s:
             row = s.get(Job, job)
             assert (row.status, row.error_code) == ("failed", code)
+
+
+def test_a_job_out_of_time_stops_even_inside_a_catch_all(queued, user_token, monkeypatch):
+    """El aviso de Celery es una Exception: un «si falla, sigue sin esto» se lo quedaba y el trabajo acababa «bien», o lo
+    mataban un minuto después y se repetía entero otras dos veces."""
+    import signal
+    import threading
+
+    from core.db import session_scope
+    from core.models import Job
+    from tools import tasks
+
+    def stubborn(ctx):
+        threading.Timer(0.3, signal.pthread_kill, (threading.main_thread().ident, signal.SIGUSR1)).start()
+        end = time.monotonic() + 5
+        while time.monotonic() < end:
+            try:
+                time.sleep(0.05)
+            except Exception:  # noqa: BLE001 - lo que hacen las herramientas con lo que es una mejora
+                pass
+        return []
+
+    before = signal.getsignal(signal.SIGUSR1)
+    monkeypatch.setattr(tasks, "load_impl", lambda spec: stubborn)
+    job, _ = queued(user_token())
+    started = time.monotonic()
+    assert tasks.execute(job, 1) == "timeout"
+    assert time.monotonic() - started < 4
+    assert signal.getsignal(signal.SIGUSR1) is before
+    with session_scope() as s:
+        row = s.get(Job, job)
+        assert (row.status, row.error_code) == ("failed", "TIMEOUT")
