@@ -67,6 +67,8 @@ def resolve_owner(authorization: str | None, session: Session, settings: Setting
     # ADMIN_EMAILS solo con el correo verificado: un correo escrito y sin confirmar (alta con Google sin verificar, el
     # administrador aún sin registrar tras el despliegue) no puede dar el panel. El rol de Better Auth va aparte.
     is_admin = claims.get("role") == "admin" or (verified and email is not None and email in settings.admin_emails)
+    auth_time = claims.get("auth_time")
     from core.plans import effective_plan_id
 
-    return Owner(type="user", id=user_id, plan_id=effective_plan_id(profile), is_admin=is_admin, email=email, email_verified=verified)
+    return Owner(type="user", id=user_id, plan_id=effective_plan_id(profile), is_admin=is_admin, email=email, email_verified=verified,
+                 auth_time=auth_time if type(auth_time) in (int, float) else None)

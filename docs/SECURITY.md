@@ -88,6 +88,13 @@ Los modelos locales (rembg, faster-whisper) van dentro de las imágenes con su S
 `Content-Security-Policy: default-src 'none'; sandbox`, `Content-Disposition: attachment`, `nosniff`,
 `Cross-Origin-Resource-Policy: same-site` y CORS solo para la web.
 
+## Borrar la cuenta (D-277)
+
+Better Auth solo borra la cuenta con una sesión abierta hace menos de 24 h, y la API exige lo mismo para borrar los datos
+(`DELETE /v1/me`, `current_fresh_user`): el JWT lleva en `auth_time` cuándo se entró (`apps/web/src/lib/auth-claims.ts`),
+que no cambia al pedir otro JWT ni al alargarse la sesión. Con una más antigua, o con un JWT que no lo dice, responde 403
+`REAUTH_REQUIRED` sin tocar nada y la web pide volver a entrar.
+
 ## Abuso
 
 Límite por minuto por IP en la API y en `pre-create` (por IP y por usuario), tokens anónimos por IP y día, cuotas por

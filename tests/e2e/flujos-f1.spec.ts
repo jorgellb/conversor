@@ -560,6 +560,54 @@ test("pase de 24 h con el pago de prueba: pedido → captura → pase activo y f
   await expect(page.getByRole("button", { name: "Descargar PDF" })).toBeVisible();
 });
 
+// La API tampoco borra la cuenta con una sesión de más de 24 h aunque el navegador la dé por reciente (el reloj mal puesto):
+// se pide volver a entrar, con el texto de siempre, y Better Auth no llega a borrar nada.
+test("borrar la cuenta: si la API pide volver a entrar, se dice y no se borra a medias", async ({ page }) => {
+  await page.route("**/api/auth/get-session**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        user: { id: "u-e2e", email: "ana@ejemplo.test", name: "Ana", emailVerified: true },
+        session: {
+          id: "s1",
+          userId: "u-e2e",
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/auth/token**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: jwt() }) }),
+  );
+  let authDeleted = 0;
+  await page.route("**/api/auth/delete-user**", (route) => {
+    authDeleted += 1;
+    return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+  });
+  let asked = 0;
+  await page.route(`${API}/**`, (route: Route) => {
+    const req = route.request();
+    const allow = { ...cors, "Access-Control-Allow-Methods": "GET, PUT, DELETE, OPTIONS" };
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: allow });
+    const json = (status: number, data: unknown) =>
+      route.fulfill({ status, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    if (req.method() === "DELETE" && new URL(req.url()).pathname === "/v1/me") {
+      asked += 1;
+      return json(403, { error: { code: "REAUTH_REQUIRED", message: "" } });
+    }
+    return json(404, {});
+  });
+  await page.goto("/es/cuenta#privacidad");
+  await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
+  await page.getByRole("button", { name: "Sí, borrar mi cuenta" }).click();
+  await expect(page.getByText("tienes que haber entrado hace menos de 24 horas")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Volver a entrar" })).toBeVisible();
+  await expect(page).toHaveURL(/\/es\/cuenta#privacidad$/);
+  expect([asked, authDeleted]).toEqual([1, 0]);
+});
+
 // D-303: si el precio o el pase no cargan, no es un pago fallido: se dice así y se puede reintentar. Sin cuenta, lo que
 // vale es crearla, cargue o no el precio.
 test("pase: si no se puede preparar el pago lo dice y deja reintentar (D-303)", async ({ page }) => {
