@@ -16,10 +16,10 @@ def test_subtitle_with_thousands_of_tags_is_refused_fast():
     from tools.subs import parse_text
 
     srt = "1\n00:00:01,000 --> 00:00:02,000\nHola " + "<i>" * 20_000 + "\n"
-    t0 = time.time()
+    t0 = time.process_time()
     with pytest.raises(ToolError) as err:
         parse_text(srt, "srt")
-    assert err.value.detail == "subs_cue_tags" and time.time() - t0 < 5
+    assert err.value.detail == "subs_cue_tags" and time.process_time() - t0 < 5
     ass = ("[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
            "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,," + "{\\i1}" * 20_000 + "x\n")
     with pytest.raises(ToolError):

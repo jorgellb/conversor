@@ -369,17 +369,20 @@ export async function addEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
   const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.6;
+  scene.environmentIntensity = 0.45;
   pmrem.dispose();
 }
 
-/** Luces de estudio: ambiente, hemisférica y dos direccionales. */
+/**
+ * Luces de estudio: hemisférica y dos direccionales, además del entorno. Calibradas juntas (D-360): un gris o un rojo mates
+ * salen con el color que tienen; con más luz, la cara de arriba salía blanca y se perdía la forma.
+ */
 export function addLights(scene: THREE.Scene): void {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.4));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 0.3));
+  const key = new THREE.DirectionalLight(0xffffff, 1.9);
   key.position.set(1, 2, 1.5);
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.8);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.4);
   fill.position.set(-1.5, 0.5, -1);
   scene.add(fill);
 }

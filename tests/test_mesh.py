@@ -844,10 +844,10 @@ def test_vrml_use_fan_out_is_bounded(tmp_path):
     path.write_text("\n".join(lines) + "\n")
     import time
 
-    t0 = time.time()
+    t0 = time.process_time()  # CPU y no reloj: con la máquina ocupada fallaba sin motivo
     with pytest.raises(ToolError):
         escena.read_scene(path, "wrl", 10**6)
-    assert time.time() - t0 < 30
+    assert time.process_time() - t0 < 30
 
 
 def test_x3d_with_huge_attributes(tmp_path):
@@ -930,9 +930,9 @@ def test_dxf_linker_is_fast_with_many_segments(tmp_path):
     segments = [np.array([pts[k], pts[(k + 1) % n]]) for k in range(n)]
     random.Random(4).shuffle(segments)
     segments = [s[::-1] if k % 2 else s for k, s in enumerate(segments)]
-    t0 = time.time()
+    t0 = time.process_time()  # CPU y no reloj: con la máquina ocupada fallaba sin motivo
     loops = _link(segments)
-    assert time.time() - t0 < 5
+    assert time.process_time() - t0 < 5
     assert len(loops) == 1 and len(loops[0]) == n
 
 

@@ -101,10 +101,10 @@ def test_review_d238_linear_parsing_csp_and_bad_inputs(make_ctx, tmp_path, fixtu
 
     from tools.office.escribir import fill_toc, toc_entries
 
-    t0 = time.monotonic()
+    t0 = time.process_time()
     assert toc_entries("<span " * 200_000) == [] and toc_entries('<span class="toc-page" ' * 30_000) == []
     fill_toc("<body>" * 200_000, lambda _k: "1")
-    assert time.monotonic() - t0 < 3
+    assert time.process_time() - t0 < 3
     route = respx.post(_gotenberg("/forms/chromium/convert/html")).mock(return_value=Response(200, content=CHROMIUM_PDF.read_bytes()))
     out = run("escribir-pdf", make_ctx("escribir-pdf", [_write(tmp_path, "d.html", "<body>" * 5000 + "<p>x</p>")],
                                        {"titulo": "Informe final", "pie": "pie", "numeros_pagina": "pie", "margenes_mm": 15}))

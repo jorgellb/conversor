@@ -149,8 +149,24 @@ async function savedPages(locale, current) {
     .sort((a, b) => (a.href === home ? -1 : b.href === home ? 1 : a.title.localeCompare(b.title, locale)));
 }
 
-// Al volver la red se recarga sola. Chromium lanza también un «online» falso (con `navigator.onLine` aún en false) en la
+// Se carga sola cuando el servidor vuelve a contestar. No basta con recargar una vez en el «online»: llega antes de que la red
+// funcione de verdad, y si lo caído es el servidor no llega nunca. Se pregunta cada 2 s, el doble cada vez y como mucho cada
+// 30 s, y siempre se espera antes de la primera pregunta para no recargar sin parar (D-361). Chromium lanza también un «online» falso (con `navigator.onLine` aún en false) en la
 // página que se abandona al empezar una navegación: sin comprobarlo, la recarga cortaba el clic en una página guardada.
+const RETRY = `let leaving = false, wait = 2000, timer;
+addEventListener("beforeunload", () => { leaving = true; });
+async function retry() {
+  clearTimeout(timer);
+  const up = navigator.onLine && await fetch("/api/health", { cache: "no-store" }).then((r) => r.ok, () => false);
+  if (leaving) return;
+  if (up) return location.reload();
+  clearTimeout(timer);
+  timer = setTimeout(retry, wait);
+  wait = Math.min(wait * 2, 30000);
+}
+addEventListener("online", () => { if (navigator.onLine && !leaving) { wait = 2000; retry(); } });
+timer = setTimeout(retry, wait);`;
+
 async function offline(url) {
   const locale = localeOf(url);
   const t = OFFLINE[locale];
@@ -164,7 +180,6 @@ async function offline(url) {
 h1{font-size:1.75rem;line-height:1.25}h2{font-size:1.15rem;margin-top:2.5rem}a{color:inherit}ul{padding-left:1.25rem}
 .retry{display:inline-block;padding:.6rem 1.1rem;border:1px solid currentColor;border-radius:.5rem;text-decoration:none}</style></head>
 <body><main><h1>${t.title}</h1><p>${t.text}</p><p><a class="retry" href="${escapeHtml(url.pathname + url.search)}">${t.retry}</a></p>${list}</main>
-<script>let leaving = false; addEventListener("beforeunload", () => { leaving = true; });
-addEventListener("online", () => { if (navigator.onLine && !leaving) location.reload(); });</script></body></html>`;
+<script>${RETRY}</script></body></html>`;
   return new Response(html, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }

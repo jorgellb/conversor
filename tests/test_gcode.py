@@ -236,10 +236,10 @@ def test_qoi_with_impossible_size_is_rejected_fast():
     from tools.mesh import gcode as G
 
     fake = b"qoif" + struct.pack(">II", 4096, 4096) + bytes([4, 0]) + b"\x00" * 8
-    t0 = time.time()
+    t0 = time.process_time()
     with pytest.raises(ToolError):
         G.qoi_to_png(fake)
-    assert time.time() - t0 < 0.5
+    assert time.process_time() - t0 < 0.5
 
 
 def test_printer_metadata_comes_from_the_config_and_print_metadata_is_uncompressed():

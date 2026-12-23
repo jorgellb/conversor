@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const SOURCE = readFileSync(join(__dirname, "../public/sw.js"), "utf8");
 
@@ -85,5 +85,67 @@ describe("página sin conexión", () => {
   it("en la raíz elige el idioma del navegador, con el español por defecto", async () => {
     expect((await load({}, "en-GB")("/")).html).toContain('<html lang="en"');
     expect((await load({}, "fr-FR")("/")).html).toContain('<html lang="es"');
+  });
+});
+
+describe("la página sin conexión se carga sola (D-361)", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  /** Ejecuta el script de la página con una red de mentira. */
+  async function open(net: { onLine: boolean; health: () => Promise<{ ok: boolean }> }) {
+    const { html } = await load({})("/es/comprimir-pdf");
+    const listeners: Record<string, () => void> = {};
+    const reload = vi.fn();
+    const fetch = vi.fn(net.health);
+    const context = vm.createContext({
+      addEventListener: (name: string, fn: () => void) => (listeners[name] = fn),
+      navigator: net,
+      location: { reload },
+      fetch,
+      setTimeout,
+      clearTimeout,
+      Math,
+    });
+    vm.runInContext(/<script>([\s\S]*)<\/script>/.exec(html)![1], context);
+    return { listeners, reload, fetch };
+  }
+  const down = () => Promise.reject(new TypeError("Failed to fetch"));
+
+  it("si el primer intento al volver la red falla, sigue probando", async () => {
+    const net = { onLine: false, health: down as () => Promise<{ ok: boolean }> };
+    let answer = down as () => Promise<{ ok: boolean }>;
+    net.health = () => answer();
+    const { listeners, reload } = await open(net);
+    net.onLine = true;
+    listeners.online();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reload).not.toHaveBeenCalled();
+    answer = () => Promise.resolve({ ok: true });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("con el servidor caído (sin «online») prueba cada vez menos, y un 502 no cuenta como vuelto", async () => {
+    const { reload, fetch } = await open({ onLine: true, health: () => Promise.resolve({ ok: false }) });
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(fetch).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(reload).not.toHaveBeenCalled();
+    expect(fetch.mock.calls.length).toBeGreaterThan(8);
+    expect(fetch.mock.calls.length).toBeLessThan(16);
+  });
+
+  it("sin red no pregunta, y no corta el clic en una página guardada", async () => {
+    const net = { onLine: false, health: () => Promise.resolve({ ok: true }) };
+    const { listeners, reload, fetch } = await open(net);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetch).not.toHaveBeenCalled();
+    listeners.online(); // el «online» falso de Chromium, con onLine aún en false
+    listeners.beforeunload();
+    net.onLine = true;
+    listeners.online();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(reload).not.toHaveBeenCalled();
   });
 });

@@ -138,6 +138,25 @@ async function painted(page: Page, selector: string): Promise<number> {
   });
 }
 
+/** Parte del modelo (lo opaco del lienzo) que ha salido blanca del todo. */
+async function burnt(page: Page, selector: string): Promise<number> {
+  return page.locator(`${selector} canvas`).evaluate((canvas: HTMLCanvasElement) => {
+    const copy = document.createElement("canvas");
+    copy.width = copy.height = 200;
+    const ctx = copy.getContext("2d")!;
+    ctx.drawImage(canvas, 0, 0, 200, 200);
+    const data = ctx.getImageData(0, 0, 200, 200).data;
+    let solid = 0;
+    let white = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 250) continue;
+      solid++;
+      if (Math.min(data[i], data[i + 1], data[i + 2]) > 245) white++;
+    }
+    return solid ? white / solid : 1;
+  });
+}
+
 test("visor-3d: abre un STL, mide la caja, corta en sección y guarda una captura sin subir nada", async ({ page }) => {
   const sent = watchUploads(page);
   await page.goto("/es/visor-3d");
@@ -145,6 +164,8 @@ test("visor-3d: abre un STL, mide la caja, corta en sección y guarda una captur
   await expect(page.locator("[data-visor-size]")).toHaveText("20 mm × 30 mm × 10 mm", { timeout: 30_000 });
   await expect(page.locator("[data-visor-info]")).toContainText("12 triángulos");
   await expect.poll(() => painted(page, "[data-visor-canvas]"), { timeout: 15_000 }).toBeGreaterThan(8);
+  // La cara de arriba, la más iluminada, conserva su gris (D-360).
+  expect(await burnt(page, "[data-visor-canvas]")).toBeLessThan(0.02);
   await page.locator("[data-visor-section]").selectOption("x");
   await page.getByRole("button", { name: "Arriba" }).click();
   const [shot] = await Promise.all([page.waitForEvent("download"), page.locator("[data-visor-capture]").click()]);
