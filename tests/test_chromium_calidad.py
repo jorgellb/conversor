@@ -192,3 +192,9 @@ def test_formulas_from_a_chat_reach_word_as_equations(make_ctx, tmp_path):
     with zipfile.ZipFile(io.BytesIO(Path(out[0]["path"]).read_bytes())) as zf:
         document = zf.read("word/document.xml").decode()
     assert document.count("<m:oMath>") == 2 and "(entre paréntesis)" in re.sub("<[^>]*>", "", document) and "\\(x\\)" in document
+
+
+def test_display_formulas_have_their_space_and_do_not_break_the_paragraph():
+    page = _md("antes $$x^2$$ después\n\n$$\ny\n$$\n\n$$z$$\n")
+    body = re.sub(r"<math.*?</math>", "F", page[page.index("<body>"):])
+    assert '<p>antes <span class="formula">F</span> después</p>' in body and body.count('<div class="formula">F</div>') == 2

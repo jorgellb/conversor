@@ -48,7 +48,7 @@ COMMON_CSS = (
     "td,th{overflow-wrap:anywhere}"
     # DejaVu Math es la única de la imagen de Gotenberg con paréntesis, llaves y raíces que crecen con la fórmula.
     'math{font-family:"DejaVu Math TeX Gyre","Noto Sans Math",math;font-size:1.05em}'
-    ".formula{margin:.8em 0;text-align:center;overflow-wrap:anywhere}.formula,.aviso-titulo{break-inside:avoid}"
+    ".formula{display:block;margin:.8em 0;text-align:center;overflow-wrap:anywhere}.formula,.aviso-titulo{break-inside:avoid}"
     ".aviso{margin:1em 0;padding:.1em 1em;border-left:.25em solid var(--aviso)}.aviso-titulo{font-weight:600;color:var(--aviso)}"
     "summary{font-weight:600;list-style:none}.portada{margin:-.5em 0 1.5em;opacity:.75}"
     ".footnotes{font-size:.9em}.footnotes-sep{margin:2em 0 1em;border:0;border-top:1px solid #d1d9e0}"
@@ -265,6 +265,10 @@ def render(text: str, tema: str = "claro", title: str = "documento", locale: str
     md.use(tasklists_plugin).use(gfm_autolink_plugin).use(footnote_plugin, inline=False)
     md.use(dollarmath_plugin, allow_labels=False, allow_space=False, allow_digits=False, allow_blank_lines=False, double_inline=True,
            renderer=lambda tex, how: _formula(tex, how["display_mode"]))
+    # El complemento pone las $$…$$ en un <div>, que dentro de un párrafo lo cierra y deja suelto el texto de detrás.
+    for rule, tag in (("math_block", "div"), ("math_inline_double", "span")):
+        md.add_render_rule(rule, lambda self, tokens, idx, options, env, tag=tag: (
+            f'<{tag} class="formula">{_formula(tokens[idx].content, True)}</{tag}>' + "\n" * (tag == "div")))
     md.use(_bracket_math)
     fence = md.renderer.rules["fence"]
     md.add_render_rule("fence", lambda self, tokens, idx, options, env: (
