@@ -22,6 +22,7 @@ jobs:
       python: ${{ steps.filter.outputs.python }}
       web: ${{ steps.filter.outputs.web }}
       smokescreen: ${{ steps.filter.outputs.smokescreen }}
+      gotenberg: ${{ steps.filter.outputs.gotenberg }}
     steps:
       - uses: actions/checkout@v7
       - id: filter
@@ -40,6 +41,9 @@ jobs:
               - 'tests/en_imagen.py'
             smokescreen:
               - 'infra/smokescreen/Dockerfile'
+            gotenberg:
+              - 'infra/gotenberg/**'
+              - 'scripts/test_gotenberg.sh'
             web:
               - 'package-lock.json'
               - 'apps/web/**'
@@ -175,5 +179,46 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha,scope=smokescreen
           cache-to: type=gha,mode=max,scope=smokescreen
+          sbom: true
+          provenance: true
+
+  # Gotenberg con las tipografías que piden los documentos de Office (D-388). Se comprueba antes de publicarla.
+  gotenberg:
+    needs: changes
+    if: needs.changes.outputs.gotenberg == 'true' || needs.changes.outputs.python == 'true' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/conversor-gotenberg
+          tags: |
+            type=semver,pattern={{version}}
+            type=sha,format=long
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/gotenberg/Dockerfile
+          load: true
+          tags: conversor/gotenberg:dev
+          cache-from: type=gha,scope=gotenberg
+          cache-to: type=gha,mode=max,scope=gotenberg
+      - name: Cada letra se cambia por la suya y LibreOffice hace caso
+        run: sh scripts/test_gotenberg.sh conversor/gotenberg:dev
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/gotenberg/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha,scope=gotenberg
+          cache-to: type=gha,mode=max,scope=gotenberg
           sbom: true
           provenance: true

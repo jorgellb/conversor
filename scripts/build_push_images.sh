@@ -1,6 +1,6 @@
 #!/bin/sh
-# Construye y sube a GHCR las 14 imágenes del Compose de Coolify sin GitHub Actions (las mismas que images.yml: api, los
-# 11 workers, web y smokescreen), con la etiqueta que se pondrá en IMAGE_TAG. Requiere Docker con buildx y unos 60 GB
+# Construye y sube a GHCR las 15 imágenes del Compose de Coolify sin GitHub Actions (las mismas que images.yml: api, los
+# 11 workers, web, smokescreen y gotenberg), con la etiqueta que se pondrá en IMAGE_TAG. Requiere Docker con buildx y unos 60 GB
 # libres (worker-av, worker-convert y worker-cad son las grandes).
 #
 #   echo "$TOKEN" | docker login ghcr.io -u <usuario> --password-stdin   # token con write:packages
@@ -15,7 +15,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 WORKERS="api worker-pdf worker-ocr worker-office worker-media worker-convert worker-av worker-ai worker-sign worker-utils worker-mesh worker-cad"
-TARGETS="${*:-$WORKERS web smokescreen}"
+TARGETS="${*:-$WORKERS web smokescreen gotenberg}"
 REGISTRY="ghcr.io/$(echo "$GHCR_OWNER" | tr '[:upper:]' '[:lower:]')"
 COMMIT="$(git rev-parse HEAD)"
 if [ "${PUSH:-1}" = "0" ]; then OUTPUT=--load; else OUTPUT=--push; fi
@@ -24,7 +24,7 @@ for target in $TARGETS; do
   image="$REGISTRY/conversor-$target"
   case "$target" in
     web) file=apps/web/Dockerfile; extra="" ;;
-    smokescreen) file=infra/smokescreen/Dockerfile; extra="" ;;
+    smokescreen|gotenberg) file=infra/$target/Dockerfile; extra="" ;;
     *) file=workers/Dockerfile; extra="--target $target" ;;
   esac
   echo "==> $image:$IMAGE_TAG"
@@ -32,6 +32,7 @@ for target in $TARGETS; do
   docker buildx build --platform linux/amd64 -f "$file" $extra -t "$image:$IMAGE_TAG" -t "$image:sha-$COMMIT" "$OUTPUT" .
   case "$target" in
     api|worker-*) bash scripts/check_images.sh "$image:$IMAGE_TAG" ;;  # sin Ghostscript, MuPDF ni PyMuPDF (11)
+    gotenberg) if [ "$OUTPUT" = "--load" ]; then sh scripts/test_gotenberg.sh "$image:$IMAGE_TAG"; fi ;;
   esac
 done
 if [ "$OUTPUT" = "--load" ]; then where="el Docker local (sin subir)"; else where="$REGISTRY"; fi

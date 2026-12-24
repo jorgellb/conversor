@@ -243,8 +243,10 @@ services:
       timeout: 5s
       retries: 3
 
+  # La imagen oficial con las tipografías que piden los documentos de Office (D-388).
   gotenberg:
-    image: gotenberg/gotenberg:8.40.0
+    build: { context: ., dockerfile: infra/gotenberg/Dockerfile }
+    image: conversor/gotenberg:dev
     logging: *logging
     restart: unless-stopped
     command:
@@ -271,7 +273,8 @@ services:
 
   # web-a-pdf (12.2): Chromium que solo sale por egressweb y nunca recibe archivos de usuarios.
   gotenbergweb:
-    image: gotenberg/gotenberg:8.40.0
+    build: { context: ., dockerfile: infra/gotenberg/Dockerfile }
+    image: conversor/gotenberg:dev
     logging: *logging
     restart: unless-stopped
     command:

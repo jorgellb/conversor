@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "¿Se mantienen las fuentes del documento?",
-      "a": "Se usan las del documento si están incrustadas o disponibles en el servidor; si no, se sustituyen por otras con métricas equivalentes para que el texto ocupe lo mismo."
+      "a": "Se usan las del documento si están incrustadas o disponibles en el servidor. Las de Office que no son libres se cambian por otras de medidas iguales o muy parecidas (Aptos, Calibri, Cambria, Arial, Times New Roman, Verdana, Georgia y muchas más), para que el texto ocupe casi lo mismo y las páginas se corten por el mismo sitio. Si tu documento usa una letra poco corriente, incrústala al guardarlo en Word."
     },
     {
       "q": "¿Qué es PDF/A?",
