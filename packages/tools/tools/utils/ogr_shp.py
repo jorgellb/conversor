@@ -38,9 +38,17 @@ def main(argv: list[str]) -> int:
         return 3
     meta, _fids, geometry, field_data = raw.read(src)
     crs = "EPSG:4326" if no_prj or not meta.get("crs") else meta["crs"]
-    raw.write(dst, geometry, field_data, fields=meta["fields"], driver="GeoJSON", crs=crs,
-              geometry_type=meta.get("geometry_type") or "Unknown", encoding="UTF-8",
-              layer_options={"RFC7946": "YES", "COORDINATE_PRECISION": "7"})
+
+    def write(options: dict) -> None:
+        raw.write(dst, geometry, field_data, fields=meta["fields"], driver="GeoJSON", crs=crs,
+                  geometry_type=meta.get("geometry_type") or "Unknown", encoding="UTF-8", layer_options={"COORDINATE_PRECISION": "7", **options})
+
+    try:
+        write({"RFC7946": "YES"})
+    except Exception:
+        if not no_prj:
+            raise
+        write({})  # sin .prj y en metros: GDAL no los admite como grados; tal cual, el llamador ve que lo son y lo explica
     return 0
 
 

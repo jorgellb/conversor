@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "Are the document's fonts kept?",
-      "a": "The document's fonts are used when they are embedded or available on the server; otherwise they are replaced with metric-compatible ones so the text takes up the same space."
+      "a": "The document's fonts are used when they are embedded or available on the server. Office fonts that are not free are replaced with others of the same or very similar measurements (Aptos, Calibri, Cambria, Arial, Times New Roman, Verdana, Georgia and many more), so the text takes up almost the same space and pages break in the same places. If your document uses an uncommon font, embed it when you save it in Word."
     },
     {
       "q": "What is PDF/A?",

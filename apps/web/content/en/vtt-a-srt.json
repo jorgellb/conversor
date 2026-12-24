@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "VTT to SRT turns WebVTT subtitles (.vtt), the ones downloaded from websites, video platforms and online courses, into SubRip (.srt), the most compatible format: VLC, Windows Media Player, smart TVs, Plex, Kodi and video editors such as Premiere, DaVinci Resolve or CapCut all read it.",
-    "Timings, line breaks, italics, bold, underline and strikethrough are kept, and subtitles are renumbered in order. WebVTT NOTE, STYLE and REGION blocks, which are not subtitles, are discarded.",
+    "Timings, line breaks, italics, bold, underline and strikethrough are kept, and subtitles are renumbered in order. WebVTT NOTE, STYLE and REGION blocks and cue names, which are not text, are discarded. In YouTube's automatic captions, where each sentence is repeated as it scrolls up a line, each sentence comes out only once.",
     "WebVTT position settings (align, position, line, size) and speaker names (<v Ana>) do not exist in SRT: they are lost and we warn you. Entities such as &amp; are turned back into their character.",
     "The conversion runs on our server: subtitles are read with pysubs2, a widely used free library for this job, and the new file is written in UTF-8 and sorted by time. We detect the original's encoding, so old subtitles in Windows-1252, with all their accents, come out right. You can convert up to 20 files at once and download them together in a ZIP."
   ],

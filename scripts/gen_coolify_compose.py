@@ -75,7 +75,8 @@ AI = {
 TTS = {"TTS_ENGINE": "${TTS_ENGINE:-kokoro}", "TTS_VOICE_ES": "${TTS_VOICE_ES:-}", "TTS_VOICE_EN": "${TTS_VOICE_EN:-af_heart}"}
 
 
-GOTENBERG = "gotenberg/gotenberg:8.40.0"
+# Gotenberg 8.40.0 con las tipografías que piden los documentos de Office: images.yml, desde infra/gotenberg/Dockerfile (D-388).
+GOTENBERG = "ghcr.io/${GHCR_OWNER:?Propietario del registro}/conversor-gotenberg:${IMAGE_TAG:?Etiqueta de imagen}"
 # Smokescreen v0.1.0 (18-09-2026) compilado por images.yml desde infra/smokescreen/Dockerfile: Stripe no publica imagen (D-155).
 SMOKESCREEN = "ghcr.io/${GHCR_OWNER:?Propietario del registro}/conversor-smokescreen:${IMAGE_TAG:?Etiqueta de imagen}"
 # 12.2: egressweb niega IP privadas, de enlace local, CGNAT y de las redes de Docker.

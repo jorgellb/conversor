@@ -80,7 +80,11 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | Lista de confianza de la UE (LOTL y listas nacionales) | Datos públicos de la Comisión Europea y de cada Estado; se descargan al ejecutar y no se redistribuyen | Confianza y cualificación al verificar firmas (7.23) |
 | psycopg | LGPL-3.0 | Controlador de PostgreSQL |
 | LibreOffice | MPL-2.0 | Programa externo en `workeroffice`, `workerconvert` y dentro de Gotenberg |
-| Gotenberg | MIT | Servicio externo (`gotenberg` sin red y `gotenbergweb` para web-a-pdf) |
+| Gotenberg | MIT | Servicio externo (`gotenberg` sin red y `gotenbergweb` para web-a-pdf), en una imagen propia con más tipografías (`infra/gotenberg/Dockerfile`, D-388) |
+| Tipografías de la imagen de Gotenberg: Inter y Lato (Debian), y Poppins, Montserrat, Raleway, Nunito, Oswald, Playfair Display, Merriweather, Comic Relief, Gelasio, EB Garamond, Source Sans Pro, DM Sans, Work Sans, Bebas Neue e Inconsolata (`google/fonts`, commits y sumas en `infra/gotenberg/letras.sha256`) | OFL-1.1 (cada carpeta lleva su `OFL.txt` o su `copyright`). Las que reservan su nombre (Raleway, Playfair Display, Merriweather y Source Sans) van sin modificar | Documentos que las piden, y sustitutas de las de Office |
+| «Inter Documento», «Noto Sans Documento», «Gelasio Documento», «Inconsolata Documento» y «DejaVu Sans Documento» (`infra/gotenberg/letras.py`) | OFL-1.1, la de cada original, que no reserva su nombre; la de DejaVu, licencia de Bitstream Vera y cambios de dominio público | Las mismas letras con el alto de línea de Aptos, Segoe UI, Trebuchet, Georgia, Consolas, Verdana y Tahoma |
+| Roboto, Open Sans y Liberation Sans Narrow (Debian) | Apache-2.0; Apache-2.0; GPL-2.0 con excepción para tipografías | Documentos que piden Roboto u Open Sans; sustituta de Arial Narrow |
+| URW Gothic, URW Bookman, P052 y C059 (`fonts-urw-base35` de Debian) | AGPL-3.0 con excepción para incrustarlas en documentos | Sustitutas de Century Gothic, Bookman Old Style, Book Antiqua y Century Schoolbook |
 | Smokescreen v0.1.0 (compilado desde su etiqueta con `golang:1.25.14-bookworm`, D-155) | MIT (el binario lleva `LICENSE.txt`; sus dependencias en `vendor/` son MIT, BSD y Apache-2.0) | Proxies de salida `egressweb` y `egressai` |
 | markdown-it-py, mdit-py-plugins | MIT | markdown-a-pdf |
 | Pygments | BSD-2-Clause | Código resaltado en markdown-a-pdf |
@@ -96,6 +100,7 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | usd-core 26.11 en el extra `mesh` | LicenseRef-TOST-1.0 (Modified Apache 2.0) | USD y USDZ de F7-C (D-250), permitido en 11; dentro del proceso hijo de las mallas |
 | svgelements 1.9.6, vtracer 0.6.15, fontTools 4.68.0 y ezdxf 1.4.5 en el extra `mesh`; fuentes DejaVu (fonts-dejavu-core y -extra) en `workermesh` | MIT; licencia de Bitstream Vera (DejaVu) | Generadores de F7-G (D-254) |
 | cadquery-ocp-novtk 8.0.1.1.0 (con OpenCascade 8) en el extra `cad` | Apache-2.0; OCCT LGPL-2.1 con excepción | STEP, IGES y BREP de F7-D en `workercad`, dentro del proceso hijo de las mallas (D-251) |
+| MCAD 2019.05 (`openscad-mcad` de Debian) en `workercad` | LGPL-2.1 | Biblioteca que el instalador de OpenSCAD trae de serie; la leen los modelos que la incluyen (D-394) |
 | OpenSCAD 2021.01 (Debian) y LibreDWG 0.14 (compilado desde GNU, SHA-256 fijado) en `workercad` | GPL-2.0; GPL-3.0-or-later | Solo como programas externos en sandbox (`openscad`, `dwg2dxf`), nunca importados (11); scad-a-stl, scad-a-3mf, dwg-a-dxf y dwg-a-pdf (D-252) |
 | ezdxf 1.4.5 en el extra `cad` | MIT | Comprobar y dibujar el DXF de LibreDWG (sin el extra `draw`, que trae PyMuPDF AGPL) |
 | vobject 0.9.9 (con pytz y six) e icalendar 7.3.0 (con tzdata) en el extra `utils` | Apache-2.0; BSD-2-Clause | vCard e iCalendar de F6-I (D-224) |

@@ -19,7 +19,7 @@
     },
     {
       "q": "¿Y si el KMZ tiene varios KML?",
-      "a": "Usamos doc.kml, que es el principal; si no existe, el KML de la carpeta menos profunda."
+      "a": "Usamos doc.kml, que es el principal; si no existe, el KML de la carpeta menos profunda. Si el KMZ solo trae un enlace al mapa (My Maps lo permite al exportar), no hay nada que convertir y te lo decimos: exporta el mapa otra vez sin esa opción."
     },
     {
       "q": "¿Puedo pasar el GPX a otro formato después?",

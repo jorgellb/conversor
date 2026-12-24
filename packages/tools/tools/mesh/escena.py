@@ -1,7 +1,7 @@
 """VRML97 (.wrl) y X3D (.x3d) propios (7.18, F7-C, D-250): las dos codificaciones del mismo grafo de escena.
 
 Se leen `Transform` (traslación, giro eje-ángulo, escala y centro), `Group`, `Shape` con `Appearance`/`Material`
-(`diffuseColor`, `transparency`), `IndexedFaceSet` (polígonos en abanico, `color` por cara o por vértice) e
+(`diffuseColor`, `transparency`), `IndexedFaceSet` (polígonos, también cóncavos, y `color` por cara o por vértice) e
 `IndexedTriangleSet`, con `DEF`/`USE`: cada uso de un nodo cuenta sus triángulos (las instancias multiplican) y nada de
 fuera se carga (`Inline` y las texturas se ignoran). VRML y X3D usan Y vertical por especificación; las unidades no se
 guardan (milímetros salvo que se diga otra cosa, que es lo que usan los servicios de impresión en color).
@@ -18,6 +18,7 @@ from lxml import etree
 
 from core.errors import ErrorCode, ToolError
 from tools.mesh.formats import DEFAULT_GREY, Model, Part
+from tools.mesh.poligonos import triangulate
 
 # huge_tree: el X3D guarda coordenadas e índices en atributos de decenas de MB; las entidades no se resuelven y el DTD
 # interno se rechaza (D-256).
@@ -152,7 +153,8 @@ def parse_x3d(path: Path) -> list[Node]:
         tree = etree.parse(str(path), PARSER)
     except etree.XMLSyntaxError as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE, "X3D ilegible") from exc
-    if tree.docinfo.internalDTD is not None:
+    dtd = tree.docinfo.internalDTD  # el DOCTYPE de la norma, sin entidades, lo llevan casi todos los X3D
+    if dtd is not None and next(iter(dtd.iterentities()), None) is not None:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "xml_entities")
     root = tree.getroot()
     scene = next((c for c in root.iter() if isinstance(c.tag, str) and etree.QName(c).localname == "Scene"), None)
@@ -256,22 +258,13 @@ def _geometry(geom: Node, shape_color) -> tuple[np.ndarray, np.ndarray, np.ndarr
         polygon_of = np.arange(len(faces))
     else:
         idx = _ints(geom.fields.get("coordIndex", []))
-        faces_list, polygon_of_list, polygon = [], [], []
-        n_poly = 0
-        for i in list(idx) + [-1]:
-            if i < 0:
-                for k in range(1, len(polygon) - 1):  # abanico
-                    faces_list.append((polygon[0], polygon[k], polygon[k + 1]))
-                    polygon_of_list.append(n_poly)
-                if polygon:
-                    n_poly += 1
-                polygon = []
-            else:
-                polygon.append(int(i))
-        faces = np.array(faces_list, dtype=np.int64).reshape(-1, 3)
-        polygon_of = np.array(polygon_of_list, dtype=np.int64)
+        ends = np.flatnonzero(np.append(idx, -1) < 0)
+        counts = np.diff(np.concatenate([[-1], ends])) - 1
+        faces, polygon_of = triangulate(verts, idx[idx >= 0], counts[counts > 0])
     if len(faces) and (faces.min() < 0 or faces.max() >= len(verts)):
         raise ToolError(ErrorCode.CORRUPT_FILE, "Caras que apuntan a vértices que no existen")
+    if str(geom.fields.get("ccw", ["TRUE"])[0]).strip("b'").upper() == "FALSE":
+        faces = faces[:, ::-1]  # los vértices van en el sentido de las agujas del reloj visto desde fuera
     colors = None
     color_node = geom.fields.get("color")
     if isinstance(color_node, Node) and len(faces):

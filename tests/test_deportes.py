@@ -106,8 +106,53 @@ def test_tcx_to_gpx_laps_and_sensors(make_ctx, tmp_path):
     gpx = gpxpy.parse(text)
     track = gpx.tracks[0]
     assert track.type == "Biking" and len(track.segments) == 2 and track.segments[0].points[0].elevation == 650
-    assert "<gpxtpx:hr>120</gpxtpx:hr>" in text and "<gpxtpx:cad>85</gpxtpx:cad>" in text and "<gpxtpx:power>210</gpxtpx:power>" in text
+    assert "<gpxtpx:hr>120</gpxtpx:hr>" in text and "<gpxtpx:cad>85</gpxtpx:cad>" in text and "<power>210</power>" in text
+    # La extensión de Garmin que Strava dice que lee es la versión 1, y no tiene potencia.
+    assert "TrackPointExtension/v1" in text and "gpxtpx:power" not in text
     assert "1 punto(s) sin posición" in out[0]["note"]
     with pytest.raises(ToolError) as err:
         run("tcx-a-gpx", make_ctx("tcx-a-gpx", [_write(tmp_path, "x.tcx", '<?xml version="1.0"?><!DOCTYPE t [<!ENTITY x SYSTEM "file:///etc/passwd">]><t>&x;</t>')]))
     assert err.value.detail == "xml_entities"
+
+
+RUN = """          <?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">
+ <Activities><Activity Sport="Running"><Id>2026-05-01T08:00:00.000Z</Id><Lap StartTime="2026-05-01T08:00:00.000Z"><Track>
+  <Trackpoint><Time>2026-05-01T10:00:00+02:00</Time><Position><LatitudeDegrees>40.4</LatitudeDegrees><LongitudeDegrees>-3.7</LongitudeDegrees></Position>
+   <HeartRateBpm><Value>120</Value></HeartRateBpm><Extensions><ns3:TPX><ns3:Speed>3.1</ns3:Speed><ns3:RunCadence>85</ns3:RunCadence></ns3:TPX></Extensions></Trackpoint>
+  <Trackpoint><Time>2026-05-01T08:00:05Z</Time><Position><LatitudeDegrees>40.401</LatitudeDegrees><LongitudeDegrees>-3.701</LongitudeDegrees></Position></Trackpoint>
+ </Track></Lap><Notes>Series</Notes></Activity></Activities>
+ <Courses><Course><Name>Puerto</Name><Track>
+  <Trackpoint><Position><LatitudeDegrees>40.4</LatitudeDegrees><LongitudeDegrees>-3.7</LongitudeDegrees></Position></Trackpoint>
+  <Trackpoint><Position><LatitudeDegrees>40.401</LatitudeDegrees><LongitudeDegrees>-3.701</LongitudeDegrees></Position></Trackpoint></Track>
+  <CoursePoint><Name>Izquierda</Name><Time>2026-05-01T08:00:05Z</Time><Position><LatitudeDegrees>40.401</LatitudeDegrees><LongitudeDegrees>-3.701</LongitudeDegrees></Position>
+   <PointType>Left</PointType><Notes>Hacia el puerto</Notes></CoursePoint></Course></Courses>
+</TrainingCenterDatabase>"""
+
+
+def test_tcx_from_strava_keeps_run_cadence_and_course_points(make_ctx, tmp_path):
+    import gpxpy
+
+    # Los TCX que devuelve Strava empiezan con espacios, y se rechazaban como XML no válido.
+    out = run("tcx-a-gpx", make_ctx("tcx-a-gpx", [_write(tmp_path, "carrera.tcx", RUN)]))
+    text = Path(out[0]["path"]).read_text()
+    gpx = gpxpy.parse(text)
+    assert "<gpxtpx:cad>85</gpxtpx:cad>" in text and gpx.tracks[0].description == "Series" and gpx.tracks[1].name == "Puerto"
+    assert "<time>2026-05-01T08:00:00Z</time>" in text and "+02:00" not in text  # GPX pide UTC
+    turn, = gpx.waypoints
+    assert (turn.name, turn.type, turn.description) == ("Izquierda", "Left", "Hacia el puerto") and "1 punto(s) del recorrido" in out[0]["note"]
+
+
+def test_fit_track_has_its_sport_or_the_name_of_the_file(make_ctx, tmp_path):
+    import gpxpy
+
+    plain = fit(POINTS)
+    track = gpxpy.parse(Path(run("fit-a-gpx", make_ctx("fit-a-gpx", [_write(tmp_path, "salida.fit", plain)]))[0]["path"]).read_text()).tracks[0]
+    assert track.name == "salida"  # se llamaba «Actividad», también en inglés
+    # El mensaje `sport` (12) con el deporte 2, cycling, delante de los registros.
+    body = bytes([0x41, 0, 0]) + struct.pack("<HB", 12, 1) + bytes((0, 1, 0x00)) + bytes([1, 2]) + plain[14:-2]
+    header = struct.pack("<BBHI4s", 14, 0x20, 2132, len(body), b".FIT")
+    header += struct.pack("<H", _crc(header))
+    data = header + body + struct.pack("<H", _crc(header + body))
+    track = gpxpy.parse(Path(run("fit-a-gpx", make_ctx("fit-a-gpx", [_write(tmp_path, "salida.fit", data)]))[0]["path"]).read_text()).tracks[0]
+    assert (track.name, track.type) == ("Cycling 2026-11-20T08:00:00Z", "cycling")

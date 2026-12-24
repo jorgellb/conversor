@@ -14408,7 +14408,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "Lo que se le hace al libro antes de convertirlo (preparar.py), solo con XLS y XLSX.",
+        "description": "Lo que se le hace al libro antes de convertirlo (preparar.py y preparar_ods.py), solo con XLS, XLSX y ODS.",
         "properties": {
           "formato": {
             "default": "pdf",
@@ -14907,6 +14907,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
+        "description": "Lo que se le hace al libro antes de convertirlo (preparar.py y preparar_ods.py), solo con XLS, XLSX y ODS.",
         "properties": {
           "formato": {
             "default": "pdf",
@@ -15022,9 +15023,24 @@
               "en": "Each sheet on a single page",
               "es": "Cada hoja en una sola página"
             }
+          },
+          "ajustar_ancho": {
+            "default": true,
+            "title": "Que quepan todas las columnas en el ancho de la página",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-show-if": {
+              "hoja_una_pagina": [
+                false
+              ]
+            },
+            "x-title": {
+              "en": "Fit all columns to the page width",
+              "es": "Que quepan todas las columnas en el ancho de la página"
+            }
           }
         },
-        "title": "SheetOptions",
+        "title": "ExcelOptions",
         "type": "object"
       }
     },
@@ -34021,7 +34037,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "csv-a-xlsx (D-213): separador [detectar], decimal [detectar], tipos [convertir números y fechas ISO], encabezado\n[primera fila en negrita, fija y con filtros] y libro [uno por archivo] | uno con una hoja por archivo.",
+        "description": "csv-a-xlsx (D-213): separador [detectar], decimal [detectar], tipos [convertir números, importes y fechas sin ambigüedad],\nencabezado [en negrita, fijo y con filtros] y libro [uno por archivo] | uno con una hoja por archivo.",
         "properties": {
           "separador": {
             "default": "auto",
@@ -41252,11 +41268,11 @@
         "properties": {
           "quitar_sueltas": {
             "default": true,
-            "title": "Quitar restos sueltos pequeños (menos del 1 % de los triángulos o del 2 % del tamaño)",
+            "title": "Quitar restos sueltos pequeños (menos del 2 % del tamaño de la pieza)",
             "type": "boolean",
             "x-title": {
-              "en": "Remove small loose leftovers (under 1% of the triangles or 2% of the size)",
-              "es": "Quitar restos sueltos pequeños (menos del 1 % de los triángulos o del 2 % del tamaño)"
+              "en": "Remove small loose leftovers (under 2% of the part's size)",
+              "es": "Quitar restos sueltos pequeños (menos del 2 % del tamaño de la pieza)"
             }
           },
           "unir_solapes": {

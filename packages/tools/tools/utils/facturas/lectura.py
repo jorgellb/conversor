@@ -254,7 +254,13 @@ def _facturae(root, version: str) -> Invoice:
     for line in [e for e in (invoice.iter() if invoice is not None else []) if isinstance(e.tag, str) and e.tag.endswith("InvoiceLine")][:200]:
         inv.lines.append((_ltext(line, "ItemDescription"), _ltext(line, "Quantity"), _ltext(line, "TotalCost")))
     inv.signed = _local(root, "Signature") is not None
-    # Anexos: Invoice/AdditionalData/RelatedDocuments/Attachment (AttachmentData en base64; sin comprimir o con ZIP).
+    inv.attachments = facturae_attachments(invoice)
+    return inv
+
+
+def facturae_attachments(invoice) -> list[tuple[str, str, bytes]]:
+    """Anexos: Invoice/AdditionalData/RelatedDocuments/Attachment (AttachmentData en base64; sin comprimir o con ZIP)."""
+    out = []
     related = _local(invoice, "RelatedDocuments") if invoice is not None else None
     for k, att in enumerate([e for e in (related if related is not None else []) if isinstance(e.tag, str)
                              and e.tag.rsplit("}", 1)[-1] == "Attachment"][:MAX_ATTACHMENTS], 1):
@@ -264,8 +270,8 @@ def _facturae(root, version: str) -> Invoice:
         fmt = _ltext(att, "AttachmentFormat").lower()
         compression = _ltext(att, "AttachmentCompressionAlgorithm").upper()
         ext = "zip" if compression == "ZIP" else fmt or "bin"
-        inv.attachments.append((f"anexo-{k}.{ext}", "application/zip" if ext == "zip" else "", content))
-    return inv
+        out.append((f"anexo-{k}.{ext}", "application/zip" if ext == "zip" else "", content))
+    return out
 
 
 def read_invoice(data: bytes):

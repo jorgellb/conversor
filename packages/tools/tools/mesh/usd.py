@@ -1,10 +1,11 @@
 """USD y USDZ con usd-core (pxr, LicenseRef-TOST-1.0, 11) (7.18, F7-C, D-250).
 
-- Lectura de .usd, .usda, .usdc y .usdz: cada `UsdGeom.Mesh` con su transformación al mundo, polígonos en abanico,
-  `displayColor` (constante, por cara o por vértice) y las unidades (`metersPerUnit`) y el eje vertical (`upAxis`) de la
-  escena. Las referencias a otros archivos no se resuelven fuera del paquete: un USDZ lleva dentro todo lo que usa.
+- Lectura de .usd, .usda, .usdc y .usdz: cada `UsdGeom.Mesh` con su transformación al mundo, polígonos de cualquier
+  número de lados, su color (`displayColor` constante, por cara o por vértice, o el de su material si no lleva textura) y
+  las unidades (`metersPerUnit`) y el eje vertical (`upAxis`) de la escena. Las referencias a otros archivos no se
+  resuelven fuera del paquete: un USDZ lleva dentro todo lo que usa.
 - Escritura de USDZ para la realidad aumentada (Quick Look del iPhone y el iPad): Y vertical, `metersPerUnit` según las
-  unidades de destino y un `displayColor` por cara.
+  unidades de destino y un `displayColor` por cara. USD guarda los colores en luz lineal y el resto del código, en sRGB.
 Se ejecuta dentro del proceso hijo de las mallas (D-249): pxr es C++ que analiza archivos de usuario.
 """
 from __future__ import annotations
@@ -14,7 +15,9 @@ from pathlib import Path
 import numpy as np
 
 from core.errors import ErrorCode, ToolError
-from tools.mesh.formats import UNITS_MM, Model, Part
+from tools.mesh.extra import linear_to_srgb, srgb_to_linear
+from tools.mesh.formats import DEFAULT_GREY, UNITS_MM, Model, Part
+from tools.mesh.poligonos import triangulate
 
 MAX_PRIMS = 100_000
 
@@ -62,12 +65,8 @@ def read_usd(path: Path, max_triangles: int) -> Model:
         if total > max_triangles:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, "mesh_triangles")
         starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
-        poly = np.repeat(np.arange(len(counts)), counts - 2)
-        # Abanico vectorizado: el k-ésimo triángulo de cada polígono usa los vértices 0, k y k+1 (D-256).
-        first_tri = np.concatenate([[0], np.cumsum(counts - 2)[:-1]])
-        k = np.arange(tri_count) - first_tri[poly] + 1
+        faces, poly = triangulate(verts, indices, counts)
         base = starts[poly]
-        faces = np.c_[indices[base], indices[base + k], indices[base + k + 1]]
         if faces.min() < 0 or faces.max() >= len(verts):
             raise ToolError(ErrorCode.CORRUPT_FILE, "Malla USD con índices fuera de rango")
         if mesh.GetOrientationAttr().Get() == UsdGeom.Tokens.leftHanded:
@@ -91,12 +90,50 @@ def read_usd(path: Path, max_triangles: int) -> Model:
                     pick = np.clip(base, 0, len(values) - 1)  # el valor del primer vértice de cada polígono
                 else:
                     pick = np.clip(faces[:, 0], 0, len(values) - 1)
-                rgb = np.clip(values[pick] * 255, 0, 255).round().astype(np.uint8)
+                rgb = np.round(linear_to_srgb(values[pick]) * 255).astype(np.uint8)
                 colors = np.c_[rgb, np.full(len(faces), 255, np.uint8)]
+        if colors is None:
+            colors = _material_colors(prim, poly, model.lost)
         model.parts.append(Part(prim.GetName() or f"objeto-{len(model.parts) + 1}", world, faces, colors))
     if not model.parts:
         raise ToolError(ErrorCode.CORRUPT_FILE, "El USD no tiene ninguna malla")
     return model
+
+
+def _material_colors(prim, poly: np.ndarray, lost: set[str]) -> np.ndarray | None:
+    """El color difuso de los materiales de la malla y de sus grupos de caras (`GeomSubset`), en sRGB. Una textura no se
+    convierte: se apunta en `lost`."""
+    from pxr import Usd, UsdGeom, UsdShade
+
+    def diffuse(target):
+        material = UsdShade.MaterialBindingAPI(target).ComputeBoundMaterial()[0]
+        shader = material.ComputeSurfaceSource()[0] if material else None
+        if not shader:
+            return None
+        color = shader.GetInput("diffuseColor")
+        if not color:
+            return None
+        if color.HasConnectedSource():
+            lost.add("textures")
+            return None
+        value = color.Get()
+        opacity = shader.GetInput("opacity")
+        alpha = opacity.Get() if opacity and not opacity.HasConnectedSource() else 1.0
+        if value is None:
+            return None
+        rgba = np.append(linear_to_srgb(np.array(value, dtype=np.float64)), 1.0 if alpha is None else float(alpha))
+        return np.round(np.clip(rgba, 0, 1) * 255).astype(np.uint8)
+
+    whole = diffuse(prim)
+    colors = np.tile(whole if whole is not None else np.array(DEFAULT_GREY, dtype=np.uint8), (len(poly), 1))
+    painted = whole is not None
+    for subset in UsdShade.MaterialBindingAPI(prim).GetMaterialBindSubsets():
+        color = diffuse(subset.GetPrim())
+        if color is not None and subset.GetElementTypeAttr().Get() == UsdGeom.Tokens.face:
+            chosen = np.asarray(subset.GetIndicesAttr().Get(Usd.TimeCode.EarliestTime()) or [], dtype=np.int64)
+            colors[np.isin(poly, chosen)] = color
+            painted = True
+    return colors if painted else None
 
 
 def _material(stage, path: str, color):
@@ -105,7 +142,7 @@ def _material(stage, path: str, color):
     material = UsdShade.Material.Define(stage, Sdf.Path(path))
     shader = UsdShade.Shader.Define(stage, Sdf.Path(path + "/Superficie"))
     shader.CreateIdAttr("UsdPreviewSurface")
-    shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*(c / 255.0 for c in color[:3])))
+    shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*srgb_to_linear(np.array(color[:3]) / 255.0).tolist()))
     shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.6)
     shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
     if len(color) > 3 and color[3] < 255:
@@ -141,7 +178,7 @@ def write_usdz(model: Model, dst: Path, unit: str) -> None:
         mesh.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*lo.tolist()), Gf.Vec3f(*hi.tolist())]))
         if part.colors is not None:
             primvar = UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("displayColor", Sdf.ValueTypeNames.Color3fArray, UsdGeom.Tokens.uniform)
-            primvar.Set(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(part.colors[:, :3] / 255.0, dtype=np.float32)))
+            primvar.Set(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(srgb_to_linear(part.colors[:, :3] / 255.0), dtype=np.float32)))
             # Quick Look no pinta displayColor: un material UsdPreviewSurface por color, atado a un GeomSubset (D-256).
             from tools.mesh.formats import color_groups
 

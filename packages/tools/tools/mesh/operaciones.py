@@ -10,7 +10,9 @@ import math
 import numpy as np
 
 from core.errors import ErrorCode, ToolError
+from tools.mesh import reparacion
 from tools.mesh.formats import UNITS_MM, Model, Part, merged
+from tools.mesh.poligonos import open_edges
 
 DENSITY = {"PLA": 1.24, "PETG": 1.27, "ABS": 1.04, "TPU": 1.21}  # g/cm³
 
@@ -20,8 +22,11 @@ TEXTS = {
                   "orientadas{union}. {state}",
         "union": " y piezas solapadas unidas", "closed": "La malla queda cerrada (estanca).",
         "open": "La malla sigue abierta en {n} aristas: tiene huecos que no se han podido cerrar automáticamente.",
+        "is_closed": "La malla está cerrada (estanca).",
+        "is_open": "La malla no está cerrada: le faltan caras ({n} aristas sueltas). Pásala por Reparar STL antes de imprimirla.",
         "small": " Se han quitado {n} piezas sueltas pequeñas.", "colors_dropped": "Los colores no se conservan al modificar la malla.",
         "reduced": "{before} → {after} triángulos ({pct} % menos).",
+        "reduced_hard": "Con tan pocos triángulos la forma cambia: el volumen varía un {pct} %. Reduce menos si necesitas las medidas exactas.",
         "not_reduced": "El modelo ya tiene {before} triángulos, no más de los {target} pedidos: se deja como está.",
         "scaled": "Escalado × {x:g} en X, × {y:g} en Y y × {z:g} en Z: {dims}.",
         "units": "Unidades: {src} → {dst} (× {f:g}): {dims}.",
@@ -37,8 +42,11 @@ TEXTS = {
                   "oriented{union}. {state}",
         "union": " and overlapping parts merged", "closed": "The mesh is now closed (watertight).",
         "open": "The mesh is still open at {n} edges: it has holes that could not be closed automatically.",
+        "is_closed": "The mesh is closed (watertight).",
+        "is_open": "The mesh is not closed: some faces are missing ({n} loose edges). Run it through Repair STL before printing it.",
         "small": " {n} small loose parts were removed.", "colors_dropped": "Colours are not kept when the mesh is modified.",
         "reduced": "{before} → {after} triangles ({pct}% fewer).",
+        "reduced_hard": "With so few triangles the shape changes: the volume differs by {pct}%. Reduce less if you need exact measurements.",
         "not_reduced": "The model already has {before} triangles, no more than the {target} requested: it is left as it is.",
         "scaled": "Scaled × {x:g} in X, × {y:g} in Y and × {z:g} in Z: {dims}.",
         "units": "Units: {src} → {dst} (× {f:g}): {dims}.",
@@ -68,28 +76,6 @@ def _dims(model: Model) -> str:
     return f"{x:.2f} × {y:.2f} × {z:.2f} mm"
 
 
-def holes(mesh) -> int:
-    """Huecos: bucles de aristas de borde (las que tienen una sola cara)."""
-    import trimesh
-
-    edges = np.sort(mesh.edges, axis=1)
-    unique, counts = np.unique(edges, axis=0, return_counts=True)
-    boundary = unique[counts == 1]
-    if not len(boundary):
-        return 0
-    return len(trimesh.graph.connected_components(boundary, min_len=1))
-
-
-def component_count(mesh) -> int:
-    """Piezas sueltas sin construirlas (D-256: separar un millón de triángulos sueltos costaba minutos y gigas)."""
-    import trimesh
-
-    if not len(mesh.faces):
-        return 0
-    labels = trimesh.graph.connected_component_labels(mesh.face_adjacency, node_count=len(mesh.faces))
-    return int(labels.max()) + 1
-
-
 def edge_stats(mesh) -> tuple[int, int]:
     """(aristas de borde, aristas con más de dos caras)."""
     edges = np.sort(mesh.edges, axis=1)
@@ -100,56 +86,113 @@ def edge_stats(mesh) -> tuple[int, int]:
 # ——— reparar-stl ———
 
 def repair(model: Model, options: dict, locale: str, notes: list[str]) -> Model:
-    import trimesh
-
+    """Cada pieza por separado, para que un 3MF con varias siga teniéndolas con su nombre."""
     t = _t(locale)
-    mesh = _trimesh(merged(model).parts[0])
-    holes_before = holes(mesh)
-    degenerate = int((~mesh.nondegenerate_faces()).sum())
-    mesh.update_faces(mesh.nondegenerate_faces())
-    unique = mesh.unique_faces()
-    duplicates = int((~unique).sum())
-    mesh.update_faces(unique)
-    mesh.remove_unreferenced_vertices()
-    removed_small = 0
-    if options.get("quitar_sueltas", True) and 1 < component_count(mesh) <= 10_000:
-        pieces = mesh.split(only_watertight=False)
-        if len(pieces) > 1:
-            # Resto pequeño: menos del 1 % de los triángulos o una caja de menos del 2 % de la diagonal de la pieza mayor.
-            keep_min = max(4, int(0.01 * len(mesh.faces)))
-            biggest = max(float(np.linalg.norm(np.ptp(p.vertices, axis=0))) for p in pieces)
-            kept = [p for p in pieces if len(p.faces) >= keep_min and float(np.linalg.norm(np.ptp(p.vertices, axis=0))) >= 0.02 * biggest]
-            kept = kept or [max(pieces, key=lambda p: len(p.faces))]
-            removed_small = len(pieces) - len(kept)
-            mesh = trimesh.util.concatenate(kept)
-    trimesh.repair.fix_winding(mesh)
-    trimesh.repair.fix_inversion(mesh, multibody=True)
-    trimesh.repair.fill_holes(mesh)
-    trimesh.repair.fix_normals(mesh, multibody=True)
-    union = ""
-    if options.get("unir_solapes", True):
-        try:
-            import manifold3d as m3
-
-            pieces = mesh.split(only_watertight=True)
-            if len(pieces) > 1:
-                manifolds = [m3.Manifold(m3.Mesh(vert_properties=np.asarray(p.vertices, np.float32), tri_verts=np.asarray(p.faces, np.uint32)))
-                             for p in pieces]
-                if all(m.status() == m3.Error.NoError for m in manifolds):
-                    result = m3.Manifold.batch_boolean(manifolds, m3.OpType.Add).to_mesh()
-                    mesh = trimesh.Trimesh(np.asarray(result.vert_properties)[:, :3], np.asarray(result.tri_verts), process=True)
-                    union = t["union"]
-        except Exception:  # noqa: BLE001 - manifold3d no acepta la malla: se deja sin unir
-            union = ""
-    boundary_after, _ = edge_stats(mesh)
-    state = t["closed"] if boundary_after == 0 else t["open"].format(n=boundary_after)
-    closed = max(0, holes_before - holes(mesh))
-    notes.append(t["repair"].format(holes=closed, degenerate=degenerate, duplicates=duplicates, union=union, state=state)
-                 + (t["small"].format(n=removed_small) if removed_small else ""))
+    count = {"holes": 0, "degenerate": model.dropped, "duplicates": 0, "small": 0, "open": 0, "union": 0}
+    parts = [_repair_part(part, options, count) for part in model.parts]
+    state = t["closed"] if not count["open"] else t["open"].format(n=count["open"])
+    notes.append(t["repair"].format(holes=count["holes"], degenerate=count["degenerate"], duplicates=count["duplicates"],
+                                    union=t["union"] if count["union"] else "", state=state)
+                 + (t["small"].format(n=count["small"]) if count["small"] else ""))
     if model.has_colors:
         notes.append(t["colors_dropped"])
-    return Model([Part(model.parts[0].name if len(model.parts) == 1 else "modelo", np.asarray(mesh.vertices, np.float64),
-                       np.asarray(mesh.faces, np.int64))], model.unit_mm, set(), model.up)
+    return Model([p for p in parts if len(p.faces)], model.unit_mm, set(), model.up)
+
+
+def _repair_part(part: Part, options: dict, count: dict) -> Part:
+    import trimesh
+
+    vertices, faces = part.vertices, part.faces
+    size = float(np.linalg.norm(np.ptp(vertices, axis=0)))
+    faces, n = reparacion.drop_flat(vertices, faces)
+    count["degenerate"] += n
+    faces, n = reparacion.drop_repeated(faces)
+    count["duplicates"] += n
+    if not len(faces):
+        return Part(part.name, vertices, faces)
+    before = reparacion.holes(faces, len(vertices))
+    vertices, faces = reparacion.stitch(vertices, faces, 1e-5 * size)
+    if options.get("quitar_sueltas", True):
+        bodies = reparacion.Bodies(vertices, faces)
+        if 1 < bodies.count <= 10_000:
+            # Un resto: menos del 2 % del tamaño de la mayor o, si es un jirón abierto, menos del 10 % y del 1 % de los
+            # triángulos. Pocos triángulos no hacen un resto: la peana de una figura o la «I» de un llavero son cajas de 12.
+            biggest = bodies.diagonal.max()
+            scrap = bodies.diagonal < 0.02 * biggest
+            scrap |= ~bodies.closed & (bodies.diagonal < 0.1 * biggest) & (bodies.sizes < 0.01 * len(faces))
+            if scrap.any():
+                count["small"] += int(scrap.sum())
+                faces = faces[~scrap[bodies.labels]]
+    forward, _ = reparacion.directed_keys(faces, len(vertices))
+    if len(np.unique(forward)) < len(forward) and not reparacion.is_solid(faces, len(vertices)):
+        mesh = trimesh.Trimesh(vertices, faces, process=False)
+        trimesh.repair.fix_winding(mesh)
+        faces = np.asarray(mesh.faces, dtype=np.int64)
+    faces = reparacion.fill(vertices, faces)
+    bodies = reparacion.Bodies(vertices, faces)
+    parent = bodies.parents()
+    faces = reparacion.orient(vertices, faces, bodies, parent)
+    if options.get("unir_solapes", True) and bodies.count > 1:
+        joined = _union(vertices, faces, bodies, parent)
+        if joined is not None:
+            vertices, faces = joined
+            count["union"] += 1
+    count["holes"] += max(0, before - reparacion.holes(faces, len(vertices)))
+    count["open"] += open_edges(faces, len(vertices))
+    used, local = np.unique(faces, return_inverse=True)
+    return Part(part.name, vertices[used], local.reshape(-1, 3).astype(np.int64))
+
+
+def _union(vertices: np.ndarray, faces: np.ndarray, bodies: reparacion.Bodies, parent: np.ndarray):
+    """Los cuerpos cerrados que se atraviesan o se tocan, en uno (con sus cavidades); los abiertos se dejan como están.
+    `None` si no hay nada que unir."""
+    import manifold3d as m3
+
+    volume = np.bincount(bodies.labels, weights=_tetra(vertices, faces), minlength=bodies.count)
+    roots = [b for b in range(bodies.count) if bodies.closed[b] and volume[b] > 0]
+    if not 2 <= len(roots) <= 5_000:
+        return None
+    margin = 1e-6 * float(bodies.diagonal.max())
+    low, high = bodies.low[roots] - margin, bodies.high[roots] + margin
+    if not any(((low[i + 1:] <= high[i]).all(axis=1) & (high[i + 1:] >= low[i]).all(axis=1)).any() for i in range(len(roots))):
+        return None
+    cavities: dict[int, list[int]] = {}
+    for body in range(bodies.count):
+        if bodies.closed[body] and volume[body] < 0 and parent[body] >= 0:
+            cavities.setdefault(int(parent[body]), []).append(body)
+    taken = np.zeros(bodies.count, dtype=bool)
+    solids = []
+    try:
+        for root in roots:
+            own = [root, *cavities.get(root, [])]
+            solids.append(m3.Manifold(m3.Mesh(vert_properties=np.asarray(vertices, np.float32),
+                                              tri_verts=np.asarray(faces[np.isin(bodies.labels, own)], np.uint32))))
+            taken[own] = True
+        if not all(m.status() == m3.Error.NoError for m in solids):
+            return None
+        result = m3.Manifold.batch_boolean(solids, m3.OpType.Add)
+        apart = sum(m.volume() for m in solids)
+        if len(result.decompose()) >= len(solids) and abs(result.volume() - apart) <= 1e-6 * abs(apart):
+            return None
+        mesh = result.to_mesh()
+    except Exception:  # noqa: BLE001 - manifold3d no acepta la malla: se deja sin unir
+        return None
+    points, triangles = np.asarray(mesh.vert_properties, np.float64)[:, :3], np.asarray(mesh.tri_verts, np.int64)
+    rest = faces[~taken[bodies.labels]]
+    return np.vstack([points, vertices]), np.vstack([triangles, rest + len(points)])
+
+
+def _tetra(vertices: np.ndarray, faces: np.ndarray) -> np.ndarray:
+    """Volumen con signo que aporta cada cara; la suma de una pieza cerrada es su volumen."""
+    tri = vertices[faces] - vertices.mean(axis=0)
+    return np.einsum("ij,ij->i", tri[:, 0], np.cross(tri[:, 1], tri[:, 2])) / 6
+
+
+def _volume(model: Model) -> float | None:
+    """El volumen del modelo, si todas sus piezas están cerradas y con las caras orientadas."""
+    if not all(reparacion.is_solid(p.faces, len(p.vertices)) for p in model.parts):
+        return None
+    return float(sum(_tetra(p.vertices, p.faces).sum() for p in model.parts))
 
 
 # ——— reducir-poligonos ———
@@ -176,9 +219,13 @@ def reduce(model: Model, options: dict, locale: str, notes: list[str]) -> Model:
     after = sum(len(p.faces) for p in parts)
     notes.append(t["reduced"].format(before=f"{before:,}".replace(",", "."), after=f"{after:,}".replace(",", "."),
                                      pct=round(100 * (1 - after / max(1, before)))))
+    reduced = Model(parts, model.unit_mm, set(), model.up)
+    old, new = _volume(model), _volume(reduced)
+    if old and new is not None and abs(new - old) > 0.02 * abs(old):
+        notes.append(t["reduced_hard"].format(pct=round(100 * abs(new - old) / abs(old))))
     if model.has_colors:
         notes.append(t["colors_dropped"])
-    return Model(parts, model.unit_mm, set(), model.up)
+    return reduced
 
 
 # ——— escalar-modelo-3d y cambiar-unidades-stl ———
@@ -221,77 +268,103 @@ def units(model: Model, options: dict, locale: str, notes: list[str]) -> Model:
 # ——— cortar-modelo-3d ———
 
 def cut(model: Model, options: dict, locale: str, notes: list[str]) -> list[tuple[Model, str]]:
-    import trimesh
-
+    """Cada pieza se corta por su cuenta: una abierta no deja sin tapar a las demás y todas conservan su nombre."""
     t = _t(locale)
-    part = merged(model).parts[0]
     axis = options.get("eje", "z")
     index = "xyz".index(axis)
-    lo, hi = part.vertices[:, index].min(), part.vertices[:, index].max()
+    lo = min(float(p.vertices[:, index].min()) for p in model.parts)
+    hi = max(float(p.vertices[:, index].max()) for p in model.parts)
     pos = float(options.get("posicion", 50))
     position = lo + (hi - lo) * pos / 100 if options.get("unidad_posicion", "porcentaje") == "porcentaje" else pos
-    normal = np.zeros(3)
-    normal[index] = 1.0
     keep = options.get("conservar", "ambas")
-    below = above = None
-    capped = False
-    try:
-        import manifold3d as m3
-
-        man = m3.Manifold(m3.Mesh(vert_properties=np.asarray(part.vertices, np.float32), tri_verts=np.asarray(part.faces, np.uint32)))
-        if man.status() == m3.Error.NoError:
-            upper, lower = man.split_by_plane(tuple(normal), float(position))
-            to_part = lambda m, name: (Part(name, np.asarray(m.to_mesh().vert_properties, np.float64)[:, :3],  # noqa: E731
-                                            np.asarray(m.to_mesh().tri_verts, np.int64)) if not m.is_empty() else None)
-            above, below = to_part(upper, "encima"), to_part(lower, "debajo")
-            capped = True
-    except Exception:  # noqa: BLE001
-        capped = False
-    if not capped:
-        mesh = trimesh.Trimesh(part.vertices, part.faces, process=False)
-        origin = normal * position
-        for side, sign in (("encima", 1.0), ("debajo", -1.0)):
-            sliced = trimesh.intersections.slice_plane(mesh, origin, normal * sign, cap=False)
-            piece = Part(side, np.asarray(sliced.vertices), np.asarray(sliced.faces)) if sliced is not None and len(sliced.faces) else None
-            if side == "encima":
-                above = piece
-            else:
-                below = piece
+    halves: dict[str, list[Part]] = {"debajo": [], "encima": []}
+    capped = True
+    for part in model.parts:
+        below, above, closed = _cut_part(part, index, float(position))
+        capped &= closed
+        for side, piece in (("debajo", below), ("encima", above)):
+            if piece is not None:
+                halves[side].append(Part(part.name if len(model.parts) > 1 else side, *piece))
     notes.append(t["cut"].format(axis=axis.upper(), pos=round(float(position), 3), capped=t["capped"] if capped else t["not_capped"]))
-    if keep == "ambas" and (below is None or above is None):
+    if model.has_colors:
+        notes.append(t["colors_dropped"])
+    if keep == "ambas" and not (halves["debajo"] and halves["encima"]):
         notes.append(t["empty_cut"])
-    out = []
-    for piece, suffix in ((below, "debajo" if locale != "en" else "below"), (above, "encima" if locale != "en" else "above")):
-        if keep != "ambas" and piece is not None and piece.name != keep:
-            continue
-        if piece is None:
-            if keep != "ambas":
-                raise ToolError(ErrorCode.INVALID_OPTIONS, "mesh_cut_empty")
-            continue
-        out.append((Model([piece], model.unit_mm, set(), model.up), suffix))
+    names = {"debajo": "debajo" if locale != "en" else "below", "encima": "encima" if locale != "en" else "above"}
+    out = [(Model(parts, model.unit_mm, set(), model.up), names[side]) for side, parts in halves.items() if parts and keep in ("ambas", side)]
     if not out:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "mesh_cut_empty")
     return out
 
 
+def _cut_part(part: Part, index: int, position: float):
+    """((vértices, caras) de debajo, las de encima, si la sección queda tapada)."""
+    import manifold3d as m3
+    import trimesh
+
+    normal = np.zeros(3)
+    normal[index] = 1.0
+    lo, hi = part.vertices[:, index].min(), part.vertices[:, index].max()
+    if hi <= position or lo >= position:  # el plano no la toca: entera a su lado
+        whole = (part.vertices, part.faces)
+        return (whole, None, True) if hi <= position else (None, whole, True)
+    faces = part.faces
+    for _attempt in range(2):
+        try:
+            solid = m3.Manifold(m3.Mesh(vert_properties=np.asarray(part.vertices, np.float32), tri_verts=np.asarray(faces, np.uint32)))
+            if solid.status() == m3.Error.NoError:
+                above, below = (None if half.is_empty() else half.to_mesh() for half in solid.split_by_plane(tuple(normal), position))
+                return (*((np.asarray(m.vert_properties, np.float64)[:, :3], np.asarray(m.tri_verts, np.int64)) if m is not None else None
+                          for m in (below, above)), True)
+        except Exception:  # noqa: BLE001 - manifold3d no acepta la malla
+            pass
+        if open_edges(faces, len(part.vertices)):
+            break
+        # Cerrada, pero con caras del revés: se orientan y se vuelve a intentar.
+        mesh = trimesh.Trimesh(part.vertices, faces, process=False)
+        trimesh.repair.fix_winding(mesh)
+        faces = np.asarray(mesh.faces, dtype=np.int64)
+    # `slice_faces_plane` y no `slice_mesh_plane`, que importa shapely aunque no se tape el corte: la imagen no lo lleva.
+    halves = []
+    for sign in (-1.0, 1.0):
+        vertices, cut_faces, _uv = trimesh.intersections.slice_faces_plane(part.vertices, part.faces, normal * sign, np.eye(3)[index] * position)
+        halves.append((np.asarray(vertices, np.float64), np.asarray(cut_faces, np.int64)) if len(cut_faces) else None)
+    return halves[0], halves[1], False
+
+
 # ——— separar-piezas ———
 
 def separate(model: Model, options: dict, locale: str, notes: list[str]) -> list[tuple[Model, str]]:
+    """Los cuerpos sueltos de cada pieza, con sus colores. Una cavidad va con el cuerpo que la contiene, y dos piezas de un
+    3MF que se tocan siguen siendo dos."""
     t = _t(locale)
-    mesh = _trimesh(merged(model).parts[0])
-    if component_count(mesh) > 5000:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "mesh_pieces")
-    pieces = sorted(mesh.split(only_watertight=False), key=lambda p: -len(p.faces))
     minimum = int(options.get("minimo_triangulos", 4) or 1)
+    pieces: list[Part] = []
+    total = 0
+    for part in model.parts:
+        bodies = reparacion.Bodies(part.vertices, part.faces)
+        total += bodies.count
+        if total > 5000:
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "mesh_pieces")
+        parent = bodies.parents() if bodies.count > 1 else np.full(bodies.count, -1)
+        owner = np.arange(bodies.count)
+        cavity = (parent >= 0) & (np.sign(bodies.volume) * np.sign(bodies.volume[parent]) < 0) & bodies.closed
+        owner[cavity] = parent[cavity]
+        body = owner[bodies.labels]
+        for n in np.unique(body):
+            index = np.flatnonzero(body == n)
+            used, local = np.unique(part.faces[index], return_inverse=True)
+            pieces.append(Part(part.name, part.vertices[used], local.reshape(-1, 3).astype(np.int64),
+                               part.colors[index] if part.colors is not None else None))
+    pieces.sort(key=lambda p: -len(p.faces))
     pieces = [p for p in pieces if len(p.faces) >= minimum] or pieces[:1]
     if len(pieces) > 500:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, "mesh_pieces")
-    if len(pieces) == 1:
-        notes.append(t["one_piece"])
-    else:
-        notes.append(t["pieces"].format(n=len(pieces)))
-    return [(Model([Part(f"pieza-{i + 1:03d}", np.asarray(p.vertices, np.float64), np.asarray(p.faces, np.int64))], model.unit_mm, set(), model.up),
-             f"{i + 1:03d}") for i, p in enumerate(pieces)]
+    notes.append(t["one_piece"] if len(pieces) == 1 else t["pieces"].format(n=len(pieces)))
+    if len(model.parts) == 1 and len(pieces) > 1:
+        for i, piece in enumerate(pieces, start=1):
+            piece.name = f"{piece.name}-{i:03d}"
+    return [(Model([p], model.unit_mm, set(), model.up), f"{i:03d}") for i, p in enumerate(pieces, start=1)]
 
 
 # ——— unir-modelos ———
@@ -323,6 +396,8 @@ def join(models: list[tuple[str, Model]], options: dict, locale: str, notes: lis
         result = m3.Manifold.batch_boolean(manifolds, m3.OpType.Add).to_mesh()
         parts = [Part("union", np.asarray(result.vert_properties, np.float64)[:, :3], np.asarray(result.tri_verts, np.int64))]
         union = t["joined_union"]
+        if any(model.has_colors for _name, model in models):
+            notes.append(t["colors_dropped"])
     notes.append(t["joined"].format(n=len(models), union=union))
     return Model(parts, 1.0, set(), "z")
 
@@ -332,10 +407,16 @@ def join(models: list[tuple[str, Model]], options: dict, locale: str, notes: lis
 def analyse(model: Model, options: dict, locale: str) -> tuple[str, dict]:
     """Informe (texto o JSON) y su resumen para la nota."""
     t = _t(locale)
-    mesh = _trimesh(merged(model).parts[0])
+    mesh = _trimesh(merged(model).parts[0], process=False)
     boundary, nonmanifold = edge_stats(mesh)
-    components = component_count(mesh)
-    watertight = bool(mesh.is_watertight)
+    components = reparacion.components(mesh.vertices, mesh.faces)[1]
+    watertight = boundary == 0
+    # Dos piezas que se tocan en una arista la comparten entre cuatro caras y siguen encerrando un volumen.
+    solid = watertight and reparacion.is_solid(mesh.faces, len(mesh.vertices))
+    if watertight and not solid:
+        import trimesh
+
+        trimesh.repair.fix_winding(mesh)  # cerrada, con caras del revés: se mide con todas hacia el mismo lado
     volume_mm3 = abs(float(mesh.volume)) if watertight else float("nan")
     area = float(mesh.area)
     size = np.ptp(mesh.vertices, axis=0)
@@ -361,7 +442,7 @@ def analyse(model: Model, options: dict, locale: str) -> tuple[str, dict]:
                   if locale != "en" else "The filament estimate is approximate: it ignores supports, rafts and the slicer's exact settings."),
     }
     summary = [f"{data['dimensiones_mm']['x']} × {data['dimensiones_mm']['y']} × {data['dimensiones_mm']['z']} mm",
-               t["closed"] if watertight else t["open"].format(n=boundary)]
+               t["is_closed"] if watertight else t["is_open"].format(n=boundary)]
     if estimate:
         summary.append(t["estimate"].format(mat=material, g=estimate["gramos"], m=estimate["metros"], d=diameter, r=estimate["relleno_pct"]))
     if options.get("formato", "txt") == "json":

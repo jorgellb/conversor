@@ -8,6 +8,7 @@ from __future__ import annotations
 import io
 import math
 import re
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -27,12 +28,20 @@ FONTS = {
 FONT_DIRS = ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/TTF", "/usr/share/fonts/dejavu")
 
 TEXTS = {
-    "es": {"missing_glyphs": "La fuente no tiene estos caracteres y salen como un recuadro: {chars}. Prueba con otra fuente.",
+    "es": {"text_skipped": "El texto del SVG no se ha extruido: conviértelo en trazados en tu programa de dibujo y vuelve a subirlo.",
+           "strokes_skipped": "Hay líneas con trazo y sin relleno que no se han extruido: conviértelas antes en contornos rellenos.",
+           "loose": "{n} líneas del dibujo no forman un contorno cerrado y no se han extruido.",
+           "loose_one": "Una línea del dibujo no forma un contorno cerrado y no se ha extruido.",
+           "missing_glyphs": "La fuente no tiene estos caracteres y salen como un recuadro: {chars}. Prueba con otra fuente.",
            "extruded": "{n} contornos extruidos a {h:g} mm: {dims}.", "levels": "{n} niveles de altura de {step:g} mm sobre una base de {b:g} mm: {dims}.",
            "litho": "Litofanía {shape} de {w:g} × {h:g} mm, de {a:g} a {b:g} mm de grosor ({px} × {py} píxeles).",
            "relief": "Relieve de {w:g} × {d:g} mm, hasta {h:g} mm sobre una base de {b:g} mm ({px} × {py} píxeles).",
            "text": "Texto de {n} caracteres en {font}: {dims}.", "shapes": {"plana": "plana", "curva": "curva", "cilindrica": "cilíndrica"}},
-    "en": {"missing_glyphs": "The font does not have these characters and they come out as a box: {chars}. Try another font.",
+    "en": {"text_skipped": "The text in the SVG was not extruded: convert it to paths in your drawing program and upload it again.",
+           "strokes_skipped": "Some lines have a stroke but no fill and were not extruded: convert them to filled outlines first.",
+           "loose": "{n} lines in the drawing do not form a closed outline and were not extruded.",
+           "loose_one": "One line in the drawing does not form a closed outline and was not extruded.",
+           "missing_glyphs": "The font does not have these characters and they come out as a box: {chars}. Try another font.",
            "extruded": "{n} contours extruded to {h:g} mm: {dims}.", "levels": "{n} height levels of {step:g} mm on a {b:g} mm base: {dims}.",
            "litho": "{shape} lithophane of {w:g} × {h:g} mm, {a:g} to {b:g} mm thick ({px} × {py} pixels).",
            "relief": "Relief of {w:g} × {d:g} mm, up to {h:g} mm on a {b:g} mm base ({px} × {py} pixels).",
@@ -122,14 +131,18 @@ def _subpath_points(sub) -> np.ndarray:
     return np.asarray(pts, dtype=np.float64).reshape(-1, 2)
 
 
-def svg_shapes(data: bytes) -> tuple[list[np.ndarray], list[tuple[int, int, str]]]:
+def svg_shapes(data: bytes, skipped: set[str] | None = None) -> tuple[list[np.ndarray], list[tuple[int, int, str]]]:
     """Contornos de las formas con relleno del SVG y, por cada forma, su rango de contornos y su regla de relleno: cada
-    forma se rellena con su regla y luego se unen todas, como las pinta un navegador (D-258)."""
+    forma se rellena con su regla y luego se unen todas, como las pinta un navegador (D-258). En `skipped` se apunta lo
+    que se ve en el dibujo y no se extruye: textos y trazos."""
     from svgelements import SVG, Path as SvgPath, Shape
 
-    head = data[:4096].lower()
-    if b"<!entity" in head or b"<!doctype" in head:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "xml_entities")
+    from tools.mesh.svg import prepare
+
+    data, text = prepare(data)
+    skipped = skipped if skipped is not None else set()
+    if text:
+        skipped.add("text")
     try:
         svg = SVG.parse(io.BytesIO(data), reify=True, ppi=96.0)
     except Exception as exc:  # noqa: BLE001 - svgelements lanza de todo con SVG rotos
@@ -138,26 +151,31 @@ def svg_shapes(data: bytes) -> tuple[list[np.ndarray], list[tuple[int, int, str]
     groups: list[tuple[int, int, str]] = []
     points = 0
     for element in svg.elements():
-        if not isinstance(element, Shape):
+        if not isinstance(element, Shape) or str(element.values.get("visibility", "")).strip() in ("hidden", "collapse"):
             continue
-        fill = element.fill
-        if fill is None or getattr(fill, "value", None) is None:
-            continue  # sin relleno (solo trazo): no se extruye
-        rule = "evenodd" if str(element.values.get("fill-rule", "")).lower() == "evenodd" else "nonzero"
         first = len(contours)
-        for sub in SvgPath(element).as_subpaths():
-            pts = _subpath_points(SvgPath(sub))
-            if len(pts) < 3:
-                continue
-            points += len(pts)
-            if len(contours) >= MAX_CONTOURS or points > MAX_POINTS:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, "gen_too_complex")
-            contours.append(pts * [PX_MM, -PX_MM])  # Y del SVG hacia abajo
-        if len(contours) > first:
-            groups.append((first, len(contours), rule))
+        if _painted(element.fill):
+            rule = "evenodd" if str(element.values.get("fill-rule", "")).lower() == "evenodd" else "nonzero"
+            for sub in SvgPath(element).as_subpaths():
+                pts = _subpath_points(SvgPath(sub))
+                if len(pts) < 3:
+                    continue
+                points += len(pts)
+                if len(contours) >= MAX_CONTOURS or points > MAX_POINTS:
+                    raise ToolError(ErrorCode.LIMIT_EXCEEDED, "gen_too_complex")
+                contours.append(pts * [PX_MM, -PX_MM])  # Y del SVG hacia abajo
+            if len(contours) > first:
+                groups.append((first, len(contours), rule))
+        if len(contours) == first and _painted(element.stroke):
+            skipped.add("strokes")  # sin relleno (solo trazo): no se extruye (D-254)
     if not contours:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "gen_no_shapes")
     return contours, groups
+
+
+def _painted(color) -> bool:
+    """Un color que se ve: ni `none` ni del todo transparente."""
+    return getattr(color, "value", None) is not None and color.alpha != 0
 
 
 def svg_contours(data: bytes) -> tuple[list[np.ndarray], str]:
@@ -185,12 +203,14 @@ def extrude_groups(contours: list[np.ndarray], groups: list[tuple[int, int, str]
 
 
 def from_svg(data: bytes, options: dict, locale: str, notes: list[str], name: str) -> Model:
-    contours, groups = svg_shapes(data)
+    skipped: set[str] = set()
+    contours, groups = svg_shapes(data, skipped)
     contours = fit_width(contours, float(options.get("ancho_mm", 0) or 0))
     height = float(options.get("altura_mm", 5))
     solid = with_base(extrude_groups(contours, groups, height), contours, float(options.get("base_mm", 0)), float(options.get("margen_mm", 3)))
     part = to_part(solid, name)
     notes.append(_t(locale)["extruded"].format(n=len(contours), h=height, dims=_dims([part])))
+    notes += [_t(locale)[f"{what}_skipped"] for what in ("text", "strokes") if what in skipped]
     return Model([part], 1.0, set(), "z")
 
 
@@ -199,9 +219,12 @@ def from_svg(data: bytes, options: dict, locale: str, notes: list[str], name: st
 DXF_UNITS = {0: 1.0, 1: 25.4, 2: 304.8, 4: 1.0, 5: 10.0, 6: 1000.0, 13: 0.001, 14: 100.0}
 
 
-def dxf_contours(path: Path) -> list[np.ndarray]:
-    """Contornos cerrados de un DXF: polilíneas cerradas, círculos, elipses y splines cerrados, y cadenas de líneas y arcos
-    que cierran (enlazadas por sus extremos)."""
+DXF_GAP_MM = 0.02  # lo que pueden distar dos extremos que el dibujo da por unidos
+
+
+def dxf_contours(path: Path) -> tuple[list[np.ndarray], int]:
+    """(contornos cerrados de un DXF, cuántas líneas quedan sueltas): polilíneas cerradas, círculos, elipses y splines
+    cerrados, y cadenas de líneas y arcos que cierran (enlazadas por sus extremos)."""
     import ezdxf
     from ezdxf import path as epath
     from ezdxf import recover
@@ -229,10 +252,28 @@ def dxf_contours(path: Path) -> list[np.ndarray]:
             open_paths.append(pts)
         if len(closed) + len(open_paths) > MAX_CONTOURS:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, "gen_too_complex")
-    closed += _link(open_paths)
+    rest: list[np.ndarray] = []
+    closed += _link(_unique(open_paths, unit), rest=rest)
+    loose: list[np.ndarray] = []
+    if rest:  # con los decimales que guardan Inkscape o un CAM, los extremos no coinciden del todo
+        closed += _link(rest, DXF_GAP_MM / unit, loose)
+    closed = _unique(closed, unit)
     if not closed:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "gen_no_shapes")
-    return [c * unit for c in closed]
+    return [c * unit for c in closed], len(loose)
+
+
+def _unique(paths: list[np.ndarray], unit: float) -> list[np.ndarray]:
+    """Sin los trazos dibujados dos veces en el mismo sitio, que son muy comunes en un DXF: con la regla de par e impar, dos
+    contornos iguales se anulaban y la pieza desaparecía."""
+    found = {}
+    for path in paths:
+        ends = sorted([tuple(path[0]), tuple(path[-1])]) if not np.allclose(path[0], path[-1]) and len(path) == 2 else []
+        steps = np.linalg.norm(np.diff(np.vstack([path, path[:1]]), axis=0), axis=1)
+        middle = ((path + np.roll(path, -1, axis=0)) / 2 * steps[:, None]).sum(axis=0) / (steps.sum() or 1)
+        values = [*path.min(axis=0), *path.max(axis=0), *middle, steps.sum(), *(v for end in ends for v in end)]
+        found.setdefault(tuple(np.round(np.array(values) * unit, 3) + 0.0), path)
+    return list(found.values())
 
 
 def _flat_entities(space, depth: int = 0, budget: list[int] | None = None):
@@ -255,9 +296,10 @@ def _flat_entities(space, depth: int = 0, budget: list[int] | None = None):
             yield entity
 
 
-def _link(paths: list[np.ndarray], tol: float = 1e-4) -> list[np.ndarray]:
+def _link(paths: list[np.ndarray], tol: float = 1e-4, rest: list[np.ndarray] | None = None) -> list[np.ndarray]:
     """Une tramos abiertos por sus extremos hasta cerrar contornos. Los extremos van en una rejilla de `tol` (se miran las
-    celdas vecinas): lineal en el número de tramos (D-258: con la búsqueda por pares, 7000 líneas tardaban minutos)."""
+    celdas vecinas): lineal en el número de tramos (D-258: con la búsqueda por pares, 7000 líneas tardaban minutos). Las
+    cadenas que no cierran se dejan en `rest`."""
     paths = [p for p in paths if len(p) >= 2]
     cells: dict[tuple[int, int], set[int]] = {}
 
@@ -302,16 +344,20 @@ def _link(paths: list[np.ndarray], tol: float = 1e-4) -> list[np.ndarray]:
         chain = np.vstack(pieces)
         if len(chain) >= 4 and np.allclose(chain[0], chain[-1], atol=tol):
             loops.append(chain[:-1])
+        elif rest is not None:
+            rest.append(chain)
     return loops
 
 
 def from_dxf(path: Path, options: dict, locale: str, notes: list[str], name: str) -> Model:
-    contours = dxf_contours(path)
+    contours, loose = dxf_contours(path)
     contours = fit_width(contours, float(options.get("ancho_mm", 0) or 0))
     height = float(options.get("altura_mm", 5))
     solid = with_base(extrude(contours, height, "evenodd"), contours, float(options.get("base_mm", 0)), float(options.get("margen_mm", 3)))
     part = to_part(solid, name)
     notes.append(_t(locale)["extruded"].format(n=len(contours), h=height, dims=_dims([part])))
+    if loose:
+        notes.append(_t(locale)["loose" if loose > 1 else "loose_one"].format(n=loose))
     return Model([part], 1.0, set(), "z")
 
 
@@ -337,13 +383,37 @@ def _open_gray(path: Path, max_side: int = 1600, precise: bool = False):
         img = Image.fromarray(((arr - lo) / (hi - lo or 1.0) * 255.0).astype(np.float32), mode="F")
         img.thumbnail((max_side, max_side))
         return img if precise else img.convert("L")
-    if img.mode in ("RGBA", "LA", "P"):
+    if img.has_transparency_data:  # también un RGB o un gris con un color transparente (tRNS)
         img = img.convert("RGBA")
         white = Image.new("RGBA", img.size, (255, 255, 255, 255))
         img = Image.alpha_composite(white, img)
     img = img.convert("L")
     img.thumbnail((max_side, max_side))
     return img
+
+
+def _opaque(path: Path, size: tuple[int, int]) -> np.ndarray | None:
+    """Los píxeles que no son transparentes, o `None` si la imagen no tiene transparencia."""
+    from PIL import Image, ImageOps
+
+    with Image.open(path) as img:
+        if not img.has_transparency_data:
+            return None
+        alpha = ImageOps.exif_transpose(img).convert("RGBA").getchannel("A").resize(size, Image.BOX)
+    mask = np.asarray(alpha) >= 128
+    return None if mask.all() else mask
+
+
+GAP_MM = 0.002
+
+
+def _apart(contours: list[np.ndarray]) -> list[np.ndarray]:
+    """Dos zonas que solo se tocan por la esquina de un píxel compartirían una arista con cuatro caras, y el laminador diría
+    que la malla no es cerrada: se encoge el contorno dos micras y quedan separadas."""
+    import manifold3d as m3
+
+    section = m3.CrossSection([np.ascontiguousarray(c, dtype=np.float64) for c in contours if len(c) >= 3], m3.FillRule.EvenOdd)
+    return [np.asarray(c) for c in section.offset(-GAP_MM, m3.JoinType.Miter).to_polygons()]
 
 
 def _mask_contours(mask: np.ndarray, pixel_mm: float) -> list[np.ndarray]:
@@ -356,9 +426,14 @@ def _mask_contours(mask: np.ndarray, pixel_mm: float) -> list[np.ndarray]:
     config = vtracer.Config(clustering="binary", mode="polygon", filter_speckle=4, corner_threshold=60, length_threshold=4.0,
                             path_precision=3)
     svg = config.convert_bytes(png.getvalue(), format="png")
-    contours, _rule = svg_contours(svg.encode("utf-8"))
+    try:
+        contours, _rule = svg_contours(svg.encode("utf-8"))
+    except ToolError as exc:
+        if exc.detail == "gen_no_shapes":
+            return []  # solo motas: un nivel con cuatro píxeles sueltos no puede tumbar toda la imagen
+        raise
     # vtracer dibuja en píxeles de la imagen: de «px de SVG» a píxeles y de ahí a milímetros.
-    return [c / PX_MM * pixel_mm for c in contours]
+    return _apart([c / PX_MM * pixel_mm for c in contours])
 
 
 def from_logo(path: Path, options: dict, locale: str, notes: list[str], name: str) -> Model:
@@ -366,12 +441,18 @@ def from_logo(path: Path, options: dict, locale: str, notes: list[str], name: st
     gray = np.asarray(img, dtype=np.uint8)
     threshold = int(options.get("umbral", 128))
     mask = gray < threshold
+    opaque = _opaque(path, (gray.shape[1], gray.shape[0]))
     if options.get("invertir", False):
-        mask = ~mask
+        mask = ~mask if opaque is None else ~mask & opaque  # el fondo transparente no es «lo claro»
+    elif opaque is not None and mask.sum() < 0.001 * opaque.sum():
+        mask = opaque  # un logo claro sobre fondo transparente: sobre blanco no se veía nada
     if not mask.any():
         raise ToolError(ErrorCode.INVALID_OPTIONS, "gen_no_shapes")
     width = float(options.get("ancho_mm", 80))
     contours = _mask_contours(mask, width / gray.shape[1])
+    if not contours:
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "gen_no_shapes")
+    contours = fit_width(contours, width)  # el ancho del logo, sin los márgenes de la imagen
     height = float(options.get("altura_mm", 3))
     solid = with_base(extrude(contours, height, "evenodd"), contours, float(options.get("base_mm", 0)), float(options.get("margen_mm", 3)))
     part = to_part(solid, name)
@@ -400,6 +481,8 @@ def from_image_levels(path: Path, options: dict, locale: str, notes: list[str], 
         if not mask.any():
             continue
         contours = [c + [0.0, gray.shape[0] * pixel] for c in _mask_contours(mask, pixel)]
+        if not contours:
+            continue
         solids.append(extrude(contours, step, "evenodd", z0=base + (k - 1) * step))
     solid = m3.Manifold.batch_boolean(solids, m3.OpType.Add)
     part = to_part(solid, name)
@@ -467,7 +550,11 @@ def text_contours(text: str, font_key: str, size_mm: float, align: str) -> list[
     glyphs = font.getGlyphSet()
     cmap = font.getBestCmap()
     upm = font["head"].unitsPerEm
-    cap = getattr(font["OS/2"], "sCapHeight", 0) or 0.7 * upm
+    # La altura pedida es la de las mayúsculas: se mide la «H», que DejaVu no trae ese dato y con 0,7 salían un 4 % altas.
+    h_pen = _FlatPen(glyphs)
+    if ord("H") in cmap:
+        glyphs[cmap[ord("H")]].draw(h_pen.pen)
+    cap = max((float(c[:, 1].max()) for c in h_pen.contours), default=0.0) or 0.7 * upm
     scale = size_mm / cap
     line_height = 1.25 * upm
     contours = []
@@ -491,6 +578,7 @@ def text_contours(text: str, font_key: str, size_mm: float, align: str) -> list[
 
 def from_text(options: dict, locale: str, notes: list[str], name: str) -> Model:
     text = re.sub(r"[\x00-\x09\x0b-\x1f]", "", str(options.get("texto", ""))).strip("\n")
+    text = unicodedata.normalize("NFC", text)  # copiado de un Mac, «ñ» llega como «n» y una tilde suelta
     if not text.strip():
         raise ToolError(ErrorCode.INVALID_OPTIONS, "gen_no_text")
     contours = text_contours(text, options.get("fuente", "sans-negrita"), float(options.get("tamano_mm", 10)), options.get("alineacion", "izquierda"))

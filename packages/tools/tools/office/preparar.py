@@ -7,6 +7,9 @@
 2. **Todas las columnas en el ancho de la página.** Un libro sin ajuste de impresión se parte por columnas («Importe» sola en
    otra hoja). Se le pone el «Ajustar todas las columnas en una página» de Excel, en horizontal si así se lee mejor. No se
    toca una hoja con ajuste, escala o saltos de columna propios, y si reducir la dejaría ilegible se reparte en varias.
+3. **Los títulos de columna en todas las páginas.** Si el libro no dice qué filas se repiten, se repiten las que tiene
+   inmovilizadas o el encabezado de su tabla; y si la tabla ocupa varias páginas de ancho, también su primera columna.
+4. **A4 en la página en español.** Sin papel dicho, la norma es carta, y eso usa LibreOffice; Excel usa el de la impresora.
 
 El XML se cambia como texto, solo en la cabecera y la cola de cada hoja: las celdas pasan tal cual, sin cargarlas en un
 árbol, y se conservan los espacios de nombres. El archivo lo manda cualquiera, así que cada búsqueda recorre el texto un
@@ -21,6 +24,7 @@ import posixpath
 import re
 import zipfile
 from bisect import bisect_right
+from dataclasses import dataclass
 from pathlib import Path
 
 from billiard.exceptions import SoftTimeLimitExceeded
@@ -162,13 +166,16 @@ def localize_chart(xml: str) -> str:
 
 # --- Ajuste al ancho -----------------------------------------------------------------------------------------------
 
-# Papel de `pageSetup` en puntos (vertical). Sin `paperSize`, el de Gotenberg: A4.
+# Papel de `pageSetup` en puntos (vertical).
 PAPER = {1: (612, 792), 5: (612, 1008), 8: (842, 1191), 9: (595, 842), 11: (420, 595)}
 CHAR_PT = 5.25  # un carácter de la letra normal (7 píxeles)
 DEFAULT_COLUMN = 48.0
 PORTRAIT_SCALE = 0.75  # por debajo de esta reducción se prefiere la hoja apaisada…
 EXPLICIT_PORTRAIT_SCALE = 0.6  # …y de esta, si el libro dice «vertical» (Excel lo escribe aunque nadie lo haya elegido)
-MIN_SCALE = 0.4  # por debajo no se lee: mejor varias páginas de ancho
+MIN_SCALE = 0.55  # por debajo no se lee (la letra de 11 puntos se queda en 6): mejor varias páginas de ancho
+LETTER, A4 = 1, 9  # sin papel dicho, carta (ECMA-376, 18.3.1.63)
+MAX_TITLE_ROWS = 4  # con más filas inmovilizadas solo se repite la última, que es la de los títulos
+MAX_TITLE_WIDTH = 220.0  # columnas repetidas más anchas que esto se comerían la página
 EMU_PER_PT = 12700
 AFTER_PAGE_SETUP = ("headerFooter", "rowBreaks", "colBreaks", "customProperties", "cellWatches", "ignoredErrors", "smartTags", "drawing",
                     "legacyDrawing", "legacyDrawingHF", "picture", "oleObjects", "controls", "webPublishItems", "tableParts", "extLst")
@@ -254,55 +261,87 @@ def _drawing_edge(anchors: dict[int, float], columns: Columns) -> float:
     return max((columns.span(1, col) + beyond for col, beyond in anchors.items()), default=0.0)
 
 
-def fit_sheet(data: bytes, area: tuple[int, int] | None = None, anchors: dict[int, float] | None = None) -> bytes:
-    """La hoja con «todas las columnas en una página», o tal cual si ya tiene su propio ajuste. `area`: primera y última
-    columna del área de impresión. `anchors`: hasta dónde llegan sus dibujos."""
+def _split(data: bytes) -> tuple[str, bytes, str] | None:
+    """Lo de antes de las celdas, las celdas y lo de después."""
     start = re.search(rb"<(?:\w+:)?sheetData[\s/>]", data)
     if start is None:
-        return data
+        return None
     closing = data.rfind(b"sheetData>")
-    middle_end = closing + len(b"sheetData>") if closing > start.start() else data.index(b">", start.start()) + 1
-    head, cells, tail = data[: start.start()].decode("utf-8"), data[start.start(): middle_end], data[middle_end:].decode("utf-8")
+    end = closing + len(b"sheetData>") if closing > start.start() else data.index(b">", start.start()) + 1
+    return data[: start.start()].decode("utf-8"), data[start.start(): end], data[end:].decode("utf-8")
+
+
+def _own_layout(head: str, after: str, attrs: str) -> bool:
+    """¿Trae la hoja su propio ajuste, escala o saltos de columna?"""
+    fit = _tag("pageSetUpPr").search(head)
+    if (fit and (_attr(fit["attrs"], "fitToPage") or "0") in ("1", "true")) or (_attr(attrs, "scale") or "100") != "100":
+        return True
+    breaks = _block(after, "colBreaks")
+    return bool(breaks) and any(_attr(m["attrs"], "man") in ("1", "true") for m in _tag("brk").finditer(after, *breaks))
+
+
+def fit_sheet(data: bytes, area: tuple[int, int] | None = None, anchors: dict[int, float] | None = None,
+              repeated: tuple[int, int] | None = None, paper: int | None = None, fit: bool = True) -> bytes:
+    """La hoja con «todas las columnas en una página», salvo que ya tenga su propio ajuste o no se quiera (`fit`), y con
+    papel. `area`: primera y última columna del área de impresión. `anchors`: hasta dónde llegan sus dibujos. `repeated`:
+    columnas que se repiten en cada página. `paper`: el de una hoja que no lo dice."""
+    parts = _split(data)
+    if parts is None:
+        return data
+    head, cells, tail = parts
     views = re.search(r"</(?:\w+:)?customSheetViews>", tail)  # cada vista guardada lleva su propio pageSetup
     offset = views.end() if views else 0
     before, after = tail[:offset], tail[offset:]
     setup = _tag("pageSetup").search(after)
     attrs = setup["attrs"] if setup else ""
-    fit = _tag("pageSetUpPr").search(head)
-    if (fit and (_attr(fit["attrs"], "fitToPage") or "0") in ("1", "true")) or (_attr(attrs, "scale") or "100") != "100":
+    changes = {} if (_attr(attrs, "paperSize") or "0") != "0" or paper is None else {"paperSize": str(paper)}
+    if fit and not _own_layout(head, after, attrs):
+        changes |= _fitted(head, cells, after, attrs, area, anchors or {}, repeated, paper or LETTER)
+        head = _fit_to_page(head)
+    if not changes:
         return data
-    breaks = _block(after, "colBreaks")
-    if breaks and any(_attr(m["attrs"], "man") in ("1", "true") for m in _tag("brk").finditer(after, *breaks)):
-        return data
-
-    columns = Columns(head)
-    if area:
-        width = columns.span(*area)
-    else:
-        last = _last_column(head, cells)
-        width = max(columns.span(1, last) if last else 0.0, _drawing_edge(anchors or {}, columns))
-    short, long = PAPER.get(int(_attr(attrs, "paperSize") or 9), PAPER[9])
-    margins = _tag("pageMargins").search(after)
-    sides = sum(float(_attr(margins["attrs"], side) or 0.7) for side in ("left", "right")) * 72 if margins else 100.8
-    orientation = _attr(attrs, "orientation")
-    printable = {"portrait": max(72.0, short - sides), "landscape": max(72.0, long - sides)}
-    chosen = "landscape" if orientation == "landscape" else "portrait"
-    if chosen == "portrait" and width:
-        limit = EXPLICIT_PORTRAIT_SCALE if orientation == "portrait" else PORTRAIT_SCALE
-        if printable["portrait"] / width < limit:
-            chosen = "landscape"
-    wide = max(1, math.ceil(width * MIN_SCALE / printable[chosen] - 0.01)) if width else 1
-
-    # El alto queda libre (0): tantas páginas como hagan falta, con los saltos de fila que tenga la hoja.
-    for name, value in (("fitToWidth", str(wide)), ("fitToHeight", "0"), ("orientation", chosen)):
+    for name, value in changes.items():
         attrs = _with_attr(attrs, name, value)
     if setup:
         after = after[: setup.start()] + f"<{setup['p']}pageSetup{attrs}/>" + after[setup.end() if setup["end"] else after.index(">", setup.end()) + 1:]
     else:
         following = min((m.start() for name in AFTER_PAGE_SETUP if (m := _tag(name).search(after))), default=after.rfind("</"))
-        prefix = start.group(0).decode()[1:].split("sheetData")[0]
+        prefix = re.match(rb"<((?:\w+:)?)", cells).group(1).decode()
         after = after[:following] + f"<{prefix}pageSetup{attrs}/>" + after[following:]
-    return _fit_to_page(head).encode("utf-8") + cells + (before + after).encode("utf-8")
+    return head.encode("utf-8") + cells + (before + after).encode("utf-8")
+
+
+def _fitted(head: str, cells: bytes, after: str, attrs: str, area: tuple[int, int] | None, anchors: dict[int, float],
+            repeated: tuple[int, int] | None, paper: int) -> dict[str, str]:
+    """Los atributos de `pageSetup` con los que caben todas las columnas."""
+    columns = Columns(head)
+    if area:
+        width = columns.span(*area)
+    else:
+        last = _last_column(head, cells)
+        width = max(columns.span(1, last) if last else 0.0, _drawing_edge(anchors, columns))
+    short, long = PAPER.get(int(_attr(attrs, "paperSize") or 0) or paper, PAPER[A4])
+    margins = _tag("pageMargins").search(after)
+    sides = sum(float(_attr(margins["attrs"], side) or 0.7) for side in ("left", "right")) * 72 if margins else 100.8
+    again = columns.span(*repeated) if repeated else 0.0
+    wide, chosen = page_fit(width, again, (short, long), sides, _attr(attrs, "orientation"))
+    # El alto queda libre (0): tantas páginas como hagan falta, con los saltos de fila que tenga la hoja.
+    return {"fitToWidth": str(wide), "fitToHeight": "0", "orientation": chosen}
+
+
+def page_fit(width: float, again: float, paper: tuple[float, float], sides: float, orientation: str | None) -> tuple[int, str]:
+    """Páginas de ancho y orientación para `width` puntos de columnas, de las que `again` se repiten en cada página. `paper`:
+    lado corto y largo. `sides`: los dos márgenes. `orientation`: la que dice el documento, si dice alguna."""
+    printable = {"portrait": max(72.0, paper[0] - sides), "landscape": max(72.0, paper[1] - sides)}
+    chosen = "landscape" if orientation == "landscape" else "portrait"
+    if chosen == "portrait" and width:
+        limit = EXPLICIT_PORTRAIT_SCALE if orientation == "portrait" else PORTRAIT_SCALE
+        if printable["portrait"] / width < limit:
+            chosen = "landscape"
+    # A partir de la segunda, cada página de ancho lleva también las columnas repetidas y le caben menos nuevas.
+    page = printable[chosen] / MIN_SCALE
+    wide = max(1, 1 + math.ceil((width - page) / max(page - again, page / 2) - 0.01)) if width else 1
+    return wide, chosen
 
 
 def _fit_to_page(head: str) -> str:
@@ -323,7 +362,96 @@ def _fit_to_page(head: str) -> str:
     return head.replace(closing, new + closing, 1)
 
 
+# --- Títulos que se repiten ----------------------------------------------------------------------------------------
+
+
+@dataclass
+class Titles:
+    """Filas y columnas que se repiten en cada página, desde 1 y con las dos incluidas."""
+    rows: tuple[int, int] | None = None
+    columns: tuple[int, int] | None = None
+
+
+def _cell(ref: str | None) -> tuple[int, int] | None:
+    """(columna, fila) de «C5»."""
+    m = re.fullmatch(r"\$?([A-Z]{1,3})\$?(\d{1,7})", ref or "")
+    return (_column(m[1]), int(m[2])) if m else None
+
+
+def _frozen(head: str) -> Titles:
+    """Lo que la hoja tiene inmovilizado: es lo que su autor quiere ver siempre."""
+    view, pane = _tag("sheetView").search(head), _tag("pane").search(head)
+    if view is None or pane is None or not (_attr(pane["attrs"], "state") or "").startswith("frozen"):
+        return Titles()
+    column, row = _cell(_attr(view["attrs"], "topLeftCell")) or (1, 1)  # se puede inmovilizar con la hoja desplazada
+    across, down = (int(float(_attr(pane["attrs"], name) or 0)) for name in ("xSplit", "ySplit"))
+    first = row if down <= MAX_TITLE_ROWS else row + down - 1
+    return Titles((first, row + down - 1) if 0 < down < 1000 else None, (column, column + across - 1) if 0 < across < 100 else None)
+
+
+def _last_row(cells: bytes) -> int:
+    at = max(cells.rfind(b"<row "), cells.rfind(b":row "))
+    m = re.search(rb"\sr=\"(\d{1,7})\"", cells[at: at + 400]) if at >= 0 else None
+    return int(m[1]) if m else 0
+
+
+def sheet_titles(data: bytes, table: str | None, area: tuple[int, int, int] | None = None) -> Titles:
+    """Qué repetir en cada página de una hoja. `table`: el rango de su única tabla con encabezado. `area`: primera columna,
+    última columna y primera fila del área de impresión."""
+    parts = _split(data)
+    if parts is None:
+        return Titles()
+    head, cells, tail = parts
+    found = _frozen(head)
+    if table is None and (m := _tag("autoFilter").search(tail)):
+        table = _attr(m["attrs"], "ref")
+    corners = [_cell(ref) for ref in (table or "").split(":")]
+    # Con más cosas debajo de la tabla, su encabezado no es el de lo que sale en las páginas siguientes.
+    if len(corners) == 2 and all(corners) and (corners[1][1] == corners[0][1] or corners[1][1] >= _last_row(cells) * 0.8):
+        (left, top), _ = corners
+        found.rows = found.rows or (top, top)
+        found.columns = found.columns or (left, left)
+    if found.columns and Columns(head).span(*found.columns) > MAX_TITLE_WIDTH:
+        found.columns = None
+    if area:  # lo que se ha dejado fuera de lo que se imprime no vuelve
+        found.rows = found.rows if found.rows and found.rows[0] >= area[2] else None
+        found.columns = found.columns if found.columns and found.columns[0] >= area[0] else None
+    return found
+
+
+def _letters(column: int) -> str:
+    out = ""
+    while column:
+        column, rest = divmod(column - 1, 26)
+        out = chr(65 + rest) + out
+    return out
+
+
+def _with_titles(xml: str, titles: dict[int, tuple[str, Titles]]) -> str:
+    """`xl/workbook.xml` con las filas y columnas que se repiten en cada hoja (posición → nombre y títulos)."""
+    names = {}
+    for i, (sheet, found) in titles.items():
+        quoted = "'" + sheet.replace("'", "''") + "'!"
+        ranges = [f"${_letters(found.columns[0])}:${_letters(found.columns[1])}"] if found.columns else []
+        ranges += [f"${found.rows[0]}:${found.rows[1]}"] if found.rows else []
+        if ranges:
+            names[i] = _escape(",".join(quoted + r for r in ranges))
+    last = [m for name in ("sheets", "functionGroups", "externalReferences") if (m := _block(xml, name))]
+    if not names or not last:
+        return xml
+    p = _tag("sheets").search(xml)["p"]
+    entries = "".join(f'<{p}definedName name="{PRINT_TITLES}" localSheetId="{i}">{text}</{p}definedName>' for i, text in names.items())
+    if existing := _block(xml, "definedNames"):
+        at = existing[1] - len(f"</{p}definedNames>")
+        return xml[:at] + entries + xml[at:]
+    xml = _tag("definedNames").sub("", xml, count=1)  # `<definedNames/>`: así lo deja openpyxl si no hay ninguno
+    at = max(end for _, end in last)
+    return xml[:at] + f"<{p}definedNames>{entries}</{p}definedNames>" + xml[at:]
+
+
 # --- El libro ------------------------------------------------------------------------------------------------------
+
+PRINT_TITLES = "_xlnm.Print_Titles"
 
 REL = "{http://schemas.openxmlformats.org/package/2006/relationships}Relationship"
 
@@ -339,8 +467,16 @@ def _relations(zf: zipfile.ZipFile, part: str) -> dict[str, tuple[str, str]]:
             for r in root.iter(REL) if r.get("TargetMode") != "External"}
 
 
-def _sheets(zf: zipfile.ZipFile) -> dict[str, tuple[int, int] | None]:
-    """Cada hoja del libro y las columnas de su área de impresión, si tiene una."""
+@dataclass
+class Sheet:
+    index: int
+    name: str
+    area: tuple[int, int, int] | None  # primera columna, última columna y primera fila de lo que se imprime
+    titles: Titles | None  # las filas y columnas que el libro ya dice que se repiten
+
+
+def _sheets(zf: zipfile.ZipFile) -> dict[str, Sheet]:
+    """Cada hoja de cálculo del libro, por su parte."""
     root = ElementTree.fromstring(zf.read("xl/workbook.xml"))
     relations = _relations(zf, "xl/workbook.xml")
 
@@ -350,22 +486,39 @@ def _sheets(zf: zipfile.ZipFile) -> dict[str, tuple[int, int] | None]:
     parts = []
     for sheet in named("sheet"):
         rid = next((v for k, v in sheet.attrib.items() if k.endswith("}id")), "")
-        parts.append(relations.get(rid, ("", "")))
-    areas: dict[int, tuple[int, int]] = {}
+        parts.append((sheet.get("name") or "", *relations.get(rid, ("", ""))))
+    areas: dict[int, tuple[int, int, int]] = {}
+    titles: dict[int, Titles] = {}
     for name in named("definedName"):
-        if name.get("name") == "_xlnm.Print_Area" and (name.get("localSheetId") or "").isdigit():
-            spans = re.findall(r"\$?([A-Z]{1,3})\$?\d*:\$?([A-Z]{1,3})\$?\d*", name.text or "")
+        if not (name.get("localSheetId") or "").isdigit():
+            continue
+        sheet = int(name.get("localSheetId"))
+        if name.get("name") == PRINT_TITLES:
+            columns = re.search(r"\$([A-Z]{1,3}):\$([A-Z]{1,3})(?![\w$])", name.text or "")
+            titles[sheet] = Titles(columns=(_column(columns[1]), _column(columns[2])) if columns else None)
+        elif name.get("name") == "_xlnm.Print_Area":
+            spans = re.findall(r"\$?([A-Z]{1,3})\$?(\d{0,7}):\$?([A-Z]{1,3})\$?\d*", name.text or "")
             if spans:  # con varias zonas, cada una va en su página: cuenta la más ancha
-                areas[int(name.get("localSheetId"))] = max(((_column(a), _column(b)) for a, b in spans), key=lambda s: s[1] - s[0])
-    return {part: areas.get(i) for i, (kind, part) in enumerate(parts) if kind == "worksheet"}
+                areas[sheet] = max(((_column(a), _column(b), int(row or 1)) for a, row, b in spans), key=lambda s: s[1] - s[0])
+    return {part: Sheet(i, name, areas.get(i), titles.get(i)) for i, (name, kind, part) in enumerate(parts) if kind == "worksheet"}
+
+
+def _table(zf: zipfile.ZipFile, relations: dict[str, tuple[str, str]], names: set[str]) -> str | None:
+    """El rango de la tabla de una hoja, si solo tiene una y lleva encabezado."""
+    parts = [target for kind, target in relations.values() if kind == "table"]
+    if len(parts) != 1 or parts[0] not in names or zf.getinfo(parts[0]).file_size > MAX_SCAN:
+        return None
+    m = _tag("table").search(_text(zf, parts[0]))
+    return _attr(m["attrs"], "ref") if m and _attr(m["attrs"], "headerRowCount") != "0" else None
 
 
 def _text(zf: zipfile.ZipFile, name: str) -> str:
     return zf.read(name).decode("utf-8")
 
 
-def prepare_xlsx(src: Path, dst: Path, locale: str, fit_width: bool) -> Path:
-    """El libro retocado en `dst`, o `src` si no hay nada que cambiar o no se entiende."""
+def prepare_xlsx(src: Path, dst: Path, locale: str, fit_width: bool, paged: bool = True) -> Path:
+    """El libro retocado en `dst`, o `src` si no hay nada que cambiar o no se entiende. Sin `paged`, cada hoja va en una sola
+    página del tamaño que haga falta: ni papel ni títulos repetidos."""
     try:
         with zipfile.ZipFile(src) as zf:
             names = set(zf.namelist())
@@ -374,18 +527,29 @@ def prepare_xlsx(src: Path, dst: Path, locale: str, fit_width: bool) -> Path:
                 if "xl/styles.xml" in names:
                     changed["xl/styles.xml"] = localize_styles(_text(zf, "xl/styles.xml")).encode("utf-8")
                 changed.update(_charts(zf))
-            if fit_width:
+            if paged:
+                titles: dict[int, tuple[str, Titles]] = {}
                 drawings: dict[str, dict[int, float]] = {}  # cada dibujo se lee una vez, aunque lo compartan muchas hojas
-                for part, area in _sheets(zf).items():
+                for part, sheet in _sheets(zf).items():
                     if part not in names or zf.getinfo(part).file_size > MAX_PART:
                         continue
+                    data, relations = zf.read(part), _relations(zf, part)
+                    found = sheet.titles
+                    if found is None:
+                        found = sheet_titles(data, _table(zf, relations, names), sheet.area)
+                        titles[sheet.index] = (sheet.name, found)
                     anchors: dict[int, float] = {}
-                    for target in {target for kind, target in _relations(zf, part).values() if kind == "drawing" and target in names}:
+                    for target in {target for kind, target in relations.values() if kind == "drawing" and target in names}:
                         if target not in drawings:
                             drawings[target] = _anchors(_text(zf, target)) if zf.getinfo(target).file_size <= MAX_SCAN else {}
                         for col, beyond in drawings[target].items():
                             anchors[col] = max(anchors.get(col, 0.0), beyond)
-                    changed[part] = fit_sheet(zf.read(part), area, anchors)
+                    fitted = fit_sheet(data, sheet.area and sheet.area[:2], anchors, found.columns, A4 if locale == "es" else None, fit_width)
+                    if fitted != data:
+                        changed[part] = fitted
+                workbook = _text(zf, "xl/workbook.xml")
+                if (with_titles := _with_titles(workbook, titles)) != workbook:
+                    changed["xl/workbook.xml"] = with_titles.encode("utf-8")
             return _rewrite(zf, dst, changed)
     except SoftTimeLimitExceeded:
         raise
@@ -399,17 +563,107 @@ def _charts(zf: zipfile.ZipFile) -> dict[str, bytes]:
             if re.fullmatch(r"(?:xl|word|ppt)/charts/chart[^/]*\.xml", name)}
 
 
-def prepare_charts(src: Path, dst: Path, locale: str) -> Path:
-    """Un DOCX o un PPTX con los números de sus gráficos en el idioma de la página; `src` si no tiene."""
-    if locale != "es":
+# --- Word, PowerPoint y RTF ----------------------------------------------------------------------------------------
+
+DOCUMENT = "word/document.xml"
+
+
+def _with_page_size(xml: str) -> str:
+    """Un Word que no dice el tamaño de la página, en A4: por norma sería carta (ECMA-376, 17.6.13)."""
+    if _tag("pgSz").search(xml):
+        return xml
+    root = _tag("document").search(xml)
+    if root is None:
+        return xml
+    p = root["p"]
+    size = f'<{p}pgSz {p}w="11906" {p}h="16838"/>'
+    xml = _tag("sectPr").sub(lambda m: f"<{p}sectPr{m['attrs']}>{size}" + (f"</{p}sectPr>" if m["end"] else ""), xml)
+    end = xml.rfind(f"</{p}body>")
+    if end < 0 or xml.rfind(f"<{p}sectPr", 0, end) >= 0:
+        return xml
+    return f"{xml[:end]}<{p}sectPr>{size}</{p}sectPr>{xml[end:]}"
+
+
+TABLE_STYLES = "ppt/tableStyles.xml"
+# «Estilo medio 2», el que PowerPoint pone a una tabla nueva, sin énfasis y con cada uno de los seis.
+MEDIUM_2 = {"{073A0DAA-6AF3-43AB-8588-CEC1D06C72B9}": ("Medium Style 2", "dk1"),
+            **{guid: (f"Medium Style 2 - Accent {n}", f"accent{n}") for n, guid in enumerate((
+                "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}", "{21E4AEA4-8DFA-4A89-87EB-49C32662AFE0}", "{F5AB1C69-6EDB-4FF4-983F-18BD219EF322}",
+                "{00A15C55-8517-42AA-B614-E9B94910E393}", "{7DF18680-E054-41AD-8BC1-D1AEF772440D}", "{93296810-A885-4BE3-A3E7-6D5BEEA58F35}"), 1)}}
+
+
+def _medium_2(guid: str) -> str:
+    """La definición del estilo, la misma que escribe PowerPoint."""
+    name, color = MEDIUM_2[guid]
+
+    def edges(width: int, *sides: str) -> str:
+        line = f'<a:ln w="{width}" cmpd="sng"><a:solidFill><a:schemeClr val="lt1"/></a:solidFill></a:ln>'
+        return "<a:tcBdr>" + "".join(f"<a:{side}>{line}</a:{side}>" for side in sides) + "</a:tcBdr>"
+
+    def part(tag: str, borders: str, tint: int | None, strong: bool = False, text: str = "") -> str:
+        shade = f'<a:schemeClr val="{color}">' + (f'<a:tint val="{tint}"/>' if tint else "") + "</a:schemeClr>"
+        bold = ' b="on"' if strong else ""
+        font = f'<a:tcTxStyle{bold}><a:fontRef idx="minor"><a:prstClr val="black"/></a:fontRef><a:schemeClr val="{text}"/></a:tcTxStyle>' if text else ""
+        return f"<a:{tag}>{font}<a:tcStyle>{borders}<a:fill><a:solidFill>{shade}</a:solidFill></a:fill></a:tcStyle></a:{tag}>"
+
+    return (f'<a:tblStyle styleId="{guid}" styleName="{name}">'
+            + part("wholeTbl", edges(12700, "left", "right", "top", "bottom", "insideH", "insideV"), 20000, text="dk1")
+            + part("band1H", "<a:tcBdr/>", 40000) + part("band1V", "<a:tcBdr/>", 40000)
+            + part("lastCol", "<a:tcBdr/>", None, True, "lt1") + part("firstCol", "<a:tcBdr/>", None, True, "lt1")
+            + part("lastRow", edges(38100, "top"), None, True, "lt1") + part("firstRow", edges(38100, "bottom"), None, True, "lt1")
+            + "</a:tblStyle>")
+
+
+def _table_styles(zf: zipfile.ZipFile) -> dict[str, bytes]:
+    """PowerPoint sabe de memoria cómo es su estilo de tabla, y muchos programas ponen solo su identificador. LibreOffice acierta
+    con los colores, pero deja la cabecera y el total sin negrita: aquí se añade la definición que falta."""
+    names = zf.namelist()
+    if TABLE_STYLES not in names:
+        return {}
+    xml = _text(zf, TABLE_STYLES)
+    missing = [guid for guid in MEDIUM_2 if f'styleId="{guid}"' not in xml]
+    used, left = set(), MAX_SCAN
+    for name in names:
+        size = zf.getinfo(name).file_size
+        if re.fullmatch(r"ppt/slides/slide\d+\.xml", name) and size <= left:
+            left -= size
+            slide = zf.read(name)
+            used.update(guid for guid in missing if guid.encode() in slide)
+    root = _tag("tblStyleLst").search(xml)
+    if not used or root is None or root["p"] != "a:":
+        return {}
+    added = "".join(_medium_2(guid) for guid in missing if guid in used)
+    opening = f"<a:tblStyleLst{root['attrs']}>"
+    return {TABLE_STYLES: (xml[: root.start()] + opening + added + ("</a:tblStyleLst>" if root["end"] else "") + xml[root.end():]).encode("utf-8")}
+
+
+def prepare_rtf(src: Path, dst: Path, locale: str) -> Path:
+    """WordPad y muchos programas guardan el RTF sin decir el papel, y sin él la norma es carta: en la página en español, A4."""
+    data = src.read_bytes() if locale == "es" and src.stat().st_size <= MAX_PART else b""
+    start = re.match(rb"\s*\{\\rtf\d*", data)
+    if start is None or b"\\paperw" in data or b"\\landscape" in data:
         return src
+    dst.write_bytes(data[: start.end()] + b"\\paperw11906\\paperh16838" + data[start.end():])
+    return dst
+
+
+def prepare_charts(src: Path, dst: Path, locale: str) -> Path:
+    """Un DOCX o un PPTX con los números de sus gráficos en el idioma de la página, su papel y sus estilos de tabla; `src` si no hay
+    nada que cambiar."""
     try:
         with zipfile.ZipFile(src) as zf:
-            return _rewrite(zf, dst, _charts(zf))
+            changed = _table_styles(zf)
+            if locale == "es":
+                changed |= _charts(zf)
+            if locale == "es" and DOCUMENT in zf.namelist() and zf.getinfo(DOCUMENT).file_size <= MAX_SCAN:
+                document = _text(zf, DOCUMENT)
+                if (sized := _with_page_size(document)) != document:
+                    changed[DOCUMENT] = sized.encode("utf-8")
+            return _rewrite(zf, dst, changed)
     except SoftTimeLimitExceeded:
         raise
     except Exception:  # noqa: BLE001 - igual que prepare_xlsx
-        log.warning("gráficos sin preparar para LibreOffice", exc_info=True)
+        log.warning("documento sin preparar para LibreOffice", exc_info=True)
         return src
 
 

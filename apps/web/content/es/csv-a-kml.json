@@ -2,10 +2,10 @@
   "complete": true,
   "reviewed": false,
   "intro": [
-    "CSV a KML convierte una lista de lugares en CSV, por ejemplo tiendas, clientes, puntos de recogida o fotos, en puntos KML para verlos en Google Earth o importarlos en Google My Maps. Basta con que el CSV tenga una columna de latitud y otra de longitud.",
-    "Detectamos esas columnas por su nombre en español o en inglés (lat, latitud, latitude; lon, lng, longitud, longitude) y, si se llaman de otra forma, puedes indicarlas en «Opciones adicionales». La columna de nombre (nombre, name, título) da el título de cada punto, la de descripción su texto, y el resto se guarda como datos del punto, visibles al pulsarlo.",
+    "CSV a KML convierte una lista de lugares en CSV, por ejemplo tiendas, clientes, puntos de recogida o fotos, en puntos KML para verlos en Google Earth o importarlos en Google My Maps. Basta con que el CSV tenga una columna de latitud y otra de longitud, o una sola con las dos.",
+    "Detectamos esas columnas por su nombre en español o en inglés (lat, latitud, «Latitud (°)», latitude; lon, lng, longitud, longitude), y también una sola columna «Coordenadas» como 40.4168, -3.7038 o la columna WKT de los CSV que exporta My Maps. Si se llaman de otra forma, puedes indicarlas en «Opciones adicionales». La columna de nombre (nombre, name, título) da el título de cada punto (si no la hay, la que más se le parezca), la de descripción su texto, y el resto se guarda como datos del punto, visibles al pulsarlo.",
     "Leemos la codificación del archivo (también Windows-1252, con sus tildes) y el separador, coma o punto y coma, y admitimos coordenadas con coma decimal, como 40,4168. Las filas sin coordenadas o con valores fuera de rango se saltan y la nota del resultado dice cuántas.",
-    "Las coordenadas deben estar en grados decimales (WGS84), como las que da Google Maps al pulsar sobre un lugar. Puedes convertir hasta 20 archivos a la vez (5 sin cuenta), de hasta 25 MB y un millón de puntos cada uno."
+    "Las coordenadas deben ser latitud y longitud (WGS84), como las que da Google Maps al pulsar sobre un lugar; si están en metros (UTM), te lo decimos. Puedes convertir hasta 20 archivos a la vez (5 sin cuenta), de hasta 25 MB y un millón de puntos cada uno."
   ],
   "steps": [
     "Sube el CSV con columnas de latitud y longitud.",
@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "¿Sirven coordenadas en grados, minutos y segundos?",
-      "a": "No, tienen que ser grados decimales (40.4168, -3.7038). Muchas hojas de cálculo y conversores en línea pasan de un formato a otro."
+      "a": "Sí: entendemos 40° 25' 0.5\" N y 3° 42' 13.7\" O (o W), y también grados decimales con su letra, como 40.4168 N."
     },
     {
       "q": "¿Puedo importarlo en My Maps?",

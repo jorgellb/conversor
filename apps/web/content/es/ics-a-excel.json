@@ -4,7 +4,7 @@
   "intro": [
     "ICS a Excel convierte un calendario iCalendar (.ics) en una hoja de Excel con todos sus eventos. Es la forma más rápida de revisar una agenda completa, filtrar por fechas o por lugar, sumar las horas dedicadas a un cliente o imprimir el calendario de un curso.",
     "Con las columnas completas, cada evento tiene su título, su inicio y su fin, si es de todo el día, su zona horaria, el lugar, la descripción, el organizador, los asistentes, el estado, las categorías, la regla de repetición y su identificador. También puedes elegir las plantillas de Google Calendar o de Outlook si vas a importar la hoja en uno de ellos.",
-    "La primera fila queda fija y todas las celdas se guardan como texto, así que nada se convierte en una fórmula. Los eventos que se repiten aparecen una vez, con su regla de repetición en las columnas completas; las plantillas de Google y Outlook no la admiten y te avisamos.",
+    "La primera fila queda fija y con filtros. Con las columnas completas, el inicio y el fin son fechas de verdad, que se ordenan, se filtran y se restan; el resto de celdas son texto, así que nada se convierte en una fórmula. Los eventos que se repiten aparecen una vez, con su regla de repetición en las columnas completas; las plantillas de Google y Outlook no la admiten y te avisamos.",
     "Leemos calendarios de Google, Outlook, Apple, Thunderbird y de cualquier programa que exporte iCalendar, con varios calendarios en un mismo archivo. Los eventos se tratan en nuestro servidor, sin enviarlos a servicios de inteligencia artificial, con hasta 100 000 por archivo."
   ],
   "steps": [
@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "¿Las horas salen en mi zona horaria?",
-      "a": "Con las columnas completas, salen en la del propio evento, que aparece en su columna: si el calendario es de otro país, las horas son las de allí. Con las plantillas de Google y Outlook se pasan a la zona del calendario o a la que elijas en «Zona horaria de las horas»."
+      "a": "Con las columnas completas, salen en la del propio evento, que aparece en su columna: si el calendario es de otro país, las horas son las de allí. Las que Google guarda en UTC se pasan a la zona del calendario. Con las plantillas de Google y Outlook se pasan a la zona del calendario o a la que elijas en «Zona horaria de las horas»."
     },
     {
       "q": "¿Puedo convertir un calendario de Outlook?",

@@ -70,7 +70,7 @@ def write_xlsx(dst: Path, sheets: list[Sheet], locale: str, numbers: bool = True
                 if isinstance(value, str) and value.startswith("="):
                     cell.data_type = "s"  # texto del OCR o del modelo, nunca una fórmula (12.3)
                 if head:
-                    cell.font = Font(bold=True)
+                    cell.font = Font(name="Calibri", size=11, bold=True)
                 elif isinstance(value, date):
                     cell.number_format = "DD/MM/YYYY" if locale != "en" else "YYYY-MM-DD"
                 elif (c - 1) in sheet.money and isinstance(value, (int, float)):

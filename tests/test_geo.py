@@ -244,3 +244,162 @@ def test_size_and_points_messages_follow_the_limits(monkeypatch, make_ctx, tmp_p
     assert geo.MAX_POINTS == 1_000_000 and "1 millón" in message("LIMIT_EXCEEDED", "es", "geo_too_many_points")
     assert deportes.MAX_POINTS == 2_000_000 and "2 millones" in message("LIMIT_EXCEEDED", "es", "sport_too_many_points")
     assert "1 million" in message("LIMIT_EXCEEDED", "en", "geo_too_many_points")
+
+
+# --- Archivos como los de Garmin, My Maps, QGIS o una hoja de cálculo --------------------------------------------------
+
+GARMIN = """<?xml version="1.0" encoding="UTF-8"?>
+<gpx creator="Garmin Connect" version="1.1" xmlns:ns3="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>Vuelta al pantano</name></metadata>
+  <wpt lat="40.1" lon="-3.1"><name>Fuente</name><cmt>Agua fría</cmt><desc>Mana todo el año</desc><link href="https://e.example/1.jpg"/><sym>Drinking Water</sym></wpt>
+  <trk><type>cycling</type><trkseg>
+    <trkpt lat="40.1" lon="-3.1"><time>2026-05-01T08:00:00Z</time><extensions><power>210</power><ns3:TrackPointExtension><ns3:atemp>21.0</ns3:atemp><ns3:hr>120</ns3:hr><ns3:cad>85</ns3:cad></ns3:TrackPointExtension></extensions></trkpt>
+    <trkpt lat="40.2" lon="-3.2"><time>2026-05-01T08:00:01Z</time><extensions><ns3:TrackPointExtension><ns3:hr>121</ns3:hr></ns3:TrackPointExtension></extensions></trkpt>
+  </trkseg></trk></gpx>"""
+
+
+def _text(out: list[dict]) -> str:
+    return Path(out[0]["path"]).read_text()
+
+
+def test_gpx_sensors_and_names_survive_kml_and_geojson(make_ctx, tmp_path):
+    kml_out = run("gpx-a-kml", make_ctx("gpx-a-kml", [_write(tmp_path, "actividad.gpx", GARMIN)]))
+    kml = _text(kml_out)
+    # El título que se ve en Google Earth va en displayName; el dato conserva su nombre de GPX.
+    assert "<name>Vuelta al pantano</name>" in kml and '<Data name="sym">' in kml and "<displayName>Símbolo</displayName>" in kml
+    assert "https://e.example/1.jpg" in kml and '<gx:SimpleArrayData name="heartrate">' in kml
+    back = _text(run("kml-a-gpx", make_ctx("kml-a-gpx", [_copy(tmp_path, kml_out)])))
+    for piece in ("<gpxtpx:atemp>21.0</gpxtpx:atemp>", "<gpxtpx:hr>121</gpxtpx:hr>", "<gpxtpx:cad>85</gpxtpx:cad>", "<power>210</power>",
+                  "<sym>Drinking Water</sym>", '<link href="https://e.example/1.jpg">', "<cmt>Agua fría</cmt>"):
+        assert piece in back
+    out = run("gpx-a-geojson", make_ctx("gpx-a-geojson", [_write(tmp_path, "actividad.gpx", GARMIN)]))
+    point, track = json.loads(_text(out))["features"]
+    assert point["properties"]["sym"] == "Drinking Water" and track["properties"]["type"] == "cycling"  # «simbolo» y «tipo», también en inglés
+    assert (track["properties"]["heartRates"], track["properties"]["watts"]) == ([120, 121], [210, None])
+    kml = _text(run("geojson-a-kml", make_ctx("geojson-a-kml", [_copy(tmp_path, out)])))
+    assert '<gx:SimpleArrayData name="heartrate">' in kml and '<Data name="heartRates">' not in kml
+
+
+def test_my_maps_kml_becomes_a_usable_gpx(make_ctx, tmp_path):
+    import gpxpy
+
+    kml = """<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2"><Document><Folder>
+      <Placemark><name>Albergue</name><description><![CDATA[<img src="https://e.example/x.jpg" height="200" /><br><br>Tel: 948 76 00 00<br>Cierra a las 22:00 &amp; abre a las 8]]></description>
+        <Point><coordinates> -1.3195,43.0092,0 </coordinates></Point></Placemark>
+      <Placemark><name>Tienda</name><ExtendedData><Data name="Teléfono"><value>600111222</value></Data><Data name="Horario"><value>9 a 14</value></Data></ExtendedData>
+        <TimeSpan><begin>2026-05-01T10:00:00+02:00</begin></TimeSpan><Point><altitudeMode>absolute</altitudeMode><coordinates>-1.4,43,0</coordinates></Point></Placemark>
+      <Placemark><LineString><tessellate>1</tessellate><coordinates> -1.3195,43.0092,0 -1.33,43.00,0 </coordinates></LineString></Placemark></Folder></Document></kml>"""
+    text = _text(run("kml-a-gpx", make_ctx("kml-a-gpx", [_write(tmp_path, "Etapa 1.kml", kml)])))
+    gpx = gpxpy.parse(text)
+    hostel, shop = gpx.waypoints
+    assert hostel.description == "Tel: 948 76 00 00\nCierra a las 22:00 & abre a las 8"  # un GPS enseñaría las etiquetas
+    assert hostel.elevation is None and shop.elevation == 0  # el «,0» de lo pegado al suelo no es una altura
+    assert shop.description == "Teléfono: 600111222\nHorario: 9 a 14" and "<time>2026-05-01T08:00:00Z</time>" in text
+    track = gpx.tracks[0]
+    assert track.name == "Etapa 1" and [p.elevation for p in track.segments[0].points] == [None, None]
+
+
+def test_kmz_with_only_a_network_link_says_so(make_ctx, tmp_path):
+    kmz = tmp_path / "mapa.kmz"
+    with zipfile.ZipFile(kmz, "w") as zf:
+        zf.writestr("doc.kml", '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><NetworkLink><Link><href>http://e.example/kml</href></Link></NetworkLink></Document></kml>')
+    with pytest.raises(ToolError) as err:
+        run("kmz-a-gpx", make_ctx("kmz-a-gpx", [kmz]))
+    assert err.value.detail == "kml_network_link"
+
+
+SQUARE = [[-3.7, 40.0], [-3.6, 40.0], [-3.6, 40.1], [-3.7, 40.0]]
+
+
+def test_a_multipolygon_is_one_element_with_its_colours_and_title(make_ctx, tmp_path):
+    from tools.utils import geo
+
+    data = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"HABIT": 100, "NAMEUNIT": "Santander", "stroke": "#ff8800", "stroke-width": 4, "fill": "#0f0", "fill-opacity": 0.5},
+         "geometry": {"type": "MultiPolygon", "coordinates": [[SQUARE], [[[x + 1, y] for x, y in SQUARE]]]}},
+        {"type": "Feature", "properties": {"HABIT": 7, "NAMEUNIT": "Reinosa"}, "geometry": {"type": "Polygon", "coordinates": [SQUARE]}}]}
+    raw = json.dumps(data).encode()
+    back = json.loads(geo.write_geojson(geo.read_geojson(raw, geo.Budget())))
+    # Un Shapefile a GeoJSON partía el municipio en dos y sus habitantes contaban doble.
+    assert [(f["properties"]["HABIT"], f["geometry"]["type"]) for f in back["features"]] == [(100, "MultiPolygon"), (7, "Polygon")]
+    out = run("geojson-a-kml", make_ctx("geojson-a-kml", [_write(tmp_path, "m.geojson", raw)]))
+    kml = _text(out)
+    assert kml.count("<Placemark>") == 2 and kml.count("<Polygon>") == 3 and "2 polígono(s)" in out[0]["note"]
+    assert "<name>Santander</name>" in kml and "<name>Reinosa</name>" in kml
+    assert "<color>ff0088ff</color>" in kml and "<color>8000ff00</color>" in kml and "stroke" not in kml
+
+
+@pytest.mark.parametrize("sheet,places", [
+    ("Tienda;Latitud (°);Longitud (°);Teléfono\nCentro;40,4168;-3,7038;600\nNorte;40.47;-3.68;;;\n", ["Centro -3.7038000,40.4168000", "Norte -3.6800000,40.4700000"]),
+    ("Nombre;Coordenadas\nCentro;40.4168, -3.7038\nNorte;40,47, -3,68\n", ["Centro -3.7038000,40.4168000", "Norte -3.6800000,40.4700000"]),
+    ('WKT,nombre\n"POINT (-3.7038 40.4168)",Centro\n"LINESTRING (-3.7 40.4, -3.6 40.5)",Camino\n',
+     ["Centro -3.7038000,40.4168000", "Camino -3.7000000,40.4000000 -3.6000000,40.5000000"]),
+    ("Lugar;Lat.;Long.\nA;40° 25' 0.5\" N;3° 42' 13.7\" O\nB;40º28'12N;3º40'48W\nC;40.4168 N;3.7038 W\n",
+     ["A -3.7038056,40.4168056", "B -3.6800000,40.4700000", "C -3.7038000,40.4168000"]),
+    ("id,GPSLatitude,GPSLongitude,nombre_estacion\n1,40.1,-3.1,Atocha\n", ["Atocha -3.1000000,40.1000000"]),
+    ("Punto;lon,lat\nA;-3.7038 40.4168\n", ["A -3.7038000,40.4168000"]),
+])
+def test_csv_coordinates_as_people_have_them(make_ctx, tmp_path, sheet, places):
+    import re
+
+    text = _text(run("csv-a-kml", make_ctx("csv-a-kml", [_write(tmp_path, "sitios.csv", sheet)])))
+    found = re.findall(r"<Placemark>\s*<name>(.*?)</name>.*?<coordinates>(.*?)</coordinates>", text, re.S)
+    assert [f"{name} {coords}" for name, coords in found] == places
+
+
+def test_csv_keeps_both_columns_with_the_same_title(make_ctx, tmp_path):
+    text = _text(run("csv-a-kml", make_ctx("csv-a-kml", [_write(tmp_path, "c.csv", "Nombre;Lat;Lng;Teléfono;Teléfono\nA;40.1;-3.1;600;700\n")])))
+    assert '<Data name="Teléfono">' in text and '<Data name="Teléfono 2">' in text
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("40,4168", 40.4168), ("-3.7038°", -3.7038), ("3° 42' O", -3.7), ("40 30 S", -40.5), ("40° 75'", None), ("40.5 30", None), ("1.234,5", None),
+    ("C/ Mayor 3", None), ("", None),
+])
+def test_degrees(text, expected):
+    from tools.utils.geo import _degrees
+
+    assert _degrees(text) == (None if expected is None else pytest.approx(expected))
+
+
+def test_coordinates_in_metres_are_explained(make_ctx, tmp_path):
+    utm = {"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [440598, 4472390]}}
+    for tool, name, data in (("geojson-a-kml", "u.geojson", json.dumps(utm)), ("csv-a-kml", "u.csv", "Punto;X;Y\nA;440598,07;4472390,03\n")):
+        with pytest.raises(ToolError) as err:
+            run(tool, make_ctx(tool, [_write(tmp_path, name, data)]))
+        assert err.value.detail == "geo_metres"
+
+
+@pytest.mark.skipif(importlib.util.find_spec("pyogrio") is None, reason="sin pyogrio (extra utils)")
+def test_shapefile_without_prj_or_cpg(make_ctx, tmp_path):
+    import struct
+
+    import numpy as np
+    from pyogrio import raw
+
+    wkb = struct.pack("<BIdd", 1, 1, 440598.078851381, 4472390.03101414)
+    for encoding in ("UTF-8", "ISO-8859-1"):
+        raw.write(str(tmp_path / "pts.shp"), np.array([wkb], dtype=object), [np.array(["Alcorcón"], dtype=object)], fields=["nombre"],
+                  driver="ESRI Shapefile", crs="EPSG:25830", geometry_type="Point", encoding=encoding)
+        packed = tmp_path / "puntos.zip"
+        with zipfile.ZipFile(packed, "w") as zf:
+            for ext in ("shp", "shx", "dbf", "prj"):  # sin el .cpg, que es el que dice la codificación
+                zf.write(tmp_path / f"pts.{ext}", f"pts.{ext}")
+        data = json.loads(_text(run("shp-a-geojson", make_ctx("shp-a-geojson", [packed]))))
+        assert data["features"][0]["properties"]["nombre"] == "Alcorcón"
+    with zipfile.ZipFile(packed, "w") as zf:
+        for ext in ("shp", "shx", "dbf"):
+            zf.write(tmp_path / f"pts.{ext}", f"pts.{ext}")
+    with pytest.raises(ToolError) as err:  # era un «el motor ha fallado»
+        run("shp-a-kml", make_ctx("shp-a-kml", [packed]))
+    assert err.value.detail == "geo_metres"
+
+
+def test_long_cells_are_read_in_linear_time(make_ctx, tmp_path):
+    import time
+
+    gap = " " * 100_000
+    sheet = f"Nombre;Coordenadas;lo{'_' * 100_000}\nA;40.4168, -3.7038;x\nB;40.4168{gap}x;y\nC;POINT{gap}x;1.1234{gap}2.1234x\n"
+    start = time.monotonic()
+    out = run("csv-a-kml", make_ctx("csv-a-kml", [_write(tmp_path, "c.csv", sheet)]))
+    assert "2 fila(s) sin coordenadas" in out[0]["note"] and time.monotonic() - start < 5

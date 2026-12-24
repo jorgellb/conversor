@@ -14,7 +14,7 @@
     },
     {
       "q": "What happens to fonts that are not on the server?",
-      "a": "Common ones such as Arial, Times New Roman, Courier New, Calibri or Cambria are replaced with fonts of equivalent metrics, so the text takes up the same space and the pagination does not shift. Others are swapped for a similar font, and then the text may take up slightly more or less space."
+      "a": "Common ones such as Arial, Times New Roman, Courier New, Calibri or Cambria are replaced with fonts of equivalent metrics, so the text takes up the same space and the pagination does not shift. Aptos, Verdana, Tahoma, Segoe UI and Georgia are replaced with fonts of very similar measurements. With an uncommon font, the text may take up slightly more or less space."
     },
     {
       "q": "What if the file is plain text?",
