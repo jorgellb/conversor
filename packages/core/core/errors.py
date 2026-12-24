@@ -261,6 +261,10 @@ DETAILS: dict[str, dict[str, str]] = {
                      "en": "The XML declares entities or loads an external DTD, which are not allowed for security reasons."},
     "csv_wrong_encoding": {"es": "El archivo no está en la codificación elegida: prueba con «Detectar».",
                            "en": "The file is not in the chosen encoding: try “Detect”."},
+    "djvu_indirect": {"es": "Este DjVu está repartido en varios archivos y aquí solo hay uno. Ábrelo desde su carpeta con un visor de DjVu, "
+                            "como DjView, guárdalo como un solo documento y sube ese archivo.",
+                      "en": "This DjVu is split into several files and only one of them is here. Open it from its folder with a DjVu viewer, "
+                            "such as DjView, save it as a single document and upload that file."},
     "font_variable": {"es": "Es una fuente variable: se puede pasar a WOFF2 y desde él, pero no entre TTF y OTF.",
                       "en": "It is a variable font: it can be converted to and from WOFF2, but not between TTF and OTF."},
     "iwork_locked": {"es": "El documento tiene contraseña y solo se puede abrir en Pages, Keynote o Numbers. Quítasela allí, o expórtalo a PDF, y vuelve a intentarlo.",

@@ -184,6 +184,39 @@ def layered_psd(path: Path) -> Path:
     return path
 
 
+def test_psd_shapes_with_an_outline_that_cannot_be_drawn_keep_their_fill():
+    """Sin aggdraw (D-98), psd-tools no compone la imagen si alguna forma lleva contorno: sale sin él y se cuenta (D-417)."""
+    from types import SimpleNamespace
+
+    from tools.media.fotos import _composed
+
+    def shape(enabled: bool, visible: bool = True):
+        data = {b"strokeEnabled": enabled}
+        stroke = SimpleNamespace(_data=data, enabled=enabled)
+        return SimpleNamespace(has_stroke=lambda: True, stroke=stroke, is_visible=lambda: visible)
+
+    class Whole:
+        def composite(self):
+            if any(bool(getattr(s.stroke._data[b"strokeEnabled"], "value", s.stroke._data[b"strokeEnabled"])) for s in shapes):
+                raise ImportError("aggdraw")
+            return "imagen"
+
+    shapes = [shape(True), shape(False), shape(True, visible=False)]
+    assert _composed(Whole(), shapes) == ("imagen", 1)
+    shapes = [shape(False)]
+    assert _composed(Whole(), shapes) == ("imagen", 0)
+
+
+def test_psd_with_a_side_the_format_does_not_allow(make_ctx, tmp_path):
+    src = layered_psd(tmp_path / "ancho.psd")
+    data = bytearray(src.read_bytes())
+    data[18:22] = (30_001).to_bytes(4, "big")
+    src.write_bytes(data)
+    with pytest.raises(ToolError) as caught:
+        run("psd-a-png", make_ctx("psd-a-png", [src]))
+    assert caught.value.code == "LIMIT_EXCEEDED"
+
+
 def test_psd_to_png_whole_image_and_each_visible_layer(make_ctx, tmp_path):
     src = layered_psd(tmp_path / "cartel.psd")
     out = run("psd-a-png", make_ctx("psd-a-png", [src]))

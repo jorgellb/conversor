@@ -133,7 +133,8 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | PostgreSQL y pgvector | PostgreSQL License | Base de datos |
 | Valkey | BSD-3-Clause | Cola y límites |
 | Calibre (`ebook-convert`, paquete de Debian) | GPL-3.0 | Programa externo en `workeroffice`: EPUB, MOBI, AZW3 y FB2 a PDF |
-| DjVuLibre (`ddjvu`) | GPL-2.0 | Programa externo en `workermedia`: djvu-a-pdf |
+| DjVuLibre (`ddjvu`, `djvused`) | GPL-2.0 | Programa externo en `workermedia`: djvu-a-pdf |
+| jbig2enc 0.32 (`jbig2`, compilado con su SHA-256) y Leptonica 1.82 | Apache-2.0; BSD-2-Clause | Programa externo en `workermedia`: los trazos de djvu-a-pdf, solo en el modo sin pérdida (D-417) |
 | libheif (`heif-dec`, compilado solo para decodificar) y libde265 | LGPL-3.0 | Programa externo en `workermedia`: heic-a-pdf, detrás de `HEVC_DECODE_ENABLED`; sin x265 (D-49) |
 | libarchive y libarchive-c | BSD-2-Clause y CC0-1.0 | CBZ y CBR |
 | ezdxf (sin el extra `draw`) con numpy, fontTools y pyparsing | MIT; numpy BSD-3-Clause y otras permisivas | dxf-a-pdf |

@@ -1,4 +1,4 @@
-"""heic-a-pdf (A.8), cbz-a-pdf, cbr-a-pdf y djvu-a-pdf (7.3) en `workermedia`."""
+"""heic-a-pdf (A.8), cbz-a-pdf y cbr-a-pdf (7.3) en `workermedia`."""
 from __future__ import annotations
 
 import dataclasses
@@ -8,7 +8,6 @@ from pathlib import Path
 
 import img2pdf
 import libarchive
-import pikepdf
 
 from core.errors import ErrorCode, ToolError
 from core.zipguard import MAX_MEMBERS, MAX_UNCOMPRESSED
@@ -114,28 +113,3 @@ def run_comic(ctx: ToolContext) -> list[dict]:
         dst.write_bytes(images_pdf(blobs, layout))
         outputs.append({"path": str(dst), "name": name})
     return with_batch_zip(ctx, outputs, "comics-pdf.zip")
-
-
-# --- djvu-a-pdf ---------------------------------------------------------------------------------------------------
-
-
-def run_djvu(ctx: ToolContext) -> list[dict]:
-    """ddjvu como subproceso con entorno vacío y límites (12.1)."""
-    o = ctx.options
-    outputs = []
-    for n, inp in enumerate(ctx.inputs):
-        ctx.report(n / len(ctx.inputs), None)
-        name = derived_name(inp.name, "", "pdf")
-        dst = ctx.output(name)
-        tmp = ctx.work / f"djvu-{n}.pdf"
-        args = ["ddjvu", "-format=pdf", f"-quality={o.calidad}"]
-        if o.modo != "color":
-            args.append(f"-mode={o.modo}")
-        with reading_input(10):
-            run_engine([*args, str(inp.path), str(tmp)], cwd=ctx.work, timeout=600, mem_mb=2048)
-        with pikepdf.open(tmp) as pdf:
-            if len(pdf.pages) > ctx.plan.pdf_pages:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(pdf.pages)}>{ctx.plan.pdf_pages}")
-            pdf.save(dst)
-        outputs.append({"path": str(dst), "name": name})
-    return with_batch_zip(ctx, outputs, "djvu-pdf.zip")

@@ -146,13 +146,27 @@ RUN apt-get update && cd /tmp && apt-get download pst-utils \
  && dpkg-deb -x pst-utils_*.deb /tmp/pst && install -D -m 755 /tmp/pst/usr/bin/readpst /out/readpst \
  && rm -rf /var/lib/apt/lists/*
 
+# --- jbig2enc (Apache-2.0) para los trazos de djvu-a-pdf (D-417): bookworm no lo tiene empaquetado ---
+FROM ${PYTHON_IMAGE} AS jbig2-build
+ARG JBIG2ENC_VERSION=0.32
+ARG JBIG2ENC_SHA256=5b3b1c48617e5b1608f916a78038ea867a2c9eb20c2ff34a78a48a243f655c2a
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake curl ca-certificates pkg-config libleptonica-dev \
+ && rm -rf /var/lib/apt/lists/* \
+ && curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 "https://github.com/agl/jbig2enc/archive/refs/tags/${JBIG2ENC_VERSION}.tar.gz" -o /tmp/jbig2enc.tar.gz \
+ && echo "${JBIG2ENC_SHA256}  /tmp/jbig2enc.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/jbig2enc.tar.gz -C /tmp \
+ && cmake -S /tmp/jbig2enc-${JBIG2ENC_VERSION} -B /tmp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+ && cmake --build /tmp/build -j"$(nproc)" \
+ && install -D -m 755 "$(find /tmp/build -name jbig2 -type f -perm -u+x | head -1)" /out/jbig2
+
 FROM base AS worker-media
 ARG REMBG_MODEL=u2net
 # El CMYK sin perfil (PSD de psd-a-png) se ve con el mismo FOGRA39 que en worker-pdf (D-375).
 COPY infra/icc/FOGRA39L_coated.icc /usr/share/color/icc/colord/FOGRA39L_coated.icc
-# DjVuLibre (`ddjvu`, GPL, solo como proceso externo), libarchive para CBZ y CBR, y heif-dec de la etapa anterior.
+# DjVuLibre (`ddjvu`, GPL, solo como proceso externo), libarchive para CBZ y CBR, heif-dec y jbig2 de sus etapas, y
+# Leptonica (BSD), que usa este último.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends djvulibre-bin libarchive13 libde265-0 libpng16-16 \
+ && apt-get install -y --no-install-recommends djvulibre-bin liblept5 libarchive13 libde265-0 libpng16-16 \
       libpst4 libgsf-1-114 libglib2.0-0 libstdc++6 \
  && rm -rf /var/lib/apt/lists/*
 # readpst sin el resto de pst-utils: el paquete depende de libgd3 (por pst2dii), que trae libheif1 y con ella libx265
@@ -163,6 +177,8 @@ RUN readpst -V | head -1 && ! ldd /usr/bin/readpst | grep -q "not found" \
 COPY --from=libheif-build /opt/libheif/lib/ /usr/local/lib/
 COPY --from=libheif-build /opt/libheif/bin/heif-dec /usr/local/bin/heif-dec
 RUN ldconfig && heif-dec --version && ! ldd /usr/local/bin/heif-dec | grep -qi x265
+COPY --from=jbig2-build /out/jbig2 /usr/local/bin/jbig2
+RUN ! ldd /usr/local/bin/jbig2 | grep -q "not found" && ! ls /usr/lib/x86_64-linux-gnu | grep -qiE "libx26[45]|libgd\.so"
 RUN uv pip install -r pyproject.toml --extra media
 COPY --from=rembg-model /opt/rembg /opt/rembg
 COPY --from=code /app /app

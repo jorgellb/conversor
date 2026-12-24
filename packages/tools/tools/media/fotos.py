@@ -16,13 +16,13 @@ from tools.pdf.common import with_batch_zip
 NOTES = {
     "es": {
         "no_exif": "{name}: no tenía datos EXIF.",
-        "layers_skipped": "{name}: {n} capas no se han podido pintar (trazos vectoriales) y no van en el ZIP.",
+        "no_stroke": "{name}: formas que salen sin su contorno vectorial, porque aquí no se puede dibujar: {n}.",
         "no_layers": "{name}: no tiene capas de imagen; se entrega la imagen completa.",
         "merged": "{name}: el archivo no guarda la imagen combinada; se ha compuesto a partir de las capas.",
     },
     "en": {
         "no_exif": "{name}: it had no EXIF data.",
-        "layers_skipped": "{name}: {n} layers could not be drawn (vector strokes) and are not in the ZIP.",
+        "no_stroke": "{name}: shapes that come without their vector outline, because it cannot be drawn here: {n}.",
         "no_layers": "{name}: it has no image layers; the whole image is delivered.",
         "merged": "{name}: the file does not store the combined image; it was composed from the layers.",
     },
@@ -225,6 +225,22 @@ def _cmyk_layer(img, cmyk_profile: str = ""):
     return rgb
 
 
+def _composed(target, layers):
+    """Una capa o la imagen entera, compuesta. psd-tools solo dibuja los contornos vectoriales con aggdraw (D-98): si hace
+    falta alguno, las formas salen con su relleno y sin él. Devuelve la imagen y cuántas se han quedado sin contorno."""
+    from psd_tools.psd.descriptor import Bool
+
+    try:
+        return target.composite(), 0
+    except ImportError:
+        n = 0
+        for layer in layers:
+            if layer.has_stroke() and layer.stroke and layer.stroke.enabled:
+                layer.stroke._data[b"strokeEnabled"] = Bool(False)
+                n += layer.is_visible()
+        return target.composite(), n
+
+
 def run_psd(ctx: ToolContext) -> list[dict]:
     """La imagen combinada que guarda Photoshop (o compuesta por psd-tools si no está) o cada capa visible en PNG."""
     from PIL import Image
@@ -240,20 +256,17 @@ def run_psd(ctx: ToolContext) -> list[dict]:
             raise ToolError(ErrorCode.CORRUPT_FILE, inp.name) from exc
         if psd.width * psd.height > ctx.settings.IMAGE_MAX_PIXELS:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, inp.name)
+        strokes = 0
         if o.salida == "capas":
             files: list[tuple[Path, str]] = []
             used: set[str] = set()
-            skipped = 0
             work = ctx.work / f"psd-{n}"
             work.mkdir(parents=True, exist_ok=True)
             for k, layer in enumerate(psd.descendants()):
                 if layer.is_group() or not layer.is_visible() or layer.width == 0 or layer.height == 0:
                     continue
-                try:
-                    img = layer.composite()
-                except ImportError:
-                    skipped += 1
-                    continue
+                img, missing = _composed(layer, [layer])
+                strokes += missing
                 if img is None:
                     continue
                 path = work / f"capa-{k:04d}.png"
@@ -261,19 +274,23 @@ def run_psd(ctx: ToolContext) -> list[dict]:
                     img = _cmyk_layer(img, ctx.settings.CMYK_ICC_PROFILE)
                 img.save(path, format="PNG")
                 files.append((path, f"{_layer_name(layer.name, used)}.png"))
-            if skipped:
-                notes.append(_note(ctx, "layers_skipped", name=inp.name, n=skipped))
             if files:
+                if strokes:
+                    notes.append(_note(ctx, "no_stroke", name=inp.name, n=strokes))
                 name = derived_name(inp.name, "-capas", "zip")
                 dst = ctx.output(name)
                 zip_files(files, dst)
                 outputs.append({"path": str(dst), "name": name})
                 continue
             notes.append(_note(ctx, "no_layers", name=inp.name))
+        if max(psd.size) > (300_000 if psd.version == 2 else 30_000):  # más de lo que admite el formato: psd-tools no la abre
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, inp.name)
         merged = psd.topil()
         if merged is None:
             notes.append(_note(ctx, "merged", name=inp.name))
-            merged = psd.composite()
+            merged, strokes = _composed(psd, list(psd.descendants()))
+            if strokes:
+                notes.append(_note(ctx, "no_stroke", name=inp.name, n=strokes))
         if merged is None:
             raise ToolError(ErrorCode.CORRUPT_FILE, inp.name)
         if not o.transparencia and merged.mode in ("RGBA", "LA"):

@@ -3,9 +3,10 @@
   "reviewed": false,
   "intro": [
     "DjVu to PDF converts DjVu documents into PDF. DjVu is a format designed for scanned books, magazines and manuals that achieves very small files by splitting each page into layers: black-and-white text and strokes on one side and the colour background and illustrations on the other. Many digital libraries use it, but you need a dedicated viewer to open it, whereas a PDF reads anywhere.",
-    "The conversion runs on our server with ddjvu, the reference tool from DjVuLibre, which runs as an isolated process with an empty environment and time and memory limits. Each page of the DjVu becomes a page of the PDF, in the same order.",
-    "Under “More options” you can set the image quality between 25 and 100%, with 85% by default: high values keep fine detail better and weigh more, and low values reduce the size of the PDF. Colour can be full or limited to the black-and-white layer, which leaves only the text and strokes on a white background and gives cleaner, lighter files for text documents with stains or yellowed backgrounds.",
-    "With several DjVu files you get one PDF per file and a ZIP with all of them. The number of pages is limited by your plan: 100 without an account, 300 with a free account and 2,000 with the 24-hour pass. The resulting PDF stores the pages as images; if you need to search or copy the text, run it through OCR PDF afterwards."
+    "The conversion runs on our server with DjVuLibre, the reference library for the format, as an isolated process with an empty environment and time and memory limits. Each layer goes into the PDF separately: letters and strokes without loss, at the resolution they were scanned at; the background and photos as an image. That is why the text stays sharp when you zoom in and the PDF does not balloon in size.",
+    "Everything else the DjVu carries is kept: the text layer, if it has one, so you can search, select and copy; the bookmarks of the table of contents; links to other pages and to the web; the title and author; and the document’s own page numbering. Pages scanned sideways come out upright.",
+    "Under “More options” you can set the quality of the background and photos between 25 and 100%, with 85% by default; letters lose nothing at any value. Colour can be full or limited to the black-and-white layer, which leaves only the text and strokes on a white background and gives cleaner, lighter files for documents with stains or yellowed backgrounds.",
+    "With several DjVu files you get one PDF per file and a ZIP with all of them. The number of pages is limited by your plan: 100 without an account, 300 with a free account and 2,000 with the 24-hour pass."
   ],
   "steps": [
     "Upload one or more DjVu files.",
@@ -14,16 +15,24 @@
   ],
   "faq": [
     {
+      "q": "Can I search for words in the PDF?",
+      "a": "Yes, if the DjVu has a text layer, as those from many digital libraries do. If it does not, we tell you in the result: run it through OCR PDF, which recognises the letters and adds the text."
+    },
+    {
       "q": "The PDF is larger than the DjVu, is that normal?",
-      "a": "Yes: DjVu compresses scanned pages much better than PDF. Lower the quality, try the black-and-white layer or run the result through Compress PDF."
+      "a": "Yes: DjVu compresses scanned pages better than PDF, and the PDF is usually two to seven times larger. If you need a smaller one, lower the quality or choose the black-and-white layer."
     },
     {
       "q": "When should I choose “Black-and-white layer only”?",
       "a": "For books and text documents without photos. It removes the background and colour images, so do not use it if the illustrations matter."
     },
     {
-      "q": "Can I search for words in the PDF?",
-      "a": "Not directly, because the pages are images. OCR PDF adds a text layer that lets you search and copy."
+      "q": "What happens if the file is damaged or the download was cut short?",
+      "a": "The pages that can be read are saved. Damaged ones are left blank, so the numbering does not change, and the result says which ones they are."
+    },
+    {
+      "q": "My DjVu is split into several files, does it work?",
+      "a": "Not as it is: some libraries store an index plus one file per page, and each needs the others. Open it from its folder in a DjVu viewer, save it as a single document and upload that."
     }
   ]
 }

@@ -3,9 +3,10 @@
   "reviewed": false,
   "intro": [
     "DjVu a PDF convierte documentos DjVu en PDF. DjVu es un formato pensado para libros, revistas y manuales escaneados que consigue archivos muy ligeros separando cada página en capas: el texto y los trazos en blanco y negro por un lado y el fondo y las ilustraciones en color por otro. Muchas bibliotecas digitales lo usan, pero hace falta un visor específico para abrirlo, mientras que el PDF se lee en cualquier parte.",
-    "La conversión se hace en nuestro servidor con ddjvu, la herramienta de referencia de DjVuLibre, que se ejecuta como un proceso aislado, con un entorno vacío y límites de tiempo y memoria. Cada página del DjVu pasa a ser una página del PDF, en el mismo orden.",
-    "En «Opciones adicionales» puedes ajustar la calidad de imagen entre 25 y 100 %, con 85 % por defecto: los valores altos conservan mejor los detalles finos y pesan más, y los bajos reducen el tamaño del PDF. El color puede ser completo o limitarse a la capa de blanco y negro, que deja solo el texto y los trazos sobre fondo blanco y da archivos más limpios y ligeros en documentos de texto con manchas o fondos amarillentos.",
-    "Con varios DjVu recibes un PDF por archivo y un ZIP con todos. El número de páginas tiene el límite de tu plan: 100 sin cuenta, 300 con la cuenta gratuita y 2.000 con el pase de 24 horas. El PDF resultante guarda las páginas como imagen; si necesitas buscar o copiar el texto, pásalo después por OCR de PDF."
+    "La conversión se hace en nuestro servidor con DjVuLibre, la biblioteca de referencia del formato, que se ejecuta como un proceso aislado, con un entorno vacío y límites de tiempo y memoria. Cada capa pasa al PDF por separado: las letras y los trazos, sin pérdida y a la resolución con que se escanearon; el fondo y las fotos, como imagen. Por eso el texto se ve nítido al ampliar y el PDF no se dispara de tamaño.",
+    "Se conserva lo que el DjVu trae además de las páginas: la capa de texto, si la tiene, para buscar, seleccionar y copiar; los marcadores del índice; los enlaces a otras páginas y a internet; el título y el autor; y la numeración propia de las páginas. Las que se escanearon tumbadas salen derechas.",
+    "En «Opciones adicionales» puedes ajustar la calidad del fondo y de las fotos entre 25 y 100 %, con 85 % por defecto; las letras no pierden nada con ningún valor. El color puede ser completo o limitarse a la capa de blanco y negro, que deja solo el texto y los trazos sobre fondo blanco y da archivos más limpios y ligeros en documentos con manchas o fondos amarillentos.",
+    "Con varios DjVu recibes un PDF por archivo y un ZIP con todos. El número de páginas tiene el límite de tu plan: 100 sin cuenta, 300 con la cuenta gratuita y 2.000 con el pase de 24 horas."
   ],
   "steps": [
     "Sube uno o varios archivos DjVu.",
@@ -14,16 +15,24 @@
   ],
   "faq": [
     {
+      "q": "¿Puedo buscar palabras en el PDF?",
+      "a": "Sí, si el DjVu trae capa de texto, como los de muchas bibliotecas digitales. Si no la trae, te lo decimos en el resultado: pásalo entonces por OCR de PDF, que reconoce las letras y añade el texto."
+    },
+    {
       "q": "El PDF ocupa más que el DjVu, ¿es normal?",
-      "a": "Sí: DjVu comprime mucho mejor las páginas escaneadas que el PDF. Baja la calidad, prueba la capa de blanco y negro o pasa el resultado por Comprimir PDF."
+      "a": "Sí: DjVu comprime las páginas escaneadas mejor que el PDF, y lo habitual es que el PDF ocupe entre dos y siete veces más. Si necesitas uno más pequeño, baja la calidad o elige la capa de blanco y negro."
     },
     {
       "q": "¿Cuándo elijo «Solo la capa de blanco y negro»?",
       "a": "En libros y documentos de texto sin fotos. Elimina el fondo y las imágenes en color, así que no la uses si las ilustraciones son importantes."
     },
     {
-      "q": "¿Puedo buscar palabras en el PDF?",
-      "a": "No directamente, porque las páginas son imágenes. OCR de PDF añade una capa de texto que permite buscar y copiar."
+      "q": "¿Qué pasa si el archivo está dañado o la descarga se cortó?",
+      "a": "Se salvan las páginas que se puedan leer. Las dañadas quedan en blanco, para que la numeración no cambie, y el resultado dice cuáles son."
+    },
+    {
+      "q": "Mi DjVu está repartido en varios archivos, ¿sirve?",
+      "a": "No tal como está: algunas bibliotecas guardan un índice y un archivo por página, y cada uno necesita a los demás. Ábrelo desde su carpeta con un visor de DjVu, guárdalo como un solo documento y súbelo."
     }
   ]
 }
