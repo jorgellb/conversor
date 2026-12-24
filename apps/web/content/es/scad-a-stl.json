@@ -19,7 +19,7 @@
     },
     {
       "q": "¿Puedo usar bibliotecas como BOSL2?",
-      "a": "Sí: súbelas dentro del ZIP junto al modelo, en la misma estructura de carpetas que usa tu include."
+      "a": "Sí: súbelas dentro del ZIP junto al modelo, en la misma estructura de carpetas que usa tu include. También MCAD, que el instalador de OpenSCAD trae de serie. Si falta alguna, se avisa con un error en lugar de darte la pieza incompleta."
     },
     {
       "q": "¿Por qué dice que no hay ninguna pieza?",

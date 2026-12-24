@@ -6,7 +6,7 @@
     "STL is the triangle mesh exported by slicers, scanners and modelling programs. Here it is converted to STEP.",
     "Each STL triangle becomes a flat face of a faceted STEP solid: the CAD program opens, measures and assembles it, but does not recover cylinders or curves, so it cannot be edited as a parametric model. At most 50,000 triangles; if your mesh has more, reduce it first with Reduce polygons.",
     "Each file is converted in an isolated process with bounded memory and time on our server in the European Union, up to five files per task, and deleted when it expires. You can choose the STL's units and apply a scale before creating the STEP. It is a heavy conversion: it is included in the 24-hour pass, a one-off payment of €1 with PayPal.",
-    "To open a mesh in SolidWorks, Fusion 360 or Onshape to measure, assemble or machine it, it is worth checking the STEP before using it: open it in your CAD program, check that its measurements match the STL and, if it comes out at another scale, convert it again choosing the units of the original. The result note summarises the parts, the triangles and what was done with the STL."
+    "To open a mesh in SolidWorks, Fusion 360 or Onshape to measure, assemble or machine it, it is worth checking the STEP before using it: open it in your CAD program, check that its measurements match the STL and, if it comes out at another scale, convert it again choosing the units of the original. If the STL holds several loose bodies, each one comes out as a solid, with its inner cavities; if the mesh is not closed, it comes out as a surface and the note says so: run it through Repair STL first."
   ],
   "steps": [
     "Upload one or more STL files.",

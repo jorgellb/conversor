@@ -196,8 +196,8 @@ def _origin():
 class RepararOptions(BaseModel):
     """reparar-stl: quitar piezas sueltas pequeñas [sí], unir piezas solapadas [sí] y formato [el mismo]."""
 
-    quitar_sueltas: bool = opt(True, "Quitar restos sueltos pequeños (menos del 1 % de los triángulos o del 2 % del tamaño)",
-                               "Remove small loose leftovers (under 1% of the triangles or 2% of the size)")
+    quitar_sueltas: bool = opt(True, "Quitar restos sueltos pequeños (menos del 2 % del tamaño de la pieza)",
+                               "Remove small loose leftovers (under 2% of the part's size)")
     unir_solapes: bool = opt(True, "Unir piezas cerradas que se solapan (autointersecciones)", "Merge closed parts that overlap (self-intersections)")
     unidades_origen: Literal["auto", "mm", "cm", "m", "in"] = _origin()
     formato_salida: Literal["mismo", "stl", "3mf", "obj"] = _fmt()

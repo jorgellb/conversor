@@ -338,3 +338,126 @@ def test_step_assembly_keeps_part_names_colours_and_locations(make_ctx, tmp_path
     assert set(by_name) == {"Tornillo", "Tuerca"}
     assert tuple(by_name["Tornillo"].colors[0])[:3] == (255, 0, 0) and tuple(by_name["Tuerca"].colors[0])[:3] == (0, 0, 255)
     assert by_name["Tuerca"].vertices[:, 0].min() >= 49.9  # su ubicación en el ensamblaje
+
+
+def _solids(path: Path) -> list[float]:
+    """El volumen de cada sólido de un STEP."""
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    from OCP.TopAbs import TopAbs_ShapeEnum
+    from OCP.TopExp import TopExp_Explorer
+
+    from tools.cad import occt
+
+    volumes, keep = [], []
+    for _name, shape, _color, _tool in occt.read_shapes(path, "step", keep):
+        exp = TopExp_Explorer(shape, TopAbs_ShapeEnum.TopAbs_SOLID)
+        while exp.More():
+            props = GProp_GProps()
+            BRepGProp.VolumeProperties_s(exp.Current(), props)
+            volumes.append(round(props.Mass(), 1))
+            exp.Next()
+    return sorted(volumes)
+
+
+def _boxes(tmp_path: Path, name: str, *meshes) -> Path:
+    path = tmp_path / name
+    path.write_bytes(trimesh.util.concatenate(meshes).export(file_type="stl"))
+    return path
+
+
+def test_stl_with_several_bodies_gives_several_solids(make_ctx, tmp_path):
+    """Con dos cuerpos en el STL salían dos superficies, que en CAD no se pueden medir ni mecanizar como sólidos."""
+    small = trimesh.creation.box((5, 5, 5))
+    small.apply_translation((30, 0, 0))
+    src = _boxes(tmp_path, "dos.stl", trimesh.creation.box((10, 10, 10)), small)
+    out = run("stl-a-step", make_ctx("stl-a-step", [src]))
+    assert _solids(Path(out[0]["path"])) == [125.0, 1000.0]
+    assert b"PRODUCT('dos" in Path(out[0]["path"]).read_bytes()  # y con su nombre, no «Open CASCADE STEP translator»
+
+
+def test_hollow_stl_gives_a_hollow_solid(make_ctx, tmp_path):
+    inner = trimesh.creation.box((16, 16, 16))
+    inner.invert()
+    src = _boxes(tmp_path, "hueco.stl", trimesh.creation.box((20, 20, 20)), inner)
+    out = run("stl-a-step", make_ctx("stl-a-step", [src]))
+    assert _solids(Path(out[0]["path"])) == [8000.0 - 4096.0]
+
+
+def test_open_mesh_to_step_says_it_is_not_a_solid(make_ctx, tmp_path):
+    box = trimesh.creation.box((10, 10, 10))
+    box.update_faces(np.arange(12) > 1)
+    out = run("stl-a-step", make_ctx("stl-a-step", [_boxes(tmp_path, "abierta.stl", box)]))
+    assert "superficie y no un sólido" in out[0]["note"]
+
+
+def test_step_without_names_takes_the_file_name_and_is_welded(make_ctx, tmp_path):
+    """Cada cara de OpenCascade trae sus propios vértices: el OBJ y el 3MF salían abiertos por todas las aristas. Y la
+    pieza se llamaba «Open CASCADE STEP translator 8.0 1»."""
+    from OCP.STEPControl import STEPControl_StepModelType, STEPControl_Writer
+
+    from tools.mesh import formats
+
+    path = tmp_path / "soporte.step"
+    writer = STEPControl_Writer()
+    writer.Transfer(_shapes()[0], STEPControl_StepModelType.STEPControl_AsIs)
+    writer.Write(str(path))
+    out = run("step-a-obj", make_ctx("step-a-obj", [path]))
+    text = Path(out[0]["path"]).read_text()
+    points, faces = text.count("\nv "), text.count("\nf ")
+    assert points - faces // 2 == 2  # Euler: cerrada y sin vértices repetidos
+    out = run("step-a-3mf", make_ctx("step-a-3mf", [path]))
+    assert [p.name for p in formats.load(Path(out[0]["path"]), "3mf", 10**6).parts] == ["soporte"]
+
+
+def test_step_colour_is_the_one_seen_in_cad(make_ctx, tmp_path):
+    """OpenCascade da el color en luz lineal: el naranja (255, 106, 19) salía (255, 37, 2), casi rojo."""
+    from tools.mesh import formats
+
+    path = _step(tmp_path)
+    text = path.read_text()
+    assert "DRAUGHTING_PRE_DEFINED_COLOUR('red')" in text
+    path.write_text(text.replace("DRAUGHTING_PRE_DEFINED_COLOUR('red')", "COLOUR_RGB('',1.,0.4157,0.0745)"))
+    out = run("step-a-3mf", make_ctx("step-a-3mf", [path]))
+    model = formats.load(Path(out[0]["path"]), "3mf", 10**6)
+    assert tuple(model.parts[0].colors[0]) == (255, 106, 19, 255)
+
+
+scad_real = pytest.mark.skipif(not _shutil.which("openscad"), reason="sin OpenSCAD (está en la imagen de workercad)")
+
+
+@scad_real
+def test_scad_warnings_do_not_stop_the_model(make_ctx, tmp_path):
+    """Un parámetro de más o una variable que no existe son avisos: OpenSCAD hace la pieza y aquí daba «no genera nada»."""
+    src = tmp_path / "soporte.scad"
+    src.write_text("ancho = 10;\nmodule bloque(a) { cube(a); }\nbloque(ancho, grosor = 2);\nif (depurar) cube(30);\n")
+    out = run("scad-a-stl", make_ctx("scad-a-stl", [src]))
+    assert trimesh.load(out[0]["path"], force="mesh").volume == pytest.approx(1000)
+    assert "(depurar)" in out[0]["note"]
+    src.write_text("a = 1;\na = 2;\ncube(a);\n")  # lo que no cambia la pieza no se cuenta
+    assert "OpenSCAD" not in (run("scad-a-stl", make_ctx("scad-a-stl", [src]))[0].get("note") or "")
+
+
+@scad_real
+@pytest.mark.parametrize("text, detail", [
+    ("use <MCAD/no_esta.scad>\ncube(5);\n", "scad_missing"), ('cube(5); import("pieza.stl");\n', "scad_missing"),
+    ("circle(10);\n", "scad_empty"), ("cube(5\n", "scad_error"), ('assert(false, "no"); cube(5);\n', "scad_error"),
+])
+def test_scad_says_what_is_wrong(make_ctx, tmp_path, text, detail):
+    src = tmp_path / "modelo.scad"
+    src.write_text(text)
+    with pytest.raises(ToolError) as err:
+        run("scad-a-stl", make_ctx("scad-a-stl", [src]))
+    assert err.value.detail == detail
+
+
+@scad_real
+def test_scad_zip_of_a_whole_folder(make_ctx, tmp_path):
+    """Comprimida la carpeta entera, como hacen Windows y macOS, no había «ningún .scad en la raíz»."""
+    src = tmp_path / "proyecto.zip"
+    with zipfile.ZipFile(src, "w") as zf:
+        zf.writestr("mi caja/caja.scad", "use <lib/util.scad>\npieza();\n")
+        zf.writestr("mi caja/lib/util.scad", "module pieza() { cube(5); }\n")
+        zf.writestr("__MACOSX/mi caja/._caja.scad", "x")
+    out = run("scad-a-stl", make_ctx("scad-a-stl", [src]))
+    assert trimesh.load(out[0]["path"], force="mesh").volume == pytest.approx(125)

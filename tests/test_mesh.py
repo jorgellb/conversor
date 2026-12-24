@@ -438,8 +438,8 @@ def test_obj_material_next_to_it_is_not_read(tmp_path):
     (tmp_path / "mat.mtl").write_text("newmtl rojo\nKd 1 0 0\n")
     obj = tmp_path / "ataque.obj"
     obj.write_text("mtllib mat.mtl\nusemtl rojo\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
-    model = formats._from_trimesh(obj, "obj")
-    assert not model.has_colors and "textures" not in model.lost
+    model = formats.load(obj, "obj", 100)
+    assert not model.has_colors and "mtl" in model.lost  # y la nota lo dice
 
 
 def test_obj_palette_keeps_alpha_and_uncoloured_parts_are_grey(tmp_path):
@@ -746,7 +746,7 @@ def test_logo_and_image_relief(make_ctx, tmp_path):
     out = run("logo-a-stl", make_ctx("logo-a-stl", [logo], {"ancho_mm": 150, "altura_mm": 2, "umbral": 150}))
     mesh = _load(Path(out[0]["path"]))
     assert mesh.is_watertight and np.isclose(mesh.extents[2], 2.0, atol=1e-3)
-    px = 150 / 300
+    px = 150 / 220  # el ancho es el del logo, sin los márgenes de la imagen
     expected = ((100 * 100 - 40 * 40) + 80 * 80) * px * px * 2
     assert abs(mesh.volume - expected) / expected < 0.05
     out = run("imagen-a-stl", make_ctx("imagen-a-stl", [logo], {"niveles": 3, "altura_mm": 3, "base_mm": 1}))

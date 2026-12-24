@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "G-code a imagen dibuja las trayectorias de extrusión de un G-code vistas desde arriba: de una capa concreta, para revisar el relleno, los perímetros o una zona problemática, o de todas a la vez, coloreadas de abajo arriba, para tener una vista previa del trabajo sin abrir el laminador.",
-    "Solo se dibujan los movimientos que extruyen; los desplazamientos sin plástico y las retracciones se ignoran. Elige la capa por su número (la nota del resultado dice su altura y cuántas hay) o 0 para todas, y el formato: PNG del tamaño que quieras o SVG vectorial en milímetros, que se puede ampliar sin perder detalle o imprimir a escala.",
+    "Solo se dibujan los movimientos que extruyen; los desplazamientos sin plástico, las retracciones y la línea de purga del principio se ignoran. Elige la capa por su número (la nota del resultado dice su altura y cuántas hay) o 0 para todas, y el formato: PNG del tamaño que quieras o SVG vectorial en milímetros, que se puede ampliar sin perder detalle o imprimir a escala.",
     "Admite G-code de cualquier laminador y bgcode de Prusa. Es útil para documentar un trabajo, compartir cómo queda una capa en un foro o comprobar que el G-code que vas a enviar es el que crees. Para ver la pieza en 3D, usa el visor de G-code.",
     "Puedes procesar hasta diez archivos por tarea (cinco sin cuenta). Se procesan en nuestro servidor de la Unión Europea y se borran solos al caducar."
   ],

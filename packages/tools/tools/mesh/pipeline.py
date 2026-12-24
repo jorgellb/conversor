@@ -14,6 +14,7 @@ import numpy as np
 
 from core.errors import ErrorCode, ToolError
 from tools.mesh import extra, formats
+from tools.mesh.poligonos import open_edges
 
 TARGET = {"stl-a-obj": "obj", "obj-a-stl": "stl", "stl-a-3mf": "3mf", "3mf-a-stl": "stl", "obj-a-3mf": "3mf",
           "3mf-a-obj": "obj", "stl-a-ply": "ply", "ply-a-stl": "stl", "stl-ascii-a-binario": "stl",
@@ -30,30 +31,41 @@ TARGET = {"stl-a-obj": "obj", "obj-a-stl": "stl", "stl-a-3mf": "3mf", "3mf-a-stl
           "scad-a-stl": "stl", "scad-a-3mf": "3mf"}
 MULTI = {"obj", "3mf", "amf", "glb", "wrl", "x3d", "usdz"}  # formatos con varias piezas en un archivo
 UP = {"glb": "y", "wrl": "y", "x3d": "y", "usdz": "y"}  # eje vertical de cada formato de salida; el resto, Z (impresión 3D)
+Y_UP_NAMES = {"glb": "glTF", "wrl": "VRML", "x3d": "X3D", "usdz": "USDZ"}
 
 TEXTS = {
     "es": {"colors_lost": "El STL no guarda colores: el modelo sale sin ellos.",
            "textures_lost": "Las texturas no se convierten: el modelo sale con su geometría y sus colores, si los tiene.",
+           "mtl_lost": "El OBJ toma sus colores de un archivo .mtl aparte, que aquí no se lee: el modelo sale sin ellos.",
+           "modifiers_lost": "Los modificadores y bloqueadores de soportes que añadió el laminador no son parte de la pieza y se han dejado fuera.",
+           "negative_lost": "Un hueco (volumen negativo) del laminador no se ha podido restar: la pieza sale sin él.",
+           "paint_lost": "Los colores pintados sobre la pieza en el laminador no se convierten.",
            "units": "Unidades: {src} → {dst}{scale}.", "scale": ", escala × {f:g}",
            "assumed": "El archivo de origen no guarda unidades: se ha tomado como {src}.",
            "parts": "{n} piezas.", "separated": "Una pieza por archivo, en un ZIP.",
            "already_binary": "El STL ya era binario: se ha vuelto a guardar igual de compacto.",
            "triangles": "{n} triángulos.", "triangle": "1 triángulo.",
            "axes_z": "Se ha pasado del eje Y vertical del original al Z vertical de la impresión 3D.",
-           "axes_y": "Se ha pasado del eje Z vertical al Y vertical de glTF.",
+           "axes_y": "Se ha pasado del eje Z vertical al Y vertical de {fmt}.",
            "cad_quality": "Teselado con calidad {q}.", "cad_exact": "La geometría exacta ({n} formas) ha pasado a STEP sin teselar.",
+           "step_open": "La malla no está cerrada: el STEP lleva una superficie y no un sólido. Pásala antes por Reparar STL.",
            "step_faceted": "El STEP es un sólido facetado: cada triángulo es una cara plana y no recupera superficies paramétricas "
                            "(cilindros, curvas); sirve para medir, ensamblar o mecanizar, no para editar la forma como un modelo CAD."},
     "en": {"colors_lost": "STL does not store colours: the model comes out without them.",
            "textures_lost": "Textures are not converted: the model keeps its geometry and colours, if any.",
+           "mtl_lost": "The OBJ takes its colours from a separate .mtl file, which is not read here: the model comes out without them.",
+           "modifiers_lost": "The modifiers and support blockers added in the slicer are not part of the model and were left out.",
+           "negative_lost": "A negative volume from the slicer could not be subtracted: the part comes out without that hole.",
+           "paint_lost": "Colours painted on the part in the slicer are not converted.",
            "units": "Units: {src} → {dst}{scale}.", "scale": ", scale × {f:g}",
            "assumed": "The source file does not store units: it was taken as {src}.",
            "parts": "{n} parts.", "separated": "One part per file, in a ZIP.",
            "already_binary": "The STL was already binary: it was saved again just as compact.",
            "triangles": "{n} triangles.", "triangle": "1 triangle.",
            "axes_z": "Converted from the original's Y-up axis to the Z-up axis of 3D printing.",
-           "axes_y": "Converted from Z-up to glTF's Y-up axis.",
+           "axes_y": "Converted from Z-up to the Y-up axis of {fmt}.",
            "cad_quality": "Tessellated with {q} quality.", "cad_exact": "The exact geometry ({n} shapes) went to STEP without tessellating.",
+           "step_open": "The mesh is not closed: the STEP holds a surface instead of a solid. Run it through Repair STL first.",
            "step_faceted": "The STEP is a faceted solid: each triangle is a flat face and parametric surfaces (cylinders, curves) are "
                            "not recovered; it is good for measuring, assembling or machining, not for editing the shape as a CAD model."},
 }
@@ -96,7 +108,7 @@ def write(model: formats.Model, target: str, dst: Path, unit: str, ascii: bool) 
     elif target == "step":
         from tools.cad import occt
 
-        occt.mesh_to_step(model, dst)
+        occt.mesh_to_step(model, dst, dst.stem)
     else:
         raise ToolError(ErrorCode.UNSUPPORTED_FORMAT)
 
@@ -120,6 +132,13 @@ def _zip(dst: Path, files: list[tuple[Path, str]]) -> None:
             path.unlink()
 
 
+def _lost_notes(model: formats.Model, target: str, t: dict) -> list[str]:
+    """Lo que el original tenía y el resultado no: los colores que faltan, solo si el formato de salida los guarda."""
+    colors = target not in ("stl", "off", "step")
+    keys = [("textures", True), ("mtl", colors), ("paint", colors), ("modifiers", True), ("negative", True)]
+    return [t[f"{key}_lost"] for key, wanted in keys if key in model.lost and wanted]
+
+
 def convert_file(src: Path, ext: str, tool: str, options: dict, locale: str, max_triangles: int, stem: str, out_dir: Path,
                  library_path: str = "") -> list[dict]:
     """Convierte un archivo y deja el resultado en `out_dir`: [{"file", "name", "note"}]."""
@@ -134,16 +153,16 @@ def convert_file(src: Path, ext: str, tool: str, options: dict, locale: str, max
 
         if target == "step":  # IGES o BREP a STEP: la geometría exacta, sin teselar
             dst = out_dir / f"{stem}.step"
-            n = occt.cad_to_step(src, ext, dst)
+            n = occt.cad_to_step(src, ext, dst, stem)
             return [{"file": str(dst), "name": dst.name, "note": t["cad_exact"].format(n=n)}]
         quality = options.get("calidad", "media")
-        model = occt.read_cad(src, ext, quality, max_triangles)
+        model = occt.read_cad(src, ext, quality, max_triangles, stem)
         names = {"baja": ("baja", "low"), "media": ("media", "medium"), "alta": ("alta", "high")}[quality]
         notes.append(t["cad_quality"].format(q=names[1] if locale == "en" else names[0]))
     else:
-        model = formats.load(src, ext, max_triangles, inline=True)
+        model = formats.load(src, ext, max_triangles, inline=True, stem=stem)
     if not options.get("conservar_ejes", False) and extra.reorient(model, UP.get(target, "z")):
-        notes.append(t["axes_z" if UP.get(target, "z") == "z" else "axes_y"])
+        notes.append(t["axes_z" if UP.get(target, "z") == "z" else "axes_y"].format(fmt=Y_UP_NAMES.get(target, "")))
     if tool == "stl-ascii-a-binario" and formats.stl_is_binary(src):
         notes.append(t["already_binary"])
     src_mm, src_name, assumed = source_unit(model, options.get("unidades_origen", "auto"))
@@ -158,10 +177,10 @@ def convert_file(src: Path, ext: str, tool: str, options: dict, locale: str, max
                                        scale=t["scale"].format(f=scale) if scale != 1 else ""))
     if target == "stl" and model.has_colors:
         notes.append(t["colors_lost"])
-    if "textures" in model.lost:
-        notes.append(t["textures_lost"])
+    notes += _lost_notes(model, target, t)
     if target == "step":
-        notes.append(t["step_faceted"])
+        closed = all(open_edges(p.faces, len(p.vertices)) == 0 for p in model.parts)
+        notes.append(t["step_faceted" if closed else "step_open"])
     parts_option = options.get("piezas", "mantener")
     triangles, n_parts = model.triangles, len(model.parts)
     pieces = [model]
@@ -238,9 +257,9 @@ def _write_results(results: list, target: str, stem: str, out_dir: Path, notes: 
     return [{"file": str(dst), "name": zip_name, "note": note}]
 
 
-def _load_mm(src: Path, ext: str, options: dict, max_triangles: int) -> formats.Model:
+def _load_mm(src: Path, ext: str, options: dict, max_triangles: int, stem: str) -> formats.Model:
     """El modelo en milímetros y con Z vertical, como trabajan todas las operaciones (un GLB llega con Y vertical, D-256)."""
-    model = formats.load(src, ext, max_triangles, inline=True)
+    model = formats.load(src, ext, max_triangles, inline=True, stem=stem)
     extra.reorient(model, "z")
     src_mm, _name, _assumed = source_unit(model, options.get("unidades_origen", "auto"))
     formats.scaled(model, src_mm)  # todo en milímetros
@@ -251,15 +270,17 @@ def _load_mm(src: Path, ext: str, options: dict, max_triangles: int) -> formats.
 def operate_file(src: Path, ext: str, tool: str, options: dict, locale: str, max_triangles: int, stem: str, out_dir: Path) -> list[dict]:
     from tools.mesh import operaciones as ops
 
-    model = _load_mm(src, ext, options, max_triangles)
-    notes: list[str] = []
+    model = _load_mm(src, ext, options, max_triangles, stem)
+    notes = _lost_notes(model, "stl", TEXTS.get(locale, TEXTS["es"]))
     if tool == "analizar-stl":
         text, info = ops.analyse(model, options, locale)
         fmt = options.get("formato", "txt")
         path = out_dir / f"{stem}-{'analisis' if locale != 'en' else 'analysis'}.{fmt}"
         path.write_text(text, encoding="utf-8")
-        return [{"file": str(path), "name": path.name, "note": info["summary"]}]
+        return [{"file": str(path), "name": path.name, "note": " ".join([info["summary"], *notes])}]
     target = _out_format(options, ext)
+    if tool == "reparar-stl" and target not in MULTI:  # irán juntas a un STL: se unen también las que se solapan entre sí
+        model = formats.merged(model, stem)
     if tool in ops.OPS:
         results = [(ops.OPS[tool](model, options, locale, notes), "")]
     else:
@@ -273,14 +294,14 @@ def join_files(srcs: list[tuple[Path, str, str]], options: dict, locale: str, ma
     """unir-modelos: varios archivos en uno (con sus piezas o en un solo sólido)."""
     from tools.mesh import operaciones as ops
 
-    models, total = [], 0
+    models, total, notes = [], 0, []
     for src, ext, name in srcs:
-        model = _load_mm(src, ext, options, max_triangles - total)
+        model = _load_mm(src, ext, options, max_triangles - total, name)
         total += model.triangles
         if total > max_triangles:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, "mesh_triangles")
         models.append((name, model))
-    notes: list[str] = []
+        notes += [note for note in _lost_notes(model, "stl", TEXTS.get(locale, TEXTS["es"])) if note not in notes]
     joined = ops.join(models, options, locale, notes)
     target = options.get("formato_salida", "3mf")
     return _write_results([(joined, "")], target, stem, out_dir, notes, locale)

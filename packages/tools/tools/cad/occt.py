@@ -12,16 +12,19 @@ Todo se ejecuta en el proceso hijo de las mallas (D-249): OpenCascade es C++ que
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from pathlib import Path
 
 import numpy as np
 
 from core.errors import ErrorCode, ToolError
-from tools.mesh.formats import Model, Part
+from tools.mesh.formats import Model, Part, tidy
 
 QUALITY = {"baja": (1 / 500, 0.5), "media": (1 / 2000, 0.3), "alta": (1 / 8000, 0.15)}
 MAX_STEP_TRIANGLES = 50_000
 CAD_EXTS = ("step", "stp", "iges", "igs", "brep")
+NO_NAME = re.compile(r"^Open CASCADE (STEP|IGES) translator")  # lo que escribe OpenCascade cuando la pieza no tiene nombre
 
 
 def _quiet() -> None:
@@ -96,7 +99,7 @@ def read_shapes(path: Path, ext: str, keep: list | None = None) -> list[tuple[st
             except Exception:  # noqa: BLE001 - Standard_NullObject
                 found = False
             if found:
-                return (round(col.Red() * 255), round(col.Green() * 255), round(col.Blue() * 255), 255)
+                return _rgba(col)
         return None
 
     out: list = []
@@ -162,7 +165,15 @@ def _shape_color(tool, shape):
         found = tool.GetColor(shape, XCAFDoc_ColorType.XCAFDoc_ColorSurf, col)
     except Exception:  # noqa: BLE001 - Standard_NullObject
         return None
-    return (round(col.Red() * 255), round(col.Green() * 255), round(col.Blue() * 255), 255) if found else None
+    return _rgba(col) if found else None
+
+
+def _rgba(color) -> tuple[int, int, int, int]:
+    """OpenCascade da los colores en luz lineal: el naranja del STEP salía rojo."""
+    from tools.mesh.extra import linear_to_srgb
+
+    r, g, b = np.round(linear_to_srgb(np.array([color.Red(), color.Green(), color.Blue()])) * 255).astype(int).tolist()
+    return (r, g, b, 255)
 
 
 def tessellate(shape, quality: str, base_color, color_tool, max_triangles: int, name: str) -> list[Part]:
@@ -226,32 +237,41 @@ def tessellate(shape, quality: str, base_color, color_tool, max_triangles: int, 
     return parts
 
 
-def read_cad(path: Path, ext: str, quality: str, max_triangles: int) -> Model:
+def read_cad(path: Path, ext: str, quality: str, max_triangles: int, stem: str | None = None) -> Model:
+    """Cada cara se tesela por su cuenta: `tidy` funde los vértices que comparten, para que un sólido salga cerrado."""
     parts: list[Part] = []
     keep: list = []
     for name, shape, color, tool in read_shapes(path, ext, keep):
+        if NO_NAME.match(name):
+            name = path.stem
         parts += tessellate(shape, quality, color, tool, max_triangles - sum(len(p.faces) for p in parts), name)
     if not parts:
         raise ToolError(ErrorCode.CORRUPT_FILE, f"El {ext.upper()} no tiene caras que teselar")
-    return Model(parts, unit_mm=None if ext == "brep" else 1.0, up="z")
+    model = tidy(Model(parts, unit_mm=None if ext == "brep" else 1.0, up="z"), path.stem, None)
+    for part in model.parts:
+        if stem and (part.name == path.stem or part.name.startswith(f"{path.stem}-")):  # «original» en el proceso hijo
+            part.name = stem + part.name[len(path.stem):]
+    return model
 
 
-def _writer(shape, dst: Path) -> None:
+def _writer(shape, dst: Path, name: str = "") -> None:
     from OCP.IFSelect import IFSelect_ReturnStatus
     from OCP.Interface import Interface_Static
     from OCP.STEPControl import STEPControl_StepModelType, STEPControl_Writer
 
     _quiet()
+    writer = STEPControl_Writer()  # antes que los ajustes: hasta que no hay uno, OpenCascade no los guarda
     Interface_Static.SetCVal_s("write.step.unit", "MM")
     Interface_Static.SetCVal_s("write.step.schema", "AP214IS")
-    writer = STEPControl_Writer()
+    # Sin acentos: el STEP los guarda con un código propio (ISO 10303-21) y OpenCascade escribiría UTF-8 a secas.
+    Interface_Static.SetCVal_s("write.step.product.name", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode())
     if writer.Transfer(shape, STEPControl_StepModelType.STEPControl_AsIs) != IFSelect_ReturnStatus.IFSelect_RetDone:
         raise ToolError(ErrorCode.ENGINE_FAILED, "No se pudo crear el STEP")
     if writer.Write(str(dst)) != IFSelect_ReturnStatus.IFSelect_RetDone:
         raise ToolError(ErrorCode.ENGINE_FAILED, "No se pudo escribir el STEP")
 
 
-def cad_to_step(src: Path, ext: str, dst: Path) -> int:
+def cad_to_step(src: Path, ext: str, dst: Path, name: str = "") -> int:
     """IGES (o BREP) a STEP sin teselar; devuelve cuántas formas."""
     from OCP.BRep import BRep_Builder
     from OCP.TopoDS import TopoDS_Compound
@@ -263,43 +283,77 @@ def cad_to_step(src: Path, ext: str, dst: Path) -> int:
     builder.MakeCompound(compound)
     for _name, shape, _color, _tool in shapes:
         builder.Add(compound, shape)
-    _writer(compound if len(shapes) > 1 else shapes[0][1], dst)
+    _writer(compound if len(shapes) > 1 else shapes[0][1], dst, name)
     return len(shapes)
 
 
-def mesh_to_step(model: Model, dst: Path) -> None:
-    """Un sólido facetado por pieza (triángulos planos cosidos); si una pieza no cierra, queda como superficie."""
+def mesh_to_step(model: Model, dst: Path, name: str = "") -> bool:
+    """Un sólido facetado por cuerpo cerrado, con sus cavidades (triángulos planos cosidos). Lo que no cierra queda como
+    superficie: devuelve si todo ha salido sólido."""
     from OCP.BRep import BRep_Builder
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Sewing
-    from OCP.gp import gp_Pnt
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid
     from OCP.TopAbs import TopAbs_ShapeEnum
     from OCP.TopoDS import TopoDS, TopoDS_Compound
+
+    from tools.mesh import reparacion
+    from tools.mesh.poligonos import open_edges
 
     total = sum(len(p.faces) for p in model.parts)
     if total > MAX_STEP_TRIANGLES:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, "step_triangles")
+    shapes = []
+    solid = True
+    for part in model.parts:
+        bodies = reparacion.Bodies(part.vertices, part.faces)
+        parent = bodies.parents() if bodies.count > 1 else np.full(bodies.count, -1)
+        faces = reparacion.orient(part.vertices, part.faces, bodies, parent)
+        cavity = (parent >= 0) & bodies.closed & (np.sign(bodies.volume) * np.sign(bodies.volume[parent]) < 0)
+        shells = {}
+        for body in range(bodies.count):
+            sewed = _sew(part.vertices, faces[bodies.faces[body]])
+            if sewed is not None:
+                shells[body] = sewed
+        for body, shell in shells.items():
+            if cavity[body] and int(parent[body]) in shells:
+                continue
+            # Con mirar los bordes basta: si solo tenía caras del revés, coserlas las ha puesto de acuerdo.
+            if shell.ShapeType() != TopAbs_ShapeEnum.TopAbs_SHELL or open_edges(faces[bodies.faces[body]], len(part.vertices)):
+                solid = False
+                shapes.append(shell)
+                continue
+            maker = BRepBuilderAPI_MakeSolid(TopoDS.Shell(shell))
+            for inner in np.flatnonzero(cavity & (parent == body)).tolist():
+                if inner in shells and shells[inner].ShapeType() == TopAbs_ShapeEnum.TopAbs_SHELL:
+                    maker.Add(TopoDS.Shell(shells[inner]))
+            solid &= maker.IsDone()
+            shapes.append(maker.Solid() if maker.IsDone() else shell)
+    if not shapes:
+        raise ToolError(ErrorCode.CORRUPT_FILE, "La malla no tiene caras que coser")
     compound = TopoDS_Compound()
     builder = BRep_Builder()
     builder.MakeCompound(compound)
-    for part in model.parts:
-        sewing = BRepBuilderAPI_Sewing(1e-6)
-        points = [gp_Pnt(*map(float, v)) for v in part.vertices]
-        for a, b, c in part.faces.tolist():
-            if a == b or b == c or a == c:
-                continue
-            poly = BRepBuilderAPI_MakePolygon(points[a], points[b], points[c], True)
-            if not poly.IsDone():
-                continue
-            face = BRepBuilderAPI_MakeFace(poly.Wire(), True)
-            if face.IsDone():
-                sewing.Add(face.Face())
-        sewing.Perform()
-        sewed = sewing.SewedShape()
-        if sewed.IsNull():
+    for shape in shapes:
+        builder.Add(compound, shape)
+    _writer(compound if len(shapes) > 1 else shapes[0], dst, name)
+    return solid
+
+
+def _sew(vertices: np.ndarray, faces: np.ndarray):
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_Sewing
+    from OCP.gp import gp_Pnt
+
+    sewing = BRepBuilderAPI_Sewing(1e-6)
+    used, local = np.unique(faces, return_inverse=True)
+    points = [gp_Pnt(*map(float, v)) for v in vertices[used]]
+    for a, b, c in local.reshape(-1, 3).tolist():
+        if a == b or b == c or a == c:
             continue
-        if sewed.ShapeType() == TopAbs_ShapeEnum.TopAbs_SHELL:
-            solid = BRepBuilderAPI_MakeSolid(TopoDS.Shell(sewed))
-            builder.Add(compound, solid.Solid() if solid.IsDone() else sewed)
-        else:
-            builder.Add(compound, sewed)
-    _writer(compound, dst)
+        poly = BRepBuilderAPI_MakePolygon(points[a], points[b], points[c], True)
+        if not poly.IsDone():
+            continue
+        face = BRepBuilderAPI_MakeFace(poly.Wire(), True)
+        if face.IsDone():
+            sewing.Add(face.Face())
+    sewing.Perform()
+    sewed = sewing.SewedShape()
+    return None if sewed.IsNull() else sewed

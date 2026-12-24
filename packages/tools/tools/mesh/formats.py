@@ -1,7 +1,7 @@
 """Lectura y escritura de mallas (7.18, F7-A, D-244): STL (ASCII y binario), OBJ, PLY y 3MF.
 
-- STL, OBJ y PLY con trimesh, sin resolvedor de archivos: un OBJ que nombra `mtllib ../../etc/passwd` no lee nada del
-  disco (12.3). 3MF con lib3mf (lectura, escritura y validación), llamando a su biblioteca C con búferes de numpy: los
+- STL, OBJ (`obj.py`) y PLY (`ply.py`) con numpy: un OBJ que nombra `mtllib ../../etc/passwd` no lee nada del disco
+  (12.3). 3MF con lib3mf (lectura, escritura y validación), llamando a su biblioteca C con búferes de numpy: los
   métodos de Python crean un objeto por vértice y 10 millones de triángulos tardarían más de un minuto.
 - Antes de leer nada se cuentan los triángulos sin cargarlos (cabecera del STL binario, «facet» del ASCII, «f» del OBJ,
   «element face» del PLY y `<triangle` del 3MF por flujo) contra `mesh_triangles` del plan (9.3).
@@ -46,8 +46,9 @@ class Part:
 class Model:
     parts: list[Part]
     unit_mm: float | None = None  # None: el archivo no guarda unidades
-    lost: set[str] = field(default_factory=set)  # lo que no se ha podido leer: «textures», «materials»
+    lost: set[str] = field(default_factory=set)  # lo que no se ha podido leer: «textures», «mtl»…
     up: str | None = "z"  # eje vertical: «z» (impresión 3D) o «y» (glTF, FBX, DAE y 3DS), D-248
+    dropped: int = 0  # triángulos sin superficie que se han quitado al leer
 
     @property
     def triangles(self) -> int:
@@ -75,6 +76,7 @@ def _stl_binary(path: Path) -> Model:
     del records
     if not np.isfinite(corners).all():
         raise ToolError(ErrorCode.CORRUPT_FILE, "STL con coordenadas no válidas")
+    corners += np.float32(0)  # −0.0 y 0.0 son el mismo punto con distintos bytes: sin esto, la malla queda abierta por X = 0
     keys = corners.view(np.dtype((np.void, 12))).reshape(-1)
     unique, inverse = np.unique(keys, return_inverse=True)
     vertices = unique.view(np.float32).reshape(-1, 3).astype(np.float64)
@@ -82,26 +84,6 @@ def _stl_binary(path: Path) -> Model:
     faces = inverse.reshape(-1, 3).astype(np.int64)
     del inverse
     return Model(parts=[Part(path.stem or "modelo", vertices, faces)])
-
-
-class _NoFiles:
-    """Resolvedor que no lee nada: con `resolver=None`, trimesh crea uno en la carpeta del archivo (la de las entradas del
-    trabajo) y un OBJ podía leer como MTL otra entrada suya (D-249)."""
-
-    def get(self, name):
-        raise FileNotFoundError(name)
-
-    def get_base(self):
-        return ""
-
-    def namespaced(self, namespace):
-        return self
-
-    def keys(self):
-        return iter(())
-
-    def write(self, name, data):
-        raise PermissionError(name)
 
 
 VERTEX_RE = re.compile(rb"(?i)\bvertex\s+(\S+)\s+(\S+)\s+(\S+)")
@@ -136,55 +118,11 @@ def _stl_ascii(path: Path, max_triangles: int) -> Model:
     corners = corners[: len(corners) // 3 * 3]
     if not np.isfinite(corners).all() or not len(corners):
         raise ToolError(ErrorCode.CORRUPT_FILE, "STL con coordenadas no válidas")
+    corners += np.float32(0)  # −0.0 y 0.0, como en el binario
     keys = np.ascontiguousarray(corners).view(np.dtype((np.void, 12))).reshape(-1)
     unique, inverse = np.unique(keys, return_inverse=True)
     vertices = unique.view(np.float32).reshape(-1, 3).astype(np.float64)
     return Model(parts=[Part(path.stem or "modelo", vertices, inverse.reshape(-1, 3).astype(np.int64))])
-
-
-def _from_trimesh(path: Path, ext: str) -> Model:
-    import trimesh
-
-    try:
-        with open(path, "rb") as f:
-            scene = trimesh.load(file_obj=f, file_type=ext, force="scene", resolver=_NoFiles(), process=True)
-    except ToolError:
-        raise
-    except Exception as exc:  # noqa: BLE001 - trimesh lanza de todo con archivos rotos
-        raise ToolError(ErrorCode.CORRUPT_FILE, f"{ext.upper()} ilegible") from exc
-    model = Model(parts=[])
-    for node in scene.graph.nodes_geometry:
-        transform, gname = scene.graph[node]
-        geom = scene.geometry.get(gname)
-        if geom is None or not hasattr(geom, "faces") or len(geom.faces) == 0:
-            continue
-        mesh = geom.copy()
-        mesh.apply_transform(transform)
-        colors = None
-        visual = getattr(mesh, "visual", None)
-        if visual is not None and visual.kind in ("face", "vertex") and getattr(visual, "defined", False):
-            colors = np.asarray(visual.face_colors, dtype=np.uint8)
-        elif visual is not None and visual.kind == "texture":
-            # El color base de un material glTF sin textura, tal cual; una textura, a un color por cara aproximado, y se avisa.
-            material = getattr(visual, "material", None)
-            base = getattr(material, "baseColorFactor", None)
-            if base is not None and getattr(material, "baseColorTexture", None) is None:
-                rgba = np.asarray(base, dtype=np.float64).reshape(-1)[:4]
-                rgba = rgba * 255 if rgba.max() <= 1.0 else rgba
-                colors = np.tile(np.clip(np.round(rgba), 0, 255).astype(np.uint8), (len(mesh.faces), 1))
-            else:
-                try:
-                    as_color = visual.to_color()
-                    colors = np.asarray(as_color.face_colors, dtype=np.uint8) if getattr(as_color, "defined", False) else None
-                except Exception:  # noqa: BLE001
-                    colors = None
-            if getattr(getattr(visual, "material", None), "image", None) is not None or getattr(getattr(visual, "material", None), "baseColorTexture", None) is not None:
-                model.lost.add("textures")
-        model.parts.append(Part(str(node if node != gname else gname), np.asarray(mesh.vertices, dtype=np.float64),
-                                np.asarray(mesh.faces, dtype=np.int64), colors))
-    if not model.parts:
-        raise ToolError(ErrorCode.CORRUPT_FILE, "El archivo no tiene ninguna malla")
-    return model
 
 
 def _lib3mf():
@@ -205,6 +143,7 @@ def keep_locale():
 
 
 LIB3MF_UNIT_MM = {0: 0.001, 1: 1.0, 2: 10.0, 3: 25.4, 4: 304.8, 5: 1000.0}  # MicroMeter, MilliMeter, CentiMeter, Inch, Foot, Meter
+OBJECT_OTHER = 0  # lib3mf.ObjectType.Other
 MM_TO_LIB3MF = {"mm": 1, "cm": 2, "in": 3, "m": 5}
 
 
@@ -278,6 +217,8 @@ def _from_3mf(path: Path, max_triangles: int = 10**9) -> Model:
 
 
 def _read_3mf(path: Path, max_triangles: int = 10**9) -> Model:
+    from tools.mesh import laminadores
+
     lib3mf, w = _lib3mf()
     # Descomprimido, unos 200 bytes por triángulo permitido más 64 MB: un 3MF de 42 MB con 2 GB de adjuntos no pasa (D-249).
     check_zip(path, max_uncompressed=min(2 * 1024**3, 200 * max_triangles + 64 * 1024**2))
@@ -326,38 +267,140 @@ def _read_3mf(path: Path, max_triangles: int = 10**9) -> Model:
         if total > max_triangles or total_parts > MAX_PARTS:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, "mesh_triangles")
 
-    def add(obj, transform: np.ndarray, depth: int) -> None:
+    project = laminadores.read_project(path)
+    holes: list[tuple[int, Part]] = []  # huecos (volúmenes negativos) y el elemento de construcción del que son
+    owners: list[int] = []
+    paints: list[tuple[int, int, int, int] | None] = []  # el color del filamento de cada pieza
+
+    def keep(part: Part, item, volume, build: int) -> None:
+        if len(model.parts) + len(holes) >= MAX_PARTS:
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "mesh_triangles")
+        kind = volume.kind if volume is not None else laminadores.PART
+        if kind == laminadores.OTHER:
+            model.lost.add("modifiers")
+        elif kind == laminadores.NEGATIVE:
+            holes.append((build, part))
+        else:
+            model.parts.append(part)
+            owners.append(build)
+            paints.append(project.color(item, volume) if item is not None else None)
+
+    def add(obj, transform: np.ndarray, depth: int, item, build: int, inherited: str) -> None:
         if depth > 16:
             raise ToolError(ErrorCode.CORRUPT_FILE, "Componentes anidados en exceso")
+        volume = item.by_id.get(obj.GetModelResourceID()) if item is not None and depth else None
+        # La norma no deja imprimir los de tipo «other»: así guarda Bambu Studio los modificadores. Cura lo dice en los datos.
+        if (int(obj.GetType()) == OBJECT_OTHER and (volume is None or volume.kind != laminadores.NEGATIVE)) or _cura_modifier(obj):
+            model.lost.add("modifiers")
+            return
+        name = obj.GetName() or inherited
         if obj.IsMeshObject():
             mesh = model3mf.GetMeshObjectByID(obj.GetResourceID())
             verts, tris = _mesh_arrays(w, mesh)
             if not len(tris):
                 return
+            colors = _mesh_colors(model3mf, w, mesh, len(tris))
+            tris = tris.astype(np.int64)
             if np.linalg.det(transform[:3, :3]) < 0:
                 tris = tris[:, ::-1]  # una simetría (espejo del laminador) invierte las caras: se vuelven a girar (D-249)
-            v = np.c_[verts.astype(np.float64), np.ones(len(verts))] @ transform.T
-            colors = _mesh_colors(model3mf, w, mesh, len(tris))
-            model.parts.append(Part(mesh.GetName() or f"objeto-{len(model.parts) + 1}", v[:, :3], tris.astype(np.int64), colors))
+            v = (np.c_[verts.astype(np.float64), np.ones(len(verts))] @ transform.T)[:, :3]
+            if item is not None and item.ranges and sum(max(0, r.last + 1 - r.first) for r in item.ranges) <= len(tris):
+                for volume in item.ranges:  # PrusaSlicer: los volúmenes de un objeto, seguidos en la misma malla
+                    part = slice(max(0, volume.first), max(0, volume.last + 1))
+                    if len(tris[part]):
+                        used, local = np.unique(tris[part], return_inverse=True)
+                        keep(Part(volume.name or name, v[used], local.reshape(-1, 3), colors[part] if colors is not None else None), item, volume, build)
+                return
+            keep(Part(volume.name if volume is not None and volume.name else name, v, tris, colors), item, volume, build)
         elif obj.IsComponentsObject():
             comps = model3mf.GetComponentsObjectByID(obj.GetResourceID())
             for i in range(comps.GetComponentCount()):
                 comp = comps.GetComponent(i)
                 inner = _transform(comp.GetTransform()) if comp.HasTransform() else np.eye(4)
-                add(comp.GetObjectResource(), transform @ inner, depth + 1)
+                add(comp.GetObjectResource(), transform @ inner, depth + 1, item, build, name)
 
     items = model3mf.GetBuildItems()
+    build = 0
     while items.MoveNext():
         item = items.GetCurrent()
+        obj = item.GetObjectResource()
         transform = _transform(item.GetObjectTransform()) if item.HasObjectTransform() else np.eye(4)
-        add(item.GetObjectResource(), transform, 0)
+        settings = project.objects.get(obj.GetModelResourceID())
+        add(obj, transform, 0, settings, build, settings.name if settings is not None else "")
+        build += 1
+    if holes:
+        _subtract(model, owners, holes)
     if not model.parts:
         raise ToolError(ErrorCode.CORRUPT_FILE, "El 3MF no tiene ninguna malla")
+    if project.painted:
+        model.lost.add("paint")
+    # El color de cada filamento, solo si el proyecto usa varios: un modelo de un color no necesita materiales.
+    if len({c for c in paints if c is not None}) > 1:
+        for part, color in zip(model.parts, paints):
+            if part.colors is None and color is not None:
+                part.colors = np.tile(np.array(color, dtype=np.uint8), (len(part.faces), 1))
+    for n, part in enumerate(model.parts, start=1):
+        part.name = part.name or (path.stem if len(model.parts) == 1 else f"objeto-{n}")
     return model
 
 
-def load(path: Path, ext: str, max_triangles: int, ctx=None, inline: bool = False) -> Model:
-    """`inline`: ya dentro del proceso hijo de las mallas (D-249), assimp se usa en el mismo proceso."""
+CURA_MODIFIERS = ("anti_overhang_mesh", "support_mesh", "infill_mesh", "cutting_mesh")
+
+
+def _cura_modifier(obj) -> bool:
+    data = obj.GetMetaDataGroup()
+    return any(m.GetName().removeprefix("cura:") in CURA_MODIFIERS and m.GetValue() == "True"
+               for m in (data.GetMetaData(i) for i in range(data.GetMetaDataCount())))
+
+
+def _subtract(model: Model, owners: list[int], holes: list[tuple[int, Part]]) -> None:
+    """Resta a cada pieza los huecos de su objeto, como hace el laminador."""
+    try:
+        import manifold3d as m3
+
+        def solid(part: Part):
+            found = m3.Manifold(m3.Mesh(vert_properties=np.asarray(part.vertices, np.float32), tri_verts=np.asarray(part.faces, np.uint32)))
+            if found.status() != m3.Error.NoError:
+                raise ValueError("malla abierta")
+            return found
+
+        cutters: dict[int, list] = {}
+        for build, part in holes:
+            cutters.setdefault(build, []).append(solid(part))
+        for part, build in zip(model.parts, owners):
+            if build not in cutters:
+                continue
+            mesh = m3.Manifold.batch_boolean([solid(part), *cutters[build]], m3.OpType.Subtract).to_mesh()
+            part.vertices, part.faces = np.asarray(mesh.vert_properties, np.float64)[:, :3], np.asarray(mesh.tri_verts, np.int64)
+            part.colors = None
+    except Exception:  # noqa: BLE001 - sin manifold3d o con una malla abierta: el hueco se queda sin hacer y se avisa
+        model.lost.add("negative")
+
+
+def load(path: Path, ext: str, max_triangles: int, ctx=None, inline: bool = False, stem: str | None = None) -> Model:
+    """El modelo del archivo, limpio: sin vértices repetidos en las costuras ni triángulos sin superficie. `inline`: ya
+    dentro del proceso hijo de las mallas (D-249), assimp se usa en el mismo proceso. `stem`: el nombre del archivo que
+    subió la persona, para la pieza que no tiene otro (en el proceso hijo se llama «original»)."""
+    model = _load(path, ext, max_triangles, ctx, inline)
+    return tidy(model, path.stem, stem, weld=ext != "stl")  # los del STL ya se juntan al leerlo
+
+
+def tidy(model: Model, file_stem: str, stem: str | None, weld: bool = True) -> Model:
+    from tools.mesh.poligonos import clean
+
+    for part in model.parts:
+        before = len(part.faces)
+        part.vertices, part.faces, part.colors = clean(part.vertices, part.faces, part.colors, weld)
+        model.dropped += before - len(part.faces)
+        if stem and part.name == file_stem:
+            part.name = stem
+    model.parts = [p for p in model.parts if len(p.faces)]
+    if not model.parts:
+        raise ToolError(ErrorCode.CORRUPT_FILE, "El archivo no tiene ninguna malla")
+    return model
+
+
+def _load(path: Path, ext: str, max_triangles: int, ctx, inline: bool) -> Model:
     from tools.mesh import extra
 
     if ext in ("fbx", "dae", "3ds"):
@@ -383,8 +426,16 @@ def load(path: Path, ext: str, max_triangles: int, ctx=None, inline: bool = Fals
         model = _stl_binary(path)
     elif ext == "stl":
         model = _stl_ascii(path, max_triangles)
+    elif ext == "ply":
+        from tools.mesh import ply
+
+        model = ply.read_ply(path, max_triangles)
+    elif ext in ("obj", "off"):
+        from tools.mesh import obj
+
+        model = obj.read_obj(path) if ext == "obj" else obj.read_off(path)
     else:
-        model = _from_trimesh(path, ext)
+        raise ToolError(ErrorCode.UNSUPPORTED_FORMAT)
     if model.triangles > max_triangles:  # los polígonos de más de 3 lados se triangulan al leer
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"mesh_triangles_count:{model.triangles}>{max_triangles}")
     return model
@@ -446,7 +497,7 @@ def merged(model: Model, name: str = "modelo") -> Model:
         if any_colors:
             colors.append(p.colors if p.colors is not None else np.full((len(p.faces), 4), (200, 200, 200, 255), np.uint8))
     return Model([Part(name, np.vstack(verts), np.vstack(faces), np.vstack(colors) if any_colors else None)], model.unit_mm, model.lost,
-                 model.up)
+                 model.up, model.dropped)
 
 
 # ——— Escritura ———

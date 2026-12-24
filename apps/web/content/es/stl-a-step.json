@@ -6,7 +6,7 @@
     "STL es la malla de triángulos que exportan los laminadores, los escáneres y los programas de modelado. Aquí se convierte a STEP.",
     "Cada triángulo del STL pasa a ser una cara plana de un sólido STEP facetado: el programa de CAD lo abre, lo mide y lo ensambla, pero no recupera cilindros ni curvas, así que no se puede editar como un modelo paramétrico. Como mucho 50 000 triángulos; si tu malla tiene más, redúcela antes con Reducir polígonos.",
     "Cada archivo se convierte en un proceso aislado con su memoria y su tiempo acotados en nuestro servidor de la Unión Europea, hasta cinco archivos por tarea, y se borra al caducar. Puedes elegir las unidades del STL y aplicar una escala antes de crear el STEP. Es una conversión pesada: va incluida en el pase de 24 horas, un pago único de 1 € con PayPal.",
-    "Para abrir una malla en SolidWorks, Fusion 360 u Onshape para medirla, ensamblarla o mecanizarla, conviene revisar el STEP antes de usarlo: ábrelo en tu programa de CAD, comprueba que sus medidas son las del STL y, si sale a otra escala, vuelve a convertirlo eligiendo las unidades del original. La nota del resultado resume las piezas, los triángulos y lo que se ha hecho con el STL."
+    "Para abrir una malla en SolidWorks, Fusion 360 u Onshape para medirla, ensamblarla o mecanizarla, conviene revisar el STEP antes de usarlo: ábrelo en tu programa de CAD, comprueba que sus medidas son las del STL y, si sale a otra escala, vuelve a convertirlo eligiendo las unidades del original. Si el STL trae varios cuerpos sueltos, cada uno sale como un sólido, con sus huecos interiores; si la malla no está cerrada, sale como una superficie y la nota lo avisa: pásala antes por Reparar STL."
   ],
   "steps": [
     "Sube uno o varios archivos STL.",
