@@ -276,8 +276,8 @@ Catálogo publicado en esta entrega: 333 herramientas (F1 43, F2 60, F3 10, F4 1
 | `csv-a-ics` / `csv-to-ics` | servidor | utils | light | F6 | activa | csv, txt → ics, zip | redactado, sin revisar |
 | `ics-a-excel` / `ics-to-excel` | servidor | utils | light | F6 | activa | ics → xlsx, zip | redactado, sin revisar |
 | `latex-a-pdf` / `latex-to-pdf` | servidor | utils | light | F6 | activa | tex, zip → pdf, zip | redactado, sin revisar |
-| `drawio-a-pdf` / `drawio-to-pdf` | servidor | office | light | F6 | activa | drawio → pdf, zip | redactado, sin revisar |
-| `drawio-a-png` / `drawio-to-png` | servidor | office | light | F6 | activa | drawio → png, zip | redactado, sin revisar |
+| `drawio-a-pdf` / `drawio-to-pdf` | servidor | office | light | F6 | activa | drawio, xml → pdf, zip | redactado, sin revisar |
+| `drawio-a-png` / `drawio-to-png` | servidor | office | light | F6 | activa | drawio, xml → png, zip | redactado, sin revisar |
 | `stl-a-obj` / `stl-to-obj` | servidor | mesh | light | F7 | activa | stl → obj, zip | redactado, sin revisar |
 | `obj-a-stl` / `obj-to-stl` | servidor | mesh | light | F7 | activa | obj → stl, zip | redactado, sin revisar |
 | `stl-a-3mf` / `stl-to-3mf` | servidor | mesh | light | F7 | activa | stl → 3mf, zip | redactado, sin revisar |
