@@ -20,6 +20,7 @@ from pathlib import Path
 from core.errors import ErrorCode, ToolError
 from core.zipguard import check_zip
 from tools.base import ToolContext, derived_name
+from tools.numeros import parse_amount
 from tools.pdf.common import with_batch_zip
 
 MAX_DATA_BYTES = 25 * 1024 * 1024
@@ -47,6 +48,7 @@ NOTES = {
         "sheets": "{n} hojas.",
         "illegal": "{n} celda(s) con caracteres de control (como el fin de archivo de MS-DOS) se han limpiado.",
         "truncated": "{n} celda(s) de más de 32 767 caracteres se han recortado: es lo que cabe en una celda de Excel.",
+        "dates": "{n} columna(s) de fechas se quedan como texto: no se sabe si el primer número es el día o el mes.",
     },
     "en": {
         "detected": "Encoding detected: {enc}; separator: {sep}.",
@@ -61,6 +63,7 @@ NOTES = {
         "sheets": "{n} sheets.",
         "illegal": "{n} cell(s) with control characters (such as the MS-DOS end-of-file mark) were cleaned.",
         "truncated": "{n} cell(s) longer than 32,767 characters were cut: that is what fits in an Excel cell.",
+        "dates": "{n} date column(s) stay as text: there is no telling whether the first number is the day or the month.",
     },
 }
 SEP_NAMES = {",": "«,»", ";": "«;»", "\t": "tab", "|": "«|»"}
@@ -331,7 +334,7 @@ def _decimal_of(rows: list[list[str]], sep: str = ",") -> tuple[str, bool]:
     comma = point = 0
     for row in rows[:2000]:
         for cell in row:
-            c = cell.strip()
+            c = cell.strip(" \u00a0\u202f€$£%()-")  # «1.234,56 €», «10,5 %» y «(85,00)» también dicen cuál es el decimal
             if re.fullmatch(r"[-+]?\d+,\d{1,2}|[-+]?\d{1,3}(?:\.\d{3})+,\d+", c):
                 comma += 1
             elif re.fullmatch(r"[-+]?\d+\.\d{1,2}|[-+]?\d{1,3}(?:,\d{3})+\.\d+", c):
@@ -380,6 +383,80 @@ def to_date(value: str) -> dt.date | dt.datetime | None:
     return parsed.date() if len(v) == 10 else parsed
 
 
+LOCAL_DATE_RE = re.compile(r"(\d{1,2})([/.-])(\d{1,2})\2(\d{4})(?:[ T](\d{1,2}):(\d{2})(:\d{2})?)?", re.ASCII)
+AMOUNT_HINT = re.compile(r"[€$£%]|(?:EUR|USD|GBP)$|^\(.*[.,]\d{2}\)$|[.,]\d{2}-$|^-?\d{1,3}(?:[ \u00a0\u202f]\d{3})+[.,]\d{1,2}$")
+
+
+NUMBER_START = frozenset("0123456789-−–(€$£")
+
+
+class ColumnRules:
+    """Lo que solo se sabe mirando la columna entera. Un código con un cero delante («08001») hace códigos a todos los de su
+    columna (si no, «28013» salía como número y ni se ordenaba ni se cruzaba con los demás), y un 13 o más dice qué número
+    es el día en «01/03/2026». Sin esa pista vale la de otra columna del archivo o la coma decimal, que solo se usa donde
+    el día va delante; si no hay ninguna, la fecha sigue siendo texto."""
+
+    def __init__(self, rows: list[list[str]], decimal: str, clear: bool, sep: str):
+        self.decimal, self.clear = decimal, clear
+        self.codes: set[int] = set()
+        seen: dict[int, int] = {}
+        for row in rows:
+            for i, text in enumerate(row):
+                c = text.strip()
+                if not c[:1].isdigit():
+                    continue
+                if c.isdigit():
+                    if c[0] == "0" and len(c) > 1:
+                        self.codes.add(i)
+                elif len(c) <= 19 and (m := LOCAL_DATE_RE.fullmatch(c)):
+                    first = int(m[1]) > 12 or m[2] == "."  # con puntos solo se escribe el día delante
+                    seen[i] = seen.get(i, 0) | (1 if first else 0) | (2 if int(m[3]) > 12 else 0)
+        known = {flag for flag in seen.values() if flag}
+        if known not in ({1}, {2}):
+            known = {1} if not known and decimal == "coma" and (clear or sep == ";") else set()
+        default = next(iter(known), 0)
+        self.order = {i: flag or default for i, flag in seen.items()}  # 1, día/mes; 2, mes/día; 0 o 3, no se sabe
+        self.unknown = sum(1 for flag in self.order.values() if flag not in (1, 2))
+
+    def value(self, text: str, i: int):
+        """(valor, formato de Excel que lo pinta como estaba escrito) o (None, None) si se queda como texto."""
+        c = text.strip()
+        if len(c) > 40 or c[:1] not in NUMBER_START:
+            return None, None
+        number = to_number(c, self.decimal, strict=not self.clear)
+        if number is not None:
+            if i in self.codes and c.isdigit():
+                return None, None
+            thousands, point = (".", ",") if self.decimal == "coma" else (",", ".")
+            decimals = len(c.partition(point)[2])
+            if decimals > 10:
+                return number, None
+            code = ("#,##0" if thousands in c else "0") + ("." + "0" * decimals if decimals else "")
+            # Con el formato general, Excel enseña los números de 12 cifras o más en notación científica («8,41E+12»).
+            return number, None if code == "0" and abs(number) < 10**11 else code
+        if AMOUNT_HINT.search(c) and (self.clear or not re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", re.sub(r"[^\d.,]", "", c))):
+            return parse_amount(c, "es" if self.decimal == "coma" else "en") or (None, None)
+        date = to_date(c)
+        if date is not None:
+            code = "yyyy-mm-dd hh:mm:ss" if isinstance(date, dt.datetime) else "yyyy-mm-dd"
+            return (date, code) if date.year >= 1900 else (None, None)  # Excel no tiene fechas anteriores
+        return self._local_date(c, i)
+
+    def _local_date(self, c: str, i: int):
+        order = self.order.get(i)
+        m = LOCAL_DATE_RE.fullmatch(c) if order in (1, 2) else None
+        if m is None or int(m[4]) < 1900:
+            return None, None
+        day, month = (int(m[1]), int(m[3])) if order == 1 else (int(m[3]), int(m[1]))
+        code = m[2].join(("dd", "mm", "yyyy") if order == 1 else ("mm", "dd", "yyyy"))
+        try:
+            if m[5] is None:
+                return dt.date(int(m[4]), month, day), code
+            return dt.datetime(int(m[4]), month, day, int(m[5]), int(m[6]), int((m[7] or ":0")[1:])), f"{code} hh:mm" + (":ss" if m[7] else "")
+        except ValueError:
+            return None, None
+
+
 def _write_csv(dst: Path, rows, sep: str, encoding: str, ctx: ToolContext) -> list[str]:
     """CSV por tramos con el tope de salida; devuelve las notas (caracteres perdidos en Windows-1252)."""
     lost = 0
@@ -421,6 +498,9 @@ def _encodable(ch: str) -> bool:
 # --- Excel ------------------------------------------------------------------------------------------------------------
 
 
+ZEROS_RE = re.compile(r"0{2,20}")
+
+
 def _open_workbook(path: Path, data_only: bool = True):
     import openpyxl
 
@@ -431,9 +511,10 @@ def _open_workbook(path: Path, data_only: bool = True):
         raise ToolError(ErrorCode.CORRUPT_FILE, "xlsx") from exc
 
 
-def sheet_rows(path: Path, which: str) -> tuple[list[tuple[str, list[list]]], int]:
+def sheet_rows(path: Path, which: str, zeros: bool = False) -> tuple[list[tuple[str, list[list]]], int]:
     """[(nombre de la hoja, filas)] con los valores calculados y cuántas fórmulas no tienen valor guardado (openpyxl,
-    pandas y otros programas escriben fórmulas sin calcularlas)."""
+    pandas y otros programas escriben fórmulas sin calcularlas). Con `zeros`, un número con el formato «00000» (el de los
+    códigos postales de Excel) sale con sus ceros, como se ve en la celda."""
     values, formulas = _open_workbook(path, True), _open_workbook(path, False)
     try:
         # Solo hojas de datos: una hoja de gráfico no tiene celdas (y puede ser la activa).
@@ -454,8 +535,13 @@ def sheet_rows(path: Path, which: str) -> tuple[list[tuple[str, list[list]]], in
             # se guardan si después viene una con datos (un formato aplicado hasta la fila 1 048 576 no llena la memoria).
             rows: list[list] = []
             empty = width = 0
-            for row_v, row_f in zip(ws_v.iter_rows(values_only=True), ws_f.iter_rows(values_only=True)):
+            for row_v, row_f in zip(ws_v.iter_rows(values_only=True), ws_f.iter_rows(values_only=not zeros)):
                 row = list(row_v)
+                if zeros:
+                    for i, (v, cell) in enumerate(zip(row, row_f)):
+                        if isinstance(v, int) and not isinstance(v, bool) and v >= 0 and ZEROS_RE.fullmatch(cell.number_format or ""):
+                            row[i] = str(v).zfill(len(cell.number_format))
+                    row_f = [cell.value for cell in row_f]
                 for v, f in zip(row, row_f):
                     if v is None and isinstance(f, str) and f.startswith("="):
                         missing += 1
@@ -511,7 +597,8 @@ def cell_text(value, decimal: str = "punto") -> str:
         total = int(value.total_seconds())
         return f"{total // 3600}:{total % 3600 // 60:02d}:{total % 60:02d}"
     if isinstance(value, float):
-        text = str(int(value)) if value.is_integer() and abs(value) < 1e15 else format(Decimal(repr(value)), "f")
+        # 15 cifras, las que enseña Excel: 19,99 × 3 se guarda como 59.969999999999995 y en la celda pone 59,97.
+        text = str(int(value)) if value.is_integer() and abs(value) < 1e15 else format(Decimal(format(value, ".15g")), "f")
         return text.replace(".", ",") if decimal == "coma" else text
     if isinstance(value, int):
         return str(value)
@@ -552,7 +639,7 @@ def _safe_sheet_title(name: str, used: set[str]) -> str:
 
 
 def _fill_sheet(ws, rows: list[list[str]], o, sep: str = ",") -> dict[str, int]:
-    """Filas de un CSV en una hoja: números, fechas ISO y el texto siempre como texto (nunca fórmula: «=HYPERLINK(…)»
+    """Filas de un CSV en una hoja: números, fechas y el texto siempre como texto (nunca fórmula: «=HYPERLINK(…)»
     de un CSV no se ejecuta en Excel)."""
     from openpyxl.cell import WriteOnlyCell
     from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -564,11 +651,11 @@ def _fill_sheet(ws, rows: list[list[str]], o, sep: str = ",") -> dict[str, int]:
     width = max((len(r) for r in rows), default=0)
     if width > EXCEL_COLS:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"excel_cols:{width}>{EXCEL_COLS}")
-    if o.decimal == "auto":
-        decimal, clear = _decimal_of(rows[1:] if o.encabezado else rows, sep)
-    else:
-        decimal, clear = o.decimal, True
-    counts = {"illegal": 0, "truncated": 0}
+    header = table_start(rows) if o.encabezado and rows else -1  # los bancos ponen un título encima (D-380)
+    data = rows[header + 1:]
+    decimal, clear = _decimal_of(data, sep) if o.decimal == "auto" else (o.decimal, True)
+    rules = ColumnRules(data if o.tipos else [], decimal, clear, sep)
+    counts = {"illegal": 0, "truncated": 0, "dates": rules.unknown}
     widths = [0] * width
     for row in rows[:500]:
         for i, cell in enumerate(row):
@@ -576,31 +663,28 @@ def _fill_sheet(ws, rows: list[list[str]], o, sep: str = ",") -> dict[str, int]:
     for i, w in enumerate(widths, 1):
         ws.column_dimensions[get_column_letter(i)].width = max(8, w + 2)
     if o.encabezado and rows:
-        ws.freeze_panes = "A2"
-        ws.auto_filter.ref = f"A1:{get_column_letter(max(1, width))}{len(rows)}"
+        if header < 10:  # más filas fijas no dejan sitio para la tabla
+            ws.freeze_panes = f"A{header + 2}"
+        ws.auto_filter.ref = f"A{header + 1}:{get_column_letter(max(1, width))}{len(rows)}"
     bold = Font(bold=True)
     for r, row in enumerate(rows):
         cells = []
-        for text in row:
-            value = None
+        for i, text in enumerate(row):
+            value = code = None
             if ILLEGAL_CHARACTERS_RE.search(text):  # el «\x1a» de fin de archivo de MS-DOS y otros controles
                 text = ILLEGAL_CHARACTERS_RE.sub("", text)
                 counts["illegal"] += 1
             if len(text) > MAX_CELL_CHARS:
                 text = text[:MAX_CELL_CHARS]
                 counts["truncated"] += 1
-            if o.tipos and not (o.encabezado and r == 0):
-                value = to_number(text, decimal, strict=not clear)
-                if value is None:
-                    value = to_date(text)
+            if o.tipos and r != header:
+                value, code = rules.value(text, i)
             cell = WriteOnlyCell(ws, value=value if value is not None else (text if text != "" else None))
             if value is None and text:
                 cell.data_type = "s"  # aunque empiece por «=», «+», «-» o «@»
-            if isinstance(value, dt.datetime):
-                cell.number_format = "yyyy-mm-dd hh:mm:ss"
-            elif isinstance(value, dt.date):
-                cell.number_format = "yyyy-mm-dd"
-            if o.encabezado and r == 0:
+            if code:
+                cell.number_format = code
+            if r == header:
                 cell.font = bold
             cells.append(cell)
         ws.append(cells)
@@ -968,7 +1052,7 @@ YAML12_NUMBER = re.compile(r"[-+]?(?:\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?|0x[0-9a-f
 
 def _xlsx_a_csv(ctx: ToolContext, inp) -> list[dict]:
     o, t = ctx.options, _t(ctx)
-    sheets, missing = sheet_rows(inp.path, o.hojas)
+    sheets, missing = sheet_rows(inp.path, o.hojas, zeros=True)
     sep = SEPARATOR[o.separador]
     outputs = []
     notes = [t["formulas"].format(n=missing)] if missing else []
@@ -1027,6 +1111,8 @@ def _cell_notes(t: dict, counts) -> list[str]:
         notes.append(t["illegal"].format(n=counts["illegal"]))
     if counts.get("truncated"):
         notes.append(t["truncated"].format(n=counts["truncated"]))
+    if counts.get("dates"):
+        notes.append(t["dates"].format(n=counts["dates"]))
     return notes
 
 

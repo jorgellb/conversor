@@ -196,8 +196,8 @@ class XlsxCsvOptions(BaseModel):
 
 
 class CsvXlsxOptions(BaseModel):
-    """csv-a-xlsx (D-213): separador [detectar], decimal [detectar], tipos [convertir números y fechas ISO], encabezado
-    [primera fila en negrita, fija y con filtros] y libro [uno por archivo] | uno con una hoja por archivo."""
+    """csv-a-xlsx (D-213): separador [detectar], decimal [detectar], tipos [convertir números, importes y fechas sin ambigüedad],
+    encabezado [en negrita, fijo y con filtros] y libro [uno por archivo] | uno con una hoja por archivo."""
 
     separador: Literal["auto", "coma", "punto_y_coma", "tabulador", "barra"] = opt("auto", "Separador", "Separator",
                                                                                    labels=DETECT_SEPARATORS)

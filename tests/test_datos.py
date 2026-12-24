@@ -512,7 +512,7 @@ def test_a_bank_statement_with_a_title_above_the_table(make_ctx, tmp_path):
     import openpyxl
 
     rows = [[c for c in r if c is not None] for r in openpyxl.load_workbook(out[0]["path"]).active.iter_rows(values_only=True)]
-    assert rows[0] == ["Extracto de cuenta ES12 3456"] and rows[4] == ["01/12/2026", "Compra, tienda", -12.5, 1234.56]
+    assert rows[0] == ["Extracto de cuenta ES12 3456"] and rows[4] == [dt.datetime(2026, 12, 1), "Compra, tienda", -12.5, 1234.56]
     out = run("csv-a-json", make_ctx("csv-a-json", [src], {"forma": "filas"}))
     assert json.loads(Path(out[0]["path"]).read_text("utf-8"))[0] == ["Extracto de cuenta ES12 3456"] and "fila 4" not in out[0]["note"]
 
@@ -560,3 +560,83 @@ def test_quotes_after_a_space_keep_the_cell_whole(tmp_path):
     # Sin nada que arreglar, los espacios del principio de una celda se respetan.
     src.write_text('a,b\nAna,"dijo, ""hola"""\n Luis,x\n', encoding="utf-8")
     assert read_csv(None, src)[0] == [["a", "b"], ["Ana", 'dijo, "hola"'], [" Luis", "x"]]
+
+
+# --- lo que se ve en el CSV es lo que se ve en Excel -----------------------------------------------------------------
+
+
+def _cells(make_ctx, tmp_path, text: str, **options):
+    import openpyxl
+
+    out = run("csv-a-xlsx", make_ctx("csv-a-xlsx", [_file(tmp_path, "datos.csv", text)], options or None))
+    ws = openpyxl.load_workbook(_out(out)).active
+    return ws, out[0]["note"]
+
+
+def test_a_code_column_is_all_text(make_ctx, tmp_path):
+    ws, _ = _cells(make_ctx, tmp_path, "cp,unidades\n28013,3\n08001,12\n46001,7\n")
+    assert [ws.cell(r, 1).value for r in (2, 3, 4)] == ["28013", "08001", "46001"]
+    assert [ws.cell(r, 2).value for r in (2, 3, 4)] == [3, 12, 7]
+
+
+@pytest.mark.parametrize(("text", "expected", "code"), [
+    ("fecha;importe\n01/03/2026;12,50\n", dt.datetime(2026, 3, 1), "dd/mm/yyyy"),  # la coma decimal
+    ("date,n\n03/01/2026,1\n12/25/2026,2\n", dt.datetime(2026, 3, 1), "mm/dd/yyyy"),  # un 25 en el segundo sitio
+    ("fecha,n\n01-03-2026 9:05,1\n25-12-2026 10:00,2\n", dt.datetime(2026, 3, 1, 9, 5), "dd-mm-yyyy hh:mm"),
+    ("alta,baja\n01/03/2026,25/12/2026\n", dt.datetime(2026, 3, 1), "dd/mm/yyyy"),  # otra columna del archivo
+    ("fecha,n\n01.03.2026,1\n", dt.datetime(2026, 3, 1), "dd.mm.yyyy"),
+])
+def test_dates_with_the_day_in_front_when_something_tells(make_ctx, tmp_path, text, expected, code):
+    ws, _ = _cells(make_ctx, tmp_path, text)
+    assert ws["A2"].value == expected and ws["A2"].number_format == code
+
+
+@pytest.mark.parametrize("text", ["fecha,n\n01/03/2026,1\n02/03/2026,2\n", "fecha,n\n13/03/2026,1\n02/25/2026,2\n"])
+def test_ambiguous_dates_stay_as_text_and_it_is_said(make_ctx, tmp_path, text):
+    ws, note = _cells(make_ctx, tmp_path, text)
+    assert ws["A2"].value == text.split("\n")[1].split(",")[0] and "se quedan como texto" in note
+
+
+def test_impossible_and_old_dates_stay_as_text(make_ctx, tmp_path):
+    ws, _ = _cells(make_ctx, tmp_path, "fecha;n\n31/02/2026;1,5\n15/08/1850;2,5\n1850-08-15;3,5\n15/08/2026;4,5\n")
+    assert [ws.cell(r, 1).value for r in range(2, 6)] == ["31/02/2026", "15/08/1850", "1850-08-15", dt.datetime(2026, 8, 15)]
+
+
+@pytest.mark.parametrize(("text", "value", "code"), [
+    ("1.234,56 €", 1234.56, '#,##0.00\\ "€"'), ("10,5 %", 0.105, "0.0\\ %"), ("(85,00)", -85, "0.00;(0.00)"), ("85,00-", -85, "0.00"),
+    ("1 234,56", 1234.56, "#,##0.00"), ("1.234,50", 1234.5, "#,##0.00"), ("8412345678905", 8412345678905, "0"),
+])
+def test_amounts_can_be_added_and_look_the_same(make_ctx, tmp_path, text, value, code):
+    ws, _ = _cells(make_ctx, tmp_path, f"dato;otro\n{text};0,5\n")
+    # Los espacios de los miles no los pone Excel; lo demás se ve como en el CSV.
+    assert ws["A2"].value == pytest.approx(value)
+    assert text == "1 234,56" or ws["A2"].number_format == code
+
+
+@pytest.mark.parametrize("text", ["612 345 678", "1.500 €", "50% descuento", "4300-", "12/2026"])
+def test_what_is_not_an_amount_stays_as_text(make_ctx, tmp_path, text):
+    ws, _ = _cells(make_ctx, tmp_path, f"dato,otro\n{text},x\n")
+    assert ws["A2"].value == text
+
+
+def test_dollars(make_ctx, tmp_path):
+    ws, _ = _cells(make_ctx, tmp_path, 'amount,rate\n"$1,234.50",5.5%\n')
+    assert ws["A2"].value == 1234.5 and ws["A2"].number_format == '"$"#,##0.00' and ws["B2"].value == 0.055
+
+
+def test_header_below_the_title_is_the_one_with_filters(make_ctx, tmp_path):
+    ws, _ = _cells(make_ctx, tmp_path, "Extracto de cuenta\nTitular: Ana\n\nFecha;Concepto;Importe\n01/12/2026;Compra;-12,50\n")
+    assert ws.auto_filter.ref == "A4:C5" and ws.freeze_panes == "A5" and ws["A4"].font.bold and not ws["A1"].font.bold
+
+
+def test_xlsx_to_csv_keeps_the_zeros_of_the_format_and_drops_float_noise(make_ctx, tmp_path):
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["cp", "importe", "unidades"])
+    ws.append([8001, 19.99 * 3, 5])
+    ws["A2"].number_format = "00000"
+    wb.save(tmp_path / "cp.xlsx")
+    out = run("xlsx-a-csv", make_ctx("xlsx-a-csv", [tmp_path / "cp.xlsx"], {"codificacion": "utf-8"}))
+    assert _out(out).read_text().splitlines()[1] == "08001,59.97,5"
