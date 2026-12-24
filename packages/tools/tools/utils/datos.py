@@ -42,6 +42,9 @@ NOTES = {
         "formulas": "{n} fórmula(s) sin valor calculado guardado salen vacías: abre el libro en Excel o LibreOffice, guárdalo y vuelve a convertirlo.",
         "lossy": "{n} carácter(es) que no existen en Windows-1252 se han cambiado por «?».",
         "unwrapped": "Se ha usado la lista «{key}» del objeto principal.",
+        "left_out": "Fuera de la tabla quedan sus otros datos: {names}.",
+        "by_key": "Cada entrada es una fila, con su nombre en la columna «{key}».",
+        "tags": "{n} etiqueta(s) propias de una aplicación ({names}) salen como un objeto con su nombre: {{\"!secret\": \"clave\"}}.",
         "jsonl": "Leído como JSON Lines (un objeto por línea).",
         "docs": "{n} documentos YAML: el JSON es una lista con uno por documento.",
         "sheets": "{n} hojas.",
@@ -56,6 +59,9 @@ NOTES = {
         "formulas": "{n} formula(s) with no saved calculated value come out empty: open the workbook in Excel or LibreOffice, save it and convert it again.",
         "lossy": "{n} character(s) that do not exist in Windows-1252 were replaced with “?”.",
         "unwrapped": "The “{key}” list of the main object was used.",
+        "left_out": "Its other data is not in the table: {names}.",
+        "by_key": "Each entry is a row, with its name in the “{key}” column.",
+        "tags": "{n} application-specific tag(s) ({names}) come out as an object with their name: {{\"!secret\": \"key\"}}.",
         "jsonl": "Read as JSON Lines (one object per line).",
         "docs": "{n} YAML documents: the JSON is a list with one per document.",
         "sheets": "{n} sheets.",
@@ -217,8 +223,16 @@ _RUN = re.compile(r"[^\x00-\x7f]+")
 MOJIBAKE_OK = set("‘’‚“”„†‡•…‰‹›€™–—")
 
 
-def _as_cp1252_bytes(run: str) -> bytes | None:
+def _misread_bytes(run: str) -> bytes | None:
+    """Los bytes que se leyeron con la tabla equivocada: Windows-1252, la de Mac («√±», al abrir en Excel para Mac) o la de MS-DOS
+    («├▒», al sacarlo por una consola de Windows)."""
     out = bytearray()
+    for marks, codec in (("√¬‚", "mac_roman"), ("├┬Ô", "cp850")):
+        if run[0] in marks:
+            try:
+                return run.encode(codec)
+            except UnicodeEncodeError:
+                break
     for ch in run:
         try:
             out += ch.encode("cp1252")
@@ -231,14 +245,14 @@ def _as_cp1252_bytes(run: str) -> bytes | None:
 
 
 def fix_mojibake(text: str) -> tuple[str, int]:
-    """«Ã±» → «ñ»: UTF-8 leído como Windows-1252 (o Latin-1) y guardado otra vez. Se corrige tramo a tramo y solo si
+    """«Ã±» → «ñ»: UTF-8 leído como Windows-1252 (o Latin-1, Mac Roman o MS-DOS) y guardado otra vez. Se corrige tramo a tramo y solo si
     el tramo vuelve a ser UTF-8 válido, así que una «Ã» legítima seguida de otra letra no se toca. Dos pasadas por si se
     hizo dos veces."""
     fixed = 0
 
     def sub(m: re.Match) -> str:
         nonlocal fixed
-        raw = _as_cp1252_bytes(m.group(0))
+        raw = _misread_bytes(m.group(0))
         if raw is None:
             return m.group(0)
         try:
@@ -444,6 +458,7 @@ def sheet_rows(path: Path, which: str) -> tuple[list[tuple[str, list[list]]], in
         if not names:
             raise ToolError(ErrorCode.CORRUPT_FILE, "Sin hojas")
         out, missing, cells = [], 0, 0
+        padded = _padded_styles(values)
         for name in names:
             ws_v, ws_f = values[name], formulas[name]
             for ws in (ws_v, ws_f):
@@ -454,7 +469,8 @@ def sheet_rows(path: Path, which: str) -> tuple[list[tuple[str, list[list]]], in
             # se guardan si después viene una con datos (un formato aplicado hasta la fila 1 048 576 no llena la memoria).
             rows: list[list] = []
             empty = width = 0
-            for row_v, row_f in zip(ws_v.iter_rows(values_only=True), ws_f.iter_rows(values_only=True)):
+            shown = ((_shown(c, padded) for c in row) for row in ws_v.iter_rows()) if padded else ws_v.iter_rows(values_only=True)
+            for row_v, row_f in zip(shown, ws_f.iter_rows(values_only=True)):
                 row = list(row_v)
                 for v, f in zip(row, row_f):
                     if v is None and isinstance(f, str) and f.startswith("="):
@@ -480,6 +496,24 @@ def sheet_rows(path: Path, which: str) -> tuple[list[tuple[str, list[list]]], in
     finally:
         values.close()
         formulas.close()
+
+
+def _padded_styles(wb) -> dict[int, int]:
+    """Los estilos con un formato de solo ceros («00000») y cuántas cifras enseñan: el código postal 08001 se guarda como 8001."""
+    out = {}
+    for i, style in enumerate(getattr(wb, "_cell_styles", ())):
+        custom = style.numFmtId - 164  # los formatos propios del libro empiezan en el 164
+        code = wb._number_formats[custom] if 0 <= custom < len(wb._number_formats) else ""
+        if re.fullmatch(r"0{2,20}", code):
+            out[i] = len(code)
+    return out
+
+
+def _shown(cell, padded: dict[int, int]):
+    value, digits = cell.value, padded.get(getattr(cell, "_style_id", None))
+    if digits and isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0 and float(value).is_integer():
+        return str(int(value)).zfill(digits)
+    return value
 
 
 class PaddedRows(list):
@@ -511,6 +545,7 @@ def cell_text(value, decimal: str = "punto") -> str:
         total = int(value.total_seconds())
         return f"{total // 3600}:{total % 3600 // 60:02d}:{total % 60:02d}"
     if isinstance(value, float):
+        value = _as_excel(value)
         text = str(int(value)) if value.is_integer() and abs(value) < 1e15 else format(Decimal(repr(value)), "f")
         return text.replace(".", ",") if decimal == "coma" else text
     if isinstance(value, int):
@@ -518,7 +553,14 @@ def cell_text(value, decimal: str = "punto") -> str:
     return str(value)
 
 
+def _as_excel(value: float) -> float:
+    """El número que enseña Excel, que trabaja con 15 cifras: en el libro, 3 × 6,66 está guardado como 19.979999999999997."""
+    return float(f"{value:.15g}") if math.isfinite(value) else value
+
+
 def json_value(value):
+    if isinstance(value, float):
+        value = _as_excel(value)
     if isinstance(value, (dt.datetime, dt.date, dt.time)):
         return cell_text(value)
     if isinstance(value, dt.timedelta):
@@ -692,16 +734,46 @@ def _csv_cell(value) -> str:
 
 
 def records_of(ctx: ToolContext, data) -> tuple[list, list[str]]:
-    """La lista de registros de un JSON: la propia lista, la única lista de objetos de un objeto ({"data": [...]}) o el
-    objeto como una sola fila."""
-    if isinstance(data, list):
-        return data, []
-    if isinstance(data, dict):
-        lists = [k for k, v in data.items() if isinstance(v, list) and v and all(isinstance(x, dict) for x in v)]
-        if len(lists) == 1:
-            return data[lists[0]], [_t(ctx)["unwrapped"].format(key=lists[0])]
-        return [data], []
+    """La lista de registros de un JSON: la propia lista; la única lista de objetos que haya dentro de un objeto ({"data": [...]} o
+    {"response": {"users": [...]}}, como responden las API); un objeto cuyas entradas son registros iguales ({"id1": {…}, "id2": {…}},
+    como exporta Firebase), o el objeto como una sola fila."""
+    if not isinstance(data, dict):
+        return (data if isinstance(data, list) else [data]), []
+    t = _t(ctx)
+    found: list[tuple[str, list]] = []
+
+    def search(node: dict, path: str, depth: int) -> None:
+        for k, v in node.items():
+            name = f"{path}.{k}" if path else str(k)
+            if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+                found.append((name, v))
+            elif isinstance(v, dict) and depth < 5:
+                search(v, name, depth + 1)
+
+    search(data, "", 0)
+    if len(found) == 1:
+        key = found[0][0]
+        rest = [k for k in data if k != key.split(".")[0]]
+        note = t["unwrapped"].format(key=key)
+        return found[0][1], [f"{note} {t['left_out'].format(names=', '.join(str(k)[:40] for k in rest[:10]))}" if rest else note]
+    node = data
+    while len(node) == 1 and isinstance(next(iter(node.values())), dict):
+        node = next(iter(node.values()))
+    if not found and _same_shape(list(node.values())):
+        key = "clave" if ctx.locale == "es" else "key"
+        while any(key in v for v in node.values()):
+            key += "_"
+        return [{key: k, **v} for k, v in node.items()], [t["by_key"].format(key=key)]
     return [data], []
+
+
+def _same_shape(values: list) -> bool:
+    """Si son registros de una misma tabla: objetos que comparten la mayoría de sus claves."""
+    if len(values) < 2 or not all(isinstance(v, dict) and v for v in values):
+        return False
+    union = set().union(*values)
+    share = sum(len(v) for v in values) / len(values) / len(union)
+    return share == 1 or (len(values) > 2 and share >= 0.6)
 
 
 XML_NAME = re.compile(r"^[A-Za-z_][\w.-]*$")
@@ -885,6 +957,11 @@ def from_xml(raw: bytes, types: bool) -> dict:
     return root_holder
 
 
+# https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/intrinsic-function-reference.html
+CLOUDFORMATION = {"And", "Base64", "Cidr", "Equals", "FindInMap", "GetAtt", "GetAZs", "If", "ImportValue", "Join", "Not", "Or", "Select", "Split",
+                  "Sub", "Transform"}
+
+
 def _yaml_loader():
     """SafeLoader (sin etiquetas de Python) que cuenta los pares que copian las claves de fusión «<<»: una cadena de
     fusiones crece de forma cuadrática dentro del propio PyYAML, antes de que `_check_size` vea nada."""
@@ -894,6 +971,7 @@ def _yaml_loader():
 
     class Loader(base):
         merged = 0
+        own_tags: Counter = Counter()  # etiquetas de una aplicación («!secret») que han salido como objeto
 
         def flatten_mapping(self, node):
             super().flatten_mapping(node)
@@ -901,8 +979,27 @@ def _yaml_loader():
             if self.merged > MAX_MERGED:
                 raise ToolError(ErrorCode.LIMIT_EXCEEDED, "data_too_big")
 
-    # YAML 1.2, como json-a-yaml: en 1.1 «12:30» era 750, «NO» era false y «01234» (un código postal) 668 (D-277).
-    tags = ("tag:yaml.org,2002:bool", "tag:yaml.org,2002:int", "tag:yaml.org,2002:float")
+    def application_tag(loader, suffix: str, node):
+        """Las etiquetas de una sola «!» son de cada programa. Las de CloudFormation tienen su forma larga en JSON; las demás
+        (Home Assistant, Ansible, GitLab…) salen como un objeto con la etiqueta, para que no se pierdan."""
+        if isinstance(node, yaml.ScalarNode):
+            value = loader.construct_scalar(node)
+        elif isinstance(node, yaml.SequenceNode):
+            value = loader.construct_sequence(node, deep=True)
+        else:
+            value = loader.construct_mapping(node, deep=True)
+        if suffix in ("Ref", "Condition"):
+            return {suffix: value}
+        if suffix in CLOUDFORMATION:
+            return {f"Fn::{suffix}": value.split(".", 1) if suffix == "GetAtt" and isinstance(value, str) else value}
+        loader.own_tags[f"!{suffix}"] += 1
+        return {f"!{suffix}": value}
+
+    Loader.own_tags = Counter()
+    Loader.add_multi_constructor("!", application_tag)
+    # YAML 1.2, como json-a-yaml: en 1.1 «12:30» era 750, «NO» era false y «01234» (un código postal) 668 (D-277). Tampoco hay
+    # fechas: son texto, tal como está escrito («2026-02-30» hacía fallar el archivo entero).
+    tags = ("tag:yaml.org,2002:bool", "tag:yaml.org,2002:int", "tag:yaml.org,2002:float", "tag:yaml.org,2002:timestamp")
     Loader.yaml_implicit_resolvers = {first: [(tag, rx) for tag, rx in items if tag not in tags]
                                       for first, items in base.yaml_implicit_resolvers.items()}
     Loader.add_implicit_resolver(tags[0], re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"), list("tTfF"))
@@ -916,8 +1013,9 @@ def load_yaml(ctx: ToolContext, path: Path) -> tuple[object, list[str]]:
     import yaml
 
     text, _ = decode(_read(path))
+    loader = _yaml_loader()
     try:
-        docs = list(yaml.load_all(text, Loader=_yaml_loader()))
+        docs = list(yaml.load_all(text, Loader=loader))
     except ValueError as exc:  # un entero de más de 4300 cifras
         raise ToolError(ErrorCode.CORRUPT_FILE, "YAML no válido") from exc
     except yaml.YAMLError as exc:
@@ -926,11 +1024,12 @@ def load_yaml(ctx: ToolContext, path: Path) -> tuple[object, list[str]]:
     except RecursionError as exc:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, "data_too_deep") from exc
     _check_size(docs)
-    if not docs:
-        return None, []
-    if len(docs) == 1:
-        return docs[0], []
-    return docs, [_t(ctx)["docs"].format(n=len(docs))] if len(docs) > 1 else []
+    notes = []
+    if loader.own_tags:
+        notes.append(_t(ctx)["tags"].format(n=sum(loader.own_tags.values()), names=", ".join(list(loader.own_tags)[:5])[:200]))
+    if len(docs) < 2:
+        return (docs[0] if docs else None), notes
+    return docs, [_t(ctx)["docs"].format(n=len(docs)), *notes]
 
 
 def _yaml_key(key) -> str:
@@ -960,7 +1059,8 @@ def yaml_to_json_value(obj):
     return obj
 
 
-YAML12_NUMBER = re.compile(r"[-+]?(?:\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?|0x[0-9a-fA-F]+|0o[0-7]+|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN)")
+YAML12_NUMBER = re.compile(r"[-+]?(?:\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?|0x[0-9a-fA-F]+|0o[0-7]+|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN)"
+                           r"|[yYnN]")  # y y n, que YAML 1.1 define como lógicos
 
 
 # --- Herramientas -----------------------------------------------------------------------------------------------------
@@ -1077,6 +1177,19 @@ def _arreglar(ctx: ToolContext, inp) -> dict:
     return {"path": str(dst), "name": name, "note": " ".join(notes)}
 
 
+BOOLEANS = {"true": True, "false": False, "verdadero": True, "falso": False}  # como los exporta Excel en inglés y en español
+CODE_RE = re.compile(r"0\d+|\d{16,}|\+\d[\d ().-]*")
+
+
+def _code_columns(rows: list[list[str]], decimal: str) -> set[int]:
+    """Las columnas de códigos: si uno lleva ceros delante o un «+» y se queda como texto, también los demás. En una de códigos
+    postales, «08001» salía como texto y 28001 como número."""
+    out = set()
+    for row in rows:
+        out.update(i for i, v in enumerate(row) if v[:1] in "0+123456789" and i not in out and CODE_RE.fullmatch(v.strip()) and to_number(v, decimal) is None)
+    return out
+
+
 def _csv_a_json(ctx: ToolContext, inp) -> dict:
     o, t = ctx.options, _t(ctx)
     rows, codec, sep = read_csv(ctx, inp.path, o.separador)
@@ -1084,14 +1197,16 @@ def _csv_a_json(ctx: ToolContext, inp) -> dict:
     rows = rows[skipped:]
     decimal, clear = _decimal_of(rows[1:], sep)
 
-    def typed(v: str):
+    codes = _code_columns(rows[1:], decimal) if o.tipos else set()
+
+    def typed(v: str, i: int):
         if not o.tipos:
             return v
         if v == "":
             return None
-        if v.strip().lower() in ("true", "false"):
-            return v.strip().lower() == "true"
-        number = to_number(v, decimal, strict=not clear)
+        if v.strip().lower() in BOOLEANS:
+            return BOOLEANS[v.strip().lower()]
+        number = to_number(v, decimal, strict=not clear) if i not in codes else None
         return number if number is not None else v
 
     keys = keys_of(rows[0]) if rows else []
@@ -1099,9 +1214,9 @@ def _csv_a_json(ctx: ToolContext, inp) -> dict:
     def objects():
         for row in rows[1:]:
             names = keys + [f"columna_{i}" for i in range(len(keys) + 1, len(row) + 1)]  # filas más largas que el encabezado
-            yield {k: typed(v) for k, v in zip(names, row + [""] * (len(names) - len(row)))}
+            yield {k: typed(v, i) for i, (k, v) in enumerate(zip(names, row + [""] * (len(names) - len(row))))}
 
-    items = ([typed(v) for v in row] for row in rows) if o.forma == "filas" else objects()
+    items = ([typed(v, i) for i, v in enumerate(row)] for row in rows) if o.forma == "filas" else objects()
     name = derived_name(inp.name, "", "json")
     dst = ctx.output(name)
     # Un objeto por línea dentro de la lista: se escribe a medida que se lee, con el tope de salida.
@@ -1180,8 +1295,9 @@ def _json_a_yaml(ctx: ToolContext, inp) -> dict:
         pass
 
     def represent_str(dumper, value: str):
-        # Un texto que un lector de YAML 1.2 tomaría por número («1e3», «0x10», «.inf») va entre comillas.
-        style = "'" if YAML12_NUMBER.fullmatch(value) else None
+        # Un texto que un lector de YAML 1.2 tomaría por número («1e3», «0x10», «.inf») va entre comillas, y uno de varias líneas, en
+        # bloque («|»), que es como se escribe un script: entre comillas, cada salto se convertía en una línea en blanco.
+        style = "'" if YAML12_NUMBER.fullmatch(value) else "|" if "\n" in value.strip("\n") else None
         return dumper.represent_scalar("tag:yaml.org,2002:str", value, style=style)
 
     Dumper.add_representer(str, represent_str)
