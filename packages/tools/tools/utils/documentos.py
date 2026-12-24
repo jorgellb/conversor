@@ -22,6 +22,8 @@ from core.zipguard import check_zip
 from tools.base import ToolContext, derived_name, run_engine, zip_files
 from tools.office.chromium_a_pdf import decode_text
 from tools.pdf.common import with_batch_zip
+from tools.utils import plantilla_pandoc as plantilla
+from tools.utils import word_previo
 
 TIMEOUT = 240
 MEM_MB = 1536
@@ -46,8 +48,15 @@ MEDIA_DIR = "media"
 # PandocParseError y PandocParsecError.
 UNREADABLE = (63, 44, 64, 65)
 
-READERS = {"gfm": "gfm", "markdown": "markdown", "commonmark": "commonmark_x"}
-WRITERS = {"gfm": "gfm", "markdown": "markdown", "commonmark": "commonmark_x"}
+# Filtros de pandoc (word.lua y markdown.lua), que se ejecutan aislados igual que él (`--sandbox`).
+FILTERS = Path(__file__).parent
+WIKILINKS = "+wikilinks_title_after_pipe"  # [[enlaces]] e ![[imágenes]] de Obsidian
+READERS = {"gfm": f"gfm{WIKILINKS}", "markdown": f"markdown{WIKILINKS}", "commonmark": f"commonmark_x{WIKILINKS}"}
+# GitHub escribe las fórmulas con $…$; CommonMark no tiene más que HTML para lo que no es texto corriente (el `commonmark_x`
+# de pandoc usa una sintaxis suya, [x]{.underline}, que ningún otro programa entiende); y sin `smart`, las rayas y las
+# comillas del documento salen como estaban, no como «---» y comillas rectas.
+WRITERS = {"gfm": "gfm-tex_math_gfm", "markdown": "markdown-smart",
+           "commonmark": "commonmark+pipe_tables+footnotes+strikeout+task_lists+tex_math_dollars"}
 
 NOTES = {
     "es": {
@@ -57,6 +66,7 @@ NOTES = {
         "dropped": "{n} imagen(es) no eran PNG, JPEG, GIF, TIFF, BMP ni WebP válidos o pasaban de 10 MB y se han dejado fuera.",
         "too_many": "{n} imagen(es) no se han incluido porque las imágenes del documento ya sumaban 60 MB.",
         "unsupported": "{n} imagen(es) en un formato que no se puede incluir (EMF, WMF u otro) se han quedado en su texto alternativo.",
+        "charts": "{n} gráfico(s) o diagrama(s) de Word no se han podido incluir: pégalos en el documento como imagen para que salgan.",
     },
     "en": {
         "missing": "{n} image(s) were not included: only images inside the ZIP next to the document are loaded, never from "
@@ -65,6 +75,7 @@ NOTES = {
         "dropped": "{n} image(s) were not valid PNG, JPEG, GIF, TIFF, BMP or WebP files or exceeded 10 MB and were left out.",
         "too_many": "{n} image(s) were not included because the document's images already added up to 60 MB.",
         "unsupported": "{n} image(s) in a format that cannot be included (EMF, WMF or other) were replaced by their alt text.",
+        "charts": "{n} Word chart(s) or diagram(s) could not be included: paste them into the document as pictures to keep them.",
     },
 }
 
@@ -181,6 +192,15 @@ class ZipImages:
     def __init__(self, ctx: ToolContext, path: Path, entries: dict[str, zipfile.ZipInfo]):
         self.ctx, self.path, self.entries = ctx, path, entries
         self.cache: dict[str, tuple[str, int] | None] = {}
+        self.by_name: dict[str, list[str]] = {}
+        for key in entries:
+            self.by_name.setdefault(posixpath.basename(key).lower(), []).append(key)
+
+    def find(self, key: str) -> str:
+        """La ruta tal como está en el ZIP. Obsidian escribe solo el nombre de la imagen, esté en la carpeta que esté: si no
+        aparece donde dice el documento y no hay más que una con ese nombre, es esa."""
+        same = self.by_name.get(posixpath.basename(key).lower(), [])
+        return same[0] if key not in self.entries and len(same) == 1 else key
 
     def data_uri(self, key: str) -> tuple[str, int] | None | bool:
         """(URI, bytes), None si no vale, False si no está en el ZIP."""
@@ -210,7 +230,7 @@ def embed_images(tree: dict, base: str, images: ZipImages | None) -> dict[str, i
             continue
         target = _local_target(url)
         key = posixpath.normpath(posixpath.join(base, target)) if target else ""
-        found = images.data_uri(key) if images and key and not key.startswith("../") else False
+        found = images.data_uri(images.find(key)) if images and key and not key.startswith("../") else False
         node["c"][2][0] = ""
         if found is False:
             counts["missing"] += 1
@@ -314,24 +334,42 @@ def _read_markdown(ctx: ToolContext, reader: str, src: Path, out: Path, extra: l
         return pandoc(ctx, ["-f", f"{reader}-yaml_metadata_block", *args])
 
 
+def _reference(ctx: ToolContext, ext: str, n: int, page: plantilla.Page, grid: bool = False) -> list[str]:
+    """El argumento con la plantilla de pandoc (.docx u .odt) puesta en ese papel; también acota las imágenes a su ancho."""
+    default, ref = ctx.work / f"serie-{n}.{ext}", ctx.work / f"plantilla-{n}.{ext}"
+    pandoc(ctx, ["-o", default.name, "--print-default-data-file", f"reference.{ext}"])
+    plantilla.patch(default, ref, page, grid)
+    return [f"--reference-doc={ref.name}"]
+
+
 def _text_to_docx(ctx: ToolContext, inp, reader: str, kind: str, extra: list[str], n: int) -> tuple[Path, list[str]]:
-    """Markdown o HTML a docx. Suelto, directo; en un ZIP con sus imágenes, pasando por el árbol JSON."""
+    """Markdown o HTML a docx, en A4 y con su idioma. Suelto, directo; en un ZIP con sus imágenes, pasando por el árbol JSON."""
     t = NOTES.get(ctx.locale, NOTES["es"])
     ctx.work.mkdir(parents=True, exist_ok=True)
     src = ctx.work / f"entrada-{n}.{kind}"
     out = src.with_suffix(".docx")
+    extra = [*extra, *_reference(ctx, "docx", n, plantilla.Page(), grid=kind == "md")]
+
+    def filtered(text: str) -> list[str]:
+        # Los metadatos «-por-defecto» solo valen si el documento no dice los suyos (YAML o <html lang>).
+        lang = plantilla.guess_language(re.sub(r"<(script|style)\b.*?</\1>|<[^>]*>", " ", text[:400_000], flags=re.S | re.I), ctx.locale)
+        return [f"--lua-filter={FILTERS / 'markdown.lua'}", "-M", f"idioma-por-defecto={lang}",
+                "-M", f"indice-por-defecto={plantilla.TOC_TITLES[lang[:2]]}"]
+
     if _input_ext(inp) != "zip":
         if inp.path.stat().st_size > MAX_TEXT_BYTES:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>10")
-        src.write_text(decode_text(inp.path.read_bytes()), encoding="utf-8")
-        warnings = _read_markdown(ctx, reader, src, out, extra)
+        text = decode_text(inp.path.read_bytes())
+        src.write_text(text, encoding="utf-8")
+        warnings = _read_markdown(ctx, reader, src, out, [*filtered(text), *extra])
         missing = len(re.findall(r"Could not fetch resource", warnings))
         return out, [t["missing_single"].format(n=missing)] if missing else []
     exts, names = ((".md", ".markdown"), ("readme.md", "index.md")) if kind == "md" else ((".html", ".htm"), ("index.html", "index.htm"))
     main, raw, entries = document_from_zip(inp.path, exts, names)
-    src.write_text(decode_text(raw), encoding="utf-8")
+    text = decode_text(raw)
+    src.write_text(text, encoding="utf-8")
     ast = src.with_suffix(".json")
-    _read_markdown(ctx, reader, src, ast, ["-t", "json"])
+    _read_markdown(ctx, reader, src, ast, ["-t", "json", *filtered(text)])
     tree = _load_tree(ast)
     counts = embed_images(tree, posixpath.dirname(main), ZipImages(ctx, inp.path, entries))
     _without_empty_images(tree)
@@ -341,13 +379,18 @@ def _text_to_docx(ctx: ToolContext, inp, reader: str, kind: str, extra: list[str
     return out, [t[key].format(n=v) for key, v in counts.items() if v]
 
 
-def _docx_to_markdown(ctx: ToolContext, src: Path, writer: str, imagenes: str, stem: str) -> tuple[Path, str, list[str]]:
+def _word_filter(target: str) -> list[str]:
+    return [f"--lua-filter={FILTERS / 'word.lua'}", "-M", f"salida={target}"]
+
+
+def _docx_to_markdown(ctx: ToolContext, src: Path, sabor: str, imagenes: str, stem: str) -> tuple[Path, str, list[str]]:
     """docx a Markdown; con imágenes, ZIP con el .md y la carpeta media/ (una vez cada imagen, aunque se use en varios
     sitios), dentro del .md como `data:` (con el mismo tope que las entradas) o fuera."""
     t = NOTES.get(ctx.locale, NOTES["es"])
     media = ctx.work / f"media-{src.stem}"
     ast = src.with_suffix(".json")
-    pandoc(ctx, ["-f", "docx", str(src.name), "-t", "json", f"--extract-media={media.name}", "-o", str(ast.name)])
+    pandoc(ctx, ["-f", "docx", str(src.name), "-t", "json", f"--extract-media={media.name}", "-o", str(ast.name),
+                 *_word_filter(sabor)])
     tree = _load_tree(ast)
     files: dict[Path, str] = {}  # archivo extraído → nombre en el ZIP
     uris: dict[Path, str | None] = {}
@@ -390,7 +433,7 @@ def _docx_to_markdown(ctx: ToolContext, src: Path, writer: str, imagenes: str, s
     _save_tree(ast, tree)
     del tree
     md = ctx.work / f"{src.stem}.md"
-    pandoc(ctx, ["-f", "json", str(ast.name), "-t", writer, "--wrap=none", "-o", str(md.name)])
+    pandoc(ctx, ["-f", "json", str(ast.name), "-t", WRITERS[sabor], "--wrap=none", "-o", str(md.name)])
     notes = [t[key].format(n=v) for key, v in counts.items() if v]
     if not files:
         return md, "md", notes
@@ -407,26 +450,34 @@ def run(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(ctx.inputs), None)
         stem = Path(inp.name).stem or "documento"
         notes: list[str] = []
-        if slug in ("docx-a-odt", "odt-a-docx", "docx-a-html"):
-            ext_in = "odt" if slug == "odt-a-docx" else "docx"
-            src = _office_input(ctx, inp, ext_in, n)
-            if slug == "docx-a-html":
-                out, ext = src.with_suffix(".html"), "html"
-                args = ["-s", "--embed-resources", "--math-method=mathml", "--metadata", f"pagetitle={stem}",
-                        *(["--toc"] if o.indice else [])]
-            else:
-                ext = "docx" if slug == "odt-a-docx" else "odt"
-                out, args = src.with_suffix(f".{ext}"), []
-            pandoc(ctx, ["-f", ext_in, str(src.name), "-o", str(out.name), *args])
-        elif slug == "docx-a-markdown":
+        if slug in ("docx-a-odt", "docx-a-html", "docx-a-markdown"):
             src = _office_input(ctx, inp, "docx", n)
-            out, ext, notes = _docx_to_markdown(ctx, src, WRITERS[o.sabor], o.imagenes, stem)
+            word = word_previo.prepare(src)
+            lang = ["-M", f"lang={word.lang}"] if word.lang else []
+            if slug == "docx-a-markdown":
+                out, ext, notes = _docx_to_markdown(ctx, src, o.sabor, o.imagenes, stem)
+            else:
+                ext = "html" if slug == "docx-a-html" else "odt"
+                out = src.with_suffix(f".{ext}")
+                args = (["-s", "--embed-resources", "--math-method=mathml", "--metadata", f"pagetitle={stem}", *_word_filter("html"),
+                         *(["--toc"] if o.indice else [])] if ext == "html" else _reference(ctx, "odt", n, word.page))
+                pandoc(ctx, ["-f", "docx", str(src.name), "-o", str(out.name), *lang, *args])
+            if word.charts:
+                notes.append(NOTES.get(ctx.locale, NOTES["es"])["charts"].format(n=word.charts))
+        elif slug == "odt-a-docx":
+            src = _office_input(ctx, inp, "odt", n)
+            page, lang = plantilla.odt_page_and_language(src)
+            out, ext = src.with_suffix(".docx"), "docx"
+            pandoc(ctx, ["-f", "odt", str(src.name), "-o", str(out.name), *(["-M", f"lang={lang}"] if lang else []),
+                         *_reference(ctx, "docx", n, page)])
         elif slug in ("markdown-a-docx", "html-a-docx"):
             extra = [*(["--toc"] if o.indice else []), *(["--number-sections"] if getattr(o, "numerar", False) else [])]
             if slug == "markdown-a-docx":
                 out, notes = _text_to_docx(ctx, inp, READERS[o.sabor], "md", extra, n)
             else:
                 out, notes = _text_to_docx(ctx, inp, "html", "html", extra, n)
+            if o.indice:
+                plantilla.fill_toc(out)
             ext = "docx"
         else:  # pragma: no cover - el registro solo apunta aquí estas seis
             raise ToolError(ErrorCode.INVALID_OPTIONS, slug)
