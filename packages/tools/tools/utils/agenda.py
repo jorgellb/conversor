@@ -14,7 +14,6 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from html.parser import HTMLParser
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -23,6 +22,7 @@ from tools.base import ToolContext, derived_name
 from tools.pdf.common import with_batch_zip
 from tools.utils.datos import MAX_DATA_BYTES, _safe_sheet_title, _write_csv, decode, guard_formula, read_csv, table_start, unguard
 from tools.utils.fechas import date_order, parse_date, parse_time, parse_time_range, plain
+from tools.utils.html_texto import html_text
 
 MAX_ITEMS = 100_000
 
@@ -802,47 +802,11 @@ def _text(ev, key: str) -> str:
     return ", ".join(str(v) for v in values).strip()
 
 
-HTML_TAG = re.compile(r"</?(?:a|b|br|div|em|html|html-blob|i|li|ol|p|span|strong|u|ul)(?:\s[^<>]{0,2000})?/?>", re.I)
-
-
-class _HtmlText(HTMLParser):
-    """El texto de una descripción en HTML: un salto por párrafo o línea, un guion por punto de lista y los enlaces con su dirección."""
-
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.out: list[str] = []
-        self.link: tuple[str, int] | None = None
-
-    def handle_starttag(self, tag, attrs):
-        if tag in ("br", "p", "div", "li"):
-            self.out.append("\n" + ("- " if tag == "li" else ""))
-        elif tag == "a":
-            self.link = (dict(attrs).get("href") or "", len(self.out))
-
-    def handle_endtag(self, tag):
-        if tag in ("p", "div", "ul", "ol"):
-            self.out.append("\n")
-        elif tag == "a" and self.link:
-            href, start = self.link
-            text = "".join(self.out[start:]).strip()
-            if href and href.removeprefix("mailto:") not in text and text not in href:
-                self.out.append(f" ({href})")
-            self.link = None
-
-    def handle_data(self, data):
-        self.out.append(data)
 
 
 def _description(ev) -> str:
     """La descripción en texto: Google Calendar la guarda en HTML («<p>Orden del día</p><br>…»)."""
-    text = _text(ev, "DESCRIPTION")
-    if not HTML_TAG.search(text):
-        return text
-    parser = _HtmlText()
-    parser.feed(text)
-    parser.close()
-    lines = [" ".join(line.split()) for line in "".join(parser.out).split("\n")]
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    return html_text(_text(ev, "DESCRIPTION"))
 
 
 def _zone_name(ev, start: datetime) -> str:

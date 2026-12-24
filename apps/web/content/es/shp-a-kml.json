@@ -4,7 +4,7 @@
   "intro": [
     "Shapefile a KML convierte capas Shapefile en KML para verlas en Google Earth o en Google My Maps, sin necesidad de un programa de SIG. Es útil para enseñar a cualquiera una parcela del Catastro, unos límites municipales, una red de caminos o el resultado de un estudio hecho en QGIS o ArcGIS.",
     "Sube la capa en un ZIP con el .shp, el .shx, el .dbf y el .prj. Con GDAL transformamos las coordenadas desde su sistema (UTM, ETRS89, Lambert…) a WGS84, que es el que usa Google Earth, y después escribimos el KML con sus puntos, líneas y polígonos.",
-    "Los atributos de cada elemento se guardan en ExtendedData y aparecen en la ficha del lugar al pulsar sobre él; si hay un campo de nombre (name o nombre), se usa como título. Los polígonos salen con un relleno semitransparente para que se vea el terreno debajo. Si el ZIP tiene varias capas, recibes un KML por capa.",
+    "Los atributos de cada elemento se guardan en ExtendedData y aparecen en la ficha del lugar al pulsar sobre él; si hay un campo de nombre (name, nombre o uno parecido, como NAMEUNIT o MUNICIPIO), se usa como título. Los polígonos salen con un relleno semitransparente para que se vea el terreno debajo. Si el ZIP tiene varias capas, recibes un KML por capa.",
     "GDAL trabaja en un proceso aparte, sin red y con límites de tiempo y memoria; el ZIP se revisa antes de abrirlo. Puedes subir hasta 20 archivos por tanda con cuenta (5 sin ella)."
   ],
   "steps": [
@@ -14,8 +14,8 @@
   ],
   "faq": [
     {
-      "q": "¿Por qué mi capa sale en medio del océano?",
-      "a": "Probablemente faltaba el .prj: sin él las coordenadas se toman como latitud y longitud y, si estaban en UTM, quedan donde no es. Súbela de nuevo con el .prj dentro del ZIP."
+      "q": "¿Por qué me pide el .prj?",
+      "a": "Porque dice en qué sistema están las coordenadas. Sin él se toman como latitud y longitud, y si están en metros (UTM, por ejemplo) no se puede saber dónde cae la capa. Súbela de nuevo con el .prj dentro del ZIP."
     },
     {
       "q": "¿Cuántos elementos admite?",
