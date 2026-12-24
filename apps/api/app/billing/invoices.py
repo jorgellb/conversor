@@ -15,6 +15,8 @@ from __future__ import annotations
 import hashlib
 import io
 from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
@@ -126,6 +128,49 @@ def _eur(cents: int, locale: str) -> str:
     return f"{value.replace('.', ',')} €" if locale == "es" else f"€{value}"
 
 
+FONTS = Path(__file__).with_name("fonts")
+
+
+@lru_cache(maxsize=1)
+def _fonts() -> tuple[str, str]:
+    """Noto Sans, normal y negrita. La Helvetica de reportlab solo tiene las letras de Europa occidental (D-413)."""
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+
+    names = ("NotoSans-Regular", "NotoSans-Bold")
+    for name in names:
+        pdfmetrics.registerFont(TTFont(name, str(FONTS / f"{name}.ttf")))
+    return names
+
+
+def _wrap(value: str, font: str, size: float, width: float) -> list[str]:
+    """Renglones que caben en `width`; una palabra más larga que el renglón (un correo) se parte por donde llegue."""
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    lines, current = [], ""
+    for word in value.split():
+        joined = f"{current} {word}" if current else word
+        if stringWidth(joined, font, size) <= width:
+            current = joined
+            continue
+        if current:
+            lines.append(current)
+        while stringWidth(word, font, size) > width:
+            cut = max(1, next(n for n in range(1, len(word) + 1) if stringWidth(word[:n], font, size) > width) - 1)
+            lines.append(word[:cut])
+            word = word[cut:]
+        current = word
+    return [*lines, current] if current else lines
+
+
+def _party_rows(party: dict) -> list[str]:
+    country = str(party.get("country") or "ES").upper()
+    town = " ".join(str(v) for v in (party.get("postal_code"), party.get("city")) if v)
+    if country != "ES":
+        town = f"{town} ({country})" if town else country
+    return [str(v) for v in (party.get("name"), party.get("tax_id"), party.get("address"), town, party.get("email")) if v]
+
+
 def render_pdf(settings: Settings, inv: Invoice, rectified_number: str | None = None) -> bytes:
     """PDF A4 de la factura con reportlab (BSD): sobrio, con la tabla de conceptos, el desglose y la huella."""
     from reportlab.lib.colors import HexColor
@@ -136,8 +181,9 @@ def render_pdf(settings: Settings, inv: Invoice, rectified_number: str | None = 
     loc = "en" if inv.locale == "en" else "es"
     t = T[loc]
     ink, muted, line = HexColor("#14161a"), HexColor("#5b616b"), HexColor("#d9dce1")
+    regular, bold_font = _fonts()
     buf = io.BytesIO()
-    c = canvas.Canvas(buf, pagesize=A4, pageCompression=1)
+    c = canvas.Canvas(buf, pagesize=A4, pageCompression=1, initialFontName=regular)
     c.setTitle(f"{t[inv.kind]} {inv.number}")
     c.setAuthor(inv.issuer.get("name") or settings.APP_NAME)
     w, h = A4
@@ -145,14 +191,14 @@ def render_pdf(settings: Settings, inv: Invoice, rectified_number: str | None = 
     y = h - 24 * mm
 
     c.setFillColor(ink)
-    c.setFont("Helvetica-Bold", 18)
+    c.setFont(bold_font, 18)
     c.drawString(x0, y, t[inv.kind])
-    c.setFont("Helvetica", 10)
+    c.setFont(regular, 10)
     c.setFillColor(muted)
     c.drawRightString(x1, y + 4, settings.APP_NAME)
     y -= 9 * mm
     c.setFillColor(ink)
-    c.setFont("Helvetica", 9.5)
+    c.setFont(regular, 9.5)
     for label, value in ((t["number"], inv.number), (t["date"], f"{inv.issued_at.astimezone(MADRID):%d/%m/%Y}"),
                          (t["order"], str(inv.order_id))):
         c.setFillColor(muted)
@@ -170,30 +216,31 @@ def render_pdf(settings: Settings, inv: Invoice, rectified_number: str | None = 
         y -= 5 * mm
 
     y -= 5 * mm
-    col = (x1 - x0) / 2
+    gap = 8 * mm
+    col = (x1 - x0 - gap) / 2
+    bottom = y - 34 * mm
     for i, (title, party) in enumerate(((t["issuer"], inv.issuer), (t["buyer"], inv.buyer))):
-        x = x0 + i * col
+        x = x0 + i * (col + gap)
         yy = y
         c.setFillColor(muted)
-        c.setFont("Helvetica-Bold", 8)
+        c.setFont(bold_font, 8)
         c.drawString(x, yy, title.upper())
         yy -= 5 * mm
         c.setFillColor(ink)
-        c.setFont("Helvetica", 9.5)
-        rows = [party.get("name"), party.get("tax_id"), party.get("address"),
-                " ".join(v for v in (party.get("postal_code"), party.get("city")) if v), party.get("email")]
-        for row in rows:
-            if row:
-                c.drawString(x, yy, str(row)[:70])
+        c.setFont(regular, 9.5)
+        for row in _party_rows(party):
+            for text_line in _wrap(row, regular, 9.5, col):
+                c.drawString(x, yy, text_line)
                 yy -= 4.6 * mm
-    y -= 34 * mm
+        bottom = min(bottom, yy - 4 * mm)
+    y = bottom
 
     c.setStrokeColor(line)
     c.setLineWidth(0.6)
     c.line(x0, y, x1, y)
     y -= 5.5 * mm
     c.setFillColor(muted)
-    c.setFont("Helvetica-Bold", 8)
+    c.setFont(bold_font, 8)
     c.drawString(x0, y, t["concept"].upper())
     c.drawRightString(x1 - 66 * mm, y, t["qty"].upper())
     c.drawRightString(x1 - 25 * mm, y, t["base"].upper())
@@ -201,13 +248,15 @@ def render_pdf(settings: Settings, inv: Invoice, rectified_number: str | None = 
     y -= 3 * mm
     c.line(x0, y, x1, y)
     c.setFillColor(ink)
-    c.setFont("Helvetica", 9.5)
+    c.setFont(regular, 9.5)
     for item in inv.lines:
         y -= 6 * mm
-        c.drawString(x0, y, str(item["description"])[:70])
         c.drawRightString(x1 - 66 * mm, y, str(item.get("quantity", 1)))
         c.drawRightString(x1 - 25 * mm, y, _eur(item["base_cents"], loc))
         c.drawRightString(x1, y, _eur(item["total_cents"], loc))
+        for n, text_line in enumerate(_wrap(str(item["description"]), regular, 9.5, x1 - x0 - 80 * mm)):
+            y -= 4.6 * mm if n else 0
+            c.drawString(x0, y, text_line)
     y -= 4 * mm
     c.line(x0, y, x1, y)
 
@@ -215,13 +264,13 @@ def render_pdf(settings: Settings, inv: Invoice, rectified_number: str | None = 
     y -= 7 * mm
     for label, cents, bold in ((t["base"], inv.base_cents, False), (f"{t['vat']} ({rate})", inv.vat_cents, False),
                                (t["total"], inv.total_cents, True)):
-        c.setFont("Helvetica-Bold" if bold else "Helvetica", 11 if bold else 9.5)
+        c.setFont(bold_font if bold else regular, 11 if bold else 9.5)
         c.setFillColor(ink if bold else muted)
         c.drawRightString(x1 - 30 * mm, y, label)
         c.setFillColor(ink)
         c.drawRightString(x1, y, _eur(cents, loc))
         y -= 6 * mm
-    c.setFont("Helvetica", 9)
+    c.setFont(regular, 9)
     c.setFillColor(muted)
     c.drawString(x0, y + 6 * mm, t["paid"])
 
@@ -237,13 +286,15 @@ def render_pdf(settings: Settings, inv: Invoice, rectified_number: str | None = 
         d = Drawing(size, size, transform=[size / (bx1 - bx0), 0, 0, size / (by1 - by0), 0, 0])
         d.add(widget)
         renderPDF.draw(d, c, x0, 34 * mm)
-        c.setFont("Helvetica", 7.5)
+        c.setFont(regular, 7.5)
         c.drawString(x0, 31 * mm, t["qr"])
 
-    c.setFont("Helvetica", 7)
+    c.setFont(regular, 7)
     c.setFillColor(muted)
     c.drawString(x0, 22 * mm, f"{t['hash']}: {inv.record_hash}")
-    c.drawString(x0, 18 * mm, f"{inv.issuer.get('name', '')} · {inv.issuer.get('tax_id', '')} · {inv.issuer.get('address', '')}"[:150])
+    footer = " · ".join(str(inv.issuer[k]) for k in ("name", "tax_id", "address") if inv.issuer.get(k))
+    for n, text_line in enumerate(_wrap(footer, regular, 7, x1 - x0)):
+        c.drawString(x0, 18 * mm - n * 3.4 * mm, text_line)
     c.showPage()
     c.save()
     return buf.getvalue()
