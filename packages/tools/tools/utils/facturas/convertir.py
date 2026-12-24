@@ -6,7 +6,8 @@ Dos etapas:
    su XSD oficial (7.14: Facturae con los de facturae.gob.es; UBL 2.1 y CII D16B con los de la configuración de KoSIT),
    imprime la representación (`representar`) con el Chromium de `gotenberg` (sin red) y, en la salida «PDF/A-3», pide
    PDF/A-3b e incrusta el XML original con pikepdf, sin cambiar un byte, como archivo asociado del documento (`/AF`,
-   relación `Source`, tipo MIME y fecha). Comprueba que el adjunto es idéntico al original.
+   relación `Source`, tipo MIME y fecha). Comprueba que el adjunto es idéntico al original. Los anexos que trae el XML
+   (partes de horas, albaranes) van también como adjuntos del PDF, con la relación `Supplement` (D-396).
 2. `ocr` (`workerocr`, el único con veraPDF): valida el PDF/A-3b y dice el resultado en la nota; si no cumple, entrega
    también el informe de veraPDF. La salida «PDF simple» termina en la primera etapa.
 
@@ -28,16 +29,19 @@ from tools.utils.facturas.validar import spec_label
 
 STAGE = "verapdf"
 MANIFEST = "facturas.json"
+MAX_EXTRA_BYTES = 25 * 1024 * 1024  # anexos incrustados, entre todos
 SYNTAX_OF = {"facturae-a-pdf": "facturae", "ubl-a-pdf": "ubl", "cii-a-pdf": "cii"}
 # Lo que corta un archivo; los fallos del motor (Gotenberg caído, que se reintenta) siguen parando la tarea entera.
 PER_FILE = (ErrorCode.CORRUPT_FILE, ErrorCode.UNSUPPORTED_FORMAT, ErrorCode.LIMIT_EXCEEDED, ErrorCode.INVALID_OPTIONS)
 TEXTS = {
     "es": {"check": "Comprobando el PDF/A-3 con veraPDF…", "embedded": "PDF/A-3 con el XML original incrustado sin cambios ({name}).",
+           "attached": "También lleva los anexos de la factura: {names}.", "attached_desc": "Anexo de la factura",
            "simple": "PDF sin el XML incrustado.", "zip": "facturas-pdf.zip", "desc": "Factura electrónica original",
            "failed": "no-convertidas.txt", "failed_head": "Archivos que no se han convertido:",
            "failed_note": "{n} archivo(s) no se han convertido: mira el motivo en este archivo.",
            "unchecked": "No se ha podido comprobar con veraPDF.", "xsd": "La factura no cumple el esquema oficial de {syntax}: {first}"},
     "en": {"check": "Checking the PDF/A-3 with veraPDF…", "embedded": "PDF/A-3 with the original XML embedded unchanged ({name}).",
+           "attached": "It also carries the documents attached to the invoice: {names}.", "attached_desc": "Invoice attachment",
            "simple": "PDF without the embedded XML.", "zip": "invoices-pdf.zip", "desc": "Original e-invoice",
            "failed": "not-converted.txt", "failed_head": "Files that were not converted:",
            "failed_note": "{n} file(s) were not converted: see why in this file.",
@@ -50,28 +54,50 @@ def _texts(ctx: ToolContext) -> dict[str, str]:
     return TEXTS.get(ctx.locale, TEXTS["es"])
 
 
-def embed(pdf_path: Path, xml: bytes, name: str, description: str = "Factura electrónica original") -> None:
+def _supplements(attachments: list[tuple[str, str, bytes]], taken: str) -> list[tuple[str, str, bytes]]:
+    """Los anexos que se incrustan: de los tipos que admite EN 16931 y los de Facturae, sin repetir nombre y con un tope.
+    Los demás siguen dentro del XML."""
+    mimes = {ext: mime for mime, ext in reversed(lectura.MIME_EXT.items())}
+    names, out, left = {taken.lower()}, [], MAX_EXTRA_BYTES
+    for name, mime, content in attachments:
+        ext = Path(name).suffix.lower().lstrip(".").replace("jpeg", "jpg").replace("tiff", "tif")
+        if ext not in mimes or len(content) > left:
+            continue
+        base, k = Path(name), 2
+        while name.lower() in names:
+            name, k = f"{base.stem}-{k}{base.suffix}", k + 1
+        names.add(name.lower())
+        left -= len(content)
+        out.append((name, mime if "/" in mime else mimes[ext], content))
+    return out
+
+
+def embed(pdf_path: Path, xml: bytes, name: str, description: str = "Factura electrónica original",
+          attachments: list[tuple[str, str, bytes]] | None = None, attachment_description: str = "Anexo de la factura") -> list[str]:
     """XML original como archivo asociado del documento (PDF/A-3, ISO 19005-3 6.8): /AF del catálogo, AFRelationship
-    Source, Subtype con su tipo MIME y fecha de modificación. Después se lee de vuelta y se compara byte a byte."""
+    Source, Subtype con su tipo MIME y fecha de modificación. Después se lee de vuelta y se compara byte a byte.
+    Devuelve los nombres de los anexos que han entrado también."""
     import pikepdf
 
     stamp = datetime.now(timezone.utc).strftime("D:%Y%m%d%H%M%SZ")
+    extra = _supplements(attachments or [], name)
+    files = [(name, "application/xml", xml, description, pikepdf.Name.Source)]
+    files += [(n, mime, content, attachment_description, pikepdf.Name.Supplement) for n, mime, content in extra]
     with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
-        spec = pikepdf.AttachedFileSpec(pdf, xml, filename=name, description=description,
-                                        mime_type="application/xml", creation_date=stamp, mod_date=stamp,
-                                        relationship=pikepdf.Name.Source)
-        pdf.attachments[name] = spec
-        filespec = pdf.attachments[name].obj
         af = pdf.Root.get("/AF")
         if not isinstance(af, pikepdf.Array):
             af = pikepdf.Array()
-        af.append(filespec)
+        for filename, mime, content, text, relationship in files:
+            pdf.attachments[filename] = pikepdf.AttachedFileSpec(pdf, content, filename=filename, description=text, mime_type=mime,
+                                                                 creation_date=stamp, mod_date=stamp, relationship=relationship)
+            af.append(pdf.attachments[filename].obj)
         pdf.Root.AF = af
         pdf.save(pdf_path)
     with pikepdf.open(pdf_path) as pdf:
         stored = pdf.attachments[name].get_file().read_bytes()
     if hashlib.sha256(stored).digest() != hashlib.sha256(xml).digest():
         raise ToolError(ErrorCode.ENGINE_FAILED, "xml_changed")
+    return [n for n, _mime, _content in extra]
 
 
 def _pdf(ctx: ToolContext, html_text: str, pdfa: bool, n: int) -> Path:
@@ -138,14 +164,17 @@ def _utils_stage(ctx: ToolContext) -> list[dict]:
                 raise
             failed.append((inp.name, err))
             continue
-        detail = representar.detail_of(root, inv)
+        details = representar.details_of(root, inv)
+        attachments = representar.attachments_of(root, inv) if pdfa else []
         del root
-        lang = representar.language_of(detail, ctx.locale, o.idioma)
+        lang = representar.language_of(details[0], ctx.locale, o.idioma)
         name = Path(inp.name).name if inp.name.lower().endswith(".xml") else f"{Path(inp.name).stem}.xml"
-        pdf = _pdf(ctx, representar.render(detail, lang, spec_label(inv), name), pdfa, n)
-        warnings = representar.warnings(detail, lang)
+        pdf = _pdf(ctx, representar.render(details, lang, spec_label(inv), name), pdfa, n)
+        warnings = representar.warnings(details, lang)
         if pdfa:
-            embed(pdf, data, name, t["desc"])
+            carried = embed(pdf, data, name, t["desc"], attachments, t["attached_desc"])
+            if carried:
+                warnings.insert(0, t["attached"].format(names=", ".join(carried[:5]) + ("…" if len(carried) > 5 else "")))
             manifest.append({"n": n, "name": inp.name, "xml": name, "warnings": warnings})
         else:
             plain.append((n, inp.name, " ".join([t["simple"], *warnings])))

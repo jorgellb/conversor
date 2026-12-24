@@ -117,8 +117,8 @@ def test_representation_content_language_and_escaping(make_ctx, tmp_path):
     _first_stage(make_ctx, "ubl-a-pdf", [_file(tmp_path, "f.xml", hostile)])
     page = _html_sent(route)
     assert "<script>" not in page and "&lt;script&gt;" in page
-    assert "Factura" in page and "Importe a pagar" in page and "2002.55 EUR" in page and "Licencia anual del portal" in page
-    assert "ES9121000418450200051332" in page and "Desglose de impuestos" in page
+    assert "Factura" in page and "Importe a pagar" in page and "2002,55\u00a0€" in page and "Licencia anual del portal" in page
+    assert "ES91 2100 0418 4502 0005 1332" in page and "Desglose de impuestos" in page
     _first_stage(make_ctx, "ubl-a-pdf", [_file(tmp_path, "g.xml", facturas.ubl_invoice())], {"idioma": "en"})
     assert '<html lang="en">' in _html_sent(route) and "Amount due" in _html_sent(route)
     # Facturae declara su idioma: con «el de la factura» manda el de la factura aunque la página esté en inglés.
@@ -203,7 +203,7 @@ def test_facturae_irpf_is_not_taken_for_vat_and_withholdings_are_shown():
     assert d.withheld == [{"categoria": "04", "tipo": "15.00", "base": "1655.00", "cuota": "248.25"}]
     assert d.withheld_total == "248.25"
     page = representar.render(d, "es", "Facturae 3.2.2", "f.xml")
-    assert "<h2>Retenciones</h2>" in page and "<th>Retenciones</th><td class=\"r\">248.25 EUR</td>" in page
+    assert "<h2>Retenciones</h2>" in page and "<th>Retenciones</th><td class=\"r\">-248,25\u00a0€</td>" in page
     assert "Retenciones" not in representar.render(representar.detail(facturas.facturae()), "es", "", "f.xml")  # 0.00 no se enseña
 
 
@@ -232,23 +232,30 @@ def test_facturae_parties_ignore_administrative_centres_and_join_surnames():
     assert d.buyer.name == "Cliente Pruebas SA" and "Plaza Oficina 9" not in d.buyer.address
 
 
-def test_truncated_lines_and_facturae_batch_are_said():
+def test_truncated_lines_and_facturae_batches(monkeypatch):
     import re
 
     from lxml import etree
 
-    from tools.utils.facturas import representar
+    from tools.utils.facturas import lectura, representar
 
     base = facturas.ubl_invoice()
     line = re.search(rb"<cac:InvoiceLine>.*?</cac:InvoiceLine>", base, re.S).group(0)
-    many = base.replace(line, line * 600, 1)  # 2 líneas de muestra: 600 copias de la primera + la segunda = 601
+    many = base.replace(line, line * 2100, 1)  # 2 líneas de muestra: 2100 copias de la primera + la segunda = 2101
     d = representar.detail(many)
-    assert len(d.lines) == 500 and representar.warnings(d, "es") == ["Se muestran 500 de 601 líneas; el XML incrustado las tiene todas."]
+    assert len(d.lines) == 2000 and representar.warnings(d, "es") == ["Se muestran 2000 de 2101 líneas; el XML original las tiene todas."]
     root = _facturae_tree(facturas.facturae())
     invoices = root.find("Invoices")
-    invoices.append(etree.fromstring(etree.tostring(invoices.find("Invoice"))))
-    d = representar.detail(etree.tostring(root))
-    assert representar.warnings(d, "en") == ["This file contains 2 invoices; the first one is represented."]
+    second = etree.fromstring(etree.tostring(invoices.find("Invoice")))
+    second.find("InvoiceHeader/InvoiceNumber").text = "43"
+    invoices.append(second)
+    all_ = representar.details_of(*lectura.read_invoice(etree.tostring(root)))
+    assert [d.number for d in all_] == ["F202642", "F202643"] and representar.warnings(all_, "en") == []
+    page = representar.render(all_, "es", "Facturae 3.2.2", "lote.xml")
+    assert page.count("<section>") == 2 and "F202643" in page  # antes solo se representaba la primera
+    monkeypatch.setattr("tools.utils.facturas.detalle.MAX_INVOICES", 1)
+    all_ = representar.details_of(*lectura.read_invoice(etree.tostring(root)))
+    assert representar.warnings(all_, "en") == ["This file contains 2 invoices; the first 1 are represented."]
 
 
 @respx.mock
@@ -301,3 +308,149 @@ def test_verapdf_failure_still_delivers_the_pdf_and_a_failed_check_brings_the_re
     out = run("factura-electronica-a-pdf", ctx)
     assert out[0]["note"].startswith("PDF/A-3 con el XML original") and "No cumple" in out[0]["note"]
     assert any(o["name"].endswith(".html") for o in out)
+
+
+# --- Lo que la representación enseña y cómo lo escribe (D-396) --------------------------------------------------------
+
+
+def _text(page: str) -> str:
+    import html
+    import re
+
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<style.*?</style>", "", page, flags=re.S)))).replace("\u00a0", " ")
+
+
+def _page(data: bytes, lang: str = "es") -> str:
+    from tools.utils.facturas import lectura, representar
+
+    return _text(representar.render(representar.details_of(*lectura.read_invoice(data)), lang, "", "f.xml"))
+
+
+@pytest.mark.parametrize(("raw", "es", "en"), [
+    ("1200.000000", "1200,00", "1,200.00"), ("12345.6", "12.345,60", "12,345.60"), ("-1234567.891", "-1.234.567,891", "-1,234,567.891"),
+    ("0.30000000000000004", "0,30", "0.30"), ("-0.00", "0,00", "0.00"), ("1E2", "100,00", "100.00"), ("0.00880", "0,0088", "0.0088"),
+    ("1E400000000", "1E400000000", "1E400000000"), ("NaN", "NaN", "NaN"), ("dos", "dos", "dos"), ("", "", ""),
+])
+def test_amounts_are_written_as_in_each_language_without_losing_digits(raw, es, en):
+    from tools.utils.facturas.representar import number
+
+    assert (number(raw, "es"), number(raw, "en")) == (es, en)
+
+
+def test_dates_ibans_money_and_payment_discounts():
+    from tools.utils.facturas import representar as r
+
+    assert (r.day("2026-12-24", "es"), r.day("2026-12-24+01:00", "en"), r.day("20 de mayo", "es"), r.day("2026-99-01", "es")) == (
+        "24/12/2026", "24 Dec 2026", "20 de mayo", "2026-99-01")
+    assert r.iban("ES9121000418450200051332") == "ES91 2100 0418 4502 0005 1332" and r.iban("0049 1500") == "0049 1500"
+    assert (r.money("-5", "EUR", "en"), r.money("5", "CHF", "en"), r.money("5", "CHF", "es")) == ("-€5.00", "CHF\u00a05.00", "5,00\u00a0CHF")
+    d = r.detail(facturas.ubl_invoice())
+    d.payment_terms = "#SKONTO#TAGE=14#PROZENT=2.00#\n#VERZUG#TAGE=30#PROZENT=5.00#"
+    page = _text(r.render(d, "es", "", "f.xml"))
+    assert "2 % de descuento si se paga en 14 días" in page and "5 % de recargo por demora a partir de 30 días" in page and "SKONTO" not in page
+
+
+def test_codes_are_shown_by_name():
+    for data in (facturas.ubl_invoice(), facturas.cii_invoice(), facturas.facturae()):
+        page = _page(data)
+        assert "IVA 21 %" in page and "10 ud." in page and "España" in page, data[:80]
+        assert "C62" not in page and "ESP" not in page
+    assert "VAT 21%" in _page(facturas.ubl_invoice(), "en") and "10 unit" in _page(facturas.ubl_invoice(), "en")
+
+
+UBL_LINE = b"""<cac:InvoiceLine><cbc:ID>7</cbc:ID><cbc:Note>Entregado en mano</cbc:Note><cbc:InvoicedQuantity unitCode="KGM">250</cbc:InvoicedQuantity>
+<cbc:LineExtensionAmount currencyID="EUR">45.00</cbc:LineExtensionAmount>
+<cac:InvoicePeriod><cbc:StartDate>2026-11-01</cbc:StartDate><cbc:EndDate>2026-11-30</cbc:EndDate></cac:InvoicePeriod>
+<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator><cbc:AllowanceChargeReason>Cliente fiel</cbc:AllowanceChargeReason>
+<cbc:MultiplierFactorNumeric>10</cbc:MultiplierFactorNumeric><cbc:Amount currencyID="EUR">5.00</cbc:Amount><cbc:BaseAmount currencyID="EUR">50.00</cbc:BaseAmount></cac:AllowanceCharge>
+<cac:Item><cbc:Description>Calibre 8, lavada</cbc:Description><cbc:Name>Grava</cbc:Name><cac:SellersItemIdentification><cbc:ID>GR-8</cbc:ID></cac:SellersItemIdentification>
+<cac:ClassifiedTaxCategory><cbc:ID>E</cbc:ID><cbc:Percent>0</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item>
+<cac:Price><cbc:PriceAmount currencyID="EUR">20.00</cbc:PriceAmount><cbc:BaseQuantity unitCode="KGM">100</cbc:BaseQuantity></cac:Price></cac:InvoiceLine>"""
+
+
+def test_a_ubl_line_says_its_discount_price_base_period_and_notes():
+    import re
+
+    base = facturas.ubl_invoice()
+    first = re.search(rb"<cac:InvoiceLine>.*?</cac:InvoiceLine>", base, re.S).group(0)
+    page = _page(base.replace(first, UBL_LINE, 1))
+    for text in ("250 kg", "20,00 por 100 kg", "Exenta de IVA", "Calibre 8, lavada", "Entregado en mano", "Ref.: GR-8",
+                 "Periodo: del 01/11/2026 al 30/11/2026", "Descuento: Cliente fiel (10 % de 50,00 €), -5,00 €"):
+        assert text in page, text
+
+
+def test_ubl_sublines_and_accounting_currency():
+    from tools.utils.facturas import representar
+
+    base = facturas.ubl_invoice()
+    sub = UBL_LINE.replace(b"InvoiceLine>", b"SubInvoiceLine>").replace(b"Grava", b"Arena")
+    page = representar.render(representar.detail(base.replace(b"</cac:InvoiceLine>", sub + b"</cac:InvoiceLine>", 1)), "es", "", "f.xml")
+    assert "Arena" in page and "padding-left:5mm" in page
+    other = b'<cac:TaxTotal><cbc:TaxAmount currencyID="SEK">4000.00</cbc:TaxAmount></cac:TaxTotal>'
+    page = _page(base.replace(b"<cac:TaxTotal>", other + b"<cac:TaxTotal>", 1))
+    assert "Impuestos en SEK 4000,00 SEK" in page and "Impuestos 347,55 €" in page  # y no 4000 € de impuestos
+
+
+def _full_facturae() -> bytes:
+    """Una Facturae para la Administración con lo que traen las de verdad; cumple el XSD (se comprueba en su prueba)."""
+    from lxml import etree
+
+    root = _facturae_tree(facturas.facturae())
+    invoice, buyer = root.find("Invoices/Invoice"), root.find("Parties/BuyerParty")
+    address = [_el("Address", "Plaza Nueva 1"), _el("PostCode", "41001"), _el("Town", "Sevilla"), _el("Province", "Sevilla"), _el("CountryCode", "ESP")]
+    centres = [_el("AdministrativeCentre", None, _el("CentreCode", "L01410917"), _el("RoleTypeCode", role), _el("Name", name),
+                   _el("AddressInSpain", None, *[_el(a.tag, a.text) for a in address])) for role, name in (("01", "Intervención"), ("02", "Alcaldía"))]
+    buyer.find("LegalEntity").addprevious(_el("AdministrativeCentres", None, *centres))
+    line = invoice.find("Items/InvoiceLine")
+    line.find("TotalCost").addnext(_el("DiscountsAndRebates", None, _el("Discount", None, _el("DiscountReason", "Cliente habitual"),
+                                                                     _el("DiscountRate", "10.0000"), _el("DiscountAmount", "120.000000"))))
+    line.find("GrossAmount").text = "1080.000000"
+    line.append(_el("ArticleCode", "LIC-01"))
+    tax = invoice.find("TaxesOutputs/Tax")
+    tax.extend([_el("EquivalenceSurcharge", "5.20"), _el("EquivalenceSurchargeAmount", None, _el("TotalAmount", "79.82"))])
+    plan = invoice.find("PaymentDetails")
+    later = etree.fromstring(etree.tostring(plan.find("Installment")))
+    later.find("InstallmentDueDate").text = "2027-02-28"
+    plan.append(later)
+    attached = _el("Attachment", None, _el("AttachmentCompressionAlgorithm", "NONE"), _el("AttachmentFormat", "pdf"), _el("AttachmentEncoding", "BASE64"),
+                   _el("AttachmentDescription", "Parte de horas"), _el("AttachmentData", "JVBERi0xLjQK"))
+    legal = _el("LegalLiterals", None, _el("LegalReference", "Recargo de equivalencia: art. 154 de la Ley 37/1992."))
+    plan.addnext(legal)
+    legal.addnext(_el("AdditionalData", None, _el("RelatedDocuments", None, attached)))
+    return etree.tostring(root, xml_declaration=True, encoding="UTF-8")
+
+
+def test_a_facturae_shows_dir3_surcharge_discounts_every_due_date_and_legal_mentions():
+    page = _page(_full_facturae())
+    for text in ("Oficina contable: L01410917 · Intervención", "Órgano gestor: L01410917 · Alcaldía", "Recargo de equivalencia 5,2 % 1655,00 € 79,82 €",
+                 "Descuento: Cliente habitual (10 %), -120,00 €", "1080,00", "Ref.: LIC-01", "28/02/2027", "Transferencia",
+                 "Recargo de equivalencia: art. 154 de la Ley 37/1992.", "anexo-1.pdf · Parte de horas"):
+        assert text in page, text
+
+
+@respx.mock
+def test_the_attachments_of_the_invoice_travel_in_the_pdfa3_and_not_in_the_plain_pdf(make_ctx, tmp_path, fake_verapdf):
+    _gotenberg()
+    data = _full_facturae()
+    ctx, step = _first_stage(make_ctx, "facturae-a-pdf", [_file(tmp_path, "f.xml", data)])  # pasa también el XSD oficial
+    with pikepdf.open(ctx.store.job_dir(ctx.job_id) / "stage" / "0.pdf") as pdf:
+        assert pdf.attachments["anexo-1.pdf"].get_file().read_bytes() == b"%PDF-1.4\n" and pdf.attachments["f.xml"].get_file().read_bytes() == data
+        assert [str(f.AFRelationship) for f in pdf.Root.AF] == ["/Source", "/Supplement"]
+        assert pdf.attachments["anexo-1.pdf"].obj.EF.F.Subtype == pikepdf.Name("/application/pdf")
+    ctx.stage = step.stage
+    assert "También lleva los anexos de la factura: anexo-1.pdf." in run("facturae-a-pdf", ctx)[0]["note"]
+    out = run("facturae-a-pdf", make_ctx("facturae-a-pdf", [_file(tmp_path, "g.xml", data)], {"salida": "pdf"}))
+    with pikepdf.open(out[0]["path"]) as pdf:
+        assert not pdf.attachments
+
+
+def test_only_ordinary_documents_are_attached_and_names_do_not_clash():
+    from tools.utils.facturas import convertir
+
+    files = [("../a.pdf", "application/pdf", b"1"), ("factura.XML", "text/xml", b"2"), ("a.pdf", "", b"3"), ("virus.exe", "application/pdf", b"4"),
+             ("enorme.png", "image/png", b"0" * (convertir.MAX_EXTRA_BYTES + 1))]
+    from tools.utils.facturas.lectura import attachment_name
+
+    kept = convertir._supplements([(attachment_name(n, m), m, c) for n, m, c in files], "factura.xml")
+    assert kept == [("a.pdf", "application/pdf", b"1"), ("factura-2.XML", "text/xml", b"2"), ("a-2.pdf", "application/pdf", b"3")]
+
