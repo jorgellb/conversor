@@ -407,7 +407,8 @@ def matches(detected: Detected | None, declared_ext: str, accepted: tuple[str, .
     # Cómics (muchos CBR son ZIP renombrados), iWork y Kindle: la extensión declarada decide dentro del grupo.
     if detected.ext in ("zip", "rar") and declared in ZIP_ALIASES and declared in accepted_n:
         return detected.ext == "zip" or declared == "cbr"
-    if detected.ext == "iwork" and declared in IWORK and declared in accepted_n:
+    # Un documento de iWork guardado como paquete es un ZIP con el contenido en `Index.zip`, a veces dentro de una carpeta.
+    if detected.ext in ("iwork", "zip") and declared in IWORK and declared in accepted_n:
         return True
     if detected.ext == "mobi" and declared in MOBI and declared in accepted_n:
         return True

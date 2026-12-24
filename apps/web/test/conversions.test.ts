@@ -61,6 +61,7 @@ describe("convertir-archivo: rutas desde el registro (7.22)", () => {
     expect(formatName("docx")).toBe("Word (DOCX)");
     expect(formatName("webp")).toBe("WEBP");
     expect(routeKind("iwork", "pages")).toBe("pages");
+    expect(routeKind("zip", "key")).toBe("key"); // guardado como paquete (D-406)
     expect(routeKind("zip", "cbz")).toBe("cbz");
     expect(routeKind("zip", "mxl")).toBe("mxl");
     expect(routeKind("zip", "udf")).toBe("udf");

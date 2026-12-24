@@ -8,12 +8,11 @@ from pathlib import Path
 from defusedxml import ElementTree as SafeET
 
 from core.errors import ErrorCode, ToolError
-from tools.base import ToolContext, derived_name
+from tools.base import InputFile, ToolContext, derived_name
 from tools.office import gotenberg
 from tools.office.anyto import to_pdf
 from tools.paginas import join
-from tools.office.office_a_pdf import run as office_run
-from tools.office.office_a_pdf import select_pages
+from tools.office.office_a_pdf import convert_office, select_pages
 from tools.pdf.common import with_batch_zip
 
 UNIT_MM = {"mm": 1.0, "cm": 10.0, "in": 25.4, "pt": 25.4 / 72, "pc": 25.4 / 6, "px": 25.4 / 96, "": 25.4 / 96}
@@ -82,6 +81,10 @@ PARTIAL_NOTE = {
 }
 
 
+OWN_NOTE = {
+    "es": "Es el PDF que la aplicación de Apple guardó dentro del documento, así que se ve como en ella.",
+    "en": "This is the PDF that Apple's app saved inside the document, so it looks as it does there.",
+}
 BLANK_NOTE = {
     "es": "Sin nada dibujado, porque LibreOffice no ha sabido leerlo o porque ya estaba vacío: {pages}.",
     "en": "Nothing is drawn, because LibreOffice could not read it or because it was already empty: {pages}.",
@@ -108,20 +111,39 @@ def blank_pages(path: Path) -> tuple[list[int], int]:
 
 def run_partial(ctx: ToolContext) -> list[dict]:
     """pages, keynote, numbers, visio y publisher a PDF con LibreOffice, avisando de la calidad (7.3)."""
-    outputs = office_run(ctx)
-    for o in outputs:
-        if str(o["name"]).endswith(".zip"):
-            continue
-        blank, total = blank_pages(Path(o["path"]))
-        if len(blank) == total and len(ctx.inputs) == 1:
-            raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "nothing_drawn")
-        notes = [PARTIAL_NOTE.get(ctx.locale, PARTIAL_NOTE["es"])]
-        if blank:
-            pages = ", ".join(map(str, blank[:12])) + ("…" if len(blank) > 12 else "")
-            label = ("página " if len(blank) == 1 else "páginas ") if ctx.locale == "es" else ("page " if len(blank) == 1 else "pages ")
-            notes.append(BLANK_NOTE.get(ctx.locale, BLANK_NOTE["es"]).format(pages=label + pages))
-        o["note"] = " ".join(notes)
-    return outputs
+    outputs = []
+    for n, inp in enumerate(ctx.inputs):
+        ctx.report(n / len(ctx.inputs), None)
+        outputs.append(_partial(ctx, inp))
+    return with_batch_zip(ctx, outputs, "documentos-pdf.zip")
+
+
+def _partial(ctx: ToolContext, inp: InputFile) -> dict:
+    from tools.office import iwork
+
+    ext = (inp.ext or Path(inp.name).suffix.lstrip(".")).lower()
+    name = derived_name(inp.name, "", "pdf")
+    # Las opciones que cambian el dibujo solo las sabe aplicar LibreOffice.
+    asked = any(getattr(ctx.options, flag, False) for flag in ("hoja_una_pagina", "diapositivas_ocultas", "paginas_notas", "comentarios_margen"))
+    own = iwork.own_pdf(inp.path) if ext in iwork.EXTENSIONS and ctx.options.formato == "pdf" and not asked else None
+    if own:
+        dst = ctx.output(name)
+        dst.write_bytes(own)
+        select_pages(dst, ctx.options.paginas, ctx.plan.pdf_pages)
+        return {"path": str(dst), "name": name, "note": OWN_NOTE.get(ctx.locale, OWN_NOTE["es"])}
+    try:
+        dst = convert_office(ctx, inp.path, inp.name, ext)
+    except ToolError as exc:
+        raise iwork.explained(inp.path, exc) if ext in iwork.EXTENSIONS else exc
+    blank, total = blank_pages(dst)
+    if len(blank) == total and len(ctx.inputs) == 1:
+        raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "nothing_drawn")
+    notes = [PARTIAL_NOTE.get(ctx.locale, PARTIAL_NOTE["es"])]
+    if blank:
+        pages = ", ".join(map(str, blank[:12])) + ("…" if len(blank) > 12 else "")
+        label = ("página " if len(blank) == 1 else "páginas ") if ctx.locale == "es" else ("page " if len(blank) == 1 else "pages ")
+        notes.append(BLANK_NOTE.get(ctx.locale, BLANK_NOTE["es"]).format(pages=label + pages))
+    return {"path": str(dst), "name": name, "note": " ".join(notes)}
 
 
 # --- solicitud-de-empleo-pdf ----------------------------------------------------------------------------------------
