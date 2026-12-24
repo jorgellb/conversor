@@ -3,9 +3,9 @@
   "reviewed": false,
   "intro": [
     "PNG to SVG traces logos, icons, illustrations and drawings: it turns the pixels of the image into shaped paths that can be scaled to any size without looking blurry or pixelated. The resulting SVG is ready to print a logo large, cut it in vinyl or with a laser, edit it in Inkscape or Illustrator or put it on a website at a small file size.",
-    "Tracing runs on our server with vtracer, an open-source vectoriser that groups pixels of similar colour and draws each area as a filled shape, stacked one on top of another. The best results come from images with flat colours and crisp edges; a photo can be traced too, but it will produce a huge number of paths and a poster-like look.",
-    "Under “Colours” you choose between keeping the colours or switching to black and white, which applies a threshold to the brightness and produces a single-colour SVG, ideal for stamps, signatures, silhouettes or cutting templates; the transparent areas of the PNG then count as a white background. High “Detail” keeps small shapes and colour nuances, while low ignores specks of up to 10 pixels and merges nearby colours for a cleaner, lighter result.",
-    "Under “More options” you choose the path type: smooth curves, straight-sided polygons that suit geometric drawings, or pixels, which keeps the blocky look of pixel art. Images larger than 2000 pixels on the longest side are scaled down before tracing, because more resolution only adds paths, and we tell you so. With several PNGs you get one SVG per image and a ZIP with all of them."
+    "Tracing runs on our server with vtracer, an open-source vectoriser. In a drawing with flat colours we first work out which inks it really has, so that every shape comes out in its exact colour with no halos around the edges, and so do lines a single pixel wide. Transparent areas stay transparent, and soft shadows and translucent areas are kept. A photo can be traced too, but it comes out as a poster made of a huge number of shapes, not a faithful copy, and we tell you so.",
+    "Under “Colours” you choose between keeping the colours or switching to black and white, which separates the ink from the paper and produces a single-colour SVG on a transparent background, ideal for stamps, signatures, silhouettes or cutting templates. The threshold adapts to each image, so faint pencil or a light-coloured logo come out too; if the drawing is white on a transparent background, you get its outline shape in black. High “Detail” keeps the smallest shapes, while low removes the specks of a scan, up to 10 pixels in a large image, and merges the nearby colours of a photo.",
+    "Under “More options” you choose the path type: smooth curves, straight-sided polygons that suit geometric drawings, or pixels, which keeps the blocky look of pixel art. The SVG has the same size as the image and adapts to the space where you place it. Very large images are traced from a smaller version (2600 pixels on the longest side in colour, 4000 in black and white and between 1000 and 1600 for a photo), because more resolution only adds paths, and we tell you so. With several PNGs you get one SVG per image and a ZIP with all of them."
   ],
   "steps": [
     "Upload one or more PNGs.",
@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "The SVG has blotches or too many paths, what can I do?",
-      "a": "Lower the detail to “Low”, which removes specks and merges similar colours. If the logo has a single colour, the black and white option gives the cleanest result."
+      "a": "Lower the detail to “Low”, which removes the specks and, in a photo, merges similar colours. If the logo has a single colour, the black and white option gives the cleanest result."
     },
     {
       "q": "Is text recovered as editable text?",

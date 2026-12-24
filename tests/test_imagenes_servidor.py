@@ -213,13 +213,13 @@ def test_png_and_jpg_to_svg_with_vtracer(make_ctx, tmp_path):
     assert svg.lstrip().startswith("<?xml") and "<svg" in svg and "<path" in svg
     assert "#C81414" in svg.upper()
     jpg = tmp_path / "foto.jpg"
-    two_colours(3000, 1000).save(jpg, quality=90)
+    two_colours(6000, 2000).save(jpg, quality=90)
     out = run("jpg-a-svg", make_ctx("jpg-a-svg", [jpg], {"colores": "blanco_y_negro", "detalle": "bajo"}))
     svg = Path(out[0]["path"]).read_text(encoding="utf-8")
     fills = {f.upper() for f in __import__("re").findall(r'fill="(#[0-9A-Fa-f]{6})"', svg)}
     assert fills <= {"#000000", "#FFFFFF"}
-    assert 'width="2000"' in svg  # se reduce a 2000 px de lado mayor
-    assert "2000×667" in out[0]["note"]
+    assert 'width="6000" height="2000"' in svg  # se dibuja con 4000 px de lado mayor, pero mide lo que la imagen
+    assert "4000×1333" in out[0]["note"]
 
 
 # --- Quitar fondo ---------------------------------------------------------------------------------------------------
