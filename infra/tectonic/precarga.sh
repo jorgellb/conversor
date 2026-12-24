@@ -52,7 +52,8 @@ quarter() {
   i=0
   for f in precarga-beamer.tex [bcfiklpxy]-*.tex; do
     i=$((i + 1))
-    if [ $((i % 4)) -eq "$1" ]; then retry "$exe" -X compile "$f" >/dev/null 2>"$f.err" || { cat "$f.err" >&2; return 1; }; fi
+    [ $((i % 4)) -eq "$1" ] || continue
+    retry "$exe" -X compile "$f" >/dev/null 2>"$f.err" || { cat "$f.err" >&2; return 1; }
   done
 }
 pids=''

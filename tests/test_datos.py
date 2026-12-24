@@ -108,7 +108,8 @@ def test_csv_to_xlsx_types_header_and_no_formula_injection(make_ctx, tmp_path):
     assert ws["A1"].font.bold and ws["A2"].value == "José Peña"
     assert ws["B2"].value == 1234.56 and ws["B3"].value == 12.5
     assert ws["C2"].value == dt.datetime(2026, 3, 1) and ws["C3"].value == dt.datetime(2026, 3, 2, 10, 15)
-    assert ws["D2"].value == "04001" and ws["E2"].value == "+34600111222" and ws["E3"].value == 600111222
+    assert ws["D2"].value == "04001" and ws["E2"].value == "+34600111222"
+    assert ws["D3"].value == "28080" and ws["E3"].value == "600111222"  # toda la columna es de códigos
     assert ws["F2"].data_type == "s" and ws["F2"].value.startswith("=HYPERLINK")
     with zipfile.ZipFile(_out(out)) as zf:
         assert b"<f>" not in zf.read("xl/worksheets/sheet1.xml")
