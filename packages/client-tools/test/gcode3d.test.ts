@@ -89,6 +89,17 @@ describe("visor-gcode: G-code", () => {
     expect(segs[(n - 1) * 6 + 4]).toBeCloseTo(25.4, 4);
   });
 
+  it("lee la cabecera de Bambu Studio: el laminador y el tiempo total, no el del modelo", () => {
+    const g = parseGcode(
+      enc(
+        "; HEADER_BLOCK_START\n; BambuStudio 01.09.05.51\n; model printing time: 1h 2m 3s; total estimated time: 1h 9m 5s\n" +
+          "; HEADER_BLOCK_END\nM83\n; CHANGE_LAYER\nG1 X1 Y0 Z0.2 E1\n",
+      ),
+    );
+    expect(g.stats.timeSeconds).toBe(4145);
+    expect(g.stats.slicer).toBe("BambuStudio 01.09.05.51");
+  });
+
   it("Cura y Orca: tipos y tiempo", () => {
     const cura = parseGcode(
       enc(
