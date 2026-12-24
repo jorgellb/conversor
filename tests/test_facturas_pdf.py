@@ -453,4 +453,3 @@ def test_only_ordinary_documents_are_attached_and_names_do_not_clash():
 
     kept = convertir._supplements([(attachment_name(n, m), m, c) for n, m, c in files], "factura.xml")
     assert kept == [("a.pdf", "application/pdf", b"1"), ("factura-2.XML", "text/xml", b"2"), ("a-2.pdf", "application/pdf", b"3")]
-
