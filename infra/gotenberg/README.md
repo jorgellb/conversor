@@ -26,5 +26,5 @@ en Noto Sans, un 9 % más ancha, y cambiaba de número de páginas.
 | `../../scripts/test_gotenberg.sh` | Comprueba cada pareja dentro de la imagen y una conversión con LibreOffice; lo ejecuta `images.yml` |
 
 Para añadir una de Google: su ruta y su suma en `letras.sha256`, siempre versiones fijas (Chromium incrusta las variables como
-«Type 3»). Para sustituir otra: una línea en `letras.conf`. Al subir de
+«Type 3»). Para sustituir otra: una línea en `letras.conf`; se elige por estilo y por ancho medio, midiendo la libre (D-388 y D-405). Al subir de
 versión de Gotenberg cambia `GOTENBERG_IMAGE` en el `Dockerfile` y pasa `scripts/test_gotenberg.sh`.

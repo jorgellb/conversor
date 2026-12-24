@@ -55,11 +55,14 @@ DERIVED = {
     "Gelasio Documento": Derived("gelasio", 0.917, 0.219, _four("gelasio/Gelasio-{}.ttf", "Regular", "Italic", "Bold", "BoldItalic")),
     # Consolas: al 112,5 % de anchura cada letra ocupa 0,55, como en Consolas
     "Inconsolata Documento": Derived("inconsolata", 0.920, 0.251, INCONSOLATA, 112.5),
+    # Impact y Arial Rounded MT Bold (esta, con el alto de Arial): letras de rótulo, de un solo grosor
+    "Oswald Documento": Derived("oswald", 1.009, 0.211, {"Regular": "oswald/Oswald-SemiBold.ttf", "Bold": "oswald/Oswald-Bold.ttf"}),
+    "Nunito Documento": Derived("nunito", 0.905, 0.245, {"Regular": "nunito/Nunito-ExtraBold.ttf", "Italic": "nunito/Nunito-ExtraBoldItalic.ttf"}),
     # La de siempre, para quien la pide por su nombre
     "Inconsolata": Derived("inconsolata", 0.859, 0.190, INCONSOLATA, 100),
 }
 INTER = ("Light", "LightItalic", "Regular", "Italic", "Medium", "MediumItalic", "SemiBold", "SemiBoldItalic", "Bold", "BoldItalic")
-URW = ("URWGothic-", "URWBookman-", "P052-", "C059-")
+URW = ("URWGothic-", "URWBookman-", "P052-", "C059-", "Z003-")
 
 
 def wanted(sums: str) -> list[tuple[str, str, str]]:

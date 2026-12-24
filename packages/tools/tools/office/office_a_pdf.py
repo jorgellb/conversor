@@ -140,8 +140,9 @@ def readable(ctx: ToolContext, path: Path, ext: str) -> tuple[Path, str]:
 
 def prepared(ctx: ToolContext, path: Path, ext: str, fit_width: bool = True, paged: bool = True) -> tuple[Path, str]:
     """El documento con los números en el idioma de la página, con papel y, si es un libro, con todas las columnas en el
-    ancho y los títulos en cada página (tools/office/preparar.py). Un XLS pasa antes a XLSX con el LibreOffice del worker; si
-    no se puede (con contraseña, dañado), sigue como estaba y lo que tenga que decir lo dice Gotenberg."""
+    ancho y los títulos en cada página (tools/office/preparar.py), o la publicación de Publisher con cada texto en su sitio
+    (tools/office/publisher.py). Un XLS pasa antes a XLSX, y un PUB a dibujo, con el LibreOffice del worker; si no se puede
+    (con contraseña, dañado), sigue como estaba y lo que tenga que decir lo dice Gotenberg."""
     from tools.office.preparar import prepare_charts, prepare_rtf, prepare_xlsx
 
     if ext == "xls" and not zipfile.is_zipfile(path) and (fit_width or ctx.locale == "es"):
@@ -153,6 +154,15 @@ def prepared(ctx: ToolContext, path: Path, ext: str, fit_width: bool = True, pag
             log.warning("XLS sin pasar a XLSX: %s", exc)
     if ext in ("xls", "xlsx") and zipfile.is_zipfile(path):
         return prepare_xlsx(path, ctx.work / f"preparado-{path.stem}.xlsx", ctx.locale, fit_width and paged, paged), "xlsx"
+    if ext == "pub":
+        from tools.office.hojas import libreoffice
+        from tools.office.publisher import prepare_publisher
+
+        try:
+            return prepare_publisher(libreoffice(ctx, path, "fodg"), ctx.work / f"preparado-{path.stem}.fodg"), "fodg"
+        except (ToolError, OSError, SyntaxError, RecursionError) as exc:  # lo que tenga que decir lo dice Gotenberg con el original
+            log.warning("PUB sin preparar: %s", exc)
+            return path, ext
     if ext == "ods" and zipfile.is_zipfile(path):
         from tools.office.preparar_ods import prepare_ods
 

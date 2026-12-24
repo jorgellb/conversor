@@ -12,8 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 FOLDER = ROOT / "infra" / "gotenberg"
 # Las que trae la imagen oficial y se usan como sustitutas, y las que vienen de un paquete o salen de URW en letras.py.
 PACKAGED = {"Carlito": "FROM", "Liberation Sans": "FROM", "Liberation Mono": "FROM", "DejaVu Sans Mono": "FROM",
-            "Liberation Sans Narrow": "fonts-liberation-sans-narrow", "Inter": "fonts-inter"}
-URW = {"URW Gothic": "URWGothic-", "URW Bookman": "URWBookman-", "P052": "P052-", "C059": "C059-"}
+            "Liberation Sans Narrow": "fonts-liberation-sans-narrow", "Inter": "fonts-inter", "Lato": "fonts-lato",
+            "Open Sans Condensed": "fonts-open-sans", "Liberation Serif": "FROM", "Caladea": "FROM", "DejaVu Serif": "FROM",
+            "DejaVu Serif Condensed": "FROM"}
+WEIGHT = re.compile(r" (SemiBold|Black)$")
+URW = {"URW Gothic": "URWGothic-", "URW Bookman": "URWBookman-", "P052": "P052-", "C059": "C059-", "Z003": "Z003-"}
 
 
 def _letras():
@@ -36,7 +39,8 @@ def _pairs() -> dict[str, str]:
 
 def test_office_fonts_have_a_substitute():
     pairs = _pairs()
-    for name in ("Aptos", "Aptos Display", "Calibri Light", "Segoe UI", "Verdana", "Tahoma", "Georgia", "Helvetica", "Century Gothic"):
+    for name in ("Aptos", "Aptos Display", "Calibri Light", "Segoe UI", "Verdana", "Tahoma", "Georgia", "Helvetica", "Century Gothic",
+                 "Gill Sans MT", "Franklin Gothic Book", "Tw Cen MT", "Rockwell", "Corbel", "Candara", "Constantia", "Impact", "Monotype Corsiva"):
         assert name in pairs, name
 
 
@@ -46,7 +50,7 @@ def test_every_substitute_is_in_the_image():
     google = {path.split("/")[1] for _, _, path in letras.wanted((FOLDER / "letras.sha256").read_text(encoding="utf-8"))}
     for asked, wanted in _pairs().items():
         assert wanted in letras.DERIVED or URW.get(wanted) in letras.URW or PACKAGED.get(wanted, "\0") in dockerfile \
-            or re.sub(r"[^a-z0-9]", "", wanted.lower()) in google, f"{asked}: falta {wanted}"
+            or re.sub(r"[^a-z0-9]", "", WEIGHT.sub("", wanted).lower()) in google, f"{asked}: falta {wanted}"
     used = set(_pairs().values())
     assert all(family in used or family == "Inconsolata" for family in letras.DERIVED)
 

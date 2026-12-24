@@ -82,12 +82,45 @@ PARTIAL_NOTE = {
 }
 
 
+BLANK_NOTE = {
+    "es": "Sin nada dibujado, porque LibreOffice no ha sabido leerlo o porque ya estaba vacío: {pages}.",
+    "en": "Nothing is drawn, because LibreOffice could not read it or because it was already empty: {pages}.",
+}
+MAX_LOOKED = 100  # páginas que se miran
+
+
+def blank_pages(path: Path) -> tuple[list[int], int]:
+    """Qué páginas salen de un solo color, y cuántas hay: LibreOffice abre un Visio que no entiende y da una hoja en blanco."""
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(path)
+    try:
+        blank = []
+        for n in range(min(len(pdf), MAX_LOOKED)):
+            image = pdf[n].render(scale=0.7, grayscale=True).to_pil()
+            darkest, lightest = image.getextrema()
+            if darkest == lightest:
+                blank.append(n + 1)
+        return blank, len(pdf)
+    finally:
+        pdf.close()
+
+
 def run_partial(ctx: ToolContext) -> list[dict]:
     """pages, keynote, numbers, visio y publisher a PDF con LibreOffice, avisando de la calidad (7.3)."""
     outputs = office_run(ctx)
     for o in outputs:
-        if not str(o["name"]).endswith(".zip"):
-            o["note"] = PARTIAL_NOTE.get(ctx.locale, PARTIAL_NOTE["es"])
+        if str(o["name"]).endswith(".zip"):
+            continue
+        blank, total = blank_pages(Path(o["path"]))
+        if len(blank) == total and len(ctx.inputs) == 1:
+            raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "nothing_drawn")
+        notes = [PARTIAL_NOTE.get(ctx.locale, PARTIAL_NOTE["es"])]
+        if blank:
+            pages = ", ".join(map(str, blank[:12])) + ("…" if len(blank) > 12 else "")
+            label = ("página " if len(blank) == 1 else "páginas ") if ctx.locale == "es" else ("page " if len(blank) == 1 else "pages ")
+            notes.append(BLANK_NOTE.get(ctx.locale, BLANK_NOTE["es"]).format(pages=label + pages))
+        o["note"] = " ".join(notes)
     return outputs
 
 

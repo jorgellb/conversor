@@ -7,7 +7,7 @@ FROM ${GOTENBERG_IMAGE} AS letras
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends python3-fonttools fonts-inter fonts-urw-base35 fonts-dejavu-extra
 COPY infra/gotenberg/letras.py infra/gotenberg/letras.sha256 /tmp/
-# De URW, solo cuatro familias: el paquete entero trae también Nimbus, que se pondría por delante de Liberation.
+# De URW, solo cinco familias: el paquete entero trae también Nimbus, que se pondría por delante de Liberation.
 RUN python3 /tmp/letras.py /tmp/letras.sha256 /letras \
  && cp /usr/share/doc/fonts-inter/copyright /letras/inter/ && cp /usr/share/doc/fonts-urw-base35/copyright /letras/urw/ \
  && cp /usr/share/doc/fonts-dejavu-extra/copyright /letras/dejavu/ && cp /usr/share/doc/fonts-noto-core/copyright /letras/noto/

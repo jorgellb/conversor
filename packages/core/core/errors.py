@@ -260,6 +260,8 @@ DETAILS: dict[str, dict[str, str]] = {
                            "en": "The file is not in the chosen encoding: try “Detect”."},
     "font_variable": {"es": "Es una fuente variable: se puede pasar a WOFF2 y desde él, pero no entre TTF y OTF.",
                       "en": "It is a variable font: it can be converted to and from WOFF2, but not between TTF and OTF."},
+    "nothing_drawn": {"es": "LibreOffice ha abierto el archivo, pero no ha encontrado nada que dibujar: puede estar vacío o guardado en una versión que no sabe leer. Si tienes el programa original, expórtalo a PDF desde él.",
+                      "en": "LibreOffice opened the file but found nothing to draw: it may be empty or saved in a version it cannot read. If you have the original program, export it to PDF from there."},
     "cms_not_signed": {"es": "El archivo no es una firma CAdES ni PKCS#7 (no contiene datos firmados).",
                        "en": "The file is not a CAdES or PKCS#7 signature (it holds no signed data)."},
     "cms_encrypted": {"es": "El archivo está cifrado, no solo firmado: únicamente puede abrirlo la persona a la que iba dirigido, con su certificado.",
