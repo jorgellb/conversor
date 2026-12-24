@@ -269,6 +269,7 @@ export function detectHead(head: Uint8Array, declaredExt = ""): Detected | null 
   if (startsWith(head, "RIFF") && ascii(head, 8, 12) === "WEBP") return { ext: "webp", family: "image" };
   if (startsWith(head, "RIFF") && ascii(head, 8, 12) === "WAVE") return { ext: "wav", family: "audio" };
   if (startsWith(head, "RIFF") && ascii(head, 8, 12) === "AVI ") return { ext: "avi", family: "video" };
+  if (startsWith(head, "RIFF") && ascii(head, 8, 12) === "RMID") return { ext: "mid", family: "audio" };
   if (startsWith(head, "BM") && head.length > 26) return { ext: "bmp", family: "image" };
   if (startsWith(head, [0x49, 0x49, 0x2a, 0x00]) || startsWith(head, [0x4d, 0x4d, 0x00, 0x2a]))
     return { ext: rawKind(head, declared) ?? "tiff", family: "image" };

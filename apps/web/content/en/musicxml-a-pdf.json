@@ -6,7 +6,7 @@
     "We lay out the score with MuseScore, the free music notation program, which places staves, clefs, key signatures, bars, notes, slurs, dynamics, lyrics and chords, and spreads the music over pages. Title, composer and instrument names appear as in the original.",
     "We accept uncompressed MusicXML (.musicxml or .xml) and compressed (.mxl). The XML is read safely, without loading DTDs or external entities, and the .mxl is checked before it is opened. MuseScore runs on our server without a display, as a separate program with limited time and memory.",
     "If the score has several parts, such as a quartet or a band, the PDF holds the full score with every instrument. To get a single instrument's part, export it from your program as a separate MusicXML and convert it here. Lyrics in several verses are kept, each verse on its own line under the notes.",
-    "The layout is MuseScore's: page size, system breaks and spacing may differ slightly from the program the score was written in, especially if it relied on manual adjustments. You can convert several scores at once, up to 20 MB each: 5 without an account, 20 with a free account and 100 with the 24-hour pass, and with more than one you also get a ZIP."
+    "The PDF uses the page size and margins stored in the file (A4, Letter, landscape…) and its line and page breaks. Spacing is MuseScore's and may differ slightly from the program the score was written in; if the bars do not fit those breaks and would take many more pages than the original, we spread them again. You can convert several scores at once, up to 20 MB each: 5 without an account, 20 with a free account and 100 with the 24-hour pass, and with more than one you also get a ZIP."
   ],
   "steps": [
     "Upload one or more MusicXML or MXL files.",
@@ -25,6 +25,10 @@
     {
       "q": "What about a MIDI file?",
       "a": "MIDI to PDF transcribes a MIDI into a score, though with less detail than a MusicXML."
+    },
+    {
+      "q": "What if the .mxl does not open?",
+      "a": "Open it in the program it was written in and export it again as uncompressed MusicXML (.musicxml). An .mxl made or recompressed on a Mac works as it is."
     }
   ]
 }

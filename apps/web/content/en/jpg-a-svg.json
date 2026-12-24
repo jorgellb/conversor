@@ -3,9 +3,9 @@
   "reviewed": false,
   "intro": [
     "JPG to SVG turns a JPG image into an SVG vector graphic, made of shapes instead of pixels, so it can be enlarged without pixelation. It helps when all you have is your business logo as a small JPG taken from a website or an email and you need it for a banner, a T-shirt, a sign or a cutting file, or when you want to turn a scanned or photographed drawing into clean strokes.",
-    "Bear in mind that JPG compresses with loss and leaves small blotches and gradients around the edges that were not in the original. That is why, for logos and drawings, it is best to choose “Low” detail, which ignores specks of up to 10 pixels and groups similar colours, or the black and white option, which applies a threshold to the brightness and leaves a single ink on a white background, well suited to signatures, stamps, pencil sketches or scanned text.",
-    "With “High” detail more nuances are kept, which suits illustrations with many colours; with a photograph you will get an artistic poster effect with thousands of shapes, not a faithful copy. Under “More options” you can choose smooth curves, polygons or pixels as the path type.",
-    "Tracing runs on our server with vtracer and respects the orientation in which the photo was taken. Images larger than 2000 pixels on the longest side are scaled down first, because more resolution only adds paths, and we tell you so. With several JPGs you get one SVG per image and a ZIP with all of them, and they are deleted after an hour without an account or after 24 hours with one."
+    "JPG compresses with loss and leaves small blotches around the edges that were not in the original. In a drawing with flat colours we work out which inks it really has and share the blotches out among them, so a white background comes out white and the letters come out clean. The black and white option separates the ink from the paper and leaves a single ink on a transparent background: the threshold adapts to each image and makes up for the shadow on a photographed sheet, so it works for signatures, stamps, faint pencil sketches or scanned text.",
+    "With “High” detail more nuances and the smallest shapes are kept; with “Low” the specks of a scan are removed. With a photograph you will get an artistic poster effect with thousands of shapes, not a faithful copy, and we tell you so. Under “More options” you can choose smooth curves, polygons or pixels as the path type.",
+    "Tracing runs on our server with vtracer and respects the orientation in which the photo was taken. The SVG has the same size as the image and adapts to the space where you place it. Very large images are traced from a smaller version (2600 pixels on the longest side in colour, 4000 in black and white and between 1000 and 1600 for a photo), because more resolution only adds paths, and we tell you so. With several JPGs you get one SVG per image and a ZIP with all of them, and they are deleted after an hour without an account or after 24 hours with one."
   ],
   "steps": [
     "Upload one or more JPGs.",
@@ -19,7 +19,7 @@
     },
     {
       "q": "My logo has a greyish, blotchy background, how do I clean it?",
-      "a": "Choose black and white if it has one colour, or “Low” detail if it has several. If you have the logo as a PNG, trace it with PNG to SVG: the edges will be cleaner."
+      "a": "Choose black and white if it has one colour: it makes up for the tone of the background. If it has several, try “Low” detail, which removes the specks. And if you have the logo as a PNG, or as a larger JPG, trace that one: small lettering will come out better."
     },
     {
       "q": "Can the SVG be edited?",

@@ -96,9 +96,10 @@ CMD ["celery", "-A", "core.celeryapp", "worker", "-Q", "ocr", "-n", "ocr@%h", "-
 FROM base AS worker-office
 # LibreOffice local solo para conversiones que no son a PDF (pdf-a-word fiel); Office a PDF va por Gotenberg.
 # Calibre (`ebook-convert`, GPL, solo como proceso externo) para EPUB, MOBI, AZW3 y FB2 a PDF (F2, lote C; D-53).
+# WenQuanYi Micro Hei (5 MB): sin ninguna tipografía con chino, japonés y coreano, MuseScore dejaba en blanco el título y la letra.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui musescore3 \
-      calibre fonts-dejavu fonts-liberation2 fonts-noto-core fonts-crosextra-carlito fonts-crosextra-caladea \
+      calibre fonts-dejavu fonts-liberation2 fonts-noto-core fonts-crosextra-carlito fonts-crosextra-caladea fonts-wqy-microhei \
  && rm -rf /var/lib/apt/lists/* \
  && ebook-convert --version
 RUN uv pip install -r pyproject.toml --extra office

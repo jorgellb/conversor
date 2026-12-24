@@ -173,6 +173,7 @@ def cases() -> list[dict]:
         ("drawio", "drawio", b'<mxfile host="app.diagrams.net"><diagram id="a" name="P">dZ</diagram></mxfile>', "drawio"),
         ("tex", "tex", b"\\documentclass{article}\n\\begin{document}Hola\\end{document}\n", "tex"),
         ("midi", "mid", b"MThd\x00\x00\x00\x06\x00\x00\x00\x01\x01\xe0MTrk\x00\x00\x00\x04\x00\xff\x2f\x00", "mid"),
+        ("midi-de-windows", "rmi", b"RIFF\x24\x00\x00\x00RMIDdata\x1a\x00\x00\x00MThd\x00\x00\x00\x06\x00\x00\x00\x01\x01\xe0MTrk\x00\x00\x00\x04\x00\xff\x2f\x00", "mid"),
         ("musicxml", "musicxml", b'<?xml version="1.0"?><score-partwise version="3.1"/>', "musicxml"),
         ("mermaid", "mmd", b"flowchart LR\n  A[Inicio] --> B[Fin]\n", "mmd"),
         ("mermaid-alias", "mermaid", b"sequenceDiagram\n  Ana->>Luis: Hola\n", "mmd"),

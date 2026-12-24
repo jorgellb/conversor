@@ -14,6 +14,7 @@ from pathlib import Path
 from core.errors import ErrorCode, ToolError
 from core.zipguard import check_zip
 from tools.base import ToolContext, derived_name, run_engine
+from tools.office import musicxml
 from tools.pdf.common import with_batch_zip
 
 MAX_BYTES = 20 * 1024 * 1024
@@ -23,24 +24,18 @@ MAX_MIDI_PDF_SECONDS = 30 * 60
 MSCORE_MEM_MB = 1200  # por debajo del límite del contenedor de workeroffice (1536 MB): si no, el límite no saltaría nunca
 
 
-def _check_xml(stream, score: bool = True) -> None:
-    """Sin DTD con entidades ni nada externo, leído por partes (un XML de 25 MB no ocupa GB en el worker, D-233)."""
+def _check_other(stream) -> None:
+    """Los demás XML de un .mxl (particellas, restos de macOS): MuseScore no los abre, pero sin entidades ni nada externo."""
     import defusedxml.ElementTree as DET
     from defusedxml import DefusedXmlException
 
     try:
-        first = None
-        for _event, elem in DET.iterparse(stream, events=("start", "end"), forbid_dtd=False, forbid_entities=True, forbid_external=True):
-            if first is None:
-                first = elem.tag
-            if _event == "end":
-                elem.clear()
+        for _event, elem in DET.iterparse(stream, events=("end",), forbid_dtd=False, forbid_entities=True, forbid_external=True):
+            elem.clear()
     except (DefusedXmlException, ValueError) as exc:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "xml_entities") from exc
-    except SyntaxError as exc:
-        raise ToolError(ErrorCode.CORRUPT_FILE, "MusicXML no válido") from exc
-    if score and first not in ("score-partwise", "score-timewise"):
-        raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "musicxml_not_score")
+    except SyntaxError:  # ni siquiera es XML: los «._partitura.xml» que añade macOS al comprimir
+        pass
 
 
 def _rootfile(zf: zipfile.ZipFile) -> str | None:
@@ -61,70 +56,82 @@ def _rootfile(zf: zipfile.ZipFile) -> str | None:
     return node.get("full-path") if node is not None else None
 
 
-def _checked(inp) -> str:
+def _checked(inp, dst: Path, breaks: bool = True) -> musicxml.Layout:
+    """Comprueba la entrada y deja en `dst` lo que abrirá MuseScore."""
     ext = (inp.ext or Path(inp.name).suffix.lstrip(".")).lower()
     if inp.path.stat().st_size > MAX_BYTES:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>20")
-    if ext in ("musicxml", "xml"):
+    if ext in ("musicxml", "xml", "mxl") and not zipfile.is_zipfile(inp.path):
         with open(inp.path, "rb") as stream:
-            _check_xml(stream)
-        return "musicxml"
-    if ext == "mxl":
-        # Se comprueban todos los XML del ZIP, no solo el primero: MuseScore abre el que dice container.xml (D-233).
+            return musicxml.rewrite(stream, dst, inp.path.stat().st_size, breaks)
+    if ext in ("musicxml", "xml", "mxl"):
+        # La partitura es la que dice container.xml (D-233), pero se comprueban todos los XML del ZIP.
         check_zip(inp.path, max_uncompressed=MAX_MXL_UNCOMPRESSED)
         try:
             with zipfile.ZipFile(inp.path) as zf:
-                main = _rootfile(zf)
-                names = {i.filename for i in zf.infolist()}
-                if main is not None and main not in names:
-                    raise ToolError(ErrorCode.CORRUPT_FILE, "MXL sin la partitura que indica container.xml")
-                scores = 0
-                for info in zf.infolist():
-                    lower = info.filename.lower()
-                    if info.is_dir() or not lower.endswith((".xml", ".musicxml")):
-                        continue
-                    is_score = info.filename == main or (main is None and not lower.startswith("meta-inf/"))
-                    with zf.open(info) as stream:
-                        _check_xml(stream, score=is_score and info.filename == main)
-                    scores += 1 if is_score else 0
-                if not scores:
+                scores = [i.filename for i in zf.infolist() if not i.is_dir() and i.filename.lower().endswith((".xml", ".musicxml"))
+                          and not i.filename.lower().startswith(("meta-inf/", "__macosx/")) and not Path(i.filename).name.startswith("._")]
+                main = _rootfile(zf) or next(iter(scores), None)
+                if main is None:
                     raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "musicxml_not_score")
-        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError) as exc:
+                if main not in zf.namelist():
+                    raise ToolError(ErrorCode.CORRUPT_FILE, "MXL sin la partitura que indica container.xml")
+                for info in zf.infolist():
+                    if info.filename != main and not info.is_dir() and info.filename.lower().endswith((".xml", ".musicxml")):
+                        with zf.open(info) as stream:
+                            _check_other(stream)
+                with zf.open(main) as stream:
+                    return musicxml.rewrite(stream, dst, zf.getinfo(main).file_size, breaks)
+        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error) as exc:
             # CRC erróneo, cifrado o compresión que zipfile no admite.
             raise ToolError(ErrorCode.CORRUPT_FILE, "MXL dañado o cifrado") from exc
-        return "mxl"
-    data = inp.path.read_bytes()
-    if data[:4] != b"MThd":
-        raise ToolError(ErrorCode.CORRUPT_FILE, "midi")
     # midi-a-pdf: MuseScore tarda minutos con MIDI grandes; se acotan el tamaño y la duración.
-    from tools.av.midi import duration
+    from tools.av import midi, midifile
 
-    if len(data) > MAX_MIDI_PDF_BYTES or duration(data, playable=False) > MAX_MIDI_PDF_SECONDS:
+    song = midi.load(inp.path.read_bytes())
+    if inp.path.stat().st_size > MAX_MIDI_PDF_BYTES or song.seconds() > MAX_MIDI_PDF_SECONDS:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, "MIDI demasiado largo para pasarlo a partitura")
-    return "mid"
+    dst.write_bytes(midifile.write(midifile.for_score(song)))
+    return musicxml.Layout()
+
+
+def _engrave(ctx: ToolContext, inp, folder: Path, breaks: bool = True) -> tuple[Path, int, musicxml.Layout]:
+    """La partitura en PDF, sus páginas y lo que pedía el archivo."""
+    import pypdfium2 as pdfium
+
+    folder.mkdir(parents=True, exist_ok=True)
+    src = folder / ("entrada.mid" if ctx.tool == "midi-a-pdf" else "entrada.musicxml")
+    layout = _checked(inp, src, breaks)
+    # El estilo va en sus preferencias y no con -S, que lo aplica cuando la partitura ya está maquetada.
+    (folder / "estilo.mss").write_text(layout.style(), encoding="utf-8")
+    (folder / "config" / "MuseScore").mkdir(parents=True, exist_ok=True)
+    (folder / "config" / "MuseScore" / "MuseScore3.ini").write_text(f"[import]\nstyle\\styleFile={folder / 'estilo.mss'}\n", encoding="utf-8")
+    env = {"QT_QPA_PLATFORM": "offscreen", "XDG_RUNTIME_DIR": str(folder), "XDG_CONFIG_HOME": str(folder / "config"),
+           "XDG_DATA_HOME": str(folder / "data"), "XDG_CACHE_HOME": str(folder / "cache")}
+    if ctx.settings.ENGINES_LIBRARY_PATH:
+        env["LD_LIBRARY_PATH"] = ctx.settings.ENGINES_LIBRARY_PATH
+    run_engine([ctx.settings.MSCORE_BIN, "-o", "salida.pdf", src.name], cwd=folder, timeout=600, mem_mb=MSCORE_MEM_MB, limit_data=True,
+               extra_env=env, ok_codes=tuple(range(256)))
+    produced = folder / "salida.pdf"
+    if not produced.exists() or produced.stat().st_size == 0:
+        raise ToolError(ErrorCode.CORRUPT_FILE, "MuseScore no ha podido leer la partitura")
+    pdf = pdfium.PdfDocument(produced)
+    pages = len(pdf)
+    pdf.close()
+    return produced, pages, layout
 
 
 def run(ctx: ToolContext) -> list[dict]:
-    exe = Path(ctx.settings.MSCORE_BIN)
-    if not exe.is_file():
+    if not Path(ctx.settings.MSCORE_BIN).is_file():
         raise ToolError(ErrorCode.ENGINE_FAILED, "MuseScore no está instalado")
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
-        ext = _checked(inp)
-        folder = ctx.work / f"partitura-{n}"
-        folder.mkdir(parents=True, exist_ok=True)
-        src = folder / f"entrada.{ext}"
-        shutil.copyfile(inp.path, src)
-        env = {"QT_QPA_PLATFORM": "offscreen", "XDG_RUNTIME_DIR": str(folder), "XDG_CONFIG_HOME": str(folder / "config"),
-               "XDG_DATA_HOME": str(folder / "data"), "XDG_CACHE_HOME": str(folder / "cache")}
-        if ctx.settings.ENGINES_LIBRARY_PATH:
-            env["LD_LIBRARY_PATH"] = ctx.settings.ENGINES_LIBRARY_PATH
-        run_engine([str(exe), "-o", "salida.pdf", src.name], cwd=folder, timeout=600, mem_mb=MSCORE_MEM_MB, limit_data=True, extra_env=env,
-                   ok_codes=tuple(range(256)))
-        produced = folder / "salida.pdf"
-        if not produced.exists() or produced.stat().st_size == 0:
-            raise ToolError(ErrorCode.CORRUPT_FILE, "MuseScore no ha podido leer la partitura")
+        produced, pages, layout = _engrave(ctx, inp, ctx.work / f"partitura-{n}")
+        if pages > layout.pages * 1.1 and layout.pages:
+            # Los compases no caben en las líneas que traía el archivo: salen líneas de un compás y páginas a medias. Mejor sin sus saltos.
+            again, fewer, _ = _engrave(ctx, inp, ctx.work / f"partitura-{n}-b", breaks=False)
+            produced = again if fewer < pages else produced
         name = derived_name(inp.name, "", "pdf")
         dst = ctx.output(name)
         shutil.move(produced, dst)

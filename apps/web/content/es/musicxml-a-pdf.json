@@ -6,7 +6,7 @@
     "Maquetamos la partitura con MuseScore, el programa libre de notación musical, que coloca los pentagramas, las claves, las armaduras, los compases, las figuras, las ligaduras, las dinámicas, la letra y los acordes, y reparte la música en páginas. El título, el compositor y los nombres de los instrumentos aparecen como en el original.",
     "Admitimos MusicXML sin comprimir (.musicxml o .xml) y comprimido (.mxl). El XML se lee de forma segura, sin cargar DTD ni entidades externas, y el .mxl se revisa antes de abrirlo. MuseScore funciona en nuestro servidor sin interfaz, como programa aparte y con tiempo y memoria limitados.",
     "Si la partitura tiene varias partes, como un cuarteto o una banda, el PDF incluye la partitura general con todos los instrumentos. Para sacar la particella de un solo instrumento, expórtala desde tu programa como un MusicXML aparte y conviértela aquí. La letra con varias estrofas se conserva, cada estrofa en su propia línea bajo las notas.",
-    "La maquetación es la de MuseScore: el tamaño de página, los saltos de sistema y el espaciado pueden diferir un poco del programa en que se escribió la partitura, sobre todo si dependía de ajustes manuales. Puedes convertir varias partituras a la vez, de hasta 20 MB cada una: 5 sin cuenta, 20 con la cuenta gratuita y 100 con el pase de 24 horas, y con más de una recibes también un ZIP."
+    "El PDF sale con el tamaño de página y los márgenes que diga el archivo (A4, carta, apaisado…) y con sus saltos de línea y de página. El espaciado es el de MuseScore y puede diferir un poco del programa en que se escribió la partitura; si con esos saltos los compases no caben y saldrían muchas más páginas que en el original, los repartimos de nuevo. Puedes convertir varias partituras a la vez, de hasta 20 MB cada una: 5 sin cuenta, 20 con la cuenta gratuita y 100 con el pase de 24 horas, y con más de una recibes también un ZIP."
   ],
   "steps": [
     "Sube uno o varios archivos MusicXML o MXL.",
@@ -25,6 +25,10 @@
     {
       "q": "¿Y a partir de un MIDI?",
       "a": "MIDI a PDF transcribe un MIDI a partitura, aunque con menos detalle que un MusicXML."
+    },
+    {
+      "q": "¿Qué hago si el .mxl no se abre?",
+      "a": "Ábrelo en el programa en que se escribió y expórtalo otra vez como MusicXML sin comprimir (.musicxml). Los .mxl creados o recomprimidos en un Mac funcionan sin hacer nada."
     }
   ]
 }

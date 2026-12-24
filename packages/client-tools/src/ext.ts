@@ -22,6 +22,7 @@ export const EXT_ALIASES: Record<string, string> = {
   latex: "tex",
   midi: "mid",
   kar: "mid",
+  rmi: "mid",
   mermaid: "mmd",
   gco: "gcode",
   g: "gcode",

@@ -122,6 +122,7 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | meshoptimizer 1.3.0 (npm) | MIT | compresión meshopt (EXT_meshopt_compression) de comprimir-glb (F7-H, D-257) |
 | Lector de G-code y bgcode del visor (`packages/client-tools/src/gcode3d.ts`) | propio | escrito a partir de la especificación publicada por Prusa, como el del servidor (D-255); sin código de libbgcode ni de los visores de PrusaSlicer u OrcaSlicer (AGPL) |
 | FluidSynth (Debian) y el banco FluidR3_GM (fluid-soundfont-gm) en `workerav` | LGPL-2.1-or-later; MIT | midi-a-mp3 y midi-a-wav, FluidSynth como programa externo (F6-L, D-228) |
+| WenQuanYi Micro Hei (fonts-wqy-microhei, Debian) en `workeroffice` | Apache-2.0 (o GPL-3.0 con excepción para tipografías) | Letras chinas, japonesas y coreanas de musicxml-a-pdf y midi-a-pdf |
 | MuseScore 3 (musescore3, Debian) en `workeroffice` | GPL-3.0 | musicxml-a-pdf y midi-a-pdf como programa externo sin interfaz (F6-L, D-228) |
 | libarchive-c 5.3 y libarchive13 (Debian) en `workerutils`; pysubs2 1.9.1 en el extra `utils` | CC0-1.0 y BSD-2-Clause; MIT | Comprimidos RAR, 7z y tar y subtítulos SRT, WebVTT y ASS (F6-E, D-217); sin unrar ni p7zip (11) |
 | PyYAML 6.0.3 (con libyaml) y defusedxml 0.7.1 | MIT; PSF-2.0 | yaml-a-json, json-a-yaml y xml-a-json (F6-B2, D-214): `CSafeLoader` y XML sin entidades ni DTD externos |

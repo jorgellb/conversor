@@ -44,12 +44,12 @@ def _write(tmp_path: Path, name: str, data: bytes | str) -> Path:
 
 
 def test_midi_duration_and_limits():
-    from tools.av.midi import duration
+    from tools.av.midi import load
 
-    assert duration(midi(SCALE)) == pytest.approx(3.0)
-    assert duration(midi(SCALE, tempo=1_000_000)) == pytest.approx(6.0)
+    assert load(midi(SCALE)).seconds() == pytest.approx(3.0)
+    assert load(midi(SCALE, tempo=1_000_000)).seconds() == pytest.approx(6.0)
     with pytest.raises(ToolError):
-        duration(b"MThd\x00\x00\x00\x06\x00\x00\x00\x01\x01\xe0MTrk\x00\x00\x00\x02\x00\x90")
+        load(b"MThd\x00\x00\x00\x06\x00\x00\x00\x01\x01\xe0MTrk\x00\x00\x00\x02\x00\x90")
 
 
 @needs_fluidsynth
