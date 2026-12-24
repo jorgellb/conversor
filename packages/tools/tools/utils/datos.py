@@ -620,7 +620,7 @@ def _fill_sheet(ws, rows: list[list[str]], o, sep: str = ",") -> dict[str, int]:
     if o.encabezado and rows:
         ws.freeze_panes = "A2"
         ws.auto_filter.ref = f"A1:{get_column_letter(max(1, width))}{len(rows)}"
-    bold = Font(bold=True)
+    bold = Font(name="Calibri", size=11, bold=True)
     for r, row in enumerate(rows):
         cells = []
         for text in row:

@@ -38,7 +38,7 @@ NOTES = {
            "bad_ends": "{n} evento(s) con una hora de fin que no se entiende duran una hora.",
            "cancelled": "{n} evento(s) cancelados no se han incluido: al importar la plantilla volverían a tu calendario como si siguieran en pie.",
            "once": "{n} evento(s) con regla de repetición salen una sola vez.",
-           "unused": "Columnas que no se han usado: {names}."},
+           "quoted": "«{}»", "unused": "Columnas que no se han usado: {names}."},
     "en": {"contacts": "{n} contact(s).", "events": "{n} event(s).", "photos": "{n} contact photo(s) do not fit in a table and were not included.",
            "recurring": "{n} recurring event(s) come out once: the Google and Outlook templates do not support recurrence (in “Columns”, choose “Full (time zone, attendees, recurrence)”).",
            "skipped_rows": "{n} row(s) without a name or contact details were skipped.", "bad_dates": "{n} row(s) without a valid start date were skipped.",
@@ -50,7 +50,7 @@ NOTES = {
            "bad_ends": "{n} event(s) with an end time that could not be understood last one hour.",
            "cancelled": "{n} cancelled event(s) were not included: importing the template would bring them back to your calendar as if they were still on.",
            "once": "{n} event(s) with a recurrence rule come out once.",
-           "unused": "Columns that were not used: {names}."},
+           "quoted": "“{}”", "unused": "Columns that were not used: {names}."},
 }
 
 
@@ -65,7 +65,7 @@ def _unused_note(t: dict, names: list[str]) -> list[str]:
     """Qué columnas con datos se han quedado fuera, para que nadie dé por pasado lo que no está en el resultado."""
     if not names:
         return []
-    listed = ", ".join(f"«{n[:40]}»" for n in names[:8]) + ("…" if len(names) > 8 else "")
+    listed = ", ".join(t["quoted"].format(n[:40]) for n in names[:8]) + ("…" if len(names) > 8 else "")
     return [t["unused"].format(names=listed)]
 
 
@@ -1044,7 +1044,7 @@ def _xlsx(rows: list[list], dst: Path, title: str) -> None:
     for i in range(len(rows[0])):  # con el ancho de siempre, una fecha se vería como «#####»
         widest = max(max(map(len, _csv_text(row[i]).split("\n"))) for row in rows[:500])
         ws.column_dimensions[get_column_letter(i + 1)].width = max(8, min(60, widest) + 2)
-    bold = Font(bold=True)
+    bold = Font(name="Calibri", size=11, bold=True)
     for r, row in enumerate(rows):
         cells = []
         for value in row:

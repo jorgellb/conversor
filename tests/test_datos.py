@@ -5,6 +5,7 @@ import csv
 import datetime as dt
 import io
 import json
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -643,3 +644,11 @@ def test_symbols_that_are_not_an_error_stay(text):
     from tools.utils.datos import fix_mojibake
 
     assert fix_mojibake(text)[0] == text
+
+
+def test_every_excel_font_says_its_name():
+    """Un estilo de openpyxl sin nombre de letra se pinta con serifa fuera de Excel (LibreOffice, nuestro Excel a PDF)."""
+    tools = Path(__file__).resolve().parents[1] / "packages" / "tools" / "tools"
+    nameless = [f"{path.name}: {call}" for path in tools.rglob("*.py")
+                for call in re.findall(r"(?<!\w)Font\((?!\))[^)]*\)", path.read_text(encoding="utf-8")) if "bold=" in call and "name=" not in call]
+    assert not nameless, nameless

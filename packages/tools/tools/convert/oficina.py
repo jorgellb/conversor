@@ -204,7 +204,7 @@ def _write_table(ws, table, doc, start: int, numbers: bool, locale: str) -> int:
         last_row, last_column = start + source.end_row_offset_idx - 1, source.end_col_offset_idx
         cell = _write_cell(ws, row, column, source.text.strip(), numbers and not header, locale)
         if header:
-            cell.font = Font(bold=True)
+            cell.font = Font(name="Calibri", size=11, bold=True)
         if last_row > row or last_column > column:
             cell.alignment = Alignment(horizontal="center" if last_column > column else None, vertical="center")
             ws.merge_cells(start_row=row, end_row=last_row, start_column=column, end_column=last_column)
