@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "¿Por qué no salen algunas imágenes o la tipografía de la página?",
-      "a": "Seguramente se cargan desde internet, y la conversión no tiene conexión. Descarga esos archivos, ponlos en un ZIP junto al HTML con rutas relativas y vuelve a convertirlo."
+      "a": "Seguramente se cargan desde internet, y la conversión no tiene conexión; en el resultado te decimos cuántas imágenes faltan. Lo más fácil es guardar la página en el navegador como «Página web completa», comprimir en un ZIP el .html y la carpeta que crea a su lado, y subir ese ZIP."
     },
     {
       "q": "¿Qué diferencia hay entre los medios print y screen?",

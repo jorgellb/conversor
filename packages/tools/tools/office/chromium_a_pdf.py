@@ -9,6 +9,7 @@ import html
 import mimetypes
 import posixpath
 import re
+import unicodedata
 import zipfile
 from pathlib import Path
 from urllib.parse import unquote
@@ -16,19 +17,32 @@ from urllib.parse import unquote
 import charset_normalizer
 
 from core.errors import ErrorCode, ToolError
-from core.zipguard import check_zip
+from core.zipguard import check_zip, member_name
 from tools.base import ToolContext, derived_name
-from tools.office import gotenberg
+from tools.office import gotenberg, markdown_html
 from tools.office.office_a_pdf import select_pages
 from tools.pdf.common import with_batch_zip
 
 # Texto que se maqueta como mucho (TXT y Markdown); más allá, Chromium tarda demasiado y el PDF no sería manejable.
 MAX_TEXT_BYTES = 10 * 1024 * 1024
 TEXT_ASSETS = (".html", ".htm", ".css", ".svg")
-SANS = gotenberg.SANS
-SERIF = '"Noto Serif", "DejaVu Serif", "Liberation Serif", "Times New Roman", serif'
-MONO = '"Noto Sans Mono", "DejaVu Sans Mono", "Liberation Mono", "Courier New", monospace'
+SANS, MONO = markdown_html.SANS, markdown_html.MONO
 WESTERN = ("cp1252", "iso8859_15", "latin_1")
+_DOS_BOX = re.compile(rb"\xc4{4}|\xcd{4}")  # «────» y «════» de los listados de MS-DOS, que en Windows serían «ÄÄÄÄ»
+# Los trazos de marcos y tablas de MS-DOS que no tocan una letra: no dicen nada del idioma y confunden a quien lo adivina.
+_FRAMES = re.compile(rb"(?<![A-Za-z])[\xb0-\xb4\xb9-\xbc\xbf-\xc5\xc8-\xce\xd9-\xdf]+|[\xb0-\xb4\xb9-\xbc\xbf-\xc5\xc8-\xce\xd9-\xdf]+(?![A-Za-z])")
+
+
+NOTES = {
+    "es": {"single": "{n} imagen(es) no se han incluido: sube un ZIP con el documento y sus imágenes para que entren.",
+           "zip": "{n} imagen(es) no se han incluido: solo se cargan las que van dentro del ZIP junto al documento, nunca de la web.",
+           "html": "{n} imagen(es) no vienen en el archivo y no salen: guarda la página completa en el navegador y sube un ZIP con el .html y su carpeta.",
+           "html_zip": "{n} imagen(es) no están en el ZIP y no salen: las de internet no se cargan."},
+    "en": {"single": "{n} image(s) were not included: upload a ZIP with the document and its images to include them.",
+           "zip": "{n} image(s) were not included: only images inside the ZIP next to the document are loaded, never from the web.",
+           "html": "{n} image(s) are not in the file and do not show: save the complete page in your browser and upload a ZIP with the .html and its folder.",
+           "html_zip": "{n} image(s) are not in the ZIP and do not show: those on the internet are not loaded."},
+}
 
 
 def decode_text(data: bytes) -> str:
@@ -40,11 +54,25 @@ def decode_text(data: bytes) -> str:
         return data.decode("utf-8")
     except UnicodeDecodeError:
         pass
+    text = data.decode("utf-8", errors="replace")
+    broken = text.count("\ufffd")
+    if sum(1 for c in text if c > "\x7f") > 20 * broken:
+        return text  # UTF-8 con algún byte roto o cortado por el final: no se estropea todo lo demás
+    bare = _FRAMES.sub(b" ", data[:200_000])
+    if bare.isascii() and _DOS_BOX.search(data):
+        return data.decode("cp850", errors="replace")
     from tools import textenc
 
     other = textenc.detect(data)
     if other is not None:
         return data.decode(other, errors="replace")
+    if _DOS_BOX.search(data):
+        return data.decode("cp850", errors="replace")
+    from tools.utils import datos
+
+    codec = datos.decode(bare)[1]
+    if codec in ("cp850", "mac_roman"):
+        return data.decode(codec, errors="replace")
     results = charset_normalizer.from_bytes(data)
     best = results.best()
     if best is None:
@@ -94,6 +122,9 @@ def _convert(ctx: ToolContext, files: list[tuple[str, bytes, str]], fields: dict
 _ATTR_RE = re.compile(r"""(?P<pre>\b(?:src|href|poster|background|data)\s*=\s*)(?P<q>["'])(?P<url>[^"'<>]*)(?P=q)""", re.I)
 _CSS_URL_RE = re.compile(r"""(?P<pre>url\(\s*+)(?P<q>["']?)(?P<url>[^"'()]++)(?P=q)(?P<post>\s*\))""", re.I)
 _IMPORT_RE = re.compile(r"""(?P<pre>@import\s+)(?P<q>["'])(?P<url>[^"']+)(?P=q)""", re.I)
+_SRCSET_RE = re.compile(r"""(?P<pre>\s(?:image)?srcset\s*=\s*)(?P<q>["'])(?P<list>[^"'<>]*)(?P=q)""", re.I)
+_CANDIDATE_RE = re.compile(r"(?:^|(?<=[\s,]))([^\s,]\S*?)(?:(\s+[\d.]+[wxh])\s*(?:,|$)|,\s|,?\s*$)")
+_CHARSET_RE = re.compile(rb"""(?:<meta\b[^>]{0,400}?charset\s*=\s*["']?|@charset\s+["'])([A-Za-z0-9_:.-]{2,40})""", re.I)
 _SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*:", re.I)
 
 
@@ -111,15 +142,17 @@ def _flat_name(path: str, used: set[str]) -> str:
 def _rewrite(text: str, member: str, root: str, flat: dict[str, str]) -> str:
     """Cambia las referencias relativas a archivos del ZIP por su nombre en el nivel único que usa Gotenberg."""
     base = posixpath.dirname(member)
+    # Las páginas hechas en Windows citan «Foto.JPG» aunque el archivo sea «foto.jpg».
+    loose = {k.lower(): v for k, v in flat.items()}
 
     def target(url: str) -> str | None:
         if not url or url.startswith(("#", "//")) or _SCHEME_RE.match(url):
             return None
         path, _, rest = url.partition("?")
         path, _, frag = path.partition("#")
-        ref = unquote(path)
+        ref = unicodedata.normalize("NFC", unquote(html.unescape(path)).replace("\\", "/"))
         resolved = posixpath.normpath(posixpath.join(root, ref.lstrip("/")) if ref.startswith("/") else posixpath.join(base, ref))
-        name = flat.get(resolved)
+        name = flat.get(resolved) or loose.get(resolved.lower())
         if name is None:
             return None
         return name + (f"#{frag}" if frag else "")
@@ -132,21 +165,70 @@ def _rewrite(text: str, member: str, root: str, flat: dict[str, str]) -> str:
 
     for pattern in (_ATTR_RE, _CSS_URL_RE, _IMPORT_RE):
         text = pattern.sub(sub, text)
-    return text
+    return _only_local_srcset(text, target)
+
+
+def _only_local_srcset(text: str, target=lambda _url: None) -> str:
+    """De `srcset`, solo las imágenes que están en el ZIP. Una página guardada desde el navegador trae su foto en `src` y las
+    otras medidas en la web: Chromium elegía una de esas, que no puede cargar, y la foto salía rota."""
+
+    def sub(m: re.Match) -> str:
+        kept = []
+        for c in _CANDIDATE_RE.finditer(m.group("list")):
+            url = c.group(1)
+            new = url if url.lower().startswith("data:") else target(url)
+            if new:
+                kept.append(new + (c.group(2) or ""))
+        return f'{m.group("pre")}{m.group("q")}{", ".join(kept)}{m.group("q")}' if kept else ""
+
+    return _SRCSET_RE.sub(sub, text)
+
+
+def decode_markup(data: bytes) -> str:
+    """HTML o CSS con la codificación que declara, salvo que sea UTF-8 de verdad: hay páginas en UTF-8 que dicen ser latin-1
+    y salían con «AÃ±o»."""
+    if data.startswith((codecs.BOM_UTF8, codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return decode_text(data)
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        pass
+    declared = _CHARSET_RE.search(data[:4096])
+    if declared:
+        name = declared.group(1).decode("ascii").lower()
+        # Como los navegadores: quien dice latin-1 escribe Windows-1252.
+        name = "cp1252" if name in ("iso-8859-1", "latin1", "latin-1", "us-ascii", "ascii") else name
+        try:
+            if codecs.lookup(name).name != "utf-8":
+                return data.decode(name, errors="replace")
+        except (LookupError, ValueError):
+            pass
+    return decode_text(data)
+
+
+def zip_entries(zf: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
+    """Los archivos de un ZIP por su ruta, sin los ocultos ni la carpeta __MACOSX."""
+    entries: dict[str, zipfile.ZipInfo] = {}
+    for info in zf.infolist():
+        parts = [p for p in member_name(info).split("/") if p not in ("", ".")]
+        if info.is_dir() or not parts or ".." in parts or parts[0] == "__MACOSX" or any(p.startswith(".") for p in parts):
+            continue
+        entries["/".join(parts)] = info
+    return entries
+
+
+def _markup(member: str, data: bytes, root: str, flat: dict[str, str]) -> bytes:
+    """HTML y CSS, en UTF-8 y con su marca, que manda sobre lo que declare la página; un SVG conserva la suya."""
+    if member.lower().endswith(".svg"):
+        return _rewrite(data.decode("utf-8", errors="surrogateescape"), member, root, flat).encode("utf-8", errors="surrogateescape")
+    return codecs.BOM_UTF8 + _rewrite(decode_markup(data), member, root, flat).encode("utf-8", errors="replace")
 
 
 def site_from_zip(path: Path) -> list[tuple[str, bytes, str]]:
     """HTML con sus recursos desde un ZIP: elige el `index.html` (o el HTML menos profundo) y aplana las carpetas."""
     check_zip(path)
     with zipfile.ZipFile(path) as zf:
-        entries: dict[str, zipfile.ZipInfo] = {}
-        for info in zf.infolist():
-            if info.is_dir():
-                continue
-            parts = [p for p in info.filename.replace("\\", "/").split("/") if p not in ("", ".")]
-            if not parts or ".." in parts or parts[0] == "__MACOSX" or any(p.startswith(".") for p in parts):
-                continue
-            entries["/".join(parts)] = info
+        entries = zip_entries(zf)
         pages = [n for n in entries if n.lower().endswith((".html", ".htm"))]
         if not pages:
             raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "El ZIP no contiene ningún HTML")
@@ -159,12 +241,21 @@ def site_from_zip(path: Path) -> list[tuple[str, bytes, str]]:
         for member, info in entries.items():
             data = zf.read(info)
             if member.lower().endswith(TEXT_ASSETS):
-                text = data.decode("utf-8", errors="surrogateescape")
-                data = _rewrite(text, member, root, flat).encode("utf-8", errors="surrogateescape")
+                data = _markup(member, data, root, flat)
             mime = "text/html" if flat[member] == "index.html" else mimetypes.guess_type(member)[0] or "application/octet-stream"
             files.append((flat[member], data, mime))
     files.sort(key=lambda f: f[0] != "index.html")
     return files
+
+
+def _missing_images(page: str, names: set[str]) -> int:
+    """Las <img> de la web o de archivos que no han venido: en el PDF queda su hueco, y hay que decir por qué."""
+    missing = 0
+    for tag in markdown_html.IMG.finditer(page):
+        found = markdown_html.SRC.search(tag.group(0))
+        src = html.unescape(next((g for g in found.groups() if g is not None), "")).strip() if found else ""
+        missing += bool(src) and not src.lower().startswith(("data:", "about:")) and src.split("#")[0] not in names
+    return missing
 
 
 def run_html(ctx: ToolContext) -> list[dict]:
@@ -177,77 +268,81 @@ def run_html(ctx: ToolContext) -> list[dict]:
         if ext == "zip":
             files = site_from_zip(inp.path)
         else:
-            files = [("index.html", inp.path.read_bytes(), "text/html")]
-        outputs.append(_convert(ctx, files, fields, inp.name))
+            page = _only_local_srcset(decode_markup(inp.path.read_bytes()))
+            files = [("index.html", codecs.BOM_UTF8 + page.encode("utf-8", errors="replace"), "text/html")]
+        out = _convert(ctx, files, fields, inp.name)
+        missing = _missing_images(files[0][1].decode("utf-8", errors="replace"), {name for name, _, _ in files})
+        if missing:
+            out["note"] = NOTES.get(ctx.locale, NOTES["es"])["html_zip" if ext == "zip" else "html"].format(n=missing)
+        outputs.append(out)
     return with_batch_zip(ctx, outputs, "html-pdf.zip")
 
 
 # --- Markdown -----------------------------------------------------------------------------------------------------
 
-THEMES = {
-    "claro": (
-        f"body{{font-family:{SANS};font-size:11pt;line-height:1.55;color:#1f2328}}"
-        "h1,h2{border-bottom:1px solid #d1d9e0;padding-bottom:.25em}"
-        "a{color:#0969da}"
-        f"code,pre{{font-family:{MONO};font-size:9.5pt}}"
-        "code{background:#eff1f3;padding:.1em .3em;border-radius:4px}"
-        "pre{background:#f6f8fa;padding:12px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}"
-        "pre code{background:none;padding:0}"
-        "blockquote{margin:0;padding:0 1em;color:#59636e;border-left:.25em solid #d1d9e0}"
-        "table{border-collapse:collapse}th,td{border:1px solid #d1d9e0;padding:6px 12px}tr:nth-child(2n){background:#f6f8fa}",
-        "default",
-    ),
-    "sobrio": (
-        f"body{{font-family:{SERIF};font-size:11.5pt;line-height:1.5;color:#000}}"
-        "h1,h2,h3{font-weight:600}a{color:#000}"
-        f"code,pre{{font-family:{MONO};font-size:9.5pt}}"
-        "pre{border-left:2px solid #999;padding:4px 10px;white-space:pre-wrap;overflow-wrap:anywhere}"
-        "blockquote{margin:0 1.5em;font-style:italic}"
-        "table{border-collapse:collapse}th,td{border-bottom:1px solid #999;padding:4px 10px}",
-        "bw",
-    ),
-}
-COMMON_CSS = (
-    "img{max-width:100%}ul.contains-task-list{list-style:none;padding-left:1.2em}"
-    "li.task-list-item input{margin:0 .4em 0 -1.2em}h1,h2,h3{break-after:avoid}pre,table,img{break-inside:avoid}"
-)
+MARKDOWN = (".md", ".markdown")
 
 
 def render_markdown(text: str, tema: str = "claro", title: str = "documento") -> bytes:
     """Markdown con sabor GitHub (tablas, listas de tareas, tachado y código resaltado) a HTML completo."""
-    from markdown_it import MarkdownIt
-    from mdit_py_plugins.tasklists import tasklists_plugin
-    from pygments import highlight
-    from pygments.formatters import HtmlFormatter
-    from pygments.lexers import get_lexer_by_name
-    from pygments.util import ClassNotFound
+    return markdown_html.render(text, tema, title)[0]
 
-    css, style = THEMES.get(tema, THEMES["claro"])
-    formatter = HtmlFormatter(nowrap=True)
 
-    def highlight_code(code: str, lang: str, _attrs) -> str:
-        try:
-            lexer = get_lexer_by_name(lang.strip().split()[0]) if lang.strip() else None
-        except ClassNotFound:
-            lexer = None
-        if lexer is None:
-            return ""
-        return f'<pre class="highlight"><code>{highlight(code, lexer, formatter)}</code></pre>'
+def markdown_from_zip(path: Path, tema: str, title: str, locale: str) -> tuple[list[tuple[str, bytes, str]], int]:
+    """El README.md o index.md (o el .md menos profundo) de un ZIP, con las imágenes del ZIP que usa."""
+    check_zip(path)
+    with zipfile.ZipFile(path) as zf:
+        entries = zip_entries(zf)
+        pages = [n for n in entries if n.lower().endswith(MARKDOWN)]
+        if not pages:
+            raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "zip_no_document")
+        main = min(pages, key=lambda n: (n.count("/"), posixpath.basename(n).lower() not in ("readme.md", "index.md"), n))
+        if entries[main].file_size > MAX_TEXT_BYTES:
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>10")
+        pictures = {n: i for n, i in entries.items() if (mimetypes.guess_type(n)[0] or "").startswith("image/")}
+        by_name: dict[str, list[str]] = {}
+        for name in pictures:
+            by_name.setdefault(posixpath.basename(name).lower(), []).append(name)
+        used = {"index.html"}
+        sent: dict[str, str] = {}
 
-    md = MarkdownIt("commonmark", {"html": True, "highlight": highlight_code}).enable(["table", "strikethrough"]).use(tasklists_plugin)
-    body = md.render(text)
-    pygments_css = HtmlFormatter(style=style).get_style_defs(".highlight")
-    return _document(title, css + COMMON_CSS + pygments_css, body)
+        def image(src: str) -> str | None:
+            if not src or _SCHEME_RE.match(src) or src.startswith(("//", "#")):
+                return None
+            ref = unicodedata.normalize("NFC", unquote(re.split(r"[?#]", src)[0]).replace("\\", "/"))
+            key = posixpath.normpath(ref.lstrip("/") if ref.startswith("/") else posixpath.join(posixpath.dirname(main), ref))
+            if key not in pictures:  # Obsidian solo escribe el nombre, sin la carpeta
+                same = by_name.get(posixpath.basename(key).lower(), [])
+                if len(same) != 1:
+                    return None
+                key = same[0]
+            if key not in sent:
+                sent[key] = _flat_name(key, used)
+            return sent[key]
+
+        page, missing = markdown_html.render(decode_text(zf.read(entries[main])), tema, title, locale, image)
+        files = [("index.html", page, "text/html")]
+        files += [(flat, zf.read(pictures[n]), mimetypes.guess_type(n)[0] or "application/octet-stream") for n, flat in sent.items()]
+    return files, missing
 
 
 def run_markdown(ctx: ToolContext) -> list[dict]:
     o = ctx.options
-    fields = gotenberg.page_fields(o.papel, "vertical", 20, True, False, "print")
+    # Marcadores en el PDF: el panel de la izquierda del visor, con los títulos del documento.
+    fields = gotenberg.page_fields(o.papel, "vertical", 20, True, False, "print") | {"generateDocumentOutline": "true"}
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
-        page = render_markdown(_read_text(inp.path), o.tema, Path(inp.name).stem)
-        outputs.append(_convert(ctx, [("index.html", page, "text/html")], fields, inp.name))
+        zipped = (inp.ext or Path(inp.name).suffix.lstrip(".")).lower() == "zip"
+        if zipped:
+            files, missing = markdown_from_zip(inp.path, o.tema, Path(inp.name).stem, ctx.locale)
+        else:
+            page, missing = markdown_html.render(_read_text(inp.path), o.tema, Path(inp.name).stem, ctx.locale)
+            files = [("index.html", page, "text/html")]
+        out = _convert(ctx, files, fields, inp.name)
+        if missing:
+            out["note"] = NOTES.get(ctx.locale, NOTES["es"])["zip" if zipped else "single"].format(n=missing)
+        outputs.append(out)
     return with_batch_zip(ctx, outputs, "markdown-pdf.zip")
 
 

@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "Why are some images or the page's font missing?",
-      "a": "They are most likely loaded from the internet, and the conversion has no connection. Download those files, put them in a ZIP next to the HTML with relative paths and convert it again."
+      "a": "They are most likely loaded from the internet, and the conversion has no connection; the result tells you how many images are missing. The easiest way is to save the page in your browser as “Web page, complete”, put the .html and the folder created next to it in a ZIP, and upload that ZIP."
     },
     {
       "q": "What is the difference between the print and screen media types?",

@@ -13,14 +13,16 @@ import io
 import json
 import posixpath
 import re
+import unicodedata
 import zipfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from core.errors import ErrorCode, ToolError
-from core.zipguard import check_zip
+from core.zipguard import check_zip, member_name
 from tools.base import ToolContext, derived_name, run_engine, zip_files
-from tools.office.chromium_a_pdf import decode_text
+from tools.office.chromium_a_pdf import decode_markup, decode_text
+from tools.office.markdown_html import LOOKS_MATH
 from tools.pdf.common import with_batch_zip
 from tools.utils import plantilla_pandoc as plantilla
 from tools.utils import word_previo
@@ -182,7 +184,7 @@ def _local_target(url: str) -> str | None:
     parts = urlsplit(url)
     if parts.scheme or parts.netloc or url.startswith(("/", "\\")):
         return None
-    path = unquote(parts.path).replace("\\", "/")
+    path = unicodedata.normalize("NFC", unquote(parts.path).replace("\\", "/"))
     return path or None
 
 
@@ -252,7 +254,7 @@ def _members(path: Path) -> dict[str, zipfile.ZipInfo]:
     with zipfile.ZipFile(path) as zf:
         entries = {}
         for info in zf.infolist():
-            parts = [p for p in info.filename.replace("\\", "/").split("/") if p not in ("", ".")]
+            parts = [p for p in member_name(info).split("/") if p not in ("", ".")]
             if info.is_dir() or not parts or ".." in parts or parts[0] == "__MACOSX" or any(p.startswith(".") for p in parts):
                 continue
             entries["/".join(parts)] = info
@@ -322,6 +324,21 @@ def _office_input(ctx: ToolContext, inp, ext: str, n: int) -> Path:
     return src
 
 
+_CODE_OR_BRACKETS = re.compile(r"(```.*?(?:```|\Z)|~~~.*?(?:~~~|\Z)|`[^`\n]*`)|\\([(\[])((?:(?!\\[()\[\]]|\n[ \t]*\n).){1,2000})\\([)\]])", re.S)
+
+
+def _dollar_math(text: str) -> str:
+    r"""«\(…\)» y «\[…\]», como escriben las fórmulas los chats de IA, con los dólares que lee pandoc: salían como texto."""
+
+    def sub(m: re.Match) -> str:
+        if m.group(1) is not None or m.group(2) + m.group(4) not in ("()", "[]") or not LOOKS_MATH.search(m.group(3)):
+            return m.group(0)
+        mark = "$" if m.group(2) == "(" else "$$"
+        return mark + m.group(3).strip() + mark
+
+    return _CODE_OR_BRACKETS.sub(sub, text)
+
+
 def _read_markdown(ctx: ToolContext, reader: str, src: Path, out: Path, extra: list[str]) -> str:
     """pandoc con el Markdown; si su bloque YAML inicial no es válido (un «---» seguido de «Hora: 10:30»), se lee otra vez
     sin metadatos en lugar de fallar."""
@@ -350,23 +367,26 @@ def _text_to_docx(ctx: ToolContext, inp, reader: str, kind: str, extra: list[str
     out = src.with_suffix(".docx")
     extra = [*extra, *_reference(ctx, "docx", n, plantilla.Page(), grid=kind == "md")]
 
+    def read(data: bytes) -> str:
+        return _dollar_math(decode_text(data)) if kind == "md" else decode_markup(data)
+
     def filtered(text: str) -> list[str]:
         # Los metadatos «-por-defecto» solo valen si el documento no dice los suyos (YAML o <html lang>).
-        lang = plantilla.guess_language(re.sub(r"<(script|style)\b.*?</\1>|<[^>]*>", " ", text[:400_000], flags=re.S | re.I), ctx.locale)
+        lang = plantilla.guess_language(text, ctx.locale)
         return [f"--lua-filter={FILTERS / 'markdown.lua'}", "-M", f"idioma-por-defecto={lang}",
                 "-M", f"indice-por-defecto={plantilla.TOC_TITLES[lang[:2]]}"]
 
     if _input_ext(inp) != "zip":
         if inp.path.stat().st_size > MAX_TEXT_BYTES:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>10")
-        text = decode_text(inp.path.read_bytes())
+        text = read(inp.path.read_bytes())
         src.write_text(text, encoding="utf-8")
         warnings = _read_markdown(ctx, reader, src, out, [*filtered(text), *extra])
         missing = len(re.findall(r"Could not fetch resource", warnings))
         return out, [t["missing_single"].format(n=missing)] if missing else []
     exts, names = ((".md", ".markdown"), ("readme.md", "index.md")) if kind == "md" else ((".html", ".htm"), ("index.html", "index.htm"))
     main, raw, entries = document_from_zip(inp.path, exts, names)
-    text = decode_text(raw)
+    text = read(raw)
     src.write_text(text, encoding="utf-8")
     ast = src.with_suffix(".json")
     _read_markdown(ctx, reader, src, ast, ["-t", "json", *filtered(text)])

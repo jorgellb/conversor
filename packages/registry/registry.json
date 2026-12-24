@@ -15788,8 +15788,8 @@
       "slug_en": "markdown-to-pdf",
       "name_es": "Markdown a PDF",
       "name_en": "Markdown to PDF",
-      "summary_es": "Convierte Markdown con tablas, listas de tareas y código resaltado a un PDF limpio.",
-      "summary_en": "Convert Markdown with tables, task lists and highlighted code to a clean PDF.",
+      "summary_es": "Convierte Markdown con tablas, fórmulas, listas de tareas y código resaltado a un PDF limpio.",
+      "summary_en": "Convert Markdown with tables, formulas, task lists and highlighted code to a clean PDF.",
       "category": "office",
       "where": "server",
       "worker_group": "office",
@@ -15797,7 +15797,8 @@
       "task_class": "light",
       "light_when": [],
       "inputs": [
-        "md"
+        "md",
+        "zip"
       ],
       "outputs": [
         "pdf",

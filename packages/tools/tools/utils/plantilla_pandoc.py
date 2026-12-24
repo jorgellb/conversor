@@ -101,7 +101,10 @@ def odt_page_and_language(path: Path) -> tuple[Page, str]:
 
 def guess_language(text: str, default: str) -> str:
     """El idioma de un Markdown o un HTML que no lo dice, por sus palabras más corrientes; si no está claro, el de la página."""
-    words = re.findall(r"[^\W\d_]+", text[:200_000].lower())
+    # Sin etiquetas ni lo de dentro de <script> y <style>, que está lleno de «for», «this» y «is».
+    pieces = re.split(r"<(/?)(?:script|style)\b", text[:400_000], flags=re.I)
+    visible = " ".join([pieces[0], *(t for slash, t in zip(pieces[1::2], pieces[2::2], strict=True) if slash)])
+    words = re.findall(r"[^\W\d_]+", re.sub(r"<[^<>]*>", " ", visible)[:200_000].lower())
     counts = {lang: sum(words.count(w) for w in common.split()) for lang, common in COMMON.items()}
     best, second = sorted(counts.values(), reverse=True)[:2]
     code = max(counts, key=counts.get) if best >= 5 and best > 1.5 * second else default

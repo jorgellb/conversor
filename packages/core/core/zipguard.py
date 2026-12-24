@@ -4,6 +4,7 @@ Corta las bombas de descompresión y las rutas `../` sin descomprimir nada.
 """
 from __future__ import annotations
 
+import unicodedata
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -39,3 +40,23 @@ def check_zip(path: Path, max_uncompressed: int = MAX_UNCOMPRESSED, max_ratio: i
     if packed and total / packed > max_ratio and total > 50 * 1024 * 1024:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, "zip_too_big")
     return total
+
+
+def member_name(info: zipfile.ZipInfo) -> str:
+    """El nombre de una entrada tal como lo ve la persona, con «/» y las tildes en un solo carácter (NFC).
+
+    Python lee como CP437 los nombres que no llevan la marca de UTF-8: los ZIP del Mac van en UTF-8 sin decirlo (y con las
+    tildes sueltas) y los de Windows antiguos, en CP850. «Página_archivos/foto.jpg» no aparecía por su nombre."""
+    name = info.filename
+    if not name.isascii() and not info.flag_bits & 0x800:
+        try:
+            raw = name.encode("cp437")
+        except UnicodeEncodeError:
+            raw = b""
+        for codec in ("utf-8", "cp850") if raw else ():
+            try:
+                name = raw.decode(codec)
+                break
+            except UnicodeDecodeError:
+                continue
+    return unicodedata.normalize("NFC", name.replace("\\", "/"))
