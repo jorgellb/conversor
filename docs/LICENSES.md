@@ -100,6 +100,7 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | usd-core 26.11 en el extra `mesh` | LicenseRef-TOST-1.0 (Modified Apache 2.0) | USD y USDZ de F7-C (D-250), permitido en 11; dentro del proceso hijo de las mallas |
 | svgelements 1.9.6, vtracer 0.6.15, fontTools 4.68.0 y ezdxf 1.4.5 en el extra `mesh`; fuentes DejaVu (fonts-dejavu-core y -extra) en `workermesh` | MIT; licencia de Bitstream Vera (DejaVu) | Generadores de F7-G (D-254) |
 | cadquery-ocp-novtk 8.0.1.1.0 (con OpenCascade 8) en el extra `cad` | Apache-2.0; OCCT LGPL-2.1 con excepción | STEP, IGES y BREP de F7-D en `workercad`, dentro del proceso hijo de las mallas (D-251) |
+| MCAD 2019.05 (`openscad-mcad` de Debian) en `workercad` | LGPL-2.1 | Biblioteca que el instalador de OpenSCAD trae de serie; la leen los modelos que la incluyen (D-394) |
 | OpenSCAD 2021.01 (Debian) y LibreDWG 0.14 (compilado desde GNU, SHA-256 fijado) en `workercad` | GPL-2.0; GPL-3.0-or-later | Solo como programas externos en sandbox (`openscad`, `dwg2dxf`), nunca importados (11); scad-a-stl, scad-a-3mf, dwg-a-dxf y dwg-a-pdf (D-252) |
 | ezdxf 1.4.5 en el extra `cad` | MIT | Comprobar y dibujar el DXF de LibreDWG (sin el extra `draw`, que trae PyMuPDF AGPL) |
 | vobject 0.9.9 (con pytz y six) e icalendar 7.3.0 (con tzdata) en el extra `utils` | Apache-2.0; BSD-2-Clause | vCard e iCalendar de F6-I (D-224) |

@@ -344,8 +344,8 @@ RUN (curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 3
 # --- CAD (F7-D y F7-E, grupo cad, 5.4): OpenCascade en ruedas (cadquery-ocp-novtk), lo de mesh para escribir, OpenSCAD de
 # Debian (GPL, externo) y dwg2dxf de LibreDWG; sin red salvo Gotenberg para dwg-a-pdf ---
 FROM base AS worker-cad
-RUN apt-get update && apt-get install -y --no-install-recommends libgl1 openscad fonts-liberation2 && rm -rf /var/lib/apt/lists/* \
- && openscad --version
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 openscad openscad-mcad fonts-liberation2 && rm -rf /var/lib/apt/lists/* \
+ && openscad --version && test -f /usr/share/openscad/libraries/MCAD/involute_gears.scad
 COPY --from=libredwg-build /opt/libredwg /opt/libredwg
 RUN uv pip install -r pyproject.toml --extra cad
 COPY --from=code /app /app

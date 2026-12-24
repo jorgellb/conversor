@@ -19,7 +19,7 @@
     },
     {
       "q": "Can I use libraries such as BOSL2?",
-      "a": "Yes: upload them inside the ZIP next to the model, in the same folder structure your include uses. That goes for MCAD too, which comes with the OpenSCAD installer. If one is missing, you get an error instead of an incomplete part."
+      "a": "Yes: upload them inside the ZIP next to the model, in the same folder structure your include uses. You do not need to add MCAD, the one that comes with OpenSCAD: it is already here. If one is missing, you get an error instead of an incomplete part."
     },
     {
       "q": "Why does it say there is no part?",

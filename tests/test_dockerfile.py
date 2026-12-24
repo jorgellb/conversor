@@ -61,3 +61,10 @@ def test_every_docling_suite_runs_in_ci():
     need = {f"tests/{f.name}" for f in (ROOT / "tests").glob("test_*.py") if re.search(r"""importorskip\(["']docling""", f.read_text(encoding="utf-8"))}
     assert "tests/test_desde_pdf_docling.py" in need and f"tests/{Path(__file__).name}" not in need
     assert sorted(f for f in need if f not in job) == []
+
+
+def test_the_cad_image_has_the_library_that_ships_with_openscad():
+    """Con --no-install-recommends, Debian deja fuera MCAD, y los modelos que la incluyen fallarían."""
+    text = (Path(__file__).resolve().parents[1] / "workers" / "Dockerfile").read_text(encoding="utf-8")
+    stage = text.split("FROM base AS worker-cad", 1)[1].split("\nFROM ", 1)[0]
+    assert re.search(r"apt-get install [^\n]*\bopenscad openscad-mcad\b", stage)
