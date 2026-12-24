@@ -14,8 +14,8 @@
   ],
   "faq": [
     {
-      "q": "Why does the screenshot show a cookie banner?",
-      "a": "Because the browser arrives as a new visitor and the site shows its notice. Some cover everything; in those cases try Web to PDF or take the screenshot on your computer."
+      "q": "Does the cookie notice appear in the screenshot?",
+      "a": "Usually not: it is hidden, without accepting it, as are the buttons and bars that float over the page. If you want the screenshot with everything, clear “Remove cookie notices and fixed bars” under “More options”. Sign-up walls and paywalls stay as they are."
     },
     {
       "q": "Can I capture a page behind a username and password?",

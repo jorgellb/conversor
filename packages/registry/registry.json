@@ -17726,6 +17726,16 @@
               "es": "Tipo de medio"
             }
           },
+          "limpiar": {
+            "default": true,
+            "title": "Quitar avisos de cookies y barras fijas",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Remove cookie notices and fixed bars",
+              "es": "Quitar avisos de cookies y barras fijas"
+            }
+          },
           "espera_s": {
             "default": 1,
             "maximum": 10,
@@ -18630,6 +18640,16 @@
             "x-title": {
               "en": "The whole page, not just what is visible",
               "es": "Toda la página, no solo lo visible"
+            }
+          },
+          "limpiar": {
+            "default": true,
+            "title": "Quitar avisos de cookies y barras fijas",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Remove cookie notices and fixed bars",
+              "es": "Quitar avisos de cookies y barras fijas"
             }
           },
           "espera_s": {

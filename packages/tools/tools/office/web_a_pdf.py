@@ -53,7 +53,14 @@ DOCUMENTS = OFFICE | IMAGES | {"pdf"}
 # Lo que Chromium muestra como página: se captura con la ruta URL.
 PAGE_TYPES = {"", "text/html", "application/xhtml+xml", "text/plain", "image/svg+xml"}
 MAX_REDIRECTS = 5
-UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 ConversorPDF"
+# La misma para comprobar la dirección y para abrirla: sola, Chromium se presenta como «HeadlessChrome» y muchas webs lo rechazan.
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 ConversorPDF"
+LANGUAGES = {"es": "es-ES,es;q=0.9,en;q=0.6", "en": "en-GB,en;q=0.9,es;q=0.6"}
+# Respuestas con las que una web rechaza a un programa pero no a un navegador: que lo intente Chromium.
+NOT_A_BROWSER = {401, 403, 405, 406, 429}
+PREPARE = Path(__file__).with_name("pagina.js")
+# Fotos dentro del PDF: lo que se distingue impreso, y calidad 85.
+PHOTO_DPI, PHOTO_QUALITY = 220, 85
 
 
 def _filename(disposition: str | None, url: str) -> str:
@@ -87,7 +94,7 @@ class Fetched:
 def fetch(ctx: ToolContext, url: str) -> Fetched:
     """Abre la URL por `egressweb` y descarga el documento si no es una página."""
     limit = ctx.plan.max_file_bytes
-    headers = {"User-Agent": UA, "Accept": "text/html,application/xhtml+xml,application/pdf,*/*;q=0.8", "Accept-Language": "es,en;q=0.8"}
+    headers = {"User-Agent": UA, "Accept": "text/html,application/xhtml+xml,application/pdf,*/*;q=0.8", "Accept-Language": LANGUAGES.get(ctx.locale, LANGUAGES["es"])}
     current = url
     try:
         with httpx.Client(proxy=ctx.settings.EGRESS_WEB_URL, timeout=httpx.Timeout(30, connect=10), follow_redirects=False,
@@ -102,6 +109,10 @@ def fetch(ctx: ToolContext, url: str) -> Fetched:
                         continue
                     if _blocked(resp):
                         raise ToolError(ErrorCode.URL_UNREACHABLE, "egressweb ha negado la conexión")
+                    if resp.status_code in NOT_A_BROWSER and resp.headers.get("content-type", "").lower().startswith("text/html"):
+                        return Fetched("pagina", current)
+                    if resp.status_code in NOT_A_BROWSER:
+                        raise ToolError(ErrorCode.URL_UNREACHABLE, "web_blocked")
                     if resp.status_code >= 400:
                         raise ToolError(ErrorCode.URL_UNREACHABLE, f"La dirección devolvió {resp.status_code}")
                     ctype = resp.headers.get("content-type", "").split(";")[0].strip().lower()
@@ -165,13 +176,44 @@ def _document_to_pdf(ctx: ToolContext, path: Path, ext: str, dst: Path) -> None:
     select_pages(dst, "todas", ctx.plan.pdf_pages)
 
 
-def chromium_fields(o) -> dict[str, str]:
+def browser_fields(locale: str, limpiar: bool, recorrer: bool = True, hojas: bool = True) -> dict[str, str]:
+    """Cómo se presenta Chromium y qué hace en la página antes de imprimirla (también en captura-web)."""
+    script = PREPARE.read_text(encoding="utf-8")
+    options = json.dumps({"limpiar": limpiar, "recorrer": recorrer, "hojas": hojas})
+    return {
+        "userAgent": UA,
+        "extraHttpHeaders": json.dumps({"Accept-Language": LANGUAGES.get(locale, LANGUAGES["es"])}),
+        "waitForExpression": f"(() => {{\n{script}\nreturn prepararPagina({options});\n}})()",
+    }
+
+
+def lighter_photos(path: Path, papel: str) -> None:
+    """Chromium guarda sin pérdida las fotos WebP y AVIF, que ya son la mayoría: una portada pasaba de 80 MB (D-414)."""
+    from tools.pdf.comprimir_pdf import _iter_image_objects, _recompress_image
+
+    max_side = round(max(gotenberg.PAPER_MM.get(papel, gotenberg.PAPER_MM["A4"])) / 25.4 * PHOTO_DPI)
+    changed = False
+    with pikepdf.open(path) as pdf:
+        for image in _iter_image_objects(pdf):
+            jpeg = "/DCTDecode" in str(image.get("/Filter", ""))
+            big = max(int(image.get("/Width", 0)), int(image.get("/Height", 0))) > max_side
+            if big or (not jpeg and len(image.read_raw_bytes()) > 60_000):
+                # Un logotipo o una captura de pantalla ocupan casi lo mismo de las dos formas: esos se quedan sin pérdida.
+                changed |= _recompress_image(image, max_side, PHOTO_QUALITY, False, False, gain=0.95 if jpeg else 0.5)
+        if changed:
+            lighter = path.with_suffix(".ligero.pdf")
+            pdf.save(lighter, compress_streams=True, object_stream_mode=pikepdf.ObjectStreamMode.generate)
+    if changed:
+        lighter.replace(path)
+
+
+def chromium_fields(o, locale: str = "es") -> dict[str, str]:
     fields = gotenberg.page_fields(o.papel, o.orientacion, o.margenes_mm, o.imprimir_fondos, o.una_pagina, o.medio)
     fields["waitDelay"] = f"{round(o.espera_s * 1000)}ms"  # «1e-05s» no lo entiende Gotenberg (D-233)
     scheme = "dark" if o.esquema == "oscuro" else "light"
     # Gotenberg 8.39 lo lee como objeto (map[string]string); una lista da 400 (D-275).
     fields["emulatedMediaFeatures"] = json.dumps({"prefers-color-scheme": scheme})
-    return fields
+    return {**fields, **browser_fields(locale, o.limpiar)}
 
 
 def run(ctx: ToolContext) -> list[dict]:
@@ -184,9 +226,11 @@ def run(ctx: ToolContext) -> list[dict]:
         dst = ctx.output(display)
         _document_to_pdf(ctx, got.path, got.ext, dst)
         return [{"path": str(dst), "name": display}]
-    data = gotenberg.chromium_url(ctx.settings.GOTENBERG_WEB_URL, o.url, chromium_fields(o))
+    data = gotenberg.chromium_url(ctx.settings.GOTENBERG_WEB_URL, o.url, chromium_fields(o, ctx.locale))
     display = _page_name(got.url)
     dst = ctx.output(display)
     dst.write_bytes(data)
     select_pages(dst, "todas", ctx.plan.pdf_pages)
+    ctx.report(0.8, None)
+    lighter_photos(dst, o.papel)
     return [{"path": str(dst), "name": display}]

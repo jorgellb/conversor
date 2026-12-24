@@ -103,7 +103,8 @@ def _shrink_mask(xobj: pikepdf.Stream, max_side: int | None) -> bool:
     return True
 
 
-def _recompress_image(xobj: pikepdf.Stream, max_side: int | None, quality: int | None, gray: bool, jpx: bool) -> bool:
+def _recompress_image(xobj: pikepdf.Stream, max_side: int | None, quality: int | None, gray: bool, jpx: bool, gain: float = 0.95) -> bool:
+    """`gain`: la parte de lo que ocupaba por debajo de la cual compensa cambiarla."""
     soft = xobj.get("/SMask")
     # Con un color que hace de transparente, o con el fondo ya mezclado (/Matte), un JPEG dejaría un halo.
     if xobj.get("/ImageMask", False) or isinstance(xobj.get("/Mask"), pikepdf.Array) or (isinstance(soft, pikepdf.Stream) and "/Matte" in soft):
@@ -134,7 +135,7 @@ def _recompress_image(xobj: pikepdf.Stream, max_side: int | None, quality: int |
         (ImageChops.invert(img) if img.mode == "CMYK" else img).save(buf, format="JPEG", quality=quality, optimize=True, progressive=False)
         filt = Name.DCTDecode
     data = buf.getvalue()
-    if not changed and len(data) >= original_size * 0.95:
+    if not changed and len(data) >= original_size * gain:
         return masked
     xobj.write(data, filter=filt)
     xobj.Width, xobj.Height = img.width, img.height

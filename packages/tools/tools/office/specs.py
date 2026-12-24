@@ -112,6 +112,7 @@ class WebAPdfOptions(BaseModel):
     imprimir_fondos: bool = opt(True, "Imprimir fondos", "Print backgrounds", advanced=True)
     una_pagina: bool = opt(False, "Una sola página larga", "One long page", advanced=True)
     medio: Literal["print", "screen"] = opt("print", "Tipo de medio", "Media type", advanced=True, labels=MEDIA)
+    limpiar: bool = opt(True, "Quitar avisos de cookies y barras fijas", "Remove cookie notices and fixed bars", advanced=True)
     espera_s: float = opt(1, "Espera antes de capturar (s)", "Wait before capture (s)", ge=0, le=10, advanced=True)
     esquema: Literal["claro", "oscuro"] = opt("claro", "Esquema de color", "Colour scheme", advanced=True,
                                               labels={"claro": ("Claro", "Light"), "oscuro": ("Oscuro", "Dark")})
@@ -192,6 +193,7 @@ class CapturaOptions(BaseModel):
         1280: ("1280 px (portátil)", "1280 px (laptop)"), 1920: ("1920 px (pantalla grande)", "1920 px (large screen)")})
     alto: int = opt(800, "Alto de la ventana (px)", "Window height (px)", ge=300, le=4000, advanced=True)
     pagina_completa: bool = opt(True, "Toda la página, no solo lo visible", "The whole page, not just what is visible")
+    limpiar: bool = opt(True, "Quitar avisos de cookies y barras fijas", "Remove cookie notices and fixed bars", advanced=True)
     espera_s: float = opt(1, "Espera antes de capturar (s)", "Wait before capture (s)", ge=0, le=10, advanced=True)
     esquema: Literal["claro", "oscuro"] = opt("claro", "Esquema de color", "Colour scheme", advanced=True,
                                               labels={"claro": ("Claro", "Light"), "oscuro": ("Oscuro", "Dark")})

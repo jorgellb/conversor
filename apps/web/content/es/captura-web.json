@@ -14,8 +14,8 @@
   ],
   "faq": [
     {
-      "q": "¿Por qué la captura sale con un aviso de cookies?",
-      "a": "Porque el navegador entra como un visitante nuevo y la web le muestra su aviso. Algunas lo tapan todo; en esos casos prueba Web a PDF o haz la captura en tu equipo."
+      "q": "¿Sale el aviso de cookies en la captura?",
+      "a": "Normalmente no: se oculta, sin aceptarlo, igual que los botones y las barras que flotan sobre la página. Si quieres la captura con todo, desmarca «Quitar avisos de cookies y barras fijas» en las opciones adicionales. Los muros de registro o de pago se quedan como están."
     },
     {
       "q": "¿Puedo capturar una página con usuario y contraseña?",

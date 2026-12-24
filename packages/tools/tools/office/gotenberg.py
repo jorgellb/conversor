@@ -50,6 +50,8 @@ def _post(url: str, files: list[tuple[str, tuple[str | None, bytes | str, str] |
         _libreoffice_400(resp.text)
     if page_error is not None and resp.status_code in (400, 403, 404, 409, 500):
         # Página que no existe, devuelve error o la niega egressweb (12.2).
+        if re.search(r"from the main page: (401|403|405|406|429)\b", resp.text):
+            raise ToolError(page_error, "web_blocked")
         raise ToolError(page_error, f"Gotenberg devolvió {resp.status_code}: {resp.text[:200]}")
     if resp.status_code >= 400:
         raise ToolError(ErrorCode.ENGINE_FAILED, f"Gotenberg devolvió {resp.status_code}")

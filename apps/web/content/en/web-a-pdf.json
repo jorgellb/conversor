@@ -4,7 +4,8 @@
   "intro": [
     "Web to PDF saves a page from the internet as a PDF from its address. Type or paste the URL of an article, a recipe, some terms of service or a receipt you want to keep, and you will get a PDF that looks the way the page does when printed, with selectable text and working links. If you leave out https:// at the start, it is added for you.",
     "If the address is not a page but a document, it is downloaded and converted as if you had uploaded it: a PDF is delivered as it is; a JPG, PNG, GIF, WEBP, BMP or TIFF image is fitted onto an A4 page; and a Word, Excel, PowerPoint, OpenDocument or RTF document is turned into PDF with LibreOffice. The linked document cannot exceed your plan's maximum file size, and the resulting PDF cannot exceed its maximum number of pages.",
-    "The page is opened with Chromium on an isolated server that only reaches the internet through a filter. Public http and https addresses on ports 80 and 443, with no user name or password in the URL, are accepted, and up to five redirects are followed; addresses on private networks or on your own computer are rejected. Because the page opens without your cookies, anything that requires signing in will not be visible, and cookie banners or paywalls may appear.",
+    "The page is opened with Chromium on an isolated server that only reaches the internet through a filter. Public http and https addresses on ports 80 and 443, with no user name or password in the URL, are accepted, and up to five redirects are followed; addresses on private networks or on your own computer are rejected. Because the page opens without your cookies, anything that requires signing in will not be visible, and paywalls come out as they are.",
+    "Before printing, the page is scrolled from top to bottom so that photos waiting to be seen load too. Cookie notices are hidden, without accepting them, and floating bars are removed or kept just once, at the top, so they do not cover the text on every sheet; if you prefer the page as the site shows it, clear “Remove cookie notices and fixed bars”. Very large photos are stored at the resolution that can be seen on paper, so a front page full of images takes up only a few megabytes.",
     "Under “More options” you choose the paper, orientation and margins; whether backgrounds are printed; whether everything fits on one long page; whether the print or the screen styles are used; how many seconds to wait before capturing, from 0 to 10, so images and dynamic content can finish loading; and whether the page is shown in its light or dark colour scheme, on sites that support it."
   ],
   "steps": [
@@ -19,7 +20,11 @@
     },
     {
       "q": "Images or part of the content are missing. What can I do?",
-      "a": "Some sites load their content gradually. Increase the wait before capture; if something is still missing, save the complete page from your browser, compress the HTML and its folder into a ZIP and convert it with HTML to PDF."
+      "a": "Some sites take longer to load. Increase the wait before capture; if something is still missing, save the complete page from your browser, compress the HTML and its folder into a ZIP and convert it with HTML to PDF."
+    },
+    {
+      "q": "Why does it say that the site does not let programs in?",
+      "a": "Some newspapers and forums turn away any visit that does not come from a person's browser, and we do not try to get around that filter. Open the page in your browser, save it complete and convert it with HTML to PDF."
     },
     {
       "q": "Can I convert several addresses at once?",

@@ -12,6 +12,7 @@ from urllib.parse import unquote, urlsplit
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext
 from tools.office import gotenberg
+from tools.office.web_a_pdf import browser_fields
 
 MAX_BYTES = 60 * 1024 * 1024
 
@@ -28,7 +29,8 @@ def run(ctx: ToolContext) -> list[dict]:
     ctx.report(0.1, None)
     fields = {"width": str(o.ancho), "height": str(o.alto), "clip": str(not o.pagina_completa).lower(),
               "format": "png" if o.formato == "png" else "jpeg", "waitDelay": f"{round(o.espera_s * 1000)}ms",
-              "emulatedMediaFeatures": json.dumps({"prefers-color-scheme": "dark" if o.esquema == "oscuro" else "light"})}
+              "emulatedMediaFeatures": json.dumps({"prefers-color-scheme": "dark" if o.esquema == "oscuro" else "light"}),
+              **browser_fields(ctx.locale, o.limpiar, recorrer=o.pagina_completa, hojas=False)}
     if o.formato == "jpg":
         fields["quality"] = str(o.calidad)
     files: list = []

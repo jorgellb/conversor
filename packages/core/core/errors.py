@@ -131,6 +131,9 @@ DETAILS: dict[str, dict[str, str]] = {
     "ai_empty": {"es": "No se ha encontrado texto en las páginas elegidas.", "en": "No text was found in the selected pages."},
     "ai_account": {"es": "Las herramientas de IA necesitan una cuenta: inicia sesión o regístrate gratis.",
                    "en": "AI tools need an account: sign in or sign up for free."},
+    # web-a-pdf y captura-web: la web contesta 401, 403 o 429 a quien no es una persona con su navegador (D-414).
+    "web_blocked": {"es": "Esa web no deja entrar a programas o pide iniciar sesión. Guárdala desde tu navegador y conviértela con «HTML a PDF».",
+                    "en": "That site does not let programs in or asks you to sign in. Save it from your browser and convert it with “HTML to PDF”."},
     "image_no_tables": {"es": "No se ha encontrado ninguna tabla en la imagen.", "en": "No table was found in the image."},
     "not_receipt": {"es": "La imagen no parece un ticket de compra ni una factura simplificada.",
                     "en": "The image does not look like a receipt or a simplified invoice."},
