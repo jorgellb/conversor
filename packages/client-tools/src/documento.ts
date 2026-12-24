@@ -1,5 +1,5 @@
 // Lo que es del documento y no de una página: capas, marcadores, destinos con nombre, numeración, título, idioma y adjuntos
-// (D-377). Al copiar páginas a un PDF nuevo no viaja nada de eso si no se copia aparte: los marcadores y la numeración se
+// (D-377). Las etiquetas de accesibilidad están en `etiquetas.ts`. Al copiar páginas a un PDF nuevo no viaja nada de eso si no se copia aparte: los marcadores y la numeración se
 // perdían, los enlaces por nombre (LaTeX y muchos de Word) no llevaban a ningún sitio y las capas ocultas salían a la vista.
 import {
   PDFArray,
@@ -12,53 +12,28 @@ import {
   PDFRef,
   PDFString,
   type PDFObject,
-  type PDFObjectCopier,
-  type PDFPage,
 } from "@cantoo/pdf-lib";
 
-const name = (n: string) => PDFName.of(n);
+import { dropStructure, keepStructure } from "./etiquetas";
+import { arrayAt, dictAt, isText, name, once, refsOf, textOf, type EmbeddedPages, type PageCopy } from "./objetos";
+
 /** Niveles de marcadores que se siguen: un archivo dañado puede encadenarlos sin fin. */
 const MAX_DEPTH = 64;
-
-/** Copia de páginas de un documento a otro: qué página del original es cuál en el nuevo. */
-export interface PageCopy {
-  src: PDFDocument;
-  out: PDFDocument;
-  copier: PDFObjectCopier;
-  /** Página de cada índice de `indices`, en el mismo orden. */
-  pages: PDFPage[];
-  indices: number[];
-  /** Referencia en el documento nuevo de un objeto del original, si se ha copiado. */
-  target: (ref: PDFRef) => PDFRef | undefined;
-  /** El contenido ha cambiado de sitio en la hoja: los destinos llevan a la página, no a un punto de ella. */
-  moved?: boolean;
-}
-
-/** Un documento rehecho página por página, cada una en una hoja nueva (al cambiar el tamaño). */
-export function pageForPage(src: PDFDocument, out: PDFDocument, copier: PDFObjectCopier): PageCopy {
+/** Un documento rehecho página por página: cada una es un dibujo en una hoja nueva (al cambiar el tamaño). */
+export function pageForPage(src: PDFDocument, out: PDFDocument, embedded: EmbeddedPages): PageCopy {
   const pages = out.getPages();
   const to = new Map(src.getPages().map((page, i) => [page.ref, pages[i].ref]));
-  return { src, out, copier, pages, indices: pages.map((_, i) => i), target: (ref) => to.get(ref), moved: true };
+  return {
+    ...embedded,
+    src,
+    out,
+    pages,
+    indices: pages.map((_, i) => i),
+    target: (ref) => to.get(ref) ?? embedded.target(ref),
+    moved: true,
+    drawings: embedded.pages.map((page) => page.ref),
+  };
 }
-
-// `lookupMaybe` de pdf-lib lanza un error si el tipo no es el esperado; aquí lo que está mal escrito se trata como ausente.
-export function dictAt(dict: PDFDict | undefined, key: string): PDFDict | undefined {
-  const value = dict?.lookup(name(key));
-  return value instanceof PDFDict ? value : undefined;
-}
-
-export function arrayAt(dict: PDFDict | undefined, key: string): PDFArray | undefined {
-  const value = dict?.lookup(name(key));
-  return value instanceof PDFArray ? value : undefined;
-}
-
-const isText = (value: unknown): value is PDFString | PDFHexString =>
-  value instanceof PDFString || value instanceof PDFHexString;
-
-export const textOf = (value: unknown): string => (isText(value) ? value.decodeText() : "");
-
-const refsOf = (array: PDFArray | undefined): PDFRef[] =>
-  array ? array.asArray().filter((item): item is PDFRef => item instanceof PDFRef) : [];
 
 /** Hojas de un árbol de nombres o de números: pares clave y valor, en orden. */
 function treeLeaves(root: PDFDict | undefined, key: "Names" | "Nums"): [PDFObject, PDFObject][] {
@@ -81,19 +56,6 @@ function treeLeaves(root: PDFDict | undefined, key: "Names" | "Nums"): [PDFObjec
     }
   }
   return leaves;
-}
-
-/**
- * Lo que se lee de un documento de origen, una sola vez: al sacar cada página a su PDF se copia miles de veces del mismo. Vale
- * porque el origen no se cambia mientras se copia de él.
- */
-function once<T>(read: (doc: PDFDocument) => T): (doc: PDFDocument) => T {
-  const known = new WeakMap<PDFDocument, { value: T }>();
-  return (doc) => {
-    let entry = known.get(doc);
-    if (!entry) known.set(doc, (entry = { value: read(doc) }));
-    return entry.value;
-  };
 }
 
 // ---------------------------------------------------------------- destinos
@@ -486,18 +448,25 @@ function keepProperties(copy: PageCopy): void {
 export interface KeepOptions {
   /** Numeración propia de las páginas: no, si las hojas del resultado ya no son las del original. */
   labels?: boolean;
+  /** Etiquetas de accesibilidad: no, si de cada página salen varias que enseñan solo una parte. */
+  structure?: boolean;
   /** Archivos adjuntos: se quedan en el documento completo y no en un trozo, que podría enviarse sin saber que van dentro. */
   attachments?: boolean;
 }
 
 /** El resultado sigue siendo el documento original con otras páginas: conserva lo que le quede de lo suyo. */
-export function keepDocument(copy: PageCopy, { labels = true, attachments = false }: KeepOptions = {}): void {
+export function keepDocument(
+  copy: PageCopy,
+  { labels = true, structure = true, attachments = false }: KeepOptions = {},
+): void {
   writeOutline(copy.out, copyOutline(copy));
   if (labels) keepLabels(copy);
   if (attachments) keepAttachments(copy);
   // Funciones de los campos calculados.
   if (copy.out.catalog.has(name("AcroForm"))) appendNames(copy, "JavaScript");
   keepProperties(copy);
+  if (structure) keepStructure(copy.out, [copy]);
+  else dropStructure(copy);
 }
 
 /** Idioma del conjunto de varios documentos, si todos dicen el mismo. */

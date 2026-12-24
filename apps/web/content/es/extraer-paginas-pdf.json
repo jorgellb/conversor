@@ -18,7 +18,7 @@
     },
     {
       "q": "¿Se llevan las anotaciones?",
-      "a": "Sí, las anotaciones de cada página viajan con ella, y también los marcadores que llevan a las páginas extraídas. Los archivos adjuntos del documento no se copian, para que no los envíes sin saberlo: si los hay, se avisa."
+      "a": "Sí, las anotaciones de cada página viajan con ella, y también los marcadores que llevan a las páginas extraídas y las etiquetas de accesibilidad de lo que hay en ellas. Los archivos adjuntos del documento no se copian, para que no los envíes sin saberlo: si los hay, se avisa."
     }
   ]
 }

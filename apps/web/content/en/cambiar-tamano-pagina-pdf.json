@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "Are links and forms kept?",
-      "a": "No. To place the content on the new sheet each page is rebuilt, and links and fillable fields are lost. If the form is already filled in, flatten it first to keep what was typed."
+      "a": "No. To place the content on the new sheet each page is rebuilt, and links and fillable fields are lost. Bookmarks and accessibility tags are kept. If the form is already filled in, flatten it first to keep what was typed."
     },
     {
       "q": "Is the text turned into an image?",

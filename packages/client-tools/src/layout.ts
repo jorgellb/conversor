@@ -118,7 +118,10 @@ export async function cambiarTamano(
   for (const [n, file] of files.entries()) {
     const src = await loadPdf(file);
     const out = await PDFDocument.create({ updateMetadata: false });
-    const { copier, pages: embedded } = await embedPages(out, src);
+    const copy = await embedPages(out, src);
+    const embedded = copy.pages;
+    // Se escriben ya: las etiquetas de accesibilidad señalan partes de cada dibujo.
+    for (const page of embedded) await page.embed();
     const selected = new Set(parsePageRanges(o.paginas, src.getPageCount()));
     const target = paper(o.tamano, o);
     for (const [i, page] of src.getPages().entries()) {
@@ -133,7 +136,7 @@ export async function cambiarTamano(
       const sheet = out.addPage([TW, TH]);
       drawUpright(sheet, embedded[i], rotationOf(page), 0, 0, TW, TH, o.contenido === "centrar" ? 1 : undefined);
     }
-    keepDocument(pageForPage(src, out, copier), { attachments: true });
+    keepDocument(pageForPage(src, out, copy), { attachments: true });
     outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(out)));
     progress?.((n + 1) / files.length);
   }

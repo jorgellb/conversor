@@ -18,7 +18,7 @@
     },
     {
       "q": "Do annotations come along?",
-      "a": "Yes, each page's annotations travel with it, and so do the bookmarks that lead to the extracted pages. The document's attached files are not copied, so that you do not send them without knowing: if there are any, you are told."
+      "a": "Yes, each page's annotations travel with it, and so do the bookmarks that lead to the extracted pages and the accessibility tags of what is on them. The document's attached files are not copied, so that you do not send them without knowing: if there are any, you are told."
     }
   ]
 }

@@ -1,13 +1,8 @@
 // F2 en el navegador (A.4): cortar-paginas-por-la-mitad, imprimir-pdf y montar-pdf.
 import { addPages, copyPages } from "./copypages";
-import {
-  attachmentCount,
-  copyOutline,
-  keepDocument,
-  keepSharedLanguage,
-  writeOutline,
-  type PageCopy,
-} from "./documento";
+import { attachmentCount, copyOutline, keepDocument, keepSharedLanguage, writeOutline } from "./documento";
+import { keepStructure, marked, type OwnElement } from "./etiquetas";
+import type { PageCopy } from "./objetos";
 import { PDFDocument, PDFName, PDFNumber, degrees, type PDFPage } from "@cantoo/pdf-lib";
 
 import { bookletOrder } from "./booklet-order";
@@ -121,8 +116,8 @@ export async function cortarMitad(files: InFile[], o: CortarMitadOptions, progre
       src,
       order.map((p) => p.index),
     );
-    // La numeración no: de cada hoja salen dos páginas.
-    keepDocument(copy, { labels: false, attachments: true });
+    // La numeración y las etiquetas de accesibilidad, no: de cada hoja salen dos páginas y cada una enseña su mitad.
+    keepDocument(copy, { labels: false, structure: false, attachments: true });
     copy.pages.forEach((page, k) => {
       const box = order[k].box;
       if (box) setBoxes(page, box);
@@ -322,6 +317,7 @@ export async function montar(
     }
     const copies = new Map<number, PageCopy>();
     for (const [index, pages] of wanted) copies.set(index, await copyPages(out, sources.get(index)!, pages));
+    const photos = new Map<PDFPage, OwnElement[]>();
     const pending = new Map([...copies].map(([index, copy]) => [index, copy.pages.values()]));
     for (const ref of d.pages) {
       const file = files[ref.file];
@@ -348,7 +344,8 @@ export async function montar(
         const w = image.width * 0.75;
         const h = image.height * 0.75;
         page = out.addPage([w, h]);
-        page.drawImage(image, { x: 0, y: 0, width: w, height: h });
+        marked(page, "Figure", 0, () => page.drawImage(image, { x: 0, y: 0, width: w, height: h }));
+        photos.set(page, [{ role: "Figure", mcid: 0 }]);
       }
       if (ref.rotate) page.setRotation(degrees((rotationOf(page) + ref.rotate) % 360));
     }
@@ -357,6 +354,7 @@ export async function montar(
     else {
       writeOutline(out, joined.flatMap(copyOutline));
       if (joined.length) keepSharedLanguage(joined);
+      keepStructure(out, joined, photos);
     }
     const name = `${(d.name || `documento-${n + 1}`).replace(/[\\/:*?"<>|]+/g, "-").replace(/\.pdf$/i, "")}.pdf`;
     outputs.push(pdfOut(name, await savePdf(out)));

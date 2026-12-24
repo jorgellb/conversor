@@ -14,7 +14,8 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { runClientTool } from "../src/index";
-import { attachmentCount, dictAt, arrayAt, destinations, textOf } from "../src/documento";
+import { attachmentCount, destinations } from "../src/documento";
+import { arrayAt, dictAt, textOf } from "../src/objetos";
 import { readTopLevelOutline } from "../src/pdfutil";
 import { open } from "./helpers";
 import { nodeRenderer } from "./pdfium-node";

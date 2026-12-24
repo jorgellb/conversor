@@ -15,7 +15,8 @@ import {
   type PDFPage,
 } from "@cantoo/pdf-lib";
 
-import { destOf, destinations, dictAt, textOf, writeOutline, type OutlineNode } from "./documento";
+import { destOf, destinations, writeOutline, type OutlineNode } from "./documento";
+import { dictAt, textOf } from "./objetos";
 
 export type FontKind = "sans" | "serif" | "mono";
 export type FontStyle = "regular" | "bold" | "italic" | "bolditalic";

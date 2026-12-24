@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "¿Se conservan los enlaces y los formularios?",
-      "a": "No. Para colocar el contenido en la hoja nueva, cada página se rehace y se pierden los enlaces y los campos rellenables. Si el formulario ya está rellenado, aplánalo antes para conservar lo escrito."
+      "a": "No. Para colocar el contenido en la hoja nueva, cada página se rehace y se pierden los enlaces y los campos rellenables. Los marcadores y las etiquetas de accesibilidad sí siguen. Si el formulario ya está rellenado, aplánalo antes para conservar lo escrito."
     },
     {
       "q": "¿El texto se convierte en imagen?",

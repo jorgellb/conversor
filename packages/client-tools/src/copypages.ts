@@ -6,7 +6,6 @@ import {
   PDFDict,
   PDFDocument,
   PDFHexString,
-  PDFName,
   PDFNull,
   PDFObjectCopier,
   PDFPage,
@@ -15,9 +14,9 @@ import {
   type PDFObject,
 } from "@cantoo/pdf-lib";
 
-import { arrayAt, dictAt, directLinks, keepLayers, textOf, type PageCopy } from "./documento";
-
-const name = (n: string) => PDFName.of(n);
+import { directLinks, keepLayers } from "./documento";
+import { structureRefs } from "./etiquetas";
+import { arrayAt, dictAt, name, textOf, type EmbeddedPages, type PageCopy } from "./objetos";
 
 function annotRefs(page: PDFPage): PDFRef[] {
   const annots = page.node.Annots();
@@ -26,18 +25,31 @@ function annotRefs(page: PDFPage): PDFRef[] {
 
 function copierFor(out: PDFDocument, src: PDFDocument) {
   const copier = PDFObjectCopier.for(src.context, out.context);
-  const seen = (copier as unknown as { traversedObjects: Map<PDFObject, PDFObject> }).traversedObjects;
+  const inner = copier as unknown as {
+    traversedObjects: Map<PDFObject, PDFObject>;
+    copyPDFIndirectObject: (ref: PDFRef) => PDFObject;
+  };
+  const seen = inner.traversedObjects;
+  // Un enlace puede llevar a un elemento de la estructura (PDF 2.0): seguirlo traería la estructura entera, con los textos
+  // de las páginas que se quitan. Se le reserva un sitio, que ocupa `keepStructure` si ese elemento se queda.
+  const elements = structureRefs(src);
+  const copyRef = inner.copyPDFIndirectObject;
+  if (elements.size)
+    inner.copyPDFIndirectObject = (ref) => {
+      if (elements.has(ref) && !seen.has(ref)) seen.set(ref, out.context.nextRef());
+      return copyRef(ref);
+    };
   const target = (ref: PDFRef) => {
     const to = seen.get(ref);
     return to instanceof PDFRef ? to : undefined;
   };
-  return { copier, seen, target };
+  return { copier, seen, target, copied: () => seen.values() };
 }
 
 /** Las páginas `indices` de `src` como páginas de `out`, sin colocarlas todavía (`out.addPage`). */
 export async function copyPages(out: PDFDocument, src: PDFDocument, indices: number[]): Promise<PageCopy> {
   await src.flush();
-  const { copier, seen, target } = copierFor(out, src);
+  const { copier, seen, target, copied } = copierFor(out, src);
   const kept = new Set(indices);
   const pages = src.getPages();
   const keptAnnots = new Set(indices.flatMap((i) => annotRefs(pages[i])));
@@ -51,7 +63,7 @@ export async function copyPages(out: PDFDocument, src: PDFDocument, indices: num
     for (const ref of annotRefs(page)) if (!keptAnnots.has(ref)) seen.set(ref, PDFNull);
   });
   const used = new Set<number>();
-  const copied = indices.map((i) => {
+  const nodes = indices.map((i) => {
     const node = copier.copy(pages[i].node);
     // La misma página dos veces: la primera es el destino de los enlaces.
     const ref = used.has(i) ? out.context.nextRef() : (seen.get(pages[i].ref) as PDFRef);
@@ -59,7 +71,7 @@ export async function copyPages(out: PDFDocument, src: PDFDocument, indices: num
     out.context.assign(ref, node);
     return PDFPage.of(node, ref, out);
   });
-  const copy: PageCopy = { src, out, copier, pages: copied, indices, target };
+  const copy: PageCopy = { src, out, copier, pages: nodes, indices, target, copied };
   keepForm(copy);
   directLinks(copy);
   keepLayers(copy);
@@ -77,12 +89,9 @@ export async function addPages(out: PDFDocument, src: PDFDocument, indices: numb
  * Las páginas de `src` como dibujos que se colocan en las hojas de `out`. Solo viaja lo que se pinta: con `embedPages` a
  * secas, los comentarios y los campos quedaban dentro del archivo sin verse, y las capas ocultas se veían (D-377).
  */
-export async function embedPages(
-  out: PDFDocument,
-  src: PDFDocument,
-): Promise<{ copier: PDFObjectCopier; pages: PDFEmbeddedPage[] }> {
+export async function embedPages(out: PDFDocument, src: PDFDocument): Promise<EmbeddedPages> {
   await src.flush();
-  const { copier, target } = copierFor(out, src);
+  const { copier, target, copied } = copierFor(out, src);
   const pages = src.getPages();
   const nodes = pages.map((page) => {
     // Una página sin contenido (en blanco de verdad, sin /Contents) no se puede incrustar: se le da uno vacío (D-318).
@@ -96,7 +105,7 @@ export async function embedPages(
     const box = page.getCropBox();
     return { left: box.x, bottom: box.y, right: box.x + box.width, top: box.y + box.height };
   });
-  return { copier, pages: await out.embedPages(nodes, boxes) };
+  return { copier, target, copied, pages: await out.embedPages(nodes, boxes) };
 }
 
 export async function embedAll(out: PDFDocument, src: PDFDocument): Promise<PDFEmbeddedPage[]> {

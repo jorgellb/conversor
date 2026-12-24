@@ -17,7 +17,7 @@
     },
     {
       "q": "Are bookmarks kept?",
-      "a": "Yes. The bookmarks of the remaining pages stay, and links between those pages still lead to the right place. The document's own page numbering (i, ii, 1, 2…), its title, its attached files and its hidden layers, which stay hidden, are kept too. Accessibility tags are not."
+      "a": "Yes. The bookmarks of the remaining pages stay, and links between those pages still lead to the right place. The document's own page numbering (i, ii, 1, 2…), its title, its attached files, its hidden layers, which stay hidden, and the accessibility tags that let a screen reader read the document are kept too."
     },
     {
       "q": "What if I only want to keep a few pages?",
