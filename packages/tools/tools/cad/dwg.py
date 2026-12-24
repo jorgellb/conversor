@@ -37,7 +37,8 @@ def _landlock(ctx: ToolContext, work: Path) -> list[tuple[Path, str]]:
     return [(work, "rw"), *((p, "rx") for p in sorted(read) if p.exists())]
 
 
-def to_dxf(ctx: ToolContext, n: int, path: Path) -> tuple[Path, str]:
+def to_dxf(ctx: ToolContext, n: int, path: Path, check: bool = True) -> tuple[Path, str]:
+    """El DXF y la versión del DWG. Sin `check` lo comprueba quien lo vaya a leer: abrirlo dos veces es lo que más tarda."""
     version = dwg_version(path)
     work = ctx.work / f"dwg-{n}"
     work.mkdir(parents=True, exist_ok=True)
@@ -53,6 +54,8 @@ def to_dxf(ctx: ToolContext, n: int, path: Path) -> tuple[Path, str]:
     regular_output(dxf, work)
     if dxf.stat().st_size < 64:
         raise ToolError(ErrorCode.CORRUPT_FILE, "dwg_unreadable")
+    if not check:
+        return dxf, version
     import ezdxf
     from ezdxf import recover
 
@@ -86,9 +89,12 @@ def run_pdf(ctx: ToolContext) -> list[dict]:
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
-        dxf, version = to_dxf(ctx, n, inp.path)
+        dxf, version = to_dxf(ctx, n, inp.path, check=False)
         name = derived_name(inp.name, "", "pdf")
         dst = ctx.output(name)
-        dxf_pdf(ctx, dxf, dst, o)
-        outputs.append({"path": str(dst), "name": name, "note": t["irregular"].format(v=version)})
+        try:
+            note = dxf_pdf(ctx, dxf, dst, o)
+        except ToolError as exc:
+            raise ToolError(ErrorCode.CORRUPT_FILE, "dwg_unreadable") if exc.code == ErrorCode.CORRUPT_FILE else exc
+        outputs.append({"path": str(dst), "name": name, "note": " ".join(filter(None, (t["irregular"].format(v=version), note)))})
     return with_batch_zip(ctx, outputs, "planos-pdf.zip")

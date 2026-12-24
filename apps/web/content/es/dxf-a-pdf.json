@@ -3,9 +3,9 @@
   "reviewed": false,
   "intro": [
     "DXF a PDF convierte planos y dibujos técnicos en formato DXF en un PDF vectorial que se abre en cualquier visor, sin necesidad de AutoCAD, LibreCAD u otro programa de CAD. Es la forma más sencilla de enviar un plano a un cliente, a una gestoría o a la imprenta, o de adjuntarlo a un proyecto o una licencia de obra.",
-    "El plano se lee en nuestro servidor con ezdxf, que intenta recuperar los archivos con pequeños errores de estructura en lugar de rechazarlos. Se dibuja el espacio modelo, es decir, todo lo que contiene el dibujo, y se pasa a SVG y de ahí a PDF con un navegador Chromium sin acceso a internet. Como el resultado es vectorial, puedes ampliar cualquier detalle sin que las líneas se pixelen, y el texto del plano se mantiene nítido.",
-    "Elige el papel entre A4, A3, A2, A1 y A0. Con la orientación automática, el papel se pone en horizontal si el dibujo es más ancho que alto y en vertical en caso contrario, aunque también puedes fijarla. El dibujo se escala para ocupar todo el papel dentro de los márgenes, que son de 10 mm por defecto y se ajustan de 0 a 50 mm en «Opciones adicionales»; ten en cuenta que no se imprime a una escala concreta como 1:50 o 1:100.",
-    "Por defecto se respetan los colores de las capas y entidades sobre fondo blanco. Si vas a imprimir en una impresora monocroma o quieres un plano más legible en fotocopia, marca «En blanco y negro» y todas las líneas saldrán en negro. Con varios DXF recibes un PDF por plano y un ZIP con todos."
+    "El plano se lee en nuestro servidor con ezdxf, que intenta recuperar los archivos con pequeños errores de estructura en lugar de rechazarlos. Se dibuja el espacio modelo en una página y cada presentación en otra, en el papel que tenga definido, con su cajetín y sus ventanas gráficas; en «Qué se dibuja» puedes quedarte solo con una de las dos cosas. El dibujo se pasa a SVG y de ahí a PDF con un navegador Chromium sin acceso a internet. Como el resultado es vectorial, puedes ampliar cualquier detalle sin que las líneas se pixelen, y el texto del plano se mantiene nítido.",
+    "Elige el papel entre A4, A3, A2, A1 y A0. Con la orientación automática, el papel se pone en horizontal si el dibujo es más ancho que alto y en vertical en caso contrario, aunque también puedes fijarla. El modelo se ajusta al papel dentro de los márgenes, que son de 10 mm por defecto y se cambian en «Opciones adicionales». Si lo necesitas a escala, elígela en «Escala del modelo», de 1:1 a 1:5000: sale exacta si imprimes el PDF a tamaño real, y si el dibujo no cabe en el papel te lo decimos en vez de recortarlo.",
+    "Por defecto se respetan los colores de las capas y entidades sobre fondo blanco; solo se oscurecen las líneas y los textos tan claros que no se verían, como el amarillo. Las capas marcadas como no imprimibles no salen. Si vas a imprimir en una impresora monocroma o quieres un plano más legible en fotocopia, marca «En blanco y negro» y todas las líneas saldrán en negro. Con varios DXF recibes un PDF por plano y un ZIP con todos."
   ],
   "steps": [
     "Sube uno o varios archivos DXF.",
@@ -15,11 +15,11 @@
   "faq": [
     {
       "q": "¿Se conservan las presentaciones del dibujo?",
-      "a": "No. Se convierte el espacio modelo; las presentaciones o layouts con sus cajetines y ventanas gráficas no se dibujan."
+      "a": "Sí. Cada presentación con contenido sale en su propia página, con el tamaño de papel que tenga en el archivo, su cajetín y sus ventanas gráficas. Las ventanas en perspectiva 3D no se dibujan."
     },
     {
       "q": "¿Por qué dice que el plano no tiene nada que dibujar?",
-      "a": "El espacio modelo del DXF está vacío o sus entidades no tienen geometría visible. Comprueba que el dibujo no esté solo en una presentación."
+      "a": "Porque está vacío o solo contiene cosas que no se pueden dibujar, como sólidos 3D o archivos enlazados (imágenes, PDF u otros planos) que no van dentro del DXF."
     },
     {
       "q": "¿Puedo convertir archivos DWG?",

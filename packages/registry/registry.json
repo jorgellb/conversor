@@ -26578,6 +26578,195 @@
       "ai_option": null,
       "options_schema": {
         "properties": {
+          "contenido": {
+            "default": "todo",
+            "enum": [
+              "todo",
+              "modelo",
+              "presentaciones"
+            ],
+            "title": "Qué se dibuja",
+            "type": "string",
+            "x-labels": {
+              "modelo": {
+                "en": "Model only",
+                "es": "Solo el modelo"
+              },
+              "presentaciones": {
+                "en": "Layouts only",
+                "es": "Solo las presentaciones"
+              },
+              "todo": {
+                "en": "Model and layouts",
+                "es": "El modelo y las presentaciones"
+              }
+            },
+            "x-title": {
+              "en": "What is drawn",
+              "es": "Qué se dibuja"
+            }
+          },
+          "escala": {
+            "default": "ajustar",
+            "enum": [
+              "ajustar",
+              "1:1",
+              "1:2",
+              "1:5",
+              "1:10",
+              "1:20",
+              "1:25",
+              "1:50",
+              "1:75",
+              "1:100",
+              "1:200",
+              "1:250",
+              "1:500",
+              "1:1000",
+              "1:2000",
+              "1:5000"
+            ],
+            "title": "Escala del modelo",
+            "type": "string",
+            "x-labels": {
+              "1:1": {
+                "en": "1:1",
+                "es": "1:1"
+              },
+              "1:10": {
+                "en": "1:10",
+                "es": "1:10"
+              },
+              "1:100": {
+                "en": "1:100",
+                "es": "1:100"
+              },
+              "1:1000": {
+                "en": "1:1000",
+                "es": "1:1000"
+              },
+              "1:2": {
+                "en": "1:2",
+                "es": "1:2"
+              },
+              "1:20": {
+                "en": "1:20",
+                "es": "1:20"
+              },
+              "1:200": {
+                "en": "1:200",
+                "es": "1:200"
+              },
+              "1:2000": {
+                "en": "1:2000",
+                "es": "1:2000"
+              },
+              "1:25": {
+                "en": "1:25",
+                "es": "1:25"
+              },
+              "1:250": {
+                "en": "1:250",
+                "es": "1:250"
+              },
+              "1:5": {
+                "en": "1:5",
+                "es": "1:5"
+              },
+              "1:50": {
+                "en": "1:50",
+                "es": "1:50"
+              },
+              "1:500": {
+                "en": "1:500",
+                "es": "1:500"
+              },
+              "1:5000": {
+                "en": "1:5000",
+                "es": "1:5000"
+              },
+              "1:75": {
+                "en": "1:75",
+                "es": "1:75"
+              },
+              "ajustar": {
+                "en": "Fitted to the paper",
+                "es": "Ajustada al papel"
+              }
+            },
+            "x-show-if": {
+              "contenido": [
+                "todo",
+                "modelo"
+              ]
+            },
+            "x-title": {
+              "en": "Model scale",
+              "es": "Escala del modelo"
+            }
+          },
+          "unidad": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "mm",
+              "cm",
+              "m",
+              "in",
+              "ft"
+            ],
+            "title": "Unidad del plano",
+            "type": "string",
+            "x-labels": {
+              "auto": {
+                "en": "As the file says",
+                "es": "La que diga el archivo"
+              },
+              "cm": {
+                "en": "Centimetres",
+                "es": "Centímetros"
+              },
+              "ft": {
+                "en": "Feet",
+                "es": "Pies"
+              },
+              "in": {
+                "en": "Inches",
+                "es": "Pulgadas"
+              },
+              "m": {
+                "en": "Metres",
+                "es": "Metros"
+              },
+              "mm": {
+                "en": "Millimetres",
+                "es": "Milímetros"
+              }
+            },
+            "x-show-if": {
+              "escala": [
+                "1:1",
+                "1:2",
+                "1:5",
+                "1:10",
+                "1:20",
+                "1:25",
+                "1:50",
+                "1:75",
+                "1:100",
+                "1:200",
+                "1:250",
+                "1:500",
+                "1:1000",
+                "1:2000",
+                "1:5000"
+              ]
+            },
+            "x-title": {
+              "en": "Drawing unit",
+              "es": "Unidad del plano"
+            }
+          },
           "papel": {
             "default": "A4",
             "enum": [
@@ -46046,6 +46235,195 @@
       "ai_option": null,
       "options_schema": {
         "properties": {
+          "contenido": {
+            "default": "todo",
+            "enum": [
+              "todo",
+              "modelo",
+              "presentaciones"
+            ],
+            "title": "Qué se dibuja",
+            "type": "string",
+            "x-labels": {
+              "modelo": {
+                "en": "Model only",
+                "es": "Solo el modelo"
+              },
+              "presentaciones": {
+                "en": "Layouts only",
+                "es": "Solo las presentaciones"
+              },
+              "todo": {
+                "en": "Model and layouts",
+                "es": "El modelo y las presentaciones"
+              }
+            },
+            "x-title": {
+              "en": "What is drawn",
+              "es": "Qué se dibuja"
+            }
+          },
+          "escala": {
+            "default": "ajustar",
+            "enum": [
+              "ajustar",
+              "1:1",
+              "1:2",
+              "1:5",
+              "1:10",
+              "1:20",
+              "1:25",
+              "1:50",
+              "1:75",
+              "1:100",
+              "1:200",
+              "1:250",
+              "1:500",
+              "1:1000",
+              "1:2000",
+              "1:5000"
+            ],
+            "title": "Escala del modelo",
+            "type": "string",
+            "x-labels": {
+              "1:1": {
+                "en": "1:1",
+                "es": "1:1"
+              },
+              "1:10": {
+                "en": "1:10",
+                "es": "1:10"
+              },
+              "1:100": {
+                "en": "1:100",
+                "es": "1:100"
+              },
+              "1:1000": {
+                "en": "1:1000",
+                "es": "1:1000"
+              },
+              "1:2": {
+                "en": "1:2",
+                "es": "1:2"
+              },
+              "1:20": {
+                "en": "1:20",
+                "es": "1:20"
+              },
+              "1:200": {
+                "en": "1:200",
+                "es": "1:200"
+              },
+              "1:2000": {
+                "en": "1:2000",
+                "es": "1:2000"
+              },
+              "1:25": {
+                "en": "1:25",
+                "es": "1:25"
+              },
+              "1:250": {
+                "en": "1:250",
+                "es": "1:250"
+              },
+              "1:5": {
+                "en": "1:5",
+                "es": "1:5"
+              },
+              "1:50": {
+                "en": "1:50",
+                "es": "1:50"
+              },
+              "1:500": {
+                "en": "1:500",
+                "es": "1:500"
+              },
+              "1:5000": {
+                "en": "1:5000",
+                "es": "1:5000"
+              },
+              "1:75": {
+                "en": "1:75",
+                "es": "1:75"
+              },
+              "ajustar": {
+                "en": "Fitted to the paper",
+                "es": "Ajustada al papel"
+              }
+            },
+            "x-show-if": {
+              "contenido": [
+                "todo",
+                "modelo"
+              ]
+            },
+            "x-title": {
+              "en": "Model scale",
+              "es": "Escala del modelo"
+            }
+          },
+          "unidad": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "mm",
+              "cm",
+              "m",
+              "in",
+              "ft"
+            ],
+            "title": "Unidad del plano",
+            "type": "string",
+            "x-labels": {
+              "auto": {
+                "en": "As the file says",
+                "es": "La que diga el archivo"
+              },
+              "cm": {
+                "en": "Centimetres",
+                "es": "Centímetros"
+              },
+              "ft": {
+                "en": "Feet",
+                "es": "Pies"
+              },
+              "in": {
+                "en": "Inches",
+                "es": "Pulgadas"
+              },
+              "m": {
+                "en": "Metres",
+                "es": "Metros"
+              },
+              "mm": {
+                "en": "Millimetres",
+                "es": "Milímetros"
+              }
+            },
+            "x-show-if": {
+              "escala": [
+                "1:1",
+                "1:2",
+                "1:5",
+                "1:10",
+                "1:20",
+                "1:25",
+                "1:50",
+                "1:75",
+                "1:100",
+                "1:200",
+                "1:250",
+                "1:500",
+                "1:1000",
+                "1:2000",
+                "1:5000"
+              ]
+            },
+            "x-title": {
+              "en": "Drawing unit",
+              "es": "Unidad del plano"
+            }
+          },
           "papel": {
             "default": "A4",
             "enum": [

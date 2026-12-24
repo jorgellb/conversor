@@ -39,7 +39,22 @@ class BuzonPdfOptions(BaseModel):
         "archivo": ("Como están en el buzón", "As they are in the mailbox")})
 
 
+PLAN_SCALES = ("1:1", "1:2", "1:5", "1:10", "1:20", "1:25", "1:50", "1:75", "1:100", "1:200", "1:250", "1:500", "1:1000", "1:2000", "1:5000")
+
+
 class DxfOptions(BaseModel):
+    contenido: Literal["todo", "modelo", "presentaciones"] = opt(
+        "todo", "Qué se dibuja", "What is drawn",
+        labels={"todo": ("El modelo y las presentaciones", "Model and layouts"), "modelo": ("Solo el modelo", "Model only"),
+                "presentaciones": ("Solo las presentaciones", "Layouts only")})
+    escala: Literal[("ajustar", *PLAN_SCALES)] = opt(
+        "ajustar", "Escala del modelo", "Model scale", labels={"ajustar": ("Ajustada al papel", "Fitted to the paper")} | {k: (k, k) for k in PLAN_SCALES},
+        show_if={"contenido": ("todo", "modelo")})
+    unidad: Literal["auto", "mm", "cm", "m", "in", "ft"] = opt(
+        "auto", "Unidad del plano", "Drawing unit",
+        labels={"auto": ("La que diga el archivo", "As the file says"), "mm": ("Milímetros", "Millimetres"), "cm": ("Centímetros", "Centimetres"),
+                "m": ("Metros", "Metres"), "in": ("Pulgadas", "Inches"), "ft": ("Pies", "Feet")},
+        show_if={"escala": PLAN_SCALES})
     papel: Literal["A4", "A3", "A2", "A1", "A0"] = opt("A4", "Papel", "Paper", labels={k: (k, k) for k in ("A4", "A3", "A2", "A1", "A0")})
     orientacion: Literal["auto", "vertical", "horizontal"] = opt(
         "auto", "Orientación", "Orientation",
