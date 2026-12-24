@@ -662,3 +662,61 @@ def test_text_copied_from_a_mac(make_ctx):
     whole, loose = (run("texto-a-stl", make_ctx("texto-a-stl", [], {"texto": text}))[0] for text in ("ñá", "n\u0303a\u0301"))
     a, b = _model(whole["path"]).parts[0], _model(loose["path"]).parts[0]
     assert np.allclose(np.ptp(a.vertices, axis=0), np.ptp(b.vertices, axis=0)) and len(a.faces) == len(b.faces)
+
+
+def _fbx(path: Path, mesh: trimesh.Trimesh, up: int = 1, front: tuple[int, int] = (2, 1), scale: str = "1,1,1") -> Path:
+    """Un FBX de texto en milímetros: `up` es el eje vertical (1, Y; 2, Z) y `front`, el frontal con su signo."""
+    numbers = {"UpAxis": up, "UpAxisSign": 1, "FrontAxis": front[0], "FrontAxisSign": front[1], "CoordAxis": 0, "CoordAxisSign": 1}
+    settings = "".join(f'P: "{k}", "int", "Integer", "",{v}\n' for k, v in numbers.items())
+    vertices = ",".join(f"{v:g}" for v in mesh.vertices.ravel())
+    faces = ",".join(f"{a},{b},{-c - 1}" for a, b, c in mesh.faces)
+    path.write_text(f"""; FBX 7.4.0 project file
+FBXHeaderExtension:  {{
+FBXHeaderVersion: 1003
+FBXVersion: 7400
+}}
+GlobalSettings:  {{
+Version: 1000
+Properties70:  {{
+{settings}P: "UnitScaleFactor", "double", "Number", "",0.1
+}}
+}}
+Objects:  {{
+Geometry: 1000, "Geometry::Caja", "Mesh" {{
+Vertices: *{len(mesh.vertices) * 3} {{
+a: {vertices}
+}}
+PolygonVertexIndex: *{len(mesh.faces) * 3} {{
+a: {faces}
+}}
+GeometryVersion: 124
+}}
+Model: 2000, "Model::Caja", "Mesh" {{
+Version: 232
+Properties70:  {{
+P: "Lcl Scaling", "Lcl Scaling", "", "A",{scale}
+}}
+}}
+}}
+Connections:  {{
+C: "OO",2000,0
+C: "OO",1000,2000
+}}
+""")
+    return path
+
+
+def test_fbx_from_3ds_max_stands_up(make_ctx, tmp_path):
+    """assimp 5.4 ya gira los FBX de Z vertical a su Y vertical: tomarlos otra vez como Z los dejaba tumbados."""
+    src = _fbx(tmp_path / "max.fbx", _box((10, 20, 30), at=(5, 10, 15)), up=2, front=(1, -1))
+    pytest.importorskip("pyassimp")
+    model, _note = _one(make_ctx, "fbx-a-stl", src)
+    assert np.allclose(np.ptp(model.parts[0].vertices, axis=0), [10, 20, 30], atol=1e-3)
+    assert np.allclose(model.parts[0].vertices.min(axis=0), 0, atol=1e-3)
+
+
+def test_fbx_mirrored_object_keeps_its_faces_outwards(make_ctx, tmp_path):
+    src = _fbx(tmp_path / "espejo.fbx", _box((10, 20, 30)), scale="-1,1,1")
+    pytest.importorskip("pyassimp")
+    model, _note = _one(make_ctx, "fbx-a-stl", src)
+    assert _mesh(model.parts[0]).volume == pytest.approx(6000, rel=1e-4)

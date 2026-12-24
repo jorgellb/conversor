@@ -513,8 +513,8 @@ def _from_npz(npz: Path, ext: str, code: int, max_triangles: int) -> Model:
     elif ext == "fbx":
         unit_mm = float(meta.get("UnitScaleFactor") or 1.0) * 10.0  # centímetros por unidad
     model = Model(parts, unit_mm)
-    # FBX con Z vertical (3ds Max): «UpAxis» = 2 (D-256); el resto de lo que lee assimp, Y vertical.
-    model.up = "z" if ext == "fbx" and int(float(meta.get("UpAxis", 1) or 1)) == 2 else "y"
+    # Y vertical siempre: assimp 5.4 ya gira los FBX con otro eje (los de 3ds Max, «UpAxis» = 2), los DAE y los 3DS.
+    model.up = "y"
     return model
 
 

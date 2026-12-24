@@ -3,8 +3,8 @@
   "reviewed": false,
   "intro": [
     "Logo a STL convierte un logo, un icono o un dibujo en blanco y negro en una pieza 3D: vectoriza la imagen y extruye las zonas oscuras hasta la altura que elijas. Es la forma rápida de hacer un llavero, una placa con tu marca, un sello o un imán a partir de un PNG o un JPG.",
-    "La imagen se pasa a blanco y negro con el umbral que elijas (por defecto, la mitad del gris) y se traza con vtracer, que produce contornos limpios y respeta los huecos interiores de letras y formas. Si el logo es claro sobre fondo oscuro, marca «Invertir» para extruir lo claro.",
-    "Fija el ancho final en milímetros y la altura del logo; si quieres, añade en «Opciones adicionales» una placa de base con margen para que el logo quede en relieve sobre ella. Allí también ajustas el umbral y puedes pedir 3MF u OBJ en lugar de STL. Las motas sueltas de menos de unos pocos píxeles se descartan para que no salgan como piezas sueltas.",
+    "La imagen se pasa a blanco y negro con el umbral que elijas (por defecto, la mitad del gris) y se traza con vtracer, que produce contornos limpios y respeta los huecos interiores de letras y formas. Si el logo es claro sobre fondo oscuro, marca «Invertir» para extruir lo claro. Con un PNG de fondo transparente no hace falta: se extruye lo que no es transparente, sea del color que sea.",
+    "Fija el ancho final en milímetros, que es el del dibujo sin los márgenes de la imagen, y la altura del logo; si quieres, añade en «Opciones adicionales» una placa de base con margen para que el logo quede en relieve sobre ella. Allí también ajustas el umbral y puedes pedir 3MF u OBJ en lugar de STL. Las motas sueltas de menos de unos pocos píxeles se descartan para que no salgan como piezas sueltas.",
     "Para el mejor resultado, usa la imagen más grande y nítida que tengas, con buen contraste. Cada logo se procesa en un proceso aislado de nuestro servidor de la Unión Europea, hasta cinco por tarea, y se borra al caducar."
   ],
   "steps": [

@@ -13,11 +13,11 @@ import numpy as np
 
 
 def _metadata(scene) -> dict:
-    """Escala de unidades y ejes de los metadatos de assimp, leídos de su estructura C (el objeto de pyassimp no admite
-    `in` y se itera sin fin)."""
+    """Escala de unidades de los metadatos de assimp, leída de su estructura C (el objeto de pyassimp no admite `in` y se
+    itera sin fin)."""
     import ctypes
 
-    wanted = {"UnitScaleFactor", "OriginalUnitScaleFactor", "UpAxis", "UpAxisSign"}
+    wanted = {"UnitScaleFactor"}
     out: dict = {}
     try:
         pointer = scene.mMetadata
@@ -91,6 +91,8 @@ def main(src: str, dst: str, max_triangles: int) -> int:
                     raise OverflowError
                 verts = np.asarray(mesh.vertices, dtype=np.float64)
                 verts = (np.c_[verts, np.ones(len(verts))] @ transform.T)[:, :3]
+                if np.linalg.det(transform[:3, :3]) < 0:  # un objeto en espejo: sus caras quedarían del revés
+                    faces = faces[:, ::-1]
                 i = len(names)
                 out[f"v{i}"] = verts
                 out[f"f{i}"] = faces.astype(np.int64)

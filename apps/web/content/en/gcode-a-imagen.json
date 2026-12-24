@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "G-code to image draws a G-code's extrusion toolpaths seen from above: of a specific layer, to check the infill, perimeters or a problem area, or of all of them at once, coloured from bottom to top, for a preview of the job without opening the slicer.",
-    "Only moves that extrude are drawn; travel moves without plastic and retractions are ignored. Choose the layer by its number (the result note says its height and how many there are) or 0 for all, and the format: PNG at the size you want or vector SVG in millimetres, which can be enlarged without losing detail or printed to scale.",
+    "Only moves that extrude are drawn; travel moves without plastic, retractions and the purge line at the start are ignored. Choose the layer by its number (the result note says its height and how many there are) or 0 for all, and the format: PNG at the size you want or vector SVG in millimetres, which can be enlarged without losing detail or printed to scale.",
     "It accepts G-code from any slicer and Prusa bgcode. It is useful to document a job, share how a layer looks on a forum or check that the G-code you are about to send is the one you think. To see the part in 3D, use the G-code viewer.",
     "You can process up to ten files per task (five without an account). They are processed on our server in the European Union and deleted automatically when they expire."
   ],

@@ -307,6 +307,7 @@ DETAILS: dict[str, dict[str, str]] = {
     "scad_variable": {"es": "Cada variable va en su línea como nombre = valor, con un número, true o false, un texto entre comillas o un vector de números.", "en": "Each variable goes on its own line as name = value, with a number, true or false, quoted text or a vector of numbers."},
     "scad_main": {"es": "El ZIP necesita un único .scad en la raíz o uno que se llame como el ZIP.", "en": "The ZIP needs a single .scad at its root or one named like the ZIP."},
     "scad_empty": {"es": "El modelo de OpenSCAD no genera ninguna pieza 3D.", "en": "The OpenSCAD model does not generate any 3D part."},
+    "scad_missing": {"es": "Al modelo de OpenSCAD le falta una biblioteca o un archivo que incluye o importa: súbelos juntos en un ZIP, con las mismas carpetas.", "en": "The OpenSCAD model is missing a library or a file it includes or imports: upload them together in a ZIP, with the same folders."},
     "scad_error": {"es": "OpenSCAD no ha podido generar el modelo: revisa que se abre en OpenSCAD sin errores.", "en": "OpenSCAD could not generate the model: check that it opens in OpenSCAD without errors."},
     "dwg_version": {"es": "Este DWG no es de una versión que LibreDWG lea (R13 a 2018).", "en": "This DWG is not a version LibreDWG reads (R13 to 2018)."},
     "dwg_unreadable": {"es": "LibreDWG no ha podido leer este DWG.", "en": "LibreDWG could not read this DWG."},

@@ -421,3 +421,43 @@ def test_step_colour_is_the_one_seen_in_cad(make_ctx, tmp_path):
     out = run("step-a-3mf", make_ctx("step-a-3mf", [path]))
     model = formats.load(Path(out[0]["path"]), "3mf", 10**6)
     assert tuple(model.parts[0].colors[0]) == (255, 106, 19, 255)
+
+
+scad_real = pytest.mark.skipif(not _shutil.which("openscad"), reason="sin OpenSCAD (está en la imagen de workercad)")
+
+
+@scad_real
+def test_scad_warnings_do_not_stop_the_model(make_ctx, tmp_path):
+    """Un parámetro de más o una variable que no existe son avisos: OpenSCAD hace la pieza y aquí daba «no genera nada»."""
+    src = tmp_path / "soporte.scad"
+    src.write_text("ancho = 10;\nmodule bloque(a) { cube(a); }\nbloque(ancho, grosor = 2);\nif (depurar) cube(30);\n")
+    out = run("scad-a-stl", make_ctx("scad-a-stl", [src]))
+    assert trimesh.load(out[0]["path"], force="mesh").volume == pytest.approx(1000)
+    assert "(depurar)" in out[0]["note"]
+    src.write_text("a = 1;\na = 2;\ncube(a);\n")  # lo que no cambia la pieza no se cuenta
+    assert "OpenSCAD" not in (run("scad-a-stl", make_ctx("scad-a-stl", [src]))[0].get("note") or "")
+
+
+@scad_real
+@pytest.mark.parametrize("text, detail", [
+    ("use <MCAD/no_esta.scad>\ncube(5);\n", "scad_missing"), ('cube(5); import("pieza.stl");\n', "scad_missing"),
+    ("circle(10);\n", "scad_empty"), ("cube(5\n", "scad_error"), ('assert(false, "no"); cube(5);\n', "scad_error"),
+])
+def test_scad_says_what_is_wrong(make_ctx, tmp_path, text, detail):
+    src = tmp_path / "modelo.scad"
+    src.write_text(text)
+    with pytest.raises(ToolError) as err:
+        run("scad-a-stl", make_ctx("scad-a-stl", [src]))
+    assert err.value.detail == detail
+
+
+@scad_real
+def test_scad_zip_of_a_whole_folder(make_ctx, tmp_path):
+    """Comprimida la carpeta entera, como hacen Windows y macOS, no había «ningún .scad en la raíz»."""
+    src = tmp_path / "proyecto.zip"
+    with zipfile.ZipFile(src, "w") as zf:
+        zf.writestr("mi caja/caja.scad", "use <lib/util.scad>\npieza();\n")
+        zf.writestr("mi caja/lib/util.scad", "module pieza() { cube(5); }\n")
+        zf.writestr("__MACOSX/mi caja/._caja.scad", "x")
+    out = run("scad-a-stl", make_ctx("scad-a-stl", [src]))
+    assert trimesh.load(out[0]["path"], force="mesh").volume == pytest.approx(125)
