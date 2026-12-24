@@ -1,15 +1,18 @@
-"""drawio-a-pdf y drawio-a-png (7.13, F6-K, D-227): el visor oficial de draw.io en el Chromium de Gotenberg.
+"""drawio-a-pdf y drawio-a-png (7.13, F6-K, D-227 y D-404): el visor oficial de draw.io en el Chromium de Gotenberg.
 
 En lugar de draw.io de escritorio (Electron con Xvfb, más de 400 MB en la imagen), el diagrama se dibuja con el mismo
 motor que usa draw.io (`viewer-static.min.js` de jgraph/drawio, Apache-2.0, fijado por versión y SHA-256 en
-infra/drawio/fetch.sh) dentro del Chromium de `gotenberg`, que no tiene red: las formas y las imágenes de fuera no se
-cargan. El XML se lee antes con defusedxml para contar las páginas y medir cada una (diagramas comprimidos incluidos).
+infra/drawio/fetch.sh) dentro del Chromium de `gotenberg`, que no tiene red. El XML se lee antes con defusedxml: se cuentan
+las páginas, se descomprimen y los iconos de la biblioteca de draw.io (Azure, IBM, SAP…), que el visor pediría a su web, se
+ponen dentro; las formas de AWS, Cisco o Citrix van en `stencils.min.js`. Las fórmulas las escribe su MathJax. Lo que ocupa cada página lo mide el visor, que es quien sabe lo que
+ocupan los textos: con `getBBox()` un texto con formato mide 20.000 px y el dibujo salía diminuto (D-404).
 """
 from __future__ import annotations
 
 import base64
+import html
+import io
 import json
-import math
 import re
 import urllib.parse
 import zlib
@@ -24,15 +27,27 @@ MAX_BYTES = 20 * 1024 * 1024
 MAX_PAGES = 100
 MAX_PNG_SIDE = 8000
 MAX_INFLATED = 50 * 1024 * 1024  # entre todas las páginas comprimidas (D-230)
+MAX_ICONS = 30 * 1024 * 1024  # iconos puestos dentro, ya en Base64
 MAX_CELLS = 100_000
 BORDER = 10
+MARGIN_MM = 10
 MM_PX = 96 / 25.4
+MAX_ZOOM = 2  # un diagrama de dos cajas no se amplía hasta llenar la hoja
 
+STENCILS = "stencils.min.js"
+MATHJAX = "drawio-mathjax.min.js"  # con ese nombre lo pide el visor
 WAIT = {"waitForExpression": "window.ready === true", "failOnConsoleExceptions": "true"}
 NOTES = {
-    "es": {"pages": "{n} página(s) del diagrama.", "external": "Las imágenes o formas que el diagrama carga de internet no se incluyen."},
-    "en": {"pages": "{n} diagram page(s).", "external": "Images or shapes the diagram loads from the internet are not included."},
+    "es": {"pages": "{n} página(s) del diagrama.", "external": "{n} imagen(es) que el diagrama carga de internet no se incluyen.",
+           "fonts": "Las letras que carga de internet se cambian por una parecida."},
+    "en": {"pages": "{n} diagram page(s).", "external": "{n} image(s) the diagram loads from the internet are not included.",
+           "fonts": "The fonts it loads from the internet are replaced with a similar one."},
 }
+# Iconos de draw.io: rutas relativas a su web o con ella delante.
+ICON_RE = re.compile(r"(?:https?://(?:[\w-]+\.)?(?:diagrams\.net|draw\.io)/|/)?(img/[\w./%() &+,-]+\.(?:svg|png|gif|jpe?g))", re.I)
+STYLE_IMAGE_RE = re.compile(r"(?<![\w])image=([^;]*)")
+HTML_IMAGE_RE = re.compile(r"(<img\b[^>]*?\bsrc\s*=\s*)([\"'])(.*?)\2", re.I | re.S)
+ICON_MIME = {"svg": "image/svg+xml", "png": "image/png", "gif": "image/gif", "jpg": "image/jpeg", "jpeg": "image/jpeg"}
 
 
 def _safe(raw: bytes):
@@ -48,10 +63,14 @@ def _safe(raw: bytes):
 
 
 class _Budget:
+    """Lo gastado entre todas las páginas, y lo que el diagrama pide a internet."""
+
     def __init__(self) -> None:
         self.inflated = 0
         self.cells = 0
-        self.external = False
+        self.icons = 0
+        self.external: set[str] = set()
+        self.fonts = False
 
 
 def _model(diagram, budget: _Budget):
@@ -76,62 +95,53 @@ def _model(diagram, budget: _Budget):
         xml = urllib.parse.unquote(inflated.decode("utf-8"))
     except (ValueError, zlib.error, UnicodeDecodeError) as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE, "página de draw.io ilegible") from exc
-    if re.search(r"https?://", xml):
-        budget.external = True
     return _safe(xml.encode("utf-8"))
 
 
-def _num(el, key: str) -> float:
-    try:
-        v = float(el.get(key, 0))
-    except ValueError:
-        return 0.0
-    return v if math.isfinite(v) else 0.0
+def _icon(url: str, icons: Path, budget: _Budget) -> str | None:
+    """El icono de la biblioteca de draw.io como `data:`; None si no es suyo o no está."""
+    m = ICON_RE.fullmatch(url.strip())
+    if not m:
+        return None
+    path = icons / urllib.parse.unquote(m.group(1))
+    kind = ICON_MIME.get(path.suffix.lower().lstrip("."))
+    if ".." in path.parts or kind is None or not path.is_file():
+        return None
+    data = base64.b64encode(path.read_bytes()).decode("ascii")
+    budget.icons += len(data)
+    if budget.icons > MAX_ICONS:
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Demasiados iconos en el diagrama")
+    return f"data:{kind};base64,{data}"
 
 
-def _bounds(model, budget: _Budget) -> tuple[float, float]:
-    """Lo que ocupa lo dibujado: vértices (los de un grupo, relativos a él) y los puntos de las flechas."""
-    cells = {}
-    for cell in model.iter("mxCell"):
-        budget.cells += 1
-        if budget.cells > MAX_CELLS:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"Más de {MAX_CELLS} elementos en el diagrama")
-        cells[cell.get("id")] = cell
-    origin: dict[str, tuple[float, float]] = {}
+def _inline(model, icons: Path, budget: _Budget) -> None:
+    """Pone dentro los iconos de draw.io y apunta lo que viene de internet, que no se puede cargar."""
 
-    def offset(cell_id: str | None, depth: int = 0) -> tuple[float, float]:
-        cell = cells.get(cell_id)
-        if cell is None or depth > 50:
-            return (0.0, 0.0)
-        if cell_id in origin:
-            return origin[cell_id]
-        geo = cell.find("mxGeometry")
-        base = offset(cell.get("parent"), depth + 1)
-        here = (base[0] + _num(geo, "x"), base[1] + _num(geo, "y")) if geo is not None and cell.get("vertex") == "1" else base
-        origin[cell_id] = here
-        return here
+    def image(url: str) -> str:
+        if url.startswith("data:") or not url:
+            return url
+        found = _icon(html.unescape(url), icons, budget)
+        if found is None:
+            budget.external.add(url)
+        return found or url
 
-    xs, ys = [], []
-    for cell in cells.values():
-        geo = cell.find("mxGeometry")
-        if geo is None:
-            continue
-        ox, oy = offset(cell.get("parent"))
-        if cell.get("vertex") == "1" and geo.get("relative") != "1":
-            x, y = ox + _num(geo, "x"), oy + _num(geo, "y")
-            xs += [x, x + _num(geo, "width")]
-            ys += [y, y + _num(geo, "height")]
-        if cell.get("edge") == "1":
-            for point in geo.iter("mxPoint"):
-                xs.append(ox + _num(point, "x"))
-                ys.append(oy + _num(point, "y"))
-    if not xs:
-        return (800.0, 600.0)
-    return (max(max(xs) - min(xs), 10.0), max(max(ys) - min(ys), 10.0))
+    for el in model.iter():
+        style = el.get("style")
+        if style and "image=" in style:
+            # En un estilo el «;» separa claves: mxGraph espera los `data:` sin «;base64» y se lo pone él.
+            el.set("style", STYLE_IMAGE_RE.sub(lambda m: "image=" + image(m.group(1)).replace(";base64,", ","), style))
+        if style and "fontSource=" in style:
+            budget.fonts = True
+        for key in ("value", "label"):
+            text = el.get(key)
+            if text and "<img" in text.lower():
+                el.set(key, HTML_IMAGE_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}{image(m.group(3))}{m.group(2)}", text))
 
 
-def scan(raw: bytes):
-    """(páginas [(nombre, (ancho, alto))], elementos <diagram>, ¿carga cosas de internet?)."""
+def scan(raw: bytes, icons: Path = Path("/opt/drawio")) -> tuple[list[tuple[str, str]], _Budget]:
+    """([(nombre, XML)] de cada página, ya descomprimida y con sus iconos dentro; y lo que falta)."""
+    import xml.etree.ElementTree as ET
+
     if len(raw) > MAX_BYTES:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, "file_mb:>20")
     root = _safe(raw)
@@ -141,121 +151,186 @@ def scan(raw: bytes):
     if len(diagrams) > MAX_PAGES:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(diagrams)}>{MAX_PAGES}")
     budget = _Budget()
-    budget.external = bool(re.search(rb"https?://", raw))
     out = []
     for i, d in enumerate(diagrams):
         model = d if d.tag == "mxGraphModel" else _model(d, budget)
-        size = _bounds(model, budget) if model is not None else (800.0, 600.0)
-        out.append((d.get("name") or f"Página {i + 1}", size))
-    return out, diagrams, budget.external
+        if model is None:  # una página que no se ha llegado a usar
+            model = ET.fromstring('<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel>')
+        budget.cells += sum(1 for _ in model.iter("mxCell"))
+        if budget.cells > MAX_CELLS:
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"Más de {MAX_CELLS} elementos en el diagrama")
+        _inline(model, icons, budget)
+        out.append((d.get("name") or f"Página {i + 1}", ET.tostring(model, encoding="unicode")))
+    return out, budget
 
 
-def pages(raw: bytes) -> list[tuple[str, tuple[float, float]]]:
+def pages(raw: bytes) -> list[tuple[str, str]]:
     return scan(raw)[0]
 
 
-def single_page(root_tag: str, diagram) -> str:
-    """El archivo con una sola página, para que cada PNG no vuelva a subir el diagrama entero (D-230)."""
-    import xml.etree.ElementTree as ET
+# Se dibuja cada página con el visor y se espera a que esté entera: letras, fórmulas e imágenes. El tamaño es el del
+# contenedor, que el visor ajusta a lo dibujado; entonces se escala (`papel`: a la hoja; si no, por `escala`).
+SCRIPT = """(function(){
+var c=JSON.parse(document.getElementById('cfg').textContent),tries=0,last='',calm=0,images=null;
+// Si una página falla o no se dibuja en 60 s, `window.ready` se pone igualmente y el error sale como excepción sin
+// capturar: Gotenberg (failOnConsoleExceptions) responde 409 en lugar de esperar hasta su límite (D-230).
+function fail(m){window.ready=true;setTimeout(function(){throw new Error('drawio: '+m);},0);}
+var boxes=c.pages.map(function(_,i){return document.getElementById('p'+i);});
+try{c.pages.forEach(function(xml,i){
+  new GraphViewer(boxes[i],mxUtils.parseXml(xml).documentElement,{highlight:'none',nav:false,lightbox:false,toolbar:null,
+    border:c.border,'auto-fit':false,resize:false,'check-visible-state':false});});
+}catch(e){fail('page');return;}
+function pending(){
+  if(boxes.some(function(b){return !b.querySelector('svg');}))return true;
+  // Sin MathJax en 20 s, las fórmulas se quedan como se escribieron.
+  if(c.math&&tries<400&&!(window.DrawioMathJax&&typeof DrawioMathJax.typeset==='function'))return true;
+  if(!images){images=[];var seen={};
+    document.querySelectorAll('svg image,img').forEach(function(n){
+      var u=n.getAttribute('src')||n.getAttribute('href')||n.getAttribute('xlink:href');
+      if(!u||seen[u])return;seen[u]=1;var im=new Image();im.src=u;images.push(im);});}
+  if(images.some(function(im){return !im.complete;}))return true;
+  var now=boxes.map(function(b){return b.offsetWidth+'x'+b.offsetHeight;}).join()+document.querySelectorAll('mjx-container').length;
+  if(now!==last){last=now;calm=0;return true;}
+  return ++calm<(c.math?6:2);
+}
+function place(){
+  var css='';
+  boxes.forEach(function(b,i){
+    var s=b.querySelector('svg'),w=Math.max(b.offsetWidth,1),h=Math.max(b.offsetHeight,1),k,p;
+    if(c.paper){
+      p=c.paper.slice();if(c.turn==='horizontal'||(c.turn==='auto'&&w>h))p.reverse();
+      var m=2*c.margin,room=[(p[0]-m)*c.mm-2,(p[1]-m)*c.mm-2];
+      k=Math.min(room[0]/w,room[1]/h,c.fit?c.zoom:1);
+      css+='@page p'+i+'{size:'+p[0]+'mm '+p[1]+'mm;margin:'+c.margin+'mm}#p'+i+'{page:p'+i+'}';
+    }else{
+      k=Math.min(c.scale,c.max/Math.max(w,h));
+      css+='@page p'+i+'{size:'+(Math.ceil(w*k)+1)+'px '+(Math.ceil(h*k)+1)+'px;margin:0}#p'+i+'{page:p'+i+'}';
+    }
+    s.setAttribute('viewBox','0 0 '+w+' '+h);
+    s.style.width=w*k+'px';s.style.height=h*k+'px';s.style.minWidth=s.style.minHeight='0';
+    if(c.clear)s.style.backgroundColor='transparent';
+    b.style.width=w*k+'px';b.style.height=h*k+'px';b.style.minWidth=b.style.minHeight='0';
+  });
+  var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+}
+(function wait(){
+  if(pending()){if(++tries>1200)fail('timeout');else setTimeout(wait,50);return;}
+  place();requestAnimationFrame(function(){requestAnimationFrame(function(){window.ready=true;});});
+})();
+})();"""
 
-    body = ET.tostring(diagram, encoding="unicode")
-    return body if root_tag == "mxGraphModel" else f"<mxfile>{body}</mxfile>"
+
+def _uses_math(xmls: list[str]) -> bool:
+    return any(re.search(r'<mxGraphModel[^>]*\bmath="1"', x) for x in xmls)
 
 
-def page_html(xml: str, count: int, box: tuple[float, float] | None, fit: bool, transparent: bool, only: int | None = None) -> bytes:
-    """Una sección por página con el visor; `box` es el espacio disponible (px) y el SVG se escala para caber en él.
-    `window.ready` avisa a Gotenberg (waitForExpression) cuando todas las páginas están dibujadas."""
-    indexes = [only] if only is not None else list(range(count))
-    sections = "".join(f'<section class="p" id="p{i}"></section>' for i in indexes)
-    # Con `only`, el XML ya trae solo esa página (single_page): en el visor es la página 0.
-    config = {"xml": xml, "box": box, "fit": fit, "pages": indexes, "border": BORDER, "first": 0}
-    background = "transparent" if transparent else "#fff"
-    script = (
-        # Si una página falla o no se dibuja en 60 s, `window.ready` se pone igualmente y el error sale como excepción
-        # sin capturar: Gotenberg (failOnConsoleExceptions) responde 409 en lugar de esperar hasta su límite (D-230).
-        "(function(){var c=JSON.parse(document.getElementById('cfg').textContent),tries=0;"
-        "function fail(m){window.ready=true;setTimeout(function(){throw new Error('drawio: '+m);},0);}"
-        "var doc;try{doc=mxUtils.parseXml(c.xml);}catch(e){fail('xml');return;}"
-        "var broken=false;c.pages.forEach(function(i,n){var el=document.getElementById('p'+i);try{"
-        "new GraphViewer(el,doc.documentElement,{highlight:'none',nav:false,lightbox:false,toolbar:null,page:c.first+n,border:c.border,"
-        "'auto-fit':false,resize:false,'check-visible-state':false});}catch(e){broken=true;}});"
-        "if(broken){fail('page');return;}"
-        "function fit(){var done=true;c.pages.forEach(function(i){var s=document.querySelector('#p'+i+' svg');"
-        "if(!s){done=false;return;}if(s.dataset.f)return;var w=parseFloat(s.getAttribute('width'))||s.getBBox().width||1,"
-        "h=parseFloat(s.getAttribute('height'))||s.getBBox().height||1;w=Math.max(w,1);h=Math.max(h,1);"
-        "if(!s.getAttribute('viewBox'))s.setAttribute('viewBox','0 0 '+w+' '+h);"
-        "var k=1;if(c.box){k=Math.min(c.box[0]/w,c.box[1]/h);if(!c.fit)k=Math.min(k,1);}"
-        "s.setAttribute('width',w*k);s.setAttribute('height',h*k);s.style.minWidth='';s.style.minHeight='';s.dataset.f='1';});"
-        "if(done){window.ready=true;}else if(++tries>1200){fail('timeout');}else{setTimeout(fit,50);}}fit();})();"
-    )
+def _uses_stencils(xmls: list[str]) -> bool:
+    return any("mxgraph." in x for x in xmls)
+
+
+def page_html(xmls: list[str], *, paper: tuple[float, float] | None = None, turn: str = "auto", fit: bool = True, scale: float = 1,
+              transparent: bool = False) -> bytes:
+    """Una sección por página con el visor. Con `paper` (mm), cada una en su hoja; sin él, del tamaño del diagrama por `scale`.
+    `window.ready` avisa a Gotenberg (waitForExpression) cuando todas están dibujadas."""
+    config = {"pages": xmls, "border": BORDER, "math": _uses_math(xmls), "paper": paper, "turn": turn,
+              "fit": fit, "margin": MARGIN_MM, "mm": MM_PX, "zoom": MAX_ZOOM, "scale": scale, "max": MAX_PNG_SIDE, "clear": transparent}
+    sections = "".join(f'<section class="p" id="p{i}"></section>' for i in range(len(xmls)))
     page = (
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>diagrama</title>"
-        f"<style>html,body{{margin:0;padding:0;background:{background}}}.p{{break-after:page;overflow:hidden}}"
-        ".p:last-child{break-after:auto}.geDiagramContainer{overflow:visible!important}</style>"
+        f"<style>html,body{{margin:0;padding:0;background:{'transparent' if transparent else '#fff'}}}body{{width:max-content}}"
+        ".p{break-after:page;overflow:hidden;position:relative;margin:0 auto}.p:last-child{break-after:auto}"
+        "@media print{body{width:auto}}</style>"
+        # DRAW_MATH_URL «.» es el MathJax que va al lado; el resto son sitios de los que no se carga nada.
         "<script>window.STENCIL_PATH='stencils';window.SHAPES_PATH='shapes';window.STYLE_PATH='styles';window.PROXY_URL='';"
-        "window.DRAW_MATH_URL='';window.GRAPH_IMAGE_PATH='img';</script>"
-        "<script src=\"viewer.js\"></script></head><body>"
+        "window.DRAW_MATH_URL='.';window.GRAPH_IMAGE_PATH='img';</script>"
+        "<script src=\"viewer.js\"></script>"
+        f"{'<script src=' + chr(34) + STENCILS + chr(34) + '></script>' if _uses_stencils(xmls) else ''}</head><body>"
         # Dentro de <script> el texto no se decodifica: «<» como \u003c, para que el XML no pueda cerrar la etiqueta.
         f"{sections}<script type=\"application/json\" id=\"cfg\">{json.dumps(config).replace('<', chr(92) + 'u003c')}</script>"
-        f"<script>{script}</script></body></html>"
+        f"<script>{SCRIPT}</script></body></html>"
     )
     return page.encode("utf-8")
 
 
-def _viewer(ctx: ToolContext) -> bytes:
+def _files(viewer: Path, xmls: list[str], page: bytes) -> list[tuple[str, bytes, str]]:
+    """La página y lo que carga, todo al mismo nivel: el visor y, si el diagrama los usa, las formas y MathJax."""
+    files = [("index.html", page, "text/html"), ("viewer.js", viewer.read_bytes(), "text/javascript")]
+    for name, needed in ((STENCILS, _uses_stencils(xmls)), (MATHJAX, _uses_math(xmls))):
+        if needed:
+            files.append((name, viewer.with_name(name).read_bytes(), "text/javascript"))
+    return files
+
+
+def _outline(data: bytes, title: str, names: list[str]) -> bytes:
+    """El título del PDF y, si hay varias páginas, un marcador con el nombre de cada una."""
+    import pikepdf
+
+    with pikepdf.open(io.BytesIO(data)) as pdf:
+        with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
+            meta["dc:title"] = title
+        pdf.docinfo["/Title"] = title
+        if len(names) > 1 and len(pdf.pages) == len(names):
+            with pdf.open_outline() as outline:
+                outline.root.extend(pikepdf.OutlineItem(name, i) for i, name in enumerate(names))
+        out = io.BytesIO()
+        pdf.save(out)
+    return out.getvalue()
+
+
+def _viewer(ctx: ToolContext) -> Path:
     path = Path(ctx.settings.DRAWIO_VIEWER)
     if not path.is_file():
         raise ToolError(ErrorCode.ENGINE_FAILED, "visor de draw.io no instalado")
-    return path.read_bytes()
+    return path
+
+
+def _pdf(ctx: ToolContext, viewer: Path, name: str, drawn: list[tuple[str, str]]) -> dict:
+    o = ctx.options
+    paper = gotenberg.PAPER_MM.get(o.papel)
+    xmls = [xml for _, xml in drawn]
+    page = page_html(xmls, paper=paper, turn=o.orientacion, fit=o.ajustar)
+    fields = {**gotenberg.page_fields(o.papel, "vertical", MARGIN_MM, True, tamano_css=True), **WAIT}
+    data = gotenberg.chromium_html_files(ctx.settings.GOTENBERG_URL, _files(viewer, xmls, page), fields,
+                                         conflict_error=ErrorCode.CORRUPT_FILE)
+    out_name = derived_name(name, "", "pdf")
+    dst = ctx.output(out_name)
+    dst.write_bytes(_outline(data, Path(name).stem, [title for title, _ in drawn]))
+    return {"path": str(dst), "name": out_name, "note": None}
+
+
+def _pngs(ctx: ToolContext, viewer: Path, name: str, drawn: list[tuple[str, str]]) -> list[dict]:
+    o = ctx.options
+    # Ventana mínima y sin recorte: la captura es de la página entera, que mide lo que el diagrama.
+    fields = {"width": "16", "height": "16", "clip": "false", "format": "png", "omitBackground": str(o.transparente).lower(), **WAIT}
+    out, used = [], set()
+    for i, (title, xml) in enumerate(drawn):
+        page = page_html([xml], scale=o.escala, transparent=o.transparente)
+        png = gotenberg.chromium_screenshot_files(ctx.settings.GOTENBERG_URL, _files(viewer, [xml], page), fields,
+                                                  conflict_error=ErrorCode.CORRUPT_FILE)
+        suffix = "" if len(drawn) == 1 else "-" + (re.sub(r"[^\w.-]+", "_", title).strip("._")[:60] or str(i + 1))
+        if suffix in used:  # dos páginas con el mismo nombre
+            suffix += f"-{i + 1}"
+        used.add(suffix)
+        out_name = derived_name(name, suffix, "png")
+        dst = ctx.output(out_name)
+        dst.write_bytes(png)
+        out.append({"path": str(dst), "name": out_name, "note": None})
+    return out
 
 
 def run(ctx: ToolContext) -> list[dict]:
     t = NOTES.get(ctx.locale, NOTES["es"])
-    o = ctx.options
     viewer = _viewer(ctx)
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
-        raw = inp.path.read_bytes()
-        info, diagrams, external = scan(raw)
-        xml = raw.decode("utf-8", errors="replace").lstrip("\ufeff")
-        root_tag = "mxGraphModel" if diagrams[0].tag == "mxGraphModel" else "mxfile"
-        notes = [t["pages"].format(n=len(info))]
-        if external:
-            notes.append(t["external"])
-        if ctx.tool == "drawio-a-pdf":
-            orientation = o.orientacion
-            if orientation == "auto":
-                wide = sum(1 for _, (w, h) in info if w > h)
-                orientation = "horizontal" if wide * 2 > len(info) else "vertical"
-            w_mm, h_mm = gotenberg.PAPER_MM.get(o.papel, gotenberg.PAPER_MM["A4"])
-            if orientation == "horizontal":
-                w_mm, h_mm = h_mm, w_mm
-            margin = 10
-            box = ((w_mm - 2 * margin) * MM_PX - 4, (h_mm - 2 * margin) * MM_PX - 4)
-            fields = {**gotenberg.page_fields(o.papel, orientation, margin, True), **WAIT}
-            files = [("index.html", page_html(xml, len(info), box, o.ajustar, False), "text/html"), ("viewer.js", viewer, "text/javascript")]
-            data = gotenberg.chromium_html_files(ctx.settings.GOTENBERG_URL, files, fields, conflict_error=ErrorCode.CORRUPT_FILE)
-            name = derived_name(inp.name, "", "pdf")
-            dst = ctx.output(name)
-            dst.write_bytes(data)
-            outputs.append({"path": str(dst), "name": name, "note": " ".join(notes)})
-            continue
-        images = []
-        for i, (title, (w, h)) in enumerate(info):
-            scale = min(o.escala, MAX_PNG_SIDE / max(w + 2 * BORDER, h + 2 * BORDER))
-            width, height = math.ceil((w + 2 * BORDER) * scale), math.ceil((h + 2 * BORDER) * scale)
-            fields = {"width": str(width), "height": str(height), "clip": "true", "format": "png",
-                      "omitBackground": str(o.transparente).lower(), **WAIT}
-            one = single_page(root_tag, diagrams[i])
-            files = [("index.html", page_html(one, 1, (width, height), True, o.transparente, only=i), "text/html"),
-                     ("viewer.js", viewer, "text/javascript")]
-            png = gotenberg.chromium_screenshot_files(ctx.settings.GOTENBERG_URL, files, fields, conflict_error=ErrorCode.CORRUPT_FILE)
-            suffix = "" if len(info) == 1 else "-" + (re.sub(r"[^\w.-]+", "_", title).strip("._")[:60] or str(i + 1))
-            name = derived_name(inp.name, suffix, "png")
-            dst = ctx.output(name)
-            dst.write_bytes(png)
-            images.append({"path": str(dst), "name": name, "note": None})
-        images[0]["note"] = " ".join(notes)
-        outputs += images
+        drawn, missing = scan(inp.path.read_bytes(), viewer.parent)
+        made = [_pdf(ctx, viewer, inp.name, drawn)] if ctx.tool == "drawio-a-pdf" else _pngs(ctx, viewer, inp.name, drawn)
+        notes = [t["pages"].format(n=len(drawn))]
+        if missing.external:
+            notes.append(t["external"].format(n=len(missing.external)))
+        if missing.fonts:
+            notes.append(t["fonts"])
+        made[0]["note"] = " ".join(notes)
+        outputs += made
     return with_batch_zip(ctx, outputs, f"{ctx.tool}.zip")

@@ -187,13 +187,6 @@ def _packed(xml: str) -> str:
     return base64.b64encode(deflater.compress(raw) + deflater.flush()).decode()
 
 
-def test_drawio_bounds_groups_and_waypoints():
-    from tools.office.drawio import pages
-
-    info = pages(f'<mxfile><diagram name="A">{MODEL}</diagram></mxfile>'.encode())
-    assert info[0][1] == (240.0, 300.0)  # del grupo (100) al hijo (100+200+40) y hasta el punto de la flecha (y=400)
-
-
 def test_drawio_strict_base64_and_budget(monkeypatch):
     from tools.office import drawio
 
@@ -207,13 +200,3 @@ def test_drawio_strict_base64_and_budget(monkeypatch):
     with pytest.raises(ToolError) as err:
         drawio.pages(f"<mxfile>{two}</mxfile>".encode())
     assert err.value.code == "LIMIT_EXCEEDED"
-
-
-def test_drawio_png_sends_only_its_page():
-    import defusedxml.ElementTree as DET
-
-    from tools.office.drawio import single_page
-
-    root = DET.fromstring(f'<mxfile><diagram name="A">{MODEL}</diagram><diagram name="B">ZZZ</diagram></mxfile>')
-    one = single_page("mxfile", root.findall("diagram")[1])
-    assert one == '<mxfile><diagram name="B">ZZZ</diagram></mxfile>'

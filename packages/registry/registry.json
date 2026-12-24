@@ -36826,7 +36826,8 @@
       "task_class": "light",
       "light_when": [],
       "inputs": [
-        "drawio"
+        "drawio",
+        "xml"
       ],
       "outputs": [
         "pdf",
@@ -36847,14 +36848,15 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "drawio-a-pdf (D-227): papel [A4] | A3 | Letter, orientación [automática] y ajustar el diagrama a la página [sí].",
+        "description": "drawio-a-pdf (D-227): papel [A4] | A3 | Letter | del tamaño del diagrama, orientación [automática] y ajustar el diagrama a la página [sí].",
         "properties": {
           "papel": {
             "default": "A4",
             "enum": [
               "A4",
               "A3",
-              "Letter"
+              "Letter",
+              "diagrama"
             ],
             "title": "Papel",
             "type": "string",
@@ -36870,6 +36872,10 @@
               "Letter": {
                 "en": "Letter",
                 "es": "Letter"
+              },
+              "diagrama": {
+                "en": "Same size as the diagram",
+                "es": "Del tamaño del diagrama"
               }
             },
             "x-title": {
@@ -36888,8 +36894,8 @@
             "type": "string",
             "x-labels": {
               "auto": {
-                "en": "Automatic (from the diagram)",
-                "es": "Automática (según el diagrama)"
+                "en": "Automatic (from each page)",
+                "es": "Automática (según cada página)"
               },
               "horizontal": {
                 "en": "Landscape",
@@ -36933,7 +36939,8 @@
       "task_class": "light",
       "light_when": [],
       "inputs": [
-        "drawio"
+        "drawio",
+        "xml"
       ],
       "outputs": [
         "png",

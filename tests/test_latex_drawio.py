@@ -126,61 +126,111 @@ def test_pages_plain_and_compressed():
     from tools.office.drawio import pages
 
     model = DIAGRAM.split("<diagram", 1)[1].split(">", 1)[1].rsplit("</diagram>", 1)[0]
-    raw = DIAGRAM.replace("</mxfile>", _compressed(model.replace('width="80"', 'width="280"'), "Segunda") + "</mxfile>")
+    raw = DIAGRAM.replace("</mxfile>", _compressed(model.replace("Fin", "Final"), "Segunda") + '<diagram name="Vacía"/></mxfile>')
     info = pages(raw.encode())
-    assert [name for name, _ in info] == ["Flujo", "Segunda"]
-    assert info[0][1] == (440.0, 80.0) and info[1][1] == (640.0, 80.0)
+    assert [name for name, _ in info] == ["Flujo", "Segunda", "Vacía"]
+    assert 'value="Fin"' in info[0][1] and 'value="Final"' in info[1][1] and "<mxGraphModel>" in info[2][1]
+    assert pages(info[0][1].encode())[0][1] == info[0][1]  # el .xml de una sola página, sin <mxfile>
     with pytest.raises(ToolError):
         pages(b'<?xml version="1.0"?><!DOCTYPE m [<!ENTITY x SYSTEM "file:///etc/passwd">]><mxfile>&x;</mxfile>')
+    with pytest.raises(ToolError) as err:
+        pages(b"<Factura/>")  # un .xml cualquiera
+    assert err.value.detail == "drawio_empty"
+
+
+def test_drawio_icons_go_inside_and_the_rest_is_reported(tmp_path):
+    from tools.office.drawio import scan
+
+    (tmp_path / "dentro" / "img/lib/azure2").mkdir(parents=True)
+    (tmp_path / "dentro" / "img/lib/azure2/Máquina 1.svg").write_text("<svg/>")
+    (tmp_path / "secreto.svg").write_text("<svg>no</svg>")
+
+    def cell(style, value=""):
+        return f'<mxCell id="x" value="{value}" style="{style}" vertex="1" parent="1"/>'
+
+    html = "&lt;img src=&quot;https://app.diagrams.net/img/lib/azure2/Máquina%201.svg&quot;&gt;&lt;img src='https://otra.es/a.png'&gt;"
+    raw = ('<mxGraphModel><root><mxCell id="0"/>' + cell("shape=image;image=img/lib/azure2/Máquina%201.svg;aspect=fixed;") + cell("html=1;", html)
+           + cell("image;image=img/lib/../../../secreto.svg;") + cell("image=data:image/png,AAAA;") + cell("image=https://otra.es/a.png;")
+           + cell("fontSource=https%3A%2F%2Ffonts.googleapis.com;") + "</root></mxGraphModel>")
+    ((_, xml),), missing = scan(raw.encode(), tmp_path / "dentro")
+    assert "image=data:image/svg+xml,PHN2Zy8+;aspect=fixed;" in xml  # sin «;base64»: en un estilo, el «;» separa claves
+    assert "data:image/svg+xml;base64,PHN2Zy8+" in xml and "image=data:image/png,AAAA;" in xml
+    assert missing.external == {"img/lib/../../../secreto.svg", "https://otra.es/a.png"} and missing.fonts
 
 
 @respx.mock
 def test_drawio_pdf_and_png_requests(make_ctx, tmp_path, fixtures_dir, monkeypatch):
-    viewer = tmp_path / "viewer.js"
-    viewer.write_text("/* visor */")
-    monkeypatch.setattr(get_settings(), "DRAWIO_VIEWER", viewer)
+    for name in ("viewer.js", "stencils.min.js", "drawio-mathjax.min.js"):
+        (tmp_path / name).write_text(f"/* {name} */")
+    monkeypatch.setattr(get_settings(), "DRAWIO_VIEWER", tmp_path / "viewer.js")
     pdf_bytes = (fixtures_dir / "texto.pdf").read_bytes()
     chromium = respx.post(_gotenberg("/forms/chromium/convert/html")).mock(return_value=Response(200, content=pdf_bytes))
     shot = respx.post(_gotenberg("/forms/chromium/screenshot/html")).mock(return_value=Response(200, content=b"\x89PNG fake"))
     src = _write(tmp_path, "flujo.drawio", DIAGRAM)
     out = run("drawio-a-pdf", make_ctx("drawio-a-pdf", [src]))
     body = chromium.calls.last.request.content
-    assert out[0]["name"] == "flujo.pdf" and b'name="landscape"\r\n\r\ntrue' in body and b"window.ready === true" in body
-    assert b'filename="viewer.js"' in body
-    out = run("drawio-a-png", make_ctx("drawio-a-png", [src], {"escala": 3, "transparente": True}))
-    body = shot.calls.last.request.content
-    assert out[0]["name"] == "flujo.png" and b'name="width"\r\n\r\n1380' in body and b'name="omitBackground"\r\n\r\ntrue' in body
+    assert out[0]["name"] == "flujo.pdf" and b'name="preferCssPageSize"\r\n\r\ntrue' in body and b"window.ready === true" in body
+    assert b'filename="viewer.js"' in body and b"stencils.min.js" not in body and b'filename="drawio-mathjax' not in body
+    # Dos páginas con el mismo nombre, una con una forma de AWS y la otra con fórmulas: cada imagen recibe solo lo suyo.
+    aws = DIAGRAM.replace("ellipse;", "shape=mxgraph.aws4.resourceIcon;").removesuffix("</mxfile>")
+    maths = DIAGRAM.replace("<mxGraphModel>", '<mxGraphModel math="1">').replace("Inicio", "Fórmula").removeprefix("<mxfile>")
+    out = run("drawio-a-png", make_ctx("drawio-a-png", [_write(tmp_path, "dos.xml", aws + maths)], {"escala": 3, "transparente": True}))
+    first, second = (c.request.content for c in shot.calls)
+    assert [o["name"] for o in out][:2] == ["dos-Flujo.png", "dos-Flujo-2.png"]
+    assert b'name="clip"\r\n\r\nfalse' in first and b'name="omitBackground"\r\n\r\ntrue' in first and b'"scale": 3' in first
+    assert b'filename="stencils.min.js"' in first and b'filename="drawio-mathjax.min.js"' not in first and "Fórmula".encode() not in first
+    assert b'filename="stencils.min.js"' not in second and b'filename="drawio-mathjax.min.js"' in second
 
 
 def test_drawio_renders_offline_in_chromium(tmp_path):
-    """El HTML de la herramienta con el visor real dibuja el diagrama en Chromium sin red (Playwright de las e2e)."""
+    """El HTML de la herramienta con el visor real, en Chromium sin red (Playwright de las e2e).
+
+    Los textos con formato (`html=1`, casi todos) hacían que el dibujo ocupara 4 × 7 píxeles de la imagen (D-404)."""
     viewer = Path(get_settings().DRAWIO_VIEWER)
     if not viewer.is_file():
         viewer = Path.home() / ".cache/conversor-motores/drawio/viewer-static.min.js"
     if not viewer.is_file() or not shutil.which("node") or not (ROOT / "node_modules" / "playwright").exists():
         pytest.skip("sin visor de draw.io o sin Playwright")
-    from tools.office.drawio import page_html
+    from tools.office.drawio import MATHJAX, STENCILS, page_html, pages
 
-    (tmp_path / "index.html").write_bytes(page_html(DIAGRAM, 1, (700, 500), True, False))
+    flow = pages(DIAGRAM.replace("rounded=1;", "rounded=1;html=1;whiteSpace=wrap;").replace("ellipse;", "ellipse;html=1;").encode())[0][1]
+    tall = flow.replace('x="400" y="40"', 'x="40" y="900"')
+    rich = flow.replace("<mxGraphModel>", '<mxGraphModel math="1">').replace("Inicio ñ", r"\(x^2\)").replace(
+        "ellipse;", "shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;")
+    (tmp_path / "hojas.html").write_bytes(page_html([flow, tall], paper=(210, 297)))
+    (tmp_path / "suelto.html").write_bytes(page_html([rich], scale=2, transparent=True))
     # D-230: si el visor no puede con la página, `window.ready` llega igual y el error sale como excepción (409 en Gotenberg).
-    (tmp_path / "roto.html").write_bytes(page_html("<mxfile><diagram>%%%</diagram></mxfile>", 1, (700, 500), True, False))
+    (tmp_path / "roto.html").write_bytes(page_html(["<mxfile><diagram>%%%</diagram></mxfile>"]).replace(b"new GraphViewer(", b"nada("))
     shutil.copyfile(viewer, tmp_path / "viewer.js")
+    for name in (STENCILS, MATHJAX):
+        shutil.copyfile(viewer.with_name(name), tmp_path / name)
     script = tmp_path / "render.cjs"
     script.write_text(
         "const { chromium } = require('playwright');(async () => {"
         "const b = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {});"
-        "const p = await b.newPage(); const ext = [], errs = []; p.on('request', r => { if (!r.url().startsWith('file:')) ext.push(r.url()); });"
-        "p.on('pageerror', e => errs.push(String(e.message)));"
-        "await p.route(/^https?:/, r => r.abort()); await p.goto('file://' + process.argv[2] + '/index.html');"
-        "await p.waitForFunction('window.ready === true', null, { timeout: 20000 });"
-        "const r = await p.evaluate(() => { const s = document.querySelector('svg'); return [s.getAttribute('width'), s.getAttribute('height'), document.body.innerText]; });"
-        "await p.goto('file://' + process.argv[2] + '/roto.html'); await p.waitForFunction('window.ready === true', null, { timeout: 20000 });"
-        "await p.waitForTimeout(200); console.log(JSON.stringify({ r, ext, errs })); await b.close(); })();")
+        "const out = {}, ext = [], errs = [];"
+        "for (const name of ['hojas', 'suelto', 'roto']) { const p = await b.newPage();"
+        "p.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) ext.push(r.url()); });"
+        "p.on('pageerror', e => errs.push(name + ' ' + e.message)); await p.route(/^https?:/, r => r.abort());"
+        "await p.goto('file://' + process.argv[2] + '/' + name + '.html');"
+        "await p.waitForFunction('window.ready === true', null, { timeout: 40000 }); await p.waitForTimeout(200);"
+        "out[name] = await p.evaluate(() => ({ text: document.body.innerText, css: [...document.querySelectorAll('style')].pop().textContent,"
+        "math: document.querySelectorAll('mjx-container').length, icon: Math.max(0, ...[...document.querySelectorAll('section path')].filter(x => !x.closest('mjx-container')).map(x => x.getAttribute('d').length)),"
+        "boxes: [...document.querySelectorAll('section > svg, section div > svg, section svg')].filter(s => s.closest('section') && s.hasAttribute('viewBox')"
+        " && !s.closest('mjx-container')).map(s => { const r = s.getBoundingClientRect(); return [s.getAttribute('viewBox'), Math.round(r.width), Math.round(r.height)]; }) }));"
+        "await p.close(); } console.log(JSON.stringify({ out, ext, errs })); await b.close(); })();")
     env = {**os.environ, "NODE_PATH": str(ROOT / "node_modules")}
-    result = subprocess.run(["node", str(script), str(tmp_path)], capture_output=True, text=True, timeout=120, env=env)
+    result = subprocess.run(["node", str(script), str(tmp_path)], capture_output=True, text=True, timeout=170, env=env)
     assert result.returncode == 0 and result.stdout.strip(), result.stderr[-2000:]
     data = json.loads(result.stdout.strip().splitlines()[-1])
-    width, height, text = data["r"]
-    assert "Inicio ñ" in text and "Fin" in text and data["ext"] == []
-    assert len(data["errs"]) == 1 and data["errs"][0].startswith("drawio:")  # solo el del diagrama roto
-    assert abs(float(width) - 700) < 1 or abs(float(height) - 500) < 1
+    assert data["ext"] == []  # nada se pide a la web de draw.io
+    assert len(data["errs"]) == 1 and data["errs"][0].startswith("roto drawio:")
+    sheets, alone = data["out"]["hojas"], data["out"]["suelto"]
+    assert "Inicio ñ" in sheets["text"] and "Fin" in sheets["text"]
+    (view, width, _), (tall_view, _, tall_height) = sheets["boxes"]
+    w, h = (float(v) for v in view.split()[2:])
+    assert 455 <= w <= 470 and 95 <= h <= 110 and 900 < float(tall_view.split()[3]) < 1000  # el dibujo y sus 10 px de borde
+    assert 900 < width <= 2 * w and 850 < tall_height < 1050  # cada página llena su hoja (como mucho, al doble)
+    assert "@page p0{size:297mm 210mm" in sheets["css"] and "@page p1{size:210mm 297mm" in sheets["css"]
+    assert alone["math"] == 1 and alone["icon"] > 200  # la fórmula y el cubo de S3, no un cuadrado liso
+    assert alone["boxes"][0][1] == pytest.approx(2 * float(alone["boxes"][0][0].split()[2]), abs=2)

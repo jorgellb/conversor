@@ -3,9 +3,9 @@
   "reviewed": false,
   "intro": [
     "draw.io to PDF turns draw.io diagrams, also known as diagrams.net, into vector PDF: flowcharts, org charts, network diagrams, mind maps, UML or process diagrams. The PDF can be printed, sent to someone without draw.io or included in a report, and stays sharp at any size.",
-    "We draw the diagram with the official draw.io viewer, the same engine the application uses, so shapes, colours, arrows, formatted text and embedded images come out as in the editor. Each diagram tab becomes a page of the PDF.",
-    "You can choose the paper (A4, A3 or Letter) and the orientation, or let it be chosen automatically from the diagram's shape. By default each page is scaled to fill the paper; if you turn that off, small diagrams keep their actual size and large ones are shrunk to fit.",
-    "The conversion runs on our server, in a browser with no internet access: images or shapes the diagram loads from a web address are not included, and we warn you. We accept .drawio and .dio files of up to 20 MB and 100 pages."
+    "We draw the diagram with the official draw.io viewer, the same engine the application uses, so shapes, colours, arrows, formatted text, formulas and embedded images come out as in the editor, with the icons from its libraries: AWS, Azure, Google Cloud, Cisco, Kubernetes, BPMN, floor plans and the rest. Each diagram tab becomes a page of the PDF, with its name in the outline.",
+    "You can choose the paper (A4, A3 or Letter) and the orientation, or let each page be portrait or landscape depending on its shape. You can also ask for a PDF the size of the diagram, without margins, to place it in a document. By default each page is scaled to fit the paper, up to twice its size; if you turn that off, small diagrams keep their actual size and large ones are shrunk to fit.",
+    "The conversion runs on our server, in a browser with no internet access: images the diagram loads from another web address are not included, and we warn you. We accept .drawio, .dio and draw.io .xml files of up to 20 MB and 100 pages."
   ],
   "steps": [
     "Upload one or more .drawio files.",

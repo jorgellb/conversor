@@ -102,7 +102,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && ebook-convert --version
 RUN uv pip install -r pyproject.toml --extra office
-# Visor de draw.io (F6-K, D-227) con su SHA-256: drawio-a-pdf y drawio-a-png en el Chromium de gotenberg.
+# Visor de draw.io con sus formas, iconos y fórmulas (F6-K, D-227 y D-404), con su SHA-256: drawio-a-pdf y drawio-a-png en el Chromium de gotenberg.
 COPY infra/drawio/fetch.sh /tmp/drawio-fetch.sh
 RUN sh /tmp/drawio-fetch.sh /opt/drawio && rm /tmp/drawio-fetch.sh
 COPY --from=code /app /app
