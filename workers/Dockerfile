@@ -13,6 +13,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_NO_CACHE=1 \
     UV_CONSTRAINT=/app/infra/constraints.txt \
+    ORT_DISABLE_TELEMETRY=1 HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 \
     PYTHONPATH=/app/packages/core:/app/packages/tools:/app/apps/api \
     FILESTORE_PATH=/srv/files \
     PLANS_FILE=/app/config/plans.yaml
@@ -187,8 +188,8 @@ RUN uv pip install -r pyproject.toml --extra media
 COPY --from=rembg-model /opt/rembg /opt/rembg
 COPY --from=code /app /app
 USER app
-# numba (pymatting) compila en /tmp porque el sistema de archivos es de solo lectura; onnxruntime con un hilo, como el contenedor.
-ENV SERVICE_ROLE=worker-media REMBG_HOME=/opt/rembg REMBG_MODEL=${REMBG_MODEL} NUMBA_CACHE_DIR=/tmp/numba OMP_NUM_THREADS=1
+# Un hilo, como el contenedor.
+ENV SERVICE_ROLE=worker-media REMBG_HOME=/opt/rembg REMBG_MODEL=${REMBG_MODEL} OMP_NUM_THREADS=1
 CMD ["celery", "-A", "core.celeryapp", "worker", "-Q", "media", "-n", "media@%h", "--prefetch-multiplier", "1", "-O", "fair", "--without-gossip", "--without-mingle"]
 
 FROM base AS worker-convert
@@ -352,10 +353,10 @@ ARG LIBREDWG_VERSION=0.14
 ARG LIBREDWG_SHA256=62ebb73b984f865960f20ed26619ea5f8789d5e3fd088fa40a2598384da81275
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential pkg-config curl ca-certificates xz-utils \
  && rm -rf /var/lib/apt/lists/*
-# ftp.gnu.org se queda a veces sin responder (D-307): con reintentos y, si aun así falla, uno de sus espejos (la suma
-# SHA-256 de debajo garantiza que es el mismo archivo).
-RUN (curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o /tmp/libredwg.tar.xz "https://ftp.gnu.org/gnu/libredwg/libredwg-${LIBREDWG_VERSION}.tar.xz" \
-     || curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o /tmp/libredwg.tar.xz "https://ftpmirror.gnu.org/libredwg/libredwg-${LIBREDWG_VERSION}.tar.xz") \
+# De GitHub y, si falla, de dos espejos de GNU: ftp.gnu.org se queda a veces sin responder (D-307), y ftpmirror.gnu.org con
+# él (D-422). La suma SHA-256 de debajo garantiza que es el mismo archivo.
+RUN for u in "https://github.com/LibreDWG/libredwg/releases/download/${LIBREDWG_VERSION}" https://mirrors.kernel.org/gnu/libredwg https://ftp.gnu.org/gnu/libredwg; do \
+      curl -fsSL --retry 3 --retry-delay 3 --retry-all-errors --connect-timeout 30 -o /tmp/libredwg.tar.xz "$u/libredwg-${LIBREDWG_VERSION}.tar.xz" && break; done \
  && echo "${LIBREDWG_SHA256}  /tmp/libredwg.tar.xz" | sha256sum -c - \
  && mkdir /tmp/libredwg && tar -xJf /tmp/libredwg.tar.xz -C /tmp/libredwg --strip-components=1 \
  && cd /tmp/libredwg && LDFLAGS="-Wl,-rpath,/opt/libredwg/lib" ./configure --prefix=/opt/libredwg --disable-bindings \

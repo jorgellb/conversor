@@ -117,7 +117,7 @@ class VectorizarOptions(BaseModel):
 
 
 class QuitarFondoOptions(BaseModel):
-    """quitar-fondo con rembg (6.4); el Anexo A no fija opciones (D-96)."""
+    """quitar-fondo (6.4); el Anexo A no fija opciones (D-96)."""
 
     formato: Literal["png", "webp", "jpg"] = opt("png", "Formato", "Format",
                                                  labels={"png": ("PNG con transparencia", "PNG with transparency"),
@@ -127,7 +127,7 @@ class QuitarFondoOptions(BaseModel):
                                                   labels={"transparente": ("Transparente", "Transparent"), "color": ("De un color", "A colour")})
     color: str = opt("#FFFFFF", "Color del fondo", "Background colour", pattern=COLOR_PATTERN, show_if={"fondo": ("color",)})
     recortar: bool = opt(False, "Recortar al contorno del objeto", "Crop to the object")
-    bordes_finos: bool = opt(False, "Refinar los bordes (pelo, piel; más lento)", "Refine the edges (hair, skin; slower)", advanced=True)
+    bordes_finos: bool = opt(True, "Refinar los bordes (pelo, piel; más lento)", "Refine the edges (hair, skin; slower)", advanced=True)
 
 
 def media(slug_es, slug_en, name_es, name_en, options, inputs, impl, summary_es, summary_en, **kw) -> ToolSpec:

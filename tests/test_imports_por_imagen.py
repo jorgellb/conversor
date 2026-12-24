@@ -18,7 +18,7 @@ PACKAGES = {"tools": ROOT / "packages/tools", "core": ROOT / "packages/core"}
 # Nombre del paquete instalable de lo que no se llama igual que su módulo.
 DISTRIBUTION = {"PIL": "pillow", "OCP": "cadquery-ocp-novtk", "docx": "python-docx", "pptx": "python-pptx", "yaml": "pyyaml",
                 "pptx2md": "python-pptx", "fontTools": "fonttools", "pyhanko_certvalidator": "pyhanko-certvalidator", "svgelements": "svgelements",
-                "facturx": "factur-x", "psd_tools": "psd-tools", "rembg": "rembg", "libarchive": "libarchive-c"}
+                "facturx": "factur-x", "psd_tools": "psd-tools", "libarchive": "libarchive-c"}
 
 # Lo que siempre instala otro paquete del mismo grupo.
 BROUGHT_BY = {"lxml": {"python-docx", "python-pptx"}, "numpy": {"faster-whisper", "onnxruntime"}, "asn1crypto": {"pyhanko"}}

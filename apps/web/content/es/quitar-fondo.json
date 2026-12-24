@@ -3,9 +3,9 @@
   "reviewed": false,
   "intro": [
     "Quitar fondo separa la persona, el animal o el objeto principal de una foto y elimina todo lo que hay detrás. Sirve para preparar fotos de producto para una tienda online o un marketplace, hacer una foto de perfil o de carné con un fondo uniforme, crear pegatinas y montajes o poner un objeto sobre otro diseño sin tener que recortarlo a mano.",
-    "Funciona con fotos JPG, PNG y WEBP. El recorte se hace en nuestro servidor con rembg y un modelo abierto de segmentación de imágenes (U²-Net o IS-Net), que se ejecuta en el propio servidor sin conexión a internet: tus fotos no se envían a ningún servicio externo y se borran como mucho a las 24 horas. La foto se gira antes según su orientación EXIF, y el resultado no lleva los metadatos de la original.",
+    "Funciona con fotos JPG, PNG y WEBP. El recorte se hace en nuestro servidor con un modelo abierto de segmentación de imágenes (U²-Net o IS-Net), que se ejecuta en el propio servidor sin conexión a internet: tus fotos no se envían a ningún servicio externo y se borran como mucho a las 24 horas. La foto se gira antes según su orientación EXIF, y el resultado no lleva los metadatos de la original.",
     "Puedes descargar un PNG o un WEBP sin pérdida con fondo transparente, o un JPG; como el JPG no admite transparencia, lleva siempre un color de fondo, blanco por defecto. Con «De un color» eliges cualquier color para el fondo, también en PNG y WEBP. «Recortar al contorno del objeto» ajusta la imagen al sujeto con un pequeño margen, práctico para catálogos y pegatinas.",
-    "En las opciones adicionales, «Refinar los bordes» calcula una transición más suave en el pelo, el pelaje o la piel; es más lento y se aplica a imágenes de hasta 4 megapíxeles, por encima se hace el recorte normal y te lo indicamos. Cada uso es una tarea pesada y necesita el pase de 24 horas (1 €), con hasta 200 al día. Con varias fotos recibes cada resultado y un ZIP con todos."
+    "El modelo dice dónde está el sujeto y el borde se decide después con los colores de la foto: el pelo y el pelaje salen con sus mechones, sin restos del color que había detrás. Funciona a cualquier tamaño, hasta 100 megapíxeles, y tarda unos segundos por foto. Si prefieres un borde más simple y rápido, desactiva «Refinar los bordes» en las opciones adicionales. Las partes que ya eran transparentes en un PNG o un WEBP lo siguen siendo. Cada uso es una tarea pesada y necesita el pase de 24 horas (1 €), con hasta 200 al día. Con varias fotos recibes cada resultado y un ZIP con todos."
   ],
   "steps": [
     "Sube una o varias fotos JPG, PNG o WEBP.",
@@ -22,8 +22,8 @@
       "a": "Porque el formato JPG no puede guardar transparencia. Elige PNG o WEBP si quieres el fondo transparente para colocar el objeto sobre otra imagen."
     },
     {
-      "q": "El borde del pelo se ve recortado, ¿se puede mejorar?",
-      "a": "Activa «Refinar los bordes» en las opciones adicionales. Si la foto supera los 4 megapíxeles, redúcela antes con Redimensionar imagen para que se pueda aplicar."
+      "q": "¿Qué hago si el borde no queda bien?",
+      "a": "Comprueba que «Refinar los bordes» está activado en las opciones adicionales. Donde el sujeto y el fondo tienen el mismo color, como un neumático negro sobre su sombra, no hay un borde que seguir: ayuda una foto con más contraste o con el sujeto más separado del fondo."
     }
   ]
 }

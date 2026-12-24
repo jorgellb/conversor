@@ -1,38 +1,36 @@
-"""quitar-fondo (7.11): rembg con el modelo de `REMBG_MODEL` (6.4), ya descargado en la imagen; nunca bria-rmbg.
+"""quitar-fondo (7.11): el modelo de `REMBG_MODEL` (6.4), ya descargado en la imagen; nunca bria-rmbg.
 
-rembg usa `bria-rmbg` (licencia comercial de pago) si no se le da una sesión: aquí siempre se crea con el modelo
-configurado y se comprueba que el archivo está en el disco, porque los workers no tienen salida a internet.
+Se usan los modelos que publica rembg, pero no su biblioteca: importarla ocupa 480 MB, y con el modelo cargado una foto de
+móvil no cabía en la memoria del worker. Aquí se llama a onnxruntime y el borde lo decide `recorte`.
 """
 from __future__ import annotations
 
-import os
 import threading
 from pathlib import Path
+
+import numpy as np
 
 from core.errors import ErrorCode, ToolError
 from core.settings import Settings
 from tools.base import ToolContext, derived_name, open_image
-from tools.modos import screen
+from tools.modos import screen, upright
 from tools.pdf.common import with_batch_zip
 
-ALLOWED_MODELS = ("u2net", "isnet-general-use")
-_sessions: dict[str, object] = {}
+# Lado de la imagen que espera cada modelo, y media y desviación de cada color con las que se entrenó.
+MODELS = {"u2net": (320, (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
+          "isnet-general-use": (1024, (0.5, 0.5, 0.5), (1.0, 1.0, 1.0))}
+_models: dict[str, Model] = {}
 _lock = threading.Lock()
 
-# El refinado de bordes (matting de pymatting) crece mucho con los píxeles: por encima de esto se hace el recorte normal.
-MATTING_MAX_PIXELS = 4_000_000
-
 NOTES = {
-    "es": {"jpg_background": "El JPG no admite transparencia: el fondo va en {color}.",
-           "matting": "{name}: el refinado de bordes llega hasta 4 MP; se ha hecho el recorte normal."},
-    "en": {"jpg_background": "JPG has no transparency: the background is {color}.",
-           "matting": "{name}: edge refinement works up to 4 MP; the normal cut-out was used."},
+    "es": {"jpg_background": "El JPG no admite transparencia: el fondo va en {color}."},
+    "en": {"jpg_background": "JPG has no transparency: the background is {color}."},
 }
 
 
 def model_path(settings: Settings) -> Path:
     name = settings.REMBG_MODEL.strip()
-    if "bria" in name.lower() or name not in ALLOWED_MODELS:
+    if "bria" in name.lower() or name not in MODELS:
         # 11 y 6.4: bria-rmbg exige un acuerdo de pago para uso comercial; solo se admiten u2net e isnet-general-use.
         raise ToolError(ErrorCode.ENGINE_FAILED, f"Modelo de rembg no admitido: {name}")
     path = Path(settings.REMBG_HOME) / "models" / name / f"{name}.onnx"
@@ -41,22 +39,40 @@ def model_path(settings: Settings) -> Path:
     return path
 
 
-def session(settings: Settings):
-    """Sesión de onnxruntime por proceso con el modelo configurado (cargarlo cuesta segundos)."""
-    path = model_path(settings)
-    name = settings.REMBG_MODEL.strip()
-    with _lock:
-        if name not in _sessions:
-            os.environ["REMBG_HOME"] = str(settings.REMBG_HOME)
-            os.environ.pop("U2NET_HOME", None)
-            from rembg import new_session
+class Model:
+    """Dice qué puntos de una imagen son la figura: una máscara cuadrada de `side` puntos, de 0 a 1."""
 
-            created = new_session(name)
-            # Comprobación de 16.6: la sesión carga exactamente el archivo del modelo configurado.
-            if Path(created.__class__.download_models()).resolve() != path.resolve():
-                raise ToolError(ErrorCode.ENGINE_FAILED, "rembg no ha cargado el modelo configurado")
-            _sessions[name] = created
-        return _sessions[name]
+    def __init__(self, path: Path, threads: int):
+        import onnxruntime
+
+        self.path = path
+        self.side, mean, deviation = MODELS[path.stem]
+        self.mean, self.deviation = np.array(mean, np.float32), np.array(deviation, np.float32)
+        options = onnxruntime.SessionOptions()
+        options.intra_op_num_threads, options.inter_op_num_threads = max(1, threads), 1
+        # Sin guardarse la memoria de una vez para otra ni duplicar los pesos: 340 MB en vez de 770.
+        options.enable_cpu_mem_arena = options.enable_mem_pattern = False
+        options.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_BASIC
+        options.add_session_config_entry("session.disable_prepacking", "1")
+        self.session = onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+
+    def __call__(self, img) -> np.ndarray:
+        from PIL import Image
+
+        dots = np.asarray(img.convert("RGB").resize((self.side, self.side), Image.LANCZOS), np.float32)
+        dots = (dots / max(float(dots.max()), 1e-6) - self.mean) / self.deviation
+        found = self.session.run(None, {self.session.get_inputs()[0].name: dots.transpose(2, 0, 1)[None]})[0][0, 0]
+        low, high = float(found.min()), float(found.max())
+        return (found - low) / max(high - low, 1e-6)
+
+
+def loaded_model(settings: Settings) -> Model:
+    """El modelo configurado, uno por proceso (cargarlo cuesta un par de segundos)."""
+    path = model_path(settings)
+    with _lock:
+        if path.stem not in _models:
+            _models[path.stem] = Model(path, settings.THREADS)
+        return _models[path.stem]
 
 
 def _hex(color: str) -> tuple[int, int, int]:
@@ -64,40 +80,56 @@ def _hex(color: str) -> tuple[int, int, int]:
     return int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)
 
 
+def _backed(img):
+    """La imagen en RGB y, si traía partes transparentes, su transparencia: el modelo las ve sobre blanco, o sobre negro
+    si el dibujo es claro (un logotipo blanco sobre blanco no se ve)."""
+    from PIL import Image, ImageStat
+
+    if not img.has_transparency_data:
+        return img if img.mode == "RGB" else img.convert("RGB"), None
+    img = img.convert("RGBA")
+    clear = img.getchannel("A")
+    if clear.getextrema()[0] == 255:
+        return img.convert("RGB"), None
+    light = ImageStat.Stat(img.convert("L"), mask=clear.point(lambda v: 255 if v > 127 else 0))
+    back = Image.new("RGBA", img.size, "black" if light.count[0] and light.mean[0] > 170 else "white")
+    back.alpha_composite(img)
+    return back.convert("RGB"), clear
+
+
+def _seen(img, settings: Settings):
+    """La foto derecha y con los colores de la pantalla. Una JPEG se endereza sin copiarla: a 100 megapíxeles cada copia
+    son 300 MB, y el worker tiene 1,5 GB para todo."""
+    from PIL import ImageOps
+
+    if img.format != "JPEG":
+        return screen(upright(img), settings.CMYK_ICC_PROFILE)
+    try:
+        ImageOps.exif_transpose(img, in_place=True)
+    except (ValueError, TypeError, SyntaxError):  # EXIF ilegible: se deja como está
+        pass
+    return screen(img, settings.CMYK_ICC_PROFILE)
+
+
 def run(ctx: ToolContext) -> list[dict]:
-    from PIL import Image, ImageOps
-    from rembg import remove
+    from tools.media.recorte import cut_out
 
     o = ctx.options
-    sess = session(ctx.settings)
+    model = loaded_model(ctx.settings)
     color = o.color if (o.fondo == "color" or o.formato == "jpg") else None
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
         notes = []
         with open_image(inp.path, ctx.settings.IMAGE_MAX_PIXELS) as img:
-            img = screen(ImageOps.exif_transpose(img), ctx.settings.CMYK_ICC_PROFILE).convert("RGB")
-            matting = o.bordes_finos and img.width * img.height <= MATTING_MAX_PIXELS
-            if o.bordes_finos and not matting:
-                notes.append(NOTES.get(ctx.locale, NOTES["es"])["matting"].format(name=inp.name))
-            cut = remove(img, session=sess, alpha_matting=matting, post_process_mask=True)
-        if cut.mode != "RGBA":
-            cut = cut.convert("RGBA")
-        if o.recortar:
-            box = cut.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
-            if box:
-                pad = max(2, round(max(cut.size) * 0.02))
-                box = (max(0, box[0] - pad), max(0, box[1] - pad), min(cut.width, box[2] + pad), min(cut.height, box[3] + pad))
-                cut = cut.crop(box)
-        if color:
-            flat = Image.new("RGBA", cut.size, (*_hex(color), 255))
-            flat.alpha_composite(cut)
-            cut = flat
+            photo, clear = _backed(_seen(img, ctx.settings))
+            cut = cut_out(model, photo, o.bordes_finos, _hex(color) if color else None, o.recortar, clear)
+            del photo, clear
         ext = o.formato
         name = derived_name(inp.name, "-sin-fondo", ext)
         dst = ctx.output(name)
         if ext == "jpg":
-            cut.convert("RGB").save(dst, format="JPEG", quality=92, optimize=True)
+            cut.save(dst, format="JPEG", quality=92, optimize=True)
         elif ext == "webp":
             cut.save(dst, format="WEBP", lossless=True)
         else:

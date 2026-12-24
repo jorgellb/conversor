@@ -70,15 +70,13 @@ media = [
   # Los CSV adjuntos a un correo se pasan a hoja antes de LibreOffice, como los sueltos (D-379 y D-420).
   "openpyxl==3.1.5",
   "charset-normalizer==3.5.3",
-  # F5, lote C: RAW (LibRaw en rawpy, sin los demosaicos GPL), PSD, vectorizar y quitar fondo (rembg con su modelo
-  # descargado al construir; nunca bria-rmbg, D-96).
+  # F5, lote C: RAW (LibRaw en rawpy, sin los demosaicos GPL), PSD, vectorizar y quitar fondo (onnxruntime con un
+  # modelo de rembg descargado al construir; nunca bria-rmbg, D-96; sin la biblioteca rembg, que no cabía, D-422).
   "rawpy==0.28.0",
   "psd-tools==1.28.0",
   "vtracer==1.0.0",
-  "rembg==2.0.94",
   "onnxruntime==1.32.0",
-  "pymatting==1.1.16",
-  "numba==0.68.1",
+  "scipy==1.18.1",
   "scikit-image==0.26.0",
 ]
 convert = [

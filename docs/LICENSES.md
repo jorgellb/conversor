@@ -42,9 +42,9 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | rawpy con LibRaw | MIT; LibRaw LGPL-2.1 o CDDL-1.0 (sin los paquetes de demosaico GPL) | raw-a-jpg en `workermedia`, en un proceso aparte |
 | psd-tools | MIT | psd-a-png (sin aggdraw) |
 | vtracer | MIT | png-a-svg y jpg-a-svg |
-| rembg, onnxruntime y PyMatting | MIT | quitar-fondo |
-| numba y llvmlite; scikit-image; imageio y tifffile | BSD-2-Clause (llvmlite con LLVM, Apache-2.0 con excepción LLVM); BSD-3-Clause; BSD | Dependencias de rembg y psd-tools |
-| Modelo u2net de rembg | Apache-2.0 (repositorio U-2-Net) | quitar-fondo; descargado al construir con su SHA-256 (D-96) |
+| onnxruntime | MIT | quitar-fondo, con los avisos de uso a Microsoft apagados (D-423) |
+| scikit-image; imageio y tifffile; SciPy | BSD-3-Clause; BSD; BSD-3-Clause | Dependencias de psd-tools; SciPy, también el borde de quitar-fondo |
+| Modelo u2net, publicado por rembg (la biblioteca no se instala, D-422) | Apache-2.0 (repositorio U-2-Net) | quitar-fondo; descargado al construir con su SHA-256 (D-96) |
 | `@jsquash/jpeg` 1.6.0 (MozJPEG de Squoosh en WebAssembly) | Apache-2.0; dentro, MozJPEG/libjpeg-turbo con las licencias IJG, BSD-3-Clause y Zlib | JPEG de las herramientas de imagen en el navegador (solo el codificador; D-150). En las pruebas, también el decodificador |
 | `@jsquash/oxipng` 2.3.0 (oxipng de Squoosh en WebAssembly, versión de un hilo) | Apache-2.0; dentro, oxipng MIT | PNG sin pérdida de las herramientas de imagen en el navegador (D-150) |
 | `@jsquash/png` | Apache-2.0 | Solo en las pruebas (decodificar y codificar en Node) |

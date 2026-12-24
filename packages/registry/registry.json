@@ -27530,7 +27530,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "quitar-fondo con rembg (6.4); el Anexo A no fija opciones (D-96).",
+        "description": "quitar-fondo (6.4); el Anexo A no fija opciones (D-96).",
         "properties": {
           "formato": {
             "default": "png",
@@ -27608,7 +27608,7 @@
             }
           },
           "bordes_finos": {
-            "default": false,
+            "default": true,
             "title": "Refinar los bordes (pelo, piel; más lento)",
             "type": "boolean",
             "x-advanced": true,

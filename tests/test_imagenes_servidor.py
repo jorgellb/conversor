@@ -293,7 +293,6 @@ def test_rembg_refuses_bria_and_missing_models(make_ctx, tmp_path):
 
 @needs_model
 def test_remove_background_with_the_configured_model(make_ctx, tmp_path, monkeypatch):
-    pytest.importorskip("rembg")
     from core.settings import Settings
     from tools.media import fondo
 
@@ -303,10 +302,8 @@ def test_remove_background_with_the_configured_model(make_ctx, tmp_path, monkeyp
     ctx = dataclasses.replace(ctx, settings=settings)
     out = run("quitar-fondo", ctx)
     assert out[0]["name"] == "taza-sin-fondo.png"
-    sess = fondo.session(settings)
     # 16.6: el modelo cargado es el de REMBG_MODEL, nunca bria-rmbg.
-    assert sess.__class__.name() == "u2net"
-    assert Path(sess.__class__.download_models()).resolve() == (_model_home() / "models/u2net/u2net.onnx").resolve()
+    assert fondo.loaded_model(settings).path.resolve() == (_model_home() / "models/u2net/u2net.onnx").resolve()
     with Image.open(out[0]["path"]) as img:
         assert img.mode == "RGBA"
         w, h = img.size

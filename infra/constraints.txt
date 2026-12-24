@@ -47,7 +47,6 @@ fast-simplification==0.2.0
 fastapi==0.168.3
 fastembed==0.10.0
 faster-whisper==1.2.1
-fastjsonschema==2.22.3
 filelock==4.7.0
 filetype==1.2.0
 fitparse==1.2.0
@@ -81,7 +80,6 @@ latex2mathml==3.81.1
 lazy-loader==0.6
 lib3mf==2.5.0
 libarchive-c==5.3
-llvmlite==0.50.0
 loguru==0.8.0
 lxml==6.2.1
 mail-parser==4.16.0
@@ -99,7 +97,6 @@ multidict==7.3.0
 multiprocess==0.70.19
 networkx==3.7
 nh3==0.3.8
-numba==0.68.1
 numpy==2.5.5
 nvidia-cublas==13.4.3.11
 nvidia-cuda-cccl==13.3.5.0.6
@@ -152,7 +149,6 @@ pyhanko==0.38.2
 pyhanko-certvalidator==0.33.1
 pyjwt==2.15.1
 pylatexenc==2.11
-pymatting==1.1.16
 pyogrio==0.13.0
 pyparsing==3.3.4
 pypdf==7.4.2
@@ -175,7 +171,6 @@ rawpy==0.28.0
 redis==8.2.1
 referencing==0.37.0
 regex==2026.12.19
-rembg==2.0.94
 reportlab==5.1.3
 requests==2.34.2
 respx==0.23.1
