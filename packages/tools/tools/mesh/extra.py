@@ -1,4 +1,4 @@
-"""Formatos de F7-B (7.18, D-248): AMF propio, GLB y glTF con trimesh, y FBX, DAE y 3DS con assimp en un proceso hijo.
+"""Formatos de F7-B (7.18, D-248): AMF propio, GLB y glTF (leídos con trimesh y escritos aquí), y FBX, DAE y 3DS con assimp en un proceso hijo.
 
 Ejes: STL, OBJ, PLY, 3MF y AMF se usan con Z vertical (la impresión 3D); glTF lo define con Y vertical y assimp deja FBX,
 DAE y 3DS con Y vertical, así que al pasar de unos a otros se gira (`Model.up`), salvo que se pida conservar los ejes.
@@ -11,6 +11,7 @@ import io
 import json
 import re
 import shutil
+import struct
 import sys
 import zipfile
 from pathlib import Path
@@ -20,7 +21,7 @@ from lxml import etree
 
 from core.errors import ErrorCode, ToolError
 from core.zipguard import check_zip
-from tools.mesh.formats import Model, Part
+from tools.mesh.formats import Model, Part, merged
 
 PARSER = etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False)
 AMF_UNITS = {"millimeter": 1.0, "inch": 25.4, "feet": 304.8, "meter": 1000.0, "micron": 0.001}
@@ -120,6 +121,7 @@ def read_amf(path: Path, max_triangles: int) -> Model:
     materials = {m.get("id"): _color(m) for m in _children(root, "material")}
     objects: dict[str, list[Part]] = {}
     total = 0
+    modifiers = False
     for obj in _children(root, "object"):
         mesh = _child(obj, "mesh")
         if mesh is None:
@@ -133,6 +135,9 @@ def read_amf(path: Path, max_triangles: int) -> Model:
         obj_color = _color(obj)
         faces, colors = [], []
         for volume in _children(mesh, "volume"):
+            if _is_modifier(volume):
+                modifiers = True
+                continue
             color = _color(volume) or materials.get(volume.get("materialid")) or obj_color
             for tri in _children(volume, "triangle"):
                 total += 1
@@ -147,7 +152,8 @@ def read_amf(path: Path, max_triangles: int) -> Model:
             raise ToolError(ErrorCode.CORRUPT_FILE, "AMF con triángulos que apuntan a vértices que no existen")
         has_color = any(c is not None for c in colors)
         cols = np.array([c or DEFAULT_COLOR for c in colors], dtype=np.uint8) if has_color else None
-        name = (_child(obj, "metadata").text if _child(obj, "metadata") is not None and _child(obj, "metadata").text else None) or f"objeto-{obj.get('id')}"
+        # PrusaSlicer pone delante los ajustes de impresión («slic3r.extruder»): el nombre es el que lo dice.
+        name = next((m.text for m in _children(obj, "metadata") if m.get("type") == "name" and m.text), None) or f"objeto-{obj.get('id')}"
         objects[obj.get("id") or str(len(objects))] = [Part(name[:120], verts, f, cols)]
     if not objects:
         raise ToolError(ErrorCode.CORRUPT_FILE, "El AMF no tiene ninguna malla")
@@ -169,9 +175,13 @@ def read_amf(path: Path, max_triangles: int) -> Model:
                     parts.append(Part(p.name, p.vertices @ rot.T + delta, p.faces, p.colors))
     if not parts:
         parts = [p for ps in objects.values() for p in ps]
-    model = Model(parts, unit_mm)
-    model.up = "z"
-    return model
+    return Model(parts, unit_mm, {"modifiers"} if modifiers else set(), "z")
+
+
+def _is_modifier(volume) -> bool:
+    """Los volúmenes que PrusaSlicer guarda en el AMF y no se imprimen: modificadores y bloqueadores de soportes."""
+    data = {m.get("type"): (m.text or "").strip() for m in _children(volume, "metadata")}
+    return data.get("slic3r.modifier") == "1" or data.get("slic3r.volume_type") in ("ParameterModifier", "SupportEnforcer", "SupportBlocker")
 
 
 def write_amf(model: Model, dst: Path, unit: str) -> None:
@@ -219,51 +229,240 @@ def xml_escape(text: str) -> str:
 
 # ——— glTF y GLB ———
 
-def check_gltf(path: Path) -> None:
-    """Un .gltf solo con búferes incrustados (data:): sus archivos .bin o imágenes de fuera no se han subido."""
+GLB_JSON, GLB_BIN = 0x4E4F534A, 0x004E4942
+
+
+class _NoFiles:
+    """Resolvedor que no lee nada: con `resolver=None`, trimesh crea uno en la carpeta del archivo (la de las entradas del
+    trabajo) y un modelo podía leer otra entrada suya (D-249)."""
+
+    def get(self, name):
+        raise FileNotFoundError(name)
+
+    def get_base(self):
+        return ""
+
+    def namespaced(self, namespace):
+        return self
+
+    def keys(self):
+        return iter(())
+
+    def write(self, name, data):
+        raise PermissionError(name)
+
+
+def _gltf_document(path: Path, ext: str) -> tuple[dict, bytes]:
+    """(JSON, lo que va detrás en un GLB)."""
+    raw, rest = path.read_bytes(), b""
+    if ext == "glb":
+        length, kind = struct.unpack("<II", raw[12:20]) if len(raw) >= 20 and raw[:4] == b"glTF" else (0, 0)
+        if kind != GLB_JSON or 20 + length > len(raw):
+            raise ToolError(ErrorCode.CORRUPT_FILE, "GLB no válido")
+        raw, rest = raw[20:20 + length], raw[20 + length:]
     try:
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE, "glTF ilegible") from exc
-    for buf in doc.get("buffers", []) if isinstance(doc, dict) else []:
+    if not isinstance(doc, dict):
+        raise ToolError(ErrorCode.CORRUPT_FILE, "glTF ilegible")
+    return doc, rest
+
+
+def check_gltf(doc: dict) -> None:
+    """Un .gltf solo con búferes incrustados (data:): sus archivos .bin o imágenes de fuera no se han subido. Y sin
+    comprimir con Draco o meshopt: trimesh no los descomprime y deja todos los vértices en cero sin fallar."""
+    for buf in doc.get("buffers", []):
         uri = buf.get("uri", "") if isinstance(buf, dict) else ""
         if uri and not uri.startswith("data:"):
             raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "gltf_external")
+    required = doc.get("extensionsRequired")
+    if isinstance(required, list) and {"KHR_draco_mesh_compression", "EXT_meshopt_compression", "KHR_meshopt_compression"} & {str(x) for x in required}:
+        raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "gltf_compressed")
+
+
+def linear_to_srgb(values: np.ndarray) -> np.ndarray:
+    """De luz lineal (0 a 1) a sRGB (0 a 1). glTF, USD y OpenCascade guardan los colores en lineal; 3MF, OBJ, PLY y AMF, en
+    sRGB: sin convertirlos, un naranja #FF6A13 se volvía rojo."""
+    v = np.clip(np.asarray(values, dtype=np.float64), 0.0, 1.0)
+    return np.where(v <= 0.0031308, v * 12.92, 1.055 * np.power(v, 1 / 2.4) - 0.055)
+
+
+def srgb_to_linear(values: np.ndarray) -> np.ndarray:
+    v = np.clip(np.asarray(values, dtype=np.float64), 0.0, 1.0)
+    return np.where(v <= 0.04045, v / 12.92, np.power((v + 0.055) / 1.055, 2.4))
+
+
+GLTF_INTEGERS = {5120: "<i1", 5121: "<u1", 5122: "<i2", 5123: "<u2"}
+
+
+def _dequantize(doc: dict, rest: bytes) -> bytes:
+    """Posiciones y coordenadas de textura guardadas en enteros normalizados (KHR_mesh_quantization: gltfpack, glTF
+    Transform), a decimales al final del bloque binario. trimesh toma el entero tal cual y el modelo salía 32 767 veces
+    mayor."""
+    try:
+        wanted = {index for mesh in doc.get("meshes", []) for prim in mesh.get("primitives", []) for name, index in prim.get("attributes", {}).items()
+                  if name == "POSITION" or name.startswith("TEXCOORD_")}
+        found = [a for a in (doc["accessors"][i] for i in sorted(wanted)) if a.get("normalized") and a.get("componentType") in GLTF_INTEGERS
+                 and "bufferView" in a and "sparse" not in a]
+        if not found or len(rest) < 8:
+            return rest
+        size = struct.unpack("<I", rest[:4])[0]
+        blob = bytearray(rest[8:8 + size])
+        for accessor in found:
+            view = doc["bufferViews"][accessor["bufferView"]]
+            kind, width, count = np.dtype(GLTF_INTEGERS[accessor["componentType"]]), int(accessor["type"][-1]), int(accessor["count"])
+            stride = view.get("byteStride") or kind.itemsize * width
+            start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+            values = np.ndarray((count, width), kind, bytes(blob[start:start + stride * count + kind.itemsize * width]), 0, (stride, kind.itemsize))
+            blob += b"\0" * (-len(blob) % 4)
+            doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": 4 * width * count})
+            blob += np.maximum(values / float(np.iinfo(kind).max), -1.0).astype("<f4").tobytes()
+            for key in ("byteOffset", "normalized", "min", "max"):
+                accessor.pop(key, None)
+            accessor.update(bufferView=len(doc["bufferViews"]) - 1, componentType=5126)
+        blob += b"\0" * (-len(blob) % 4)
+        doc["buffers"][0]["byteLength"] = len(blob)
+        return struct.pack("<II", len(blob), GLB_BIN) + bytes(blob)
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
+        raise ToolError(ErrorCode.CORRUPT_FILE, "glTF ilegible") from exc
 
 
 def read_gltf(path: Path, ext: str) -> Model:
-    from tools.mesh.formats import _from_trimesh
+    import trimesh
 
-    if ext == "gltf":
-        check_gltf(path)
-    model = _from_trimesh(path, "glb" if ext == "glb" else "gltf")
-    model.unit_mm = 1000.0  # glTF siempre en metros
-    model.up = "y"
+    doc, rest = _gltf_document(path, ext)
+    check_gltf(doc)
+    if ext == "glb":
+        rest = _dequantize(doc, rest)
+    # trimesh redondea el color base a 8 bits: se le da ya en sRGB para que los tonos oscuros no pierdan precisión.
+    for material in doc.get("materials", []) if isinstance(doc.get("materials"), list) else []:
+        pbr = material.get("pbrMetallicRoughness") if isinstance(material, dict) else None
+        factor = pbr.get("baseColorFactor") if isinstance(pbr, dict) else None
+        if isinstance(factor, list) and len(factor) >= 3 and all(isinstance(x, (int, float)) for x in factor):
+            pbr["baseColorFactor"] = [*linear_to_srgb(np.array(factor[:3])).tolist(), float(factor[3]) if len(factor) > 3 else 1.0]
+    order = {str(node.get("name")): n for n, node in enumerate(doc.get("nodes", [])) if isinstance(node, dict)}
+    raw = json.dumps(doc).encode()
+    if ext == "glb":
+        raw += b" " * (-len(raw) % 4)
+        raw = struct.pack("<4sIIII", b"glTF", 2, 20 + len(raw) + len(rest), len(raw), GLB_JSON) + raw + rest
+    del doc, rest
+    try:
+        scene = trimesh.load(file_obj=io.BytesIO(raw), file_type=ext, force="scene", resolver=_NoFiles(), process=False)
+    except Exception as exc:  # noqa: BLE001 - trimesh lanza de todo con archivos rotos
+        raise ToolError(ErrorCode.CORRUPT_FILE, f"{ext.upper()} ilegible") from exc
+    del raw
+    model = Model(parts=[], unit_mm=1000.0, up="y")  # glTF siempre en metros y con Y vertical
+    owners: dict[object, int] = {}
+    for node in scene.graph.nodes_geometry:
+        transform, gname = scene.graph[node]
+        geom = scene.geometry.get(gname)
+        if geom is None or not hasattr(geom, "faces") or len(geom.faces) == 0:
+            continue
+        # Un objeto con varios materiales llega como una malla por material: es una sola pieza, y por separado quedan abiertas.
+        several = bool((geom.metadata or {}).get("from_gltf_primitive"))
+        parent = scene.graph.transforms.parents.get(node) if several else None
+        vertices = (np.c_[np.asarray(geom.vertices, dtype=np.float64), np.ones(len(geom.vertices))] @ np.asarray(transform).T)[:, :3]
+        faces = np.asarray(geom.faces, dtype=np.int64)
+        if np.linalg.det(transform[:3, :3]) < 0:
+            faces = faces[:, ::-1]
+        piece = Part(str(parent if parent is not None else node), vertices, faces, _gltf_colors(geom, model.lost))
+        if parent is not None and parent in owners:
+            index = owners[parent]
+            model.parts[index] = merged(Model([model.parts[index], piece]), piece.name).parts[0]
+        else:
+            owners[parent if parent is not None else node] = len(model.parts)
+            model.parts.append(piece)
+    if not model.parts:
+        raise ToolError(ErrorCode.CORRUPT_FILE, "El archivo no tiene ninguna malla")
+    model.parts.sort(key=lambda p: order.get(p.name, len(order)))  # en el orden del archivo
+    if len(model.parts) == 1 and model.parts[0].name not in order:
+        model.parts[0].name = path.stem  # sin nombre: trimesh le pone un número
     return model
 
 
-def write_glb(model: Model, dst: Path) -> None:
-    """GLB con una malla por pieza y, si hay colores, un material PBR por color (sin mezclar colores entre caras)."""
-    import trimesh
-    from trimesh.visual.material import PBRMaterial
-    from trimesh.visual.texture import TextureVisuals
+def _gltf_colors(geom, lost: set[str]) -> np.ndarray | None:
+    """Un color por cara: el color base del material (o su textura, muestreada en los vértices, y se avisa) por el color de
+    los vértices (`COLOR_0`, en lineal). `None` si no dice ninguno."""
+    n = len(geom.faces)
+    visual = geom.visual
+    base, vertex = None, None
+    if visual.kind == "vertex":
+        vertex = np.asarray(visual.vertex_colors, dtype=np.float64) / 255
+    elif visual.kind == "texture":
+        material = visual.material
+        if getattr(material, "baseColorTexture", None) is not None:
+            lost.add("textures")
+            try:
+                as_color = visual.to_color()
+                base = np.asarray(as_color.face_colors, dtype=np.float64) / 255 if getattr(as_color, "defined", False) else None
+            except Exception:  # noqa: BLE001 - textura rota: sin ella
+                base = None
+        elif getattr(material, "baseColorFactor", None) is not None:
+            base = np.tile(np.asarray(material.baseColorFactor, dtype=np.float64).reshape(-1)[:4] / 255, (n, 1))
+        raw = visual.vertex_attributes.get("color") if hasattr(visual, "vertex_attributes") else None
+        if raw is not None and len(raw) == len(geom.vertices):
+            raw = np.asarray(raw)
+            vertex = raw.astype(np.float64) / (np.iinfo(raw.dtype).max if raw.dtype.kind == "u" else 1.0)
+            vertex = np.c_[vertex[:, :3], vertex[:, 3] if vertex.shape[1] > 3 else np.ones(len(vertex))]
+    if vertex is not None:
+        light = vertex[geom.faces].mean(axis=1)
+        if base is not None:
+            light = np.c_[light[:, :3] * srgb_to_linear(base[:, :3]), light[:, 3] * base[:, 3]]
+        base = np.c_[linear_to_srgb(light[:, :3]), light[:, 3]]
+    return np.clip(np.round(base * 255), 0, 255).astype(np.uint8) if base is not None else None
 
+
+def write_glb(model: Model, dst: Path) -> None:
+    """GLB con un nodo y una malla por pieza y, dentro de ella, una primitiva por color con su material: así la pieza sigue
+    siendo una y cerrada al volver a abrirla. Sin normales: los visores la pintan con caras planas."""
     from tools.mesh.formats import color_groups
 
-    scene = trimesh.Scene()
+    doc: dict = {"asset": {"version": "2.0", "generator": "Conversor 3D"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [],
+                 "materials": [], "accessors": [], "bufferViews": [], "buffers": [{"byteLength": 0}]}
+    blocks: list[np.ndarray] = []
+    materials: dict[object, int] = {}
+
+    def store(array: np.ndarray, target: int, accessor: dict) -> int:
+        at = doc["buffers"][0]["byteLength"]
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": at, "byteLength": array.nbytes, "target": target})
+        doc["accessors"].append({"bufferView": len(doc["bufferViews"]) - 1, **accessor})
+        doc["buffers"][0]["byteLength"] = at + array.nbytes  # float32 y uint32: siempre múltiplo de 4
+        blocks.append(array)
+        return len(doc["accessors"]) - 1
+
+    def material(color: tuple[int, ...] | None) -> int:
+        if color not in materials:
+            # Sin «metallicFactor», glTF supone metal: una pieza sin color se veía casi negra en muchos visores.
+            pbr: dict = {"metallicFactor": 0.0, "roughnessFactor": 0.8}
+            entry: dict = {"pbrMetallicRoughness": pbr}
+            if color is not None:
+                pbr["baseColorFactor"] = [round(x, 6) for x in srgb_to_linear(np.array(color[:3]) / 255).tolist()] + [round(color[3] / 255, 6)]
+                if color[3] < 255:
+                    entry["alphaMode"] = "BLEND"
+            materials[color] = len(doc["materials"])
+            doc["materials"].append(entry)
+        return materials[color]
+
     for part in model.parts:
-        if part.colors is None:
-            scene.add_geometry(trimesh.Trimesh(part.vertices, part.faces, process=False), geom_name=part.name)
-            continue
-        groups = list(color_groups(part.colors, len(part.faces)))
-        for i, (color, idx) in enumerate(groups):
-            faces = part.faces[idx]
-            used, remap = np.unique(faces, return_inverse=True)
-            mesh = trimesh.Trimesh(part.vertices[used], remap.reshape(-1, 3), process=False)
-            mesh.visual = TextureVisuals(material=PBRMaterial(baseColorFactor=[int(x) for x in color], metallicFactor=0.0,
-                                                              roughnessFactor=0.8))
-            scene.add_geometry(mesh, geom_name=f"{part.name}-{i + 1}" if len(groups) > 1 else part.name)
-    dst.write_bytes(scene.export(file_type="glb"))
+        points = np.ascontiguousarray(part.vertices, dtype="<f4")
+        position = store(points, 34962, {"componentType": 5126, "count": len(points), "type": "VEC3",
+                                         "min": points.min(axis=0).tolist(), "max": points.max(axis=0).tolist()})
+        primitives = []
+        for color, idx in color_groups(part.colors, len(part.faces)):
+            index = np.ascontiguousarray(part.faces[idx].reshape(-1), dtype="<u4")
+            primitives.append({"attributes": {"POSITION": position}, "material": material(color),
+                               "indices": store(index, 34963, {"componentType": 5125, "count": len(index), "type": "SCALAR"})})
+        doc["scenes"][0]["nodes"].append(len(doc["nodes"]))
+        doc["nodes"].append({"name": part.name, "mesh": len(doc["meshes"])})
+        doc["meshes"].append({"name": part.name, "primitives": primitives})
+    text = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    text += b" " * (-len(text) % 4)
+    size = doc["buffers"][0]["byteLength"]
+    with open(dst, "wb") as out:
+        out.write(struct.pack("<4sIIII", b"glTF", 2, 28 + len(text) + size, len(text), GLB_JSON) + text + struct.pack("<II", size, GLB_BIN))
+        for block in blocks:
+            out.write(block.tobytes())
 
 
 # ——— FBX, DAE y 3DS con assimp ———
@@ -300,6 +499,12 @@ def _from_npz(npz: Path, ext: str, code: int, max_triangles: int) -> Model:
             color = data[f"c{i}"] if f"c{i}" in data.files else None
             colors = np.tile(color, (len(faces), 1)) if color is not None else None
             parts.append(Part(re.sub(r"[\x00-\x1f]", "", name) or f"objeto-{i + 1}", data[f"v{i}"].astype(np.float64), faces.astype(np.int64), colors))
+        # assimp parte cada objeto por materiales: vuelve a ser una pieza, que por separado quedaba abierta.
+        nodes = json.loads(str(data["nodes"]))
+        groups: dict[int, list[Part]] = {}
+        for node, part in zip(nodes, parts):
+            groups.setdefault(node, []).append(part)
+        parts = [merged(Model(group), group[0].name).parts[0] for group in groups.values()]
     except (OSError, KeyError, ValueError) as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE, f"{ext.upper()} ilegible") from exc
     unit_mm = None

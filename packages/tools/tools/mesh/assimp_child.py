@@ -3,8 +3,8 @@
 Se ejecuta con `python -I` bajo `run_engine` (Landlock, memoria y tiempo acotados): assimp es C++ que analiza archivos
 de usuario, y un fallo o un desbordamiento mata este proceso, no el trabajador. Solo importa numpy y pyassimp.
 
-Salida: `v{i}`, `f{i}` y, si la pieza tiene color de material, `c{i}` (RGBA de 0 a 255); `names` y `meta` (JSON con la
-escala de unidades que diga el archivo). Código 3: demasiados triángulos; 4: sin mallas.
+Salida: `v{i}`, `f{i}` y, si la pieza tiene color de material, `c{i}` (RGBA de 0 a 255); `names`, `nodes` (el
+objeto de cada malla) y `meta` (JSON con la escala de unidades que diga el archivo). Código 3: demasiados triángulos; 4: sin mallas.
 """
 import json
 import sys
@@ -70,12 +70,15 @@ def main(src: str, dst: str, max_triangles: int) -> int:
              | pp.aiProcess_ValidateDataStructure)
     out: dict[str, np.ndarray] = {}
     names: list[str] = []
-    total = 0
+    nodes: list[int] = []  # objeto de la escena al que pertenece cada malla
+    total = visited = 0
     with pyassimp.load(src, processing=flags) as scene:
         meta = _metadata(scene)
 
         def walk(node, parent: np.ndarray, depth: int) -> None:
-            nonlocal total
+            nonlocal total, visited
+            visited += 1
+            number = visited
             if depth > 64:
                 return
             transform = parent @ np.array(node.transformation, dtype=np.float64)
@@ -98,6 +101,7 @@ def main(src: str, dst: str, max_triangles: int) -> int:
                 if diffuse is not None and len(diffuse) >= 3:
                     rgba = [int(round(max(0.0, min(1.0, float(x))) * 255)) for x in list(diffuse)[:4]] + [255] * (4 - min(4, len(diffuse)))
                     out[f"c{i}"] = np.array(rgba[:4], dtype=np.uint8)
+                nodes.append(number)
                 names.append(str(getattr(node, "name", "") or f"objeto-{i + 1}")[:120])
             for child in node.children:
                 walk(child, transform, depth + 1)
@@ -109,6 +113,7 @@ def main(src: str, dst: str, max_triangles: int) -> int:
     if not names:
         return 4
     out["names"] = np.array(json.dumps(names))
+    out["nodes"] = np.array(json.dumps(nodes))
     out["meta"] = np.array(json.dumps(meta))
     np.savez(dst, **out)
     return 0

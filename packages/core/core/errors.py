@@ -303,6 +303,7 @@ DETAILS: dict[str, dict[str, str]] = {
     "video_cut_range": {"es": "El inicio tiene que quedar dentro del vídeo y antes del final.", "en": "The start must be inside the video and before the end."},
     "video_rotate_nothing": {"es": "Elige un giro o un volteo.", "en": "Choose a rotation or a flip."},
     "gltf_external": {"es": "Este glTF usa archivos aparte (.bin o imágenes) que no se han subido: súbelo como GLB o con los datos incrustados.", "en": "This glTF uses separate files (.bin or images) that were not uploaded: upload it as GLB or with embedded data."},
+    "gltf_compressed": {"es": "Este modelo está comprimido con Draco o meshopt y aquí no se puede abrir así: pásalo antes por Comprimir GLB con la compresión en «Ninguna» y vuelve a subirlo.", "en": "This model is compressed with Draco or meshopt and cannot be opened like that here: run it through Compress GLB with compression set to “None” first and upload it again."},
     "scad_variable": {"es": "Cada variable va en su línea como nombre = valor, con un número, true o false, un texto entre comillas o un vector de números.", "en": "Each variable goes on its own line as name = value, with a number, true or false, quoted text or a vector of numbers."},
     "scad_main": {"es": "El ZIP necesita un único .scad en la raíz o uno que se llame como el ZIP.", "en": "The ZIP needs a single .scad at its root or one named like the ZIP."},
     "scad_empty": {"es": "El modelo de OpenSCAD no genera ninguna pieza 3D.", "en": "The OpenSCAD model does not generate any 3D part."},
