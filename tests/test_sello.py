@@ -393,3 +393,69 @@ def test_signature_image_inside_the_seal_appearance(arch, make_ctx, tmp_path):
     with pytest.raises(ToolError) as err:
         _seal(arch, make_ctx, _pdf(tmp_path, name="c.pdf"), {"imagen": "bm8gZXMgdW5hIGltYWdlbg=="})
     assert err.value.detail == "seal_image"
+
+
+def _printed_page(rect=(10, 700, 210, 716)) -> bytes:
+    """Lo que devuelve Chromium: el texto en una hoja enorme y un enlace que dice dónde está."""
+    pdf = pikepdf.new()
+    page = pdf.add_blank_page(page_size=(2880, 792))
+    page.obj.Contents = pdf.make_stream(b"1 0 0 rg %d %d %d %d re f" % (rect[0], rect[1], rect[2] - rect[0], rect[3] - rect[1]))
+    page.obj.Annots = pdf.make_indirect([pikepdf.Dictionary(Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Link, Rect=list(rect), Border=[0, 0, 0])])
+    out = io.BytesIO()
+    pdf.save(out)
+    return out.getvalue()
+
+
+@pytest.mark.parametrize("name", ["محمد <b>", "王秀英", "עדי כהן", "Ana ✅"])
+def test_names_in_any_alphabet_are_written_by_chromium(arch, make_ctx, tmp_path, name):
+    """La Noto Sans del paquete no tiene esas letras: el sello salía con cuadros vacíos en lugar del nombre (D-419)."""
+    import html
+
+    import respx
+    from httpx import Response
+
+    from core.settings import get_settings
+
+    url = get_settings().GOTENBERG_URL.rstrip("/") + "/forms/chromium/convert/html"
+    with respx.mock(assert_all_called=True) as mock:
+        route = mock.post(url).mock(return_value=Response(200, content=_printed_page()))
+        data = _seal(arch, make_ctx, _pdf(tmp_path), {"visible": True, "nivel": "B-T", "nombre": name})
+    sent = route.calls.last.request.content.decode("utf-8")
+    assert f"<bdi>Nombre indicado (sin verificar): {html.escape(name)}</bdi>" in sent and "<bdi>Sellado por: " in sent and "%(" not in sent
+    [sig] = analyse(data, roots=[arch.get_cert("root"), arch.get_cert("seal")])
+    assert sig.intact and sig.valid
+    with pikepdf.open(io.BytesIO(data)) as pdf:
+        look = next(a.AP.N for p in pdf.pages for a in p.obj.get("/Annots") or [] if "/AP" in a)
+        assert [float(v) for v in look.Resources.XObject.Texto.BBox] == [10, 700, 210, 716] and "/Font" not in look.Resources
+
+
+def test_the_usual_names_do_not_need_chromium(arch, make_ctx, tmp_path):
+    import respx
+
+    with respx.mock:  # cualquier petición sería un error
+        assert _seal(arch, make_ctx, _pdf(tmp_path), {"visible": True, "nivel": "B-T", "nombre": "Ștefan Żółć Ελένη Щербаков", "motivo": "50 % – «así» …"})
+
+
+@pytest.mark.parametrize("answer", [b"no es un PDF", _printed_page((10, 700, 10, 700)), None])
+def test_a_stamp_chromium_cannot_write_is_retried_not_signed_with_boxes(arch, make_ctx, tmp_path, answer):
+    import httpx
+    import respx
+
+    from core.errors import ErrorCode, ToolError
+    from core.settings import get_settings
+
+    url = get_settings().GOTENBERG_URL.rstrip("/") + "/forms/chromium/convert/html"
+    with respx.mock as mock, pytest.raises(ToolError) as err:
+        mock.post(url).mock(**({"side_effect": httpx.ConnectError("caído")} if answer is None else {"return_value": httpx.Response(200, content=answer)}))
+        _seal(arch, make_ctx, _pdf(tmp_path), {"visible": True, "nivel": "B-T", "nombre": "王秀英"})
+    assert err.value.code == ErrorCode.ENGINE_FAILED and err.value.transient
+
+
+def test_stamp_text_helpers():
+    from tools.sign.letras import covered, tidy, wrap
+
+    assert covered("Łukasz Żółć\nΕλένη · Іван …") and not covered("王") and not covered("محمد") and not covered("✅")
+    assert tidy("A\u202eb\x07c\ufeff e\u0301") == "Abc é"  # sin marcas que den la vuelta a lo que sigue ni letras partidas
+    assert wrap("x" * 60, 46, 2) == ["x" * 46, "x" * 14]
+    assert wrap("王" * 50, 46, 2) == ["王" * 23, "王" * 22 + "…"]  # ocupan el doble
+    assert wrap("", 46, 2) == []

@@ -63,12 +63,6 @@ def precheck(settings, plan, owner_type: str, options: dict, paths: list[Path], 
 # --- preparar -----------------------------------------------------------------------------------------------------------
 
 
-def _pdf_text(value: str) -> bytes:
-    """Texto para Helvetica con WinAnsiEncoding (la página de firmas no incrusta fuentes): lo que no cabe, «?»."""
-    raw = value.encode("cp1252", "replace")
-    return raw.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
-
-
 def _layout(width: float, height: float, count: int) -> list[list[tuple[float, float, float, float]]]:
     """Recuadros de `count` firmas en páginas de `width` × `height`, en dos columnas si caben."""
     cols = 2 if width >= 2 * BOX_W + 3 * MARGIN / 1.5 else 1
@@ -87,11 +81,11 @@ def _layout(width: float, height: float, count: int) -> list[list[tuple[float, f
     return pages
 
 
-def _signature_pages(data: bytes, names: list[str], locale: str) -> tuple[bytes, list[tuple[int, tuple]]]:
-    """Añade al final las páginas de firmas (del tamaño visible de la última) y devuelve dónde va cada recuadro."""
+def _signature_pages(data: bytes, count: int) -> tuple[bytes, float, list[tuple[int, tuple]]]:
+    """Añade al final las páginas de firmas (del tamaño visible de la última), con sus recuadros vacíos. Devuelve también su altura
+    y dónde va cada recuadro."""
     import pikepdf
 
-    t = TEXTS.get(locale, TEXTS["es"])
     with pikepdf.open(io.BytesIO(data)) as pdf:
         last = pdf.pages[-1]
         x0, y0, x1, y1 = (float(v) for v in last.mediabox)
@@ -99,25 +93,27 @@ def _signature_pages(data: bytes, names: list[str], locale: str) -> tuple[bytes,
         if int(last.obj.get("/Rotate", 0)) % 180 == 90:
             width, height = height, width
         width, height = max(width, 300.0), max(height, 300.0)
-        font = pikepdf.Dictionary(Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica,
-                                  Encoding=pikepdf.Name.WinAnsiEncoding)
         placed: list[tuple[int, tuple]] = []
-        index = 0
-        for boxes in _layout(width, height, len(names)):
-            ops = [b"BT /F1 14 Tf %.2f %.2f Td (%s) Tj ET" % (MARGIN / 1.5, height - MARGIN, _pdf_text(t["page"]))]
-            for box in boxes:
-                bx0, by0, bx1, by1 = box
-                label = _pdf_text(t["label"].format(name=names[index])[:80])
-                ops.append(b"q 0.6 G 0.75 w %.2f %.2f %.2f %.2f re S Q" % (bx0, by0, bx1 - bx0, by1 - by0))
-                ops.append(b"BT /F1 9 Tf %.2f %.2f Td (%s) Tj ET" % (bx0, by0 - 13, label))
-                placed.append((len(pdf.pages), box))
-                index += 1
+        for boxes in _layout(width, height, count):
+            placed += [(len(pdf.pages), box) for box in boxes]
             page = pdf.add_blank_page(page_size=(width, height))
-            page.obj.Resources = pikepdf.Dictionary(Font=pikepdf.Dictionary(F1=font))
-            page.obj.Contents = pdf.make_stream(b"\n".join(ops))
+            page.obj.Contents = pdf.make_stream(b"\n".join(
+                b"q 0.6 G 0.75 w %.2f %.2f %.2f %.2f re S Q" % (x, y, right - x, up - y) for x, y, right, up in boxes))
         out = io.BytesIO()
         pdf.save(out)
-    return out.getvalue(), placed
+    return out.getvalue(), height, placed
+
+
+def _write_names(ctx: ToolContext, writer, height: float, placed: list[tuple[int, tuple]], names: list[str]) -> None:
+    """El título de cada página de firmas y, debajo de cada recuadro, de quién es."""
+    from tools.sign.letras import tidy, wrap, write_text
+
+    t = TEXTS.get(ctx.locale, TEXTS["es"])
+    url = ctx.settings.GOTENBERG_URL
+    for page in sorted({page for page, _box in placed}):
+        write_text(writer, url, page, t["page"], 14, MARGIN / 1.5, height - MARGIN + 13, 300)
+    for (page, (x0, y0, x1, _y1)), name in zip(placed, names):
+        write_text(writer, url, page, "\n".join(wrap(tidy(t["label"].format(name=name)), 48, 3)), 9, x0, y0 - 3, x1 - x0)
 
 
 def _prepare(ctx: ToolContext) -> list[dict]:
@@ -176,8 +172,9 @@ def _prepare(ctx: ToolContext) -> list[dict]:
     if new:
         ctx.report(0.3, None)
         try:
-            with_pages, placed = _signature_pages(data, [signers[i].nombre for i in new], ctx.locale)
+            with_pages, height, placed = _signature_pages(data, len(new))
             writer = IncrementalPdfFileWriter(io.BytesIO(with_pages), strict=False)
+            _write_names(ctx, writer, height, placed, [signers[i].nombre for i in new])
             for i, (page, box) in zip(new, placed):
                 append_signature_field(writer, SigFieldSpec(sig_field_name=fields[i], on_page=page, box=box))
             buf = io.BytesIO()
@@ -257,13 +254,12 @@ def _image(png: bytes):
 
 async def seal_field(ctx: ToolContext, data: bytes, png: bytes, signer, session, timestamper) -> bytes:
     """El sello de la plataforma (B-T) en el campo del firmante, con su firma arriba y quién y cuándo debajo."""
-    from pyhanko.pdf_utils.font.opentype import GlyphAccumulatorFactory
     from pyhanko.pdf_utils.images import PdfImage
     from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
     from pyhanko.pdf_utils.layout import AxisAlignment, InnerScaling, Margins, SimpleBoxLayoutRule
-    from pyhanko.pdf_utils.text import TextBoxStyle
     from pyhanko.sign import fields, signers
-    from pyhanko.stamp import TextStampStyle
+
+    from tools.sign.letras import LetterStampStyle, text_style, tidy
 
     o = ctx.options
     t = TEXTS.get(ctx.locale, TEXTS["es"])
@@ -272,8 +268,8 @@ async def seal_field(ctx: ToolContext, data: bytes, png: bytes, signer, session,
     name = o.nombre.strip()[:120] or "?"
     email = o.correo.strip()[:320] or "?"
     text_room = min(30.0, height * 0.45)
-    style = TextStampStyle(
-        stamp_text=t["stamp"].format(name=name.replace("%", "%%"), email=email.replace("%", "%%"),
+    style = LetterStampStyle(
+        stamp_text=t["stamp"].format(name=tidy(name).replace("%", "%%"), email=email.replace("%", "%%"),
                                      site=ctx.settings.APP_NAME.replace("%", "%%")),
         border_width=0, background=PdfImage(_image(png)), background_opacity=1,
         background_layout=SimpleBoxLayoutRule(x_align=AxisAlignment.ALIGN_MID, y_align=AxisAlignment.ALIGN_MAX,
@@ -282,7 +278,7 @@ async def seal_field(ctx: ToolContext, data: bytes, png: bytes, signer, session,
         inner_content_layout=SimpleBoxLayoutRule(x_align=AxisAlignment.ALIGN_MIN, y_align=AxisAlignment.ALIGN_MIN,
                                                  margins=Margins(left=3, right=3, top=3, bottom=2),
                                                  inner_content_scaling=InnerScaling.SHRINK_TO_FIT),
-        text_box_style=TextBoxStyle(font=GlyphAccumulatorFactory(firmar.FONT), font_size=7))
+        text_box_style=text_style(7), gotenberg=ctx.settings.GOTENBERG_URL)
     writer = IncrementalPdfFileWriter(io.BytesIO(data), strict=False)
     meta = signers.PdfSignatureMetadata(field_name=o.campo, reason=t["reason"].format(name=name, email=email)[:300],
                                         subfilter=fields.SigSeedSubFilter.PADES, md_algorithm="sha256")

@@ -103,8 +103,27 @@ def test_prepare_adds_a_signature_page_with_one_field_per_signer(make_ctx, tmp_p
         page = pdf.pages[2]
         widgets = [a for a in page.obj.get("/Annots") or [] if a.get("/FT") == "/Sig" or a.get("/Parent", {}).get("/FT") == "/Sig"]
         assert len(widgets) == 3
-        content = page.obj.Contents.read_bytes()
-        assert b"(Firmas)" in content and b"Firma de Ana P\xe9rez" in content and b"Luis \\(RR. HH.\\)" in content
+    text = _page_text(data, 2)
+    assert "Firmas" in text and "Firma de Ana Pérez" in text and "Firma de Luis (RR. HH.)" in text
+
+
+def _page_text(data: bytes, page: int) -> str:
+    import pypdfium2 as pdfium
+
+    return pdfium.PdfDocument(data)[page].get_textpage().get_text_range()
+
+
+def test_every_european_name_is_written_under_its_box(make_ctx, tmp_path):
+    """La página de firmas usaba Helvetica sin incrustar: «Ștefan» salía «?tefan» y un nombre largo se metía en el recuadro de al lado (D-419)."""
+    names = ["Ștefan Țăranu", "Łukasz Żółć", "Ελένη Παπαδοπούλου", "Іван Щербаков 100%",
+             "Asociación de Vecinas y Vecinos del Barrio de San Cristóbal de los Ángeles y su Comarca"]
+    [out] = run(TOOL, _ctx(make_ctx, [_pdf(tmp_path)], {"firmantes": [{"nombre": n} for n in names]}, owner=("user", "u1"), plan="pro"))
+    data = Path(out["path"]).read_bytes()
+    text = " ".join(_page_text(data, 2).split())
+    assert "?" not in text and all(f"Firma de {name}" in text for name in names)
+    with pikepdf.open(io.BytesIO(data)) as pdf:
+        fonts = [f for page in pdf.pages[2:] for x in page.Resources.XObject.values() for f in x.Resources.get("/Font", {}).values()]
+        assert fonts and all("/FontFile2" in f.DescendantFonts[0].FontDescriptor or "/FontFile3" in f.DescendantFonts[0].FontDescriptor for f in fonts)
 
 
 def test_prepare_uses_existing_empty_fields_and_rejects_bad_choices(make_ctx, tmp_path):
@@ -296,9 +315,9 @@ def test_stamp_font_has_1000_units_per_em(arch, make_ctx, tmp_path, sealing):
 
     from fontTools.ttLib import TTFont
 
-    from tools.sign import firmar
+    from tools.sign import letras
 
-    font = Path(firmar.FONT)
+    font = Path(letras.FONT)
     assert TTFont(font)["head"].unitsPerEm == 1000
     expected = (font.parent / "SHA256SUMS").read_text().split()[0]
     assert hashlib.sha256(font.read_bytes()).hexdigest() == expected

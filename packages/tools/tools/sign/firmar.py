@@ -21,7 +21,6 @@ import asyncio
 import hashlib
 import io
 import logging
-import textwrap
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, time, timezone
@@ -35,7 +34,6 @@ from tools.pdf.common import with_batch_zip
 log = logging.getLogger("worker")
 # Noto Sans (OFL, en el propio paquete): pyHanko 0.38 escribe las anchuras de los glifos y los ajustes de TJ en
 # unidades de la fuente y solo acierta con 1000 por em; con DejaVu (2048) el texto del sello salía espaciado y cortado.
-FONT = str(Path(__file__).with_name("fonts") / "NotoSans-Regular.ttf")
 BOX = (210.0, 72.0)  # ancho y alto de la firma visible, en puntos
 BOX_IMAGE = (210.0, 120.0)  # con la imagen de la firma encima del texto
 MAX_IMAGE = 400_000
@@ -230,21 +228,23 @@ def signature_image(value: str):
         raise ToolError(ErrorCode.INVALID_OPTIONS, "seal_image") from exc
 
 
-def stamp_style(text: str, image=None, height: float = 72.0, font_size: float = 7):
-    """Apariencia del sello: solo texto, o la firma arriba y el texto debajo (también en solicitar-firmas)."""
-    from pyhanko.pdf_utils.font.opentype import GlyphAccumulatorFactory
+def stamp_style(text: str, image=None, height: float = 72.0, font_size: float = 7, gotenberg: str = ""):
+    """Apariencia del sello: solo texto, o la firma arriba y el texto debajo (también en solicitar-firmas). `gotenberg`: quien
+    escribe los nombres en árabe, chino u otra letra que la fuente del paquete no tiene (D-419)."""
     from pyhanko.pdf_utils.images import PdfImage
     from pyhanko.pdf_utils.layout import AxisAlignment, InnerScaling, Margins, SimpleBoxLayoutRule
-    from pyhanko.pdf_utils.text import TextBoxStyle
-    from pyhanko.stamp import TextStampStyle
 
-    box_style = TextBoxStyle(font=GlyphAccumulatorFactory(FONT), font_size=font_size)
+    from tools.sign.letras import LetterStampStyle, text_style
+
+    box_style = text_style(font_size)
     if image is None:
-        return TextStampStyle(stamp_text=text, border_width=1, text_box_style=box_style)
+        return LetterStampStyle(stamp_text=text, border_width=1, text_box_style=box_style, gotenberg=gotenberg,
+                                inner_content_layout=SimpleBoxLayoutRule(x_align=AxisAlignment.ALIGN_MID, y_align=AxisAlignment.ALIGN_MID,
+                                                                         margins=Margins.uniform(6)))
     lines = text.count("\n") + 1
     text_room = min(height * 0.6, lines * font_size * 1.25 + 6)
-    return TextStampStyle(
-        stamp_text=text, border_width=0, background=PdfImage(image), background_opacity=1,
+    return LetterStampStyle(
+        stamp_text=text, border_width=0, background=PdfImage(image), background_opacity=1, gotenberg=gotenberg,
         background_layout=SimpleBoxLayoutRule(x_align=AxisAlignment.ALIGN_MID, y_align=AxisAlignment.ALIGN_MAX,
                                               margins=Margins(left=2, right=2, top=2, bottom=text_room),
                                               inner_content_scaling=InnerScaling.SHRINK_TO_FIT),
@@ -340,11 +340,9 @@ def _lines(label: str, value: str, max_lines: int = 2) -> list[str]:
     """Texto del usuario en líneas cortas: una línea muy larga obligaría a encoger todo el recuadro hasta no leerse."""
     if not value.strip():
         return []
-    lines = textwrap.wrap(label.format(v=value.strip()), WRAP)
-    if len(lines) > max_lines:
-        lines = lines[:max_lines]
-        lines[-1] = lines[-1][: WRAP - 1].rstrip() + "…"
-    return [line.replace("%", "%%") for line in lines]
+    from tools.sign.letras import tidy, wrap
+
+    return [line.replace("%", "%%") for line in wrap(tidy(label.format(v=value.strip())), WRAP, max_lines)]
 
 
 def stamp_text(ctx: ToolContext) -> str:
@@ -414,7 +412,7 @@ async def _sign(ctx: ToolContext, item: Prepared, signer, chain, session, timest
         if item.box is not None:
             field_spec = fields.SigFieldSpec(item.field, on_page=item.page, box=item.box)
         height = (item.box[3] - item.box[1]) if item.box is not None else BOX_IMAGE[1]
-        style = stamp_style(stamp_text(ctx), signature_image(o.imagen), height)
+        style = stamp_style(stamp_text(ctx), signature_image(o.imagen), height, gotenberg=ctx.settings.GOTENBERG_URL)
     pdf_signer = signers.PdfSigner(meta, signer=signer, timestamper=timestamper if o.sello_tiempo else None,
                                    stamp_style=style, new_field_spec=field_spec)
     try:

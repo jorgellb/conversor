@@ -117,7 +117,7 @@ def _prepare(ctx: ToolContext) -> list[dict]:
 
         text = "\n".join([t["by"], t["date"], *_lines("{v}", o.nombre), *_lines("{v}", o.motivo), *_lines("{v}", o.lugar)])
         height = (item.box[3] - item.box[1]) if item.box is not None else BOX_IMAGE[1]
-        style = stamp_style(text, signature_image(o.imagen), height)
+        style = stamp_style(text, signature_image(o.imagen), height, gotenberg=ctx.settings.GOTENBERG_URL)
     writer = IncrementalPdfFileWriter(io.BytesIO(item.data), strict=False)
     if writer.prev.encrypted:
         writer.encrypt("")
