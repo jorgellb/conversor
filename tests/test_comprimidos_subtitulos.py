@@ -272,3 +272,62 @@ def test_youtube_vtt_entities_and_ass_weights(make_ctx, tmp_path):
     out = run("ass-a-srt", make_ctx("ass-a-srt", [_write(tmp_path, "pesos.ass", ass)]))
     srt = Path(out[0]["path"]).read_bytes().decode()
     assert "<b>peso</b> normal <b>neg</b>reset" in srt
+
+
+def _convert(make_ctx, tmp_path, tool, name, content):
+    path = tmp_path / name
+    path.write_bytes(content if isinstance(content, bytes) else content.encode())
+    out = run(tool, make_ctx(tool, [path]))
+    return Path(out[0]["path"]).read_bytes().decode().replace("\r\n", "\n"), out[0]["note"]
+
+
+def test_youtube_scrolling_captions_say_each_sentence_once(make_ctx, tmp_path):
+    # Como los descarga yt-dlp: cada subtítulo repite la línea anterior y entre los dos hay otro de 10 ms.
+    set_ = " align:start position:0%"
+    vtt = ("WEBVTT\nKind: captions\nLanguage: es\n\n"
+           f"00:00:00.160 --> 00:00:02.389{set_}\n \nhola<00:00:00.480><c> a</c><00:00:00.640><c> todos</c>\n\n"
+           f"00:00:02.389 --> 00:00:02.399{set_}\nhola a todos\n \n\n"
+           f"00:00:02.399 --> 00:00:05.110{set_}\nhola a todos\nbienvenidos<00:00:02.879><c> al</c><00:00:03.200><c> canal</c>\n\n"
+           f"00:00:05.110 --> 00:00:05.120{set_}\nbienvenidos al canal\n \n\n"
+           f"00:00:07.000 --> 00:00:08.000{set_}\nbienvenidos al canal\n")
+    srt, note = _convert(make_ctx, tmp_path, "vtt-a-srt", "yt.vtt", vtt)
+    assert srt == ("1\n00:00:00,160 --> 00:00:02,399\nhola a todos\n\n2\n00:00:02,399 --> 00:00:05,120\nbienvenidos al canal\n\n"
+                   "3\n00:00:07,000 --> 00:00:08,000\nbienvenidos al canal\n")  # esta la dice otra vez, tras una pausa
+    assert note.startswith("3 subtítulos") and "una sola vez" in note
+    # Un WebVTT hecho a mano que repite una frase no es uno de esos.
+    plain = "WEBVTT\n\n00:01.000 --> 00:02.000\nNo.\n\n00:02.000 --> 00:03.000\nNo.\n"
+    assert _convert(make_ctx, tmp_path, "vtt-a-srt", "no.vtt", plain)[0].count("No.") == 2
+
+
+def test_vtt_cue_names_are_not_text(make_ctx, tmp_path):
+    uid = "0a1b2c3d-1111-2222-3333-444455556666"
+    vtt = (f"WEBVTT\n\n{uid}/10-0\n00:00:01.000 --> 00:00:02.000\n<v Ana López>Buenos <i.fuerte>días</i></v>\n\n"
+           f"{uid}/11-0\n00:00:03.000 --> 00:00:04.000\n<v Luis>Nací en\n1999</v>\n\nintro\n00:05.000 --> 00:06.000\nFin\n")
+    srt, _ = _convert(make_ctx, tmp_path, "vtt-a-srt", "teams.vtt", vtt)
+    assert srt == ("1\n00:00:01,000 --> 00:00:02,000\nBuenos <i>días</i>\n\n2\n00:00:03,000 --> 00:00:04,000\nNací en\n1999\n\n"
+                   "3\n00:00:05,000 --> 00:00:06,000\nFin\n")
+
+
+def test_old_srt_keeps_italics_position_and_alphabet(make_ctx, tmp_path):
+    srt = "1\r00:00:01,000 --> 00:00:02,000\r{\\an8}<I>Arriba</I><br><FONT COLOR=\"red\">rojo</FONT>\r\r2\r00:00:03,000 --> 00:00:04,000\r{risas}\r"
+    vtt, _ = _convert(make_ctx, tmp_path, "srt-a-vtt", "mac.srt", srt)
+    assert vtt == ("WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.000 line:0\n<i>Arriba</i>\nrojo\n\n"
+                   "2\n00:00:03.000 --> 00:00:04.000\n{risas}\n")
+    russian = "1\n00:00:01,000 --> 00:00:02,000\nПривет, как дела сегодня?\n\n2\n00:00:03,000 --> 00:00:04,000\nХорошо, спасибо большое\n"
+    assert "Привет, как дела сегодня?" in _convert(make_ctx, tmp_path, "srt-a-vtt", "ru.srt", russian.encode("cp1251"))[0]
+
+
+def test_ass_effects_become_one_subtitle(make_ctx, tmp_path):
+    line = "Dialogue: {},0:00:{},0:00:{},Default,,0,0,0,{},{}\n".format
+    events = (line(0, "01.00", "02.00", "", r"{\blur4}ESCUELA") + line(1, "01.00", "02.00", "", r"{\b1}ESCUELA")  # capas de un cartel
+              + line(0, "03.00", "03.04", "", r"{\pos(1,1)}BAR") + line(0, "03.04", "03.08", "", r"{\pos(2,1)}BAR")  # y su movimiento
+              + line(0, "03.08", "05.00", "", r"{\pos(3,1)}BAR")
+              + line(0, "06.00", "07.00", "", "No.") + line(0, "07.00", "08.00", "", "No.")  # dos frases iguales seguidas
+              + line(0, "10.00", "12.00", "karaoke", r"{\k20}kimi {\k30}no {\k150}na").replace("Dialogue", "Comment")
+              + line(0, "10.00", "10.20", "fx", r"{\t(0,1)}kimi") + line(0, "10.20", "10.50", "fx", "no") + line(0, "10.50", "12.00", "fx", "na")
+              + line(0, "13.00", "14.00", "template syl", "!retime()!").replace("Dialogue", "Comment"))
+    srt, note = _convert(make_ctx, tmp_path, "ass-a-srt", "cartel.ass", ASS[:ASS.index("Dialogue:")] + events)
+    assert [b.split("\n", 1)[1].strip() for b in srt.split("\n\n")] == [
+        "00:00:01,000 --> 00:00:02,000\nESCUELA", "00:00:03,000 --> 00:00:05,000\nBAR", "00:00:06,000 --> 00:00:07,000\nNo.",
+        "00:00:07,000 --> 00:00:08,000\nNo.", "00:00:10,000 --> 00:00:12,000\nkimi no na"]
+    assert "6 línea(s) repetidas" in note and "1 comentario(s)" in note
