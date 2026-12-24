@@ -584,6 +584,59 @@ def _with_page_size(xml: str) -> str:
     return f"{xml[:end]}<{p}sectPr>{size}</{p}sectPr>{xml[end:]}"
 
 
+TABLE_STYLES = "ppt/tableStyles.xml"
+# «Estilo medio 2», el que PowerPoint pone a una tabla nueva, sin énfasis y con cada uno de los seis.
+MEDIUM_2 = {"{073A0DAA-6AF3-43AB-8588-CEC1D06C72B9}": ("Medium Style 2", "dk1"),
+            **{guid: (f"Medium Style 2 - Accent {n}", f"accent{n}") for n, guid in enumerate((
+                "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}", "{21E4AEA4-8DFA-4A89-87EB-49C32662AFE0}", "{F5AB1C69-6EDB-4FF4-983F-18BD219EF322}",
+                "{00A15C55-8517-42AA-B614-E9B94910E393}", "{7DF18680-E054-41AD-8BC1-D1AEF772440D}", "{93296810-A885-4BE3-A3E7-6D5BEEA58F35}"), 1)}}
+
+
+def _medium_2(guid: str) -> str:
+    """La definición del estilo, la misma que escribe PowerPoint."""
+    name, color = MEDIUM_2[guid]
+
+    def edges(width: int, *sides: str) -> str:
+        line = f'<a:ln w="{width}" cmpd="sng"><a:solidFill><a:schemeClr val="lt1"/></a:solidFill></a:ln>'
+        return "<a:tcBdr>" + "".join(f"<a:{side}>{line}</a:{side}>" for side in sides) + "</a:tcBdr>"
+
+    def part(tag: str, borders: str, tint: int | None, strong: bool = False, text: str = "") -> str:
+        shade = f'<a:schemeClr val="{color}">' + (f'<a:tint val="{tint}"/>' if tint else "") + "</a:schemeClr>"
+        bold = ' b="on"' if strong else ""
+        font = f'<a:tcTxStyle{bold}><a:fontRef idx="minor"><a:prstClr val="black"/></a:fontRef><a:schemeClr val="{text}"/></a:tcTxStyle>' if text else ""
+        return f"<a:{tag}>{font}<a:tcStyle>{borders}<a:fill><a:solidFill>{shade}</a:solidFill></a:fill></a:tcStyle></a:{tag}>"
+
+    return (f'<a:tblStyle styleId="{guid}" styleName="{name}">'
+            + part("wholeTbl", edges(12700, "left", "right", "top", "bottom", "insideH", "insideV"), 20000, text="dk1")
+            + part("band1H", "<a:tcBdr/>", 40000) + part("band1V", "<a:tcBdr/>", 40000)
+            + part("lastCol", "<a:tcBdr/>", None, True, "lt1") + part("firstCol", "<a:tcBdr/>", None, True, "lt1")
+            + part("lastRow", edges(38100, "top"), None, True, "lt1") + part("firstRow", edges(38100, "bottom"), None, True, "lt1")
+            + "</a:tblStyle>")
+
+
+def _table_styles(zf: zipfile.ZipFile) -> dict[str, bytes]:
+    """PowerPoint sabe de memoria cómo es su estilo de tabla, y muchos programas ponen solo su identificador. LibreOffice acierta
+    con los colores, pero deja la cabecera y el total sin negrita: aquí se añade la definición que falta."""
+    names = zf.namelist()
+    if TABLE_STYLES not in names:
+        return {}
+    xml = _text(zf, TABLE_STYLES)
+    missing = [guid for guid in MEDIUM_2 if f'styleId="{guid}"' not in xml]
+    used, left = set(), MAX_SCAN
+    for name in names:
+        size = zf.getinfo(name).file_size
+        if re.fullmatch(r"ppt/slides/slide\d+\.xml", name) and size <= left:
+            left -= size
+            slide = zf.read(name)
+            used.update(guid for guid in missing if guid.encode() in slide)
+    root = _tag("tblStyleLst").search(xml)
+    if not used or root is None or root["p"] != "a:":
+        return {}
+    added = "".join(_medium_2(guid) for guid in missing if guid in used)
+    opening = f"<a:tblStyleLst{root['attrs']}>"
+    return {TABLE_STYLES: (xml[: root.start()] + opening + added + ("</a:tblStyleLst>" if root["end"] else "") + xml[root.end():]).encode("utf-8")}
+
+
 def prepare_rtf(src: Path, dst: Path, locale: str) -> Path:
     """WordPad y muchos programas guardan el RTF sin decir el papel, y sin él la norma es carta: en la página en español, A4."""
     data = src.read_bytes() if locale == "es" and src.stat().st_size <= MAX_PART else b""
@@ -595,13 +648,14 @@ def prepare_rtf(src: Path, dst: Path, locale: str) -> Path:
 
 
 def prepare_charts(src: Path, dst: Path, locale: str) -> Path:
-    """Un DOCX o un PPTX con los números de sus gráficos en el idioma de la página y su papel; `src` si no hay nada que cambiar."""
-    if locale != "es":
-        return src
+    """Un DOCX o un PPTX con los números de sus gráficos en el idioma de la página, su papel y sus estilos de tabla; `src` si no hay
+    nada que cambiar."""
     try:
         with zipfile.ZipFile(src) as zf:
-            changed = _charts(zf)
-            if DOCUMENT in zf.namelist() and zf.getinfo(DOCUMENT).file_size <= MAX_SCAN:
+            changed = _table_styles(zf)
+            if locale == "es":
+                changed |= _charts(zf)
+            if locale == "es" and DOCUMENT in zf.namelist() and zf.getinfo(DOCUMENT).file_size <= MAX_SCAN:
                 document = _text(zf, DOCUMENT)
                 if (sized := _with_page_size(document)) != document:
                     changed[DOCUMENT] = sized.encode("utf-8")
