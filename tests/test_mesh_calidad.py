@@ -494,6 +494,20 @@ def test_cut_an_open_mesh(make_ctx, tmp_path):
     assert abs(_model(out[0]["path"]).parts[0].vertices[:, 2].max()) < 1e-3
 
 
+def test_cutting_an_open_mesh_does_not_need_shapely(monkeypatch):
+    """La imagen de mesh no lo lleva, y `slice_mesh_plane` de trimesh lo importa aunque no tape el corte."""
+    from tools.mesh.formats import Part
+    from tools.mesh.operaciones import _cut_part
+
+    def needs_shapely(*_a, **_k):
+        raise ModuleNotFoundError("No module named 'shapely'")
+
+    monkeypatch.setattr(trimesh.intersections, "slice_mesh_plane", needs_shapely)
+    ball = trimesh.creation.icosphere(3, 10)
+    below, above, capped = _cut_part(Part("bola", np.asarray(ball.vertices), np.asarray(ball.faces)[1:], None), 2, 0.0)
+    assert not capped and below[0][below[1]][:, :, 2].max() < 1e-9 and above[0][above[1]][:, :, 2].min() > -1e-9
+
+
 def test_analyse_an_open_mesh_points_to_repair(make_ctx, tmp_path):
     triangles = _soup(_box((10, 10, 10)))[1:]
     (out,) = _run(make_ctx, "analizar-stl", _stl(tmp_path / "abierta.stl", triangles))

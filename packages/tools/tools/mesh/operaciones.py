@@ -324,11 +324,11 @@ def _cut_part(part: Part, index: int, position: float):
         mesh = trimesh.Trimesh(part.vertices, faces, process=False)
         trimesh.repair.fix_winding(mesh)
         faces = np.asarray(mesh.faces, dtype=np.int64)
-    mesh = trimesh.Trimesh(part.vertices, part.faces, process=False)
+    # `slice_faces_plane` y no `slice_mesh_plane`, que importa shapely aunque no se tape el corte: la imagen no lo lleva.
     halves = []
     for sign in (-1.0, 1.0):
-        half = trimesh.intersections.slice_mesh_plane(mesh, normal * sign, np.eye(3)[index] * position, cap=False)
-        halves.append((np.asarray(half.vertices, np.float64), np.asarray(half.faces, np.int64)) if half is not None and len(half.faces) else None)
+        vertices, cut_faces, _uv = trimesh.intersections.slice_faces_plane(part.vertices, part.faces, normal * sign, np.eye(3)[index] * position)
+        halves.append((np.asarray(vertices, np.float64), np.asarray(cut_faces, np.int64)) if len(cut_faces) else None)
     return halves[0], halves[1], False
 
 
