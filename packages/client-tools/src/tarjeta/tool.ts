@@ -19,6 +19,7 @@ import { FONT_SET, PhotoStore, rawSize, usedPhotos, type CollageEnv } from "../c
 import type { FontStyle } from "../pdfutil";
 import { sniffImage } from "../sniff";
 import { addSvgPage } from "../svgpdf";
+import { paintMissingText, splitRuns } from "../letras";
 import { renderSvg } from "../wasmcodecs";
 import { QR_MAX_BYTES, qrBytes } from "../collage/qr";
 import { GAP, sheetGrid, validateCard } from "./check";
@@ -68,7 +69,13 @@ const n = (v: number) => (Math.round(v * 1000) / 1000).toString();
 async function measurer(
   env: CollageEnv,
 ): Promise<(font: FontKind, bold: boolean, italic: boolean, ch: string, size: number) => number> {
-  const fonts = new Map<string, { unitsPerEm: number; glyphsForString(s: string): { advanceWidth: number }[] }>();
+  type Metrics = {
+    unitsPerEm: number;
+    glyphsForString(s: string): { advanceWidth: number }[];
+    hasGlyphForCodePoint(cp: number): boolean;
+  };
+  const fonts = new Map<string, Metrics>();
+  const painter = env.fonts?.painter;
   if (env.fonts) {
     for (const [kind, style] of FONT_SET) {
       const bytes = await env.fonts(kind, style);
@@ -84,6 +91,7 @@ async function measurer(
     const style: FontStyle = bold && italic ? "bolditalic" : bold ? "bold" : italic ? "italic" : "regular";
     const f = fonts.get(`${font}-${style}`) ?? fonts.get(`${font}-regular`) ?? fonts.get("sans-regular");
     if (!f) return size * (ch === " " ? 0.28 : 0.55);
+    if (painter && splitRuns(f, ch)) return painter.measure(ch, { kind: font, style }) * size;
     const advance = f.glyphsForString(ch).reduce((a, g) => a + g.advanceWidth, 0);
     return (advance / f.unitsPerEm) * size;
   };
@@ -381,7 +389,10 @@ export async function crearTarjeta(files: InFile[], o: CrearTarjetaOptions, env:
     for (const [k, doc] of docs.entries()) {
       for (const view of views) {
         const parts = pieceSvg(c, doc, view.list, 0, 0, 0, `v${k}${view.suffix}`);
-        const svg = new TextEncoder().encode(svgDoc(view.width, piece.height, parts.defs, parts.body));
+        const store = prepared.store;
+        const page = svgDoc(view.width, piece.height, parts.defs, parts.body);
+        const painted = await paintMissingText(page, fonts, IMAGE_DPI / 25.4, (png) => store.add(png, "png"));
+        const svg = new TextEncoder().encode(painted);
         const px = Math.round((view.width / 25.4) * IMAGE_DPI);
         const rendered = await renderSvg(
           wasm,

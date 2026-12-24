@@ -30,6 +30,10 @@
     {
       "q": "¿Se guardan mis fotos?",
       "a": "No. Se quedan en tu navegador mientras editas y desaparecen al cerrar la página, salvo que guardes el diseño (el archivo guarda la composición, no las fotos)."
+    },
+    {
+      "q": "¿Puedo poner emojis en el texto?",
+      "a": "Sí, también en los textos en curva. Salen con el dibujo de tu dispositivo, el mismo que ves en el editor, tanto en PDF como en imagen."
     }
   ]
 }

@@ -39,6 +39,7 @@ import {
   type PDFRef,
 } from "@cantoo/pdf-lib";
 
+import { pageResources, richText } from "./letras";
 import { embedFont, encodable, type FontKind, type FontLoader, type FontStyle } from "./pdfutil";
 import { ToolError } from "./tool-error";
 import { embedJpeg, embedPhoto, embedPng } from "./incrustar";
@@ -522,13 +523,30 @@ async function drawText(ctx: Context, node: SvgNode, m: Matrix): Promise<void> {
   const tm = multiply(m, [1, 0, 0, -1, x, y]);
   // Contorno (crear-tarjeta): primero el trazo y encima el relleno, como `paint-order="stroke"`.
   const outline = parseColor(style(node, "stroke"));
+  const scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
+  const unit = (c: readonly number[]) => c.map((v) => v / 255) as [number, number, number];
+  const thickness = len(style(node, "stroke-width"), 1);
+  const pen = outline
+    ? [setStrokingRgbColor(...unit(outline)), setLineWidth(thickness * scale), setLineJoin(LineJoinStyle.Round)]
+    : [];
+  const fade = opacityOps(ctx, alphaOf(style(node, "fill-opacity")) * alphaOf(style(node, "opacity")));
+  const parts = richText(ctx.doc, font, text, {
+    tm,
+    size,
+    scale,
+    color: unit(color),
+    fontName: name,
+    use: pageResources(ctx.page),
+    outline: outline ? { color: unit(outline), width: thickness, ops: pen } : undefined,
+  });
+  if (parts) {
+    ctx.ops.push(pushGraphicsState(), ...fade, ...parts, popGraphicsState());
+    return;
+  }
   if (outline) {
-    const scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
     ctx.ops.push(
       pushGraphicsState(),
-      setStrokingRgbColor(...(outline.map((v) => v / 255) as [number, number, number])),
-      setLineWidth(len(style(node, "stroke-width"), 1) * scale),
-      setLineJoin(LineJoinStyle.Round),
+      ...pen,
       beginText(),
       setTextRenderingMode(TextRenderingMode.Outline),
       setFontAndSize(name, size),
@@ -540,8 +558,8 @@ async function drawText(ctx: Context, node: SvgNode, m: Matrix): Promise<void> {
   }
   ctx.ops.push(
     pushGraphicsState(),
-    ...opacityOps(ctx, alphaOf(style(node, "fill-opacity")) * alphaOf(style(node, "opacity"))),
-    setFillingRgbColor(...(color.map((v) => v / 255) as [number, number, number])),
+    ...fade,
+    setFillingRgbColor(...unit(color)),
     beginText(),
     setFontAndSize(name, size),
     setTextMatrix(...tm),

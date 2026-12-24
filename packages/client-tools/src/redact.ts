@@ -39,6 +39,8 @@ import {
 } from "./common";
 import { displayedSize, toUser, viewMatrix } from "./edit";
 import { notesFor, type Locale } from "./notes";
+import { writeText } from "./letras";
+import { RTL } from "./renglones";
 import { embedFont, encodable, type FontLoader } from "./pdfutil";
 import type { PdfiumRenderer, TextChar } from "./pdfium";
 import { foldChar, type Area } from "./textsearch";
@@ -357,6 +359,23 @@ function inside(box: [number, number, number, number], a: Area): boolean {
   return cx >= a.x && cx <= a.x + a.width && cy >= a.y && cy <= a.y + a.height;
 }
 
+/**
+ * Si lo que se lee dentro de un área es solo su etiqueta. Con hebreo o árabe el lector la devuelve en otro orden, así que se miran
+ * sus letras: las mismas y las mismas veces, o ese número por igual si hay varias áreas juntas.
+ */
+export function onlyLabel(found: string, label: string): boolean {
+  if (!found.split(label).join("").trim()) return true;
+  if (!RTL.test(label)) return false;
+  const count = (text: string) => {
+    const letters = new Map<string, number>();
+    for (const ch of text.replace(/\s/g, "")) letters.set(ch, (letters.get(ch) ?? 0) + 1);
+    return letters;
+  };
+  const [seen, own] = [count(found), count(label)];
+  const copies = (seen.get(own.keys().next().value!) ?? 0) / own.values().next().value!;
+  return Number.isInteger(copies) && seen.size === own.size && [...own].every(([ch, n]) => seen.get(ch) === n * copies);
+}
+
 /** Comprobación posterior (A.6): si falla, la tarea falla con REDACTION_FAILED. */
 async function verify(
   bytes: Uint8Array,
@@ -382,7 +401,7 @@ async function verify(
         .filter((c) => c.box && pageAreas.some((a) => inside(c.box!, a)))
         .map((c) => c.ch)
         .join("");
-      if (leftover.split(label).join("").trim())
+      if (!onlyLabel(leftover, label))
         throw new ToolError("REDACTION_FAILED", `Queda texto dentro de un área en la página ${i + 1}`);
       const img = await doc.render(i, 1);
       for (const a of pageAreas) {
@@ -661,7 +680,7 @@ async function drawBoxes(
       while (size > 4 && font.widthOfTextAtSize(label, size) > a.width - 2) size -= 0.5;
       if (size <= 4) continue;
       const w = font.widthOfTextAtSize(label, size);
-      page.drawText(label, {
+      writeText(page, label, {
         x: a.x + (a.width - w) / 2,
         y: H - a.y - a.height / 2 - size * 0.35,
         size,
@@ -767,7 +786,7 @@ export async function redactarPdf(
             while (size > 4 && font.widthOfTextAtSize(label, size) > a.width - 2) size -= 0.5;
             if (size <= 4) continue;
             const w = font.widthOfTextAtSize(label, size);
-            pages[index].drawText(label, {
+            writeText(pages[index], label, {
               x: a.x + (a.width - w) / 2,
               y: H - a.y - a.height / 2 - size * 0.35,
               size,

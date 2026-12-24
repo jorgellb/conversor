@@ -19,6 +19,10 @@
     {
       "q": "¿Puedo deshacer un cambio?",
       "a": "Sí, con el botón de deshacer o con Ctrl+Z. Mientras no guardes, el original no se modifica."
+    },
+    {
+      "q": "¿Puedo escribir emojis, chino, árabe u otros alfabetos?",
+      "a": "Sí. Lo que no está en las letras de la web se pinta con las de tu dispositivo, tal como lo ves en pantalla, así que se ve igual en cualquier lector. Además se puede buscar y copiar."
     }
   ]
 }

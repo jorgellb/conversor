@@ -189,7 +189,7 @@ test("svg-a-png: lo pinta el navegador, con chino, emojis, HTML dentro y SVG cop
   const NS = 'xmlns="http://www.w3.org/2000/svg"';
   const drawings: Record<string, string> = {
     chino: `<svg ${NS} width="100" height="50" font-size="40" font-family="Arial"><text x="5" y="40">永</text><text x="55" y="40">龍</text></svg>`,
-    emoji: `<svg ${NS} width="50" height="50" font-size="40"><text y="40">😀</text></svg>`,
+    emoji: `<svg ${NS} width="100" height="50" font-size="40"><text y="40">😀</text><text x="50" y="40">🎂</text></svg>`,
     copiado:
       '<svg viewBox="0 0 50 50"><title>A&nbsp;B & C</title><rect id="r" width="50" height="50" fill="#008000"/></svg>',
     html: `<svg ${NS} width="50" height="50"><foreignObject width="50" height="50"><div xmlns="http://www.w3.org/1999/xhtml" style="width:50px;height:50px;background:#0000ff"></div></foreignObject></svg>`,
@@ -208,21 +208,18 @@ test("svg-a-png: lo pinta el navegador, con chino, emojis, HTML dentro y SVG cop
   await run(page);
   const result = async (name: string) => pixelsOf(page, await download(page, new RegExp(`${name}\\.png`)));
 
-  // Con una letra que no los trae, los dos caracteres salían como el mismo cuadradito.
-  const chinese = await result("chino");
-  let different = 0;
-  for (let y = 0; y < 50; y += 1)
-    for (let x = 0; x < 50; x += 1) if (Math.abs(chinese.at(x, y)[3] - chinese.at(x + 50, y)[3]) > 100) different += 1;
-  expect(different).toBeGreaterThan(80);
-
-  const emoji = await result("emoji");
-  let coloured = 0;
-  for (let y = 0; y < 50; y += 1)
-    for (let x = 0; x < 50; x += 1) {
-      const [r, , b, a] = emoji.at(x, y);
-      if (a > 200 && r - b > 80) coloured += 1;
-    }
-  expect(coloured).toBeGreaterThan(300);
+  // Con una letra que no los trae, los dos caracteres salían como el mismo cuadradito. (El color del emoji depende de las letras
+  // del equipo: en la CI, WebKit toma uno en blanco y negro.)
+  for (const name of ["chino", "emoji"]) {
+    const drawn = await result(name);
+    let different = 0;
+    for (let y = 0; y < 50; y += 1)
+      for (let x = 0; x < 50; x += 1) {
+        const [one, other] = [drawn.at(x, y), drawn.at(x + 50, y)];
+        if (one.some((v, i) => Math.abs(v - other[i]) > 100)) different += 1;
+      }
+    expect(different, name).toBeGreaterThan(80);
+  }
 
   // Los dos últimos entran con una animación: salen como quedan al acabar, no vacíos.
   for (const name of ["copiado", "animado", "smil"])

@@ -41,6 +41,8 @@ export { organizedOrder } from "./pages";
 export { formatNumber, tilePositions } from "./stamp";
 export { targetSize, wasmEncoding } from "./imagetools";
 export { EngineBrokenError, svgEngineBroken } from "./wasmcodecs";
+export { rightToLeft } from "./renglones";
+export type { LetterFace, LetterPainter, PaintedLetters } from "./letras";
 export { applyEdits, inspectForm, newPageSize, readMetadata, wrapText } from "./edit";
 export {
   computeTotals,

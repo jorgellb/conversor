@@ -18,6 +18,8 @@ import {
 import { ToolError, derivedName, hexColor, loadPdf, pdfOut, savePdf, type InFile, type ToolResult } from "./common";
 import { displayedSize, drawObjectsOnPage, newPageSize, viewMatrix, toUser, type EditObject } from "./edit";
 import { notesFor, type Locale } from "./notes";
+import { drawMissing } from "./fields";
+import { enrichFont } from "./letras";
 import type { FontLoader } from "./pdfutil";
 
 export type DesignFieldType = "text" | "checkbox" | "radio" | "dropdown" | "optionlist" | "button" | "signature";
@@ -271,6 +273,7 @@ export async function designForm(
     if (!bytes) throw new ToolError("INVALID_OPTIONS", "font_chars");
     doc.registerFontkit(fontkit);
     font = await doc.embedFont(bytes, { subset: false });
+    await enrichFont(font, { kind: "sans", style: "regular" }, bytes, loader!);
   }
 
   const signatures: SignatureBox[] = [];
@@ -375,6 +378,7 @@ export async function designForm(
   }
   for (const [index, objects] of labels) await drawObjectsOnPage(doc, pages[index], objects, loader);
   form.updateFieldAppearances(font);
+  drawMissing(doc, font);
   return { bytes: await savePdf(doc), notes, signatures };
 }
 

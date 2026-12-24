@@ -15,7 +15,9 @@ import {
   type Logo,
   type Party,
 } from "./invoice-calc";
+import { canWrite, writeText } from "./letras";
 import { embedFont, encodable, type FontLoader } from "./pdfutil";
+import { wrapLines } from "./renglones";
 import { embedPhoto } from "./incrustar";
 
 export * from "./invoice-calc";
@@ -150,29 +152,7 @@ export function missingGlyphs(font: PDFFont, value: string): string[] {
 
 /** Líneas que caben en `width`, partiendo también las palabras que solas no caben (URL, correos). */
 export function wrapHard(value: string, font: PDFFont, size: number, width: number): string[] {
-  const out: string[] = [];
-  for (const paragraph of value.split(/\r?\n/)) {
-    let line = "";
-    for (const word of paragraph.split(/(\s+)/)) {
-      if (!word) continue;
-      const candidate = line + word;
-      if (font.widthOfTextAtSize(encodable(font, candidate.trimEnd()), size) <= width) {
-        line = candidate;
-        continue;
-      }
-      if (line.trim()) out.push(line.trimEnd());
-      let rest = word.trimStart();
-      while (rest && font.widthOfTextAtSize(encodable(font, rest), size) > width) {
-        let n = rest.length;
-        while (n > 1 && font.widthOfTextAtSize(encodable(font, rest.slice(0, n)), size) > width) n -= 1;
-        out.push(rest.slice(0, n));
-        rest = rest.slice(n);
-      }
-      line = rest;
-    }
-    out.push(line.trimEnd());
-  }
-  return out;
+  return wrapLines(encodable(font, value), (s) => font.widthOfTextAtSize(s, size), width);
 }
 
 interface Ctx {
@@ -193,7 +173,7 @@ function text(
   font = ctx.font,
   color: [number, number, number] = [0.1, 0.1, 0.1],
 ) {
-  ctx.page.drawText(encodable(font, value), { x, y, size, font, color: rgb(...color) });
+  writeText(ctx.page, encodable(font, value), { x, y, size, font, color: rgb(...color) });
 }
 
 /** Alineado a la derecha y encogido (hasta 5,5 pt) si no cabe en `width`. */
@@ -201,7 +181,7 @@ function right(ctx: Ctx, value: string, xRight: number, y: number, size = 9, fon
   const v = encodable(font, value);
   let s = size;
   while (s > 5.5 && font.widthOfTextAtSize(v, s) > width) s -= 0.25;
-  ctx.page.drawText(v, { x: xRight - font.widthOfTextAtSize(v, s), y, size: s, font, color: rgb(0.1, 0.1, 0.1) });
+  writeText(ctx.page, v, { x: xRight - font.widthOfTextAtSize(v, s), y, size: s, font, color: rgb(0.1, 0.1, 0.1) });
 }
 
 function left(ctx: Ctx, value: string, x: number, y: number, size: number, width: number) {
@@ -241,7 +221,7 @@ export async function invoicePdf(inv: Invoice, logo?: Logo, loader?: FontLoader)
   ]
     .filter(Boolean)
     .join(" ");
-  const missing = missingGlyphs(font, all);
+  const missing = canWrite(font) ? [] : missingGlyphs(font, all);
   if (missing.length) throw new ToolError("UNSUPPORTED_FORMAT", `glyphs:${missing.slice(0, 10).join("")}`);
   const template = inv.template ?? "clasica";
   const ctx: Ctx = { doc, page: doc.addPage([W, H]), font, bold, y: H - M, accent: ACCENT[template] };
@@ -406,7 +386,7 @@ export async function invoicePdf(inv: Invoice, logo?: Logo, loader?: FontLoader)
   pages.forEach((p, i) => {
     const label = t.page.replace("{n}", String(i + 1)).replace("{t}", String(pages.length));
     const v = encodable(font, label);
-    p.drawText(v, {
+    writeText(p, v, {
       x: W - M - font.widthOfTextAtSize(v, 7.5),
       y: M / 2,
       size: 7.5,

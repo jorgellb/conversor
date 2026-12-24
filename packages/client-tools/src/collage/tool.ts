@@ -10,6 +10,7 @@ import type { ImageCodec } from "../imagetools";
 import type { FontKind, FontLoader, FontStyle } from "../pdfutil";
 import { sniffImage } from "../sniff";
 import { addSvgPage } from "../svgpdf";
+import { paintMissingText } from "../letras";
 import { renderSvg, type WasmLoader } from "../wasmcodecs";
 import { validateDoc } from "./check";
 import { MM_PT, coverPlacement, type CollageDoc } from "./model";
@@ -216,7 +217,9 @@ export async function crearCollage(files: InFile[], o: CrearCollageOptions, env:
       : [];
   const width = Math.round((doc.paper.width / 25.4) * dpi);
   for (let i = 0; i < doc.pages.length; i += 1) {
-    const svg = new TextEncoder().encode(collageSvg(doc, i, assets, { target: "raster" }));
+    const page = collageSvg(doc, i, assets, { target: "raster" });
+    const painted = await paintMissingText(page, fonts, dpi / 25.4, (png) => store.add(png, "png"));
+    const svg = new TextEncoder().encode(painted);
     const rendered = await renderSvg(
       wasm,
       svg,

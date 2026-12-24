@@ -19,6 +19,10 @@
     {
       "q": "¿La marca debajo del contenido se ve siempre?",
       "a": "Se ve en las zonas en blanco de la página. Si el PDF es un escaneo, la propia imagen escaneada la tapa: en ese caso ponla encima con poca opacidad."
+    },
+    {
+      "q": "¿Puedo usar emojis u otros alfabetos en el texto?",
+      "a": "Sí: chino, japonés, árabe, hindi, símbolos como ✓ y emojis. Se dibujan con las letras de tu dispositivo dentro del PDF, y se ven igual en cualquier lector."
     }
   ]
 }

@@ -15,6 +15,7 @@ import {
 } from "@cantoo/pdf-lib";
 
 import { ToolError, derivedName, loadPdf, pdfOut, savePdf, stem, type InFile, type ToolResult } from "./common";
+import { writeText } from "./letras";
 import { embedFont, encodable, type FontLoader } from "./pdfutil";
 import { compareTexts, type Change, type CompareOptions } from "./compare";
 import type { PageText } from "./textsearch";
@@ -218,7 +219,7 @@ export async function compareReport(
         page = doc.addPage([W, H]);
         y = H - margin;
       }
-      page.drawText(r, { x: margin, y, size, font: f, color });
+      writeText(page, r, { x: margin, y, size, font: f, color });
       y -= size * 1.4;
     }
   };

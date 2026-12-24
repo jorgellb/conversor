@@ -19,6 +19,10 @@
     {
       "q": "Is a watermark below the content always visible?",
       "a": "It shows in the blank areas of the page. If the PDF is a scan, the scanned image itself covers it: in that case put it above the content with low opacity."
+    },
+    {
+      "q": "Can I use emoji or other scripts in the text?",
+      "a": "Yes: Chinese, Japanese, Arabic, Hindi, symbols such as ✓ and emoji. They are drawn into the PDF with the fonts on your device and look the same in any reader."
     }
   ]
 }

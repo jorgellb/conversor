@@ -18,6 +18,7 @@ import {
   type Progress,
   type ToolResult,
 } from "./common";
+import { writeText } from "./letras";
 import { embedFont, encodable, visibleBox, type FontKind, type FontLoader } from "./pdfutil";
 import { parsePageRanges } from "./ranges";
 import { notesFor, type Locale } from "./notes";
@@ -152,7 +153,7 @@ function drawTextAt(
   const shown = displayedBox(page);
   const pos = anchor(position, shown, w, h, mx, my);
   const user = toUserSpace(page, pos.x, pos.y);
-  page.drawText(text, {
+  writeText(page, text, {
     x: user.x,
     y: user.y,
     size,
@@ -272,7 +273,7 @@ async function stampPage(
     if (o.tipo === "imagen" && image) {
       page.drawImage(image, { x: user.x, y: user.y, width: w, height: h, opacity: o.opacidad, rotate });
     } else if (font) {
-      page.drawText(text, {
+      writeText(page, text, {
         x: user.x,
         y: user.y,
         size: o.tamano,

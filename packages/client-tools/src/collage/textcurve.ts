@@ -1,6 +1,8 @@
 // crear-tarjeta (F6-N2, D-232): texto en curva. Cada letra se coloca en un arco con su giro, a partir de su avance real
 // (fontkit en el worker, measureText en el editor): así sale igual en el PDF, la imagen y la pantalla.
 
+import { graphemes } from "../renglones";
+
 export interface CurvedGlyph {
   ch: string;
   x: number;
@@ -24,7 +26,7 @@ export function curveHeight(w: number, size: number, curve: number): number {
 
 /** Posición de cada letra en el arco; `advance` da el avance en mm de cada carácter. */
 export function curvedGlyphs(text: string, box: CurveBox, advance: (ch: string) => number): CurvedGlyph[] {
-  const chars = [...text.replace(/\s*\n\s*/g, " ")];
+  const chars = graphemes(text.replace(/\s*\n\s*/g, " "));
   const c = Math.max(-1, Math.min(1, box.curve));
   const widths = chars.map((ch) => Math.max(0, advance(ch)));
   const total = widths.reduce((a, b) => a + b, 0);

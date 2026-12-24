@@ -24,6 +24,7 @@ import {
   type Progress,
   type ToolResult,
 } from "./common";
+import { writeText } from "./letras";
 import { addOutline, embedFont, encodable, type FontLoader } from "./pdfutil";
 import { addPages } from "./copypages";
 import { copyOutline, keepAttachments, keepSharedLanguage, writeOutline } from "./documento";
@@ -68,7 +69,7 @@ function drawCover(out: PDFDocument, title: string, font: PDFFont, like?: PDFPag
   while (fontSize > 8 && font.widthOfTextAtSize(text, fontSize) > size.width - 72) fontSize -= 1;
   const w = font.widthOfTextAtSize(text, fontSize);
   const at = { x: (size.width - w) / 2, y: size.height / 2, size: fontSize, font, color: rgb(0.1, 0.1, 0.1) };
-  marked(page, "H1", 0, () => page.drawText(text, at));
+  marked(page, "H1", 0, () => writeText(page, text, at));
   return page;
 }
 
@@ -143,7 +144,7 @@ export async function unir(
         const pos = anchor(o.posicion_nombre, displayedBox(page), w, h, 5 * MM_TO_PT, 5 * MM_TO_PT);
         const user = toUserSpace(page, pos.x, pos.y);
         const look = { size, font, color: rgb(0.2, 0.2, 0.2), rotate: degrees(user.rotate) };
-        decoration(page, () => page.drawText(text, { x: user.x, y: user.y, ...look }));
+        decoration(page, () => writeText(page, text, { x: user.x, y: user.y, ...look }));
       }
     }
     const isLast = i === parts.length - 1;
@@ -171,7 +172,7 @@ export async function unir(
       const title = encodable(font, part.title);
       const label = `${title}  ·  ${starts[i] + 1}`;
       const look = { size: 11, font, color: rgb(0.05, 0.2, 0.55) };
-      marked(page, "Link", line, () => page.drawText(label, { x: 56, y, ...look }));
+      marked(page, "Link", line, () => writeText(page, label, { x: 56, y, ...look }));
       const link = addLink(
         out,
         page,

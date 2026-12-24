@@ -16,12 +16,16 @@ import {
 } from "@cantoo/pdf-lib";
 
 import { destOf, destinations, writeOutline, type OutlineNode } from "./documento";
+import { enrichFont, type LetterPainter } from "./letras";
 import { dictAt, textOf } from "./objetos";
 
 export type FontKind = "sans" | "serif" | "mono";
 export type FontStyle = "regular" | "bold" | "italic" | "bolditalic";
 /** Devuelve los bytes TTF de Noto Sans, Serif o Sans Mono (A.0). En el navegador se cargan de /fonts. */
-export type FontLoader = (kind: FontKind, style?: FontStyle) => Promise<Uint8Array | null>;
+export type FontLoader = ((kind: FontKind, style?: FontStyle) => Promise<Uint8Array | null>) & {
+  /** Pinta con las letras del equipo lo que esas fuentes no tienen (D-412). */
+  painter?: LetterPainter;
+};
 
 const STANDARD: Record<FontKind, Record<FontStyle, StandardFonts>> = {
   sans: {
@@ -53,7 +57,9 @@ export async function embedFont(
   const bytes = loader ? await loader(kind, style) : null;
   if (bytes) {
     doc.registerFontkit(fontkit);
-    return doc.embedFont(bytes, { subset: true });
+    const font = await doc.embedFont(bytes, { subset: true });
+    await enrichFont(font, { kind, style }, bytes, loader!);
+    return font;
   }
   return doc.embedFont(STANDARD[kind][style]);
 }

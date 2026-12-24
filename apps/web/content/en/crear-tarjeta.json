@@ -30,6 +30,10 @@
     {
       "q": "Are my photos stored?",
       "a": "No. They stay in your browser while you edit and disappear when you close the page, unless you save the design (the file keeps the layout, not the photos)."
+    },
+    {
+      "q": "Can I put emoji in the text?",
+      "a": "Yes, in curved text too. They come out as your device draws them, the same as in the editor, both in PDF and as an image."
     }
   ]
 }

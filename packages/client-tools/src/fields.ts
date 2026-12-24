@@ -33,11 +33,14 @@ import {
   type PDFField,
   type PDFFont,
   type PDFObject,
+  type PDFOperator,
   type PDFPage,
   type PDFWidgetAnnotation,
 } from "@cantoo/pdf-lib";
 
 import { ToolError } from "./common";
+import { canWrite, richAppearance } from "./letras";
+import { breaksAnywhere, graphemes, wrapLines } from "./renglones";
 import {
   computeFields,
   rawText,
@@ -497,7 +500,13 @@ function autoSize(field: PDFTextField, text: string, font: PDFFont, width: numbe
     const space = font.widthOfTextAtSize(" ", 1);
     const lines = text.split(/\r\n?|\n/).map((line) => line.split(" ").map((word) => font.widthOfTextAtSize(word, 1)));
     const lineHeight = font.heightAtSize(1) * 1.2;
+    const unspaced = breaksAnywhere(text);
     for (let size = MULTILINE_MAX; size > 4; size -= 0.5) {
+      if (unspaced) {
+        const rows = wrapLines(text, (part) => font.widthOfTextAtSize(part, size), w).length;
+        if (rows * lineHeight * size <= h) return size;
+        continue;
+      }
       let count = 0;
       for (const words of lines) {
         count += 1;
@@ -515,8 +524,48 @@ function autoSize(field: PDFTextField, text: string, font: PDFFont, width: numbe
   }
   if (!field.isCombed()) return undefined;
   const cell = width / Math.max(1, field.getMaxLength() ?? 1);
-  const widest = Math.max(0.1, ...Array.from(text, (ch) => font.widthOfTextAtSize(ch, 1)));
+  const widest = Math.max(0.1, ...graphemes(text).map((ch) => font.widthOfTextAtSize(ch, 1)));
   return Math.max(4, Math.floor(Math.min(height * 0.75, (cell * 0.95) / widest) * 10) / 10);
+}
+
+/** Pinta en el dibujo de cada campo las letras que la fuente no tiene (D-412) y le añade las imágenes que usa. */
+function missingLetters(doc: PDFDocument, font: PDFFont) {
+  const used: { widget: PDFWidgetAnnotation; resources: ReturnType<typeof richAppearance>["resources"] }[] = [];
+  return {
+    of(widget: PDFWidgetAnnotation, ops: PDFOperator[] | { normal: PDFOperator[] }): PDFOperator[] {
+      const drawn = richAppearance(doc, font, Array.isArray(ops) ? ops : ops.normal);
+      if (drawn.resources.length) used.push({ widget, resources: drawn.resources });
+      return drawn.ops;
+    },
+    finish() {
+      for (const { widget, resources } of used) {
+        const stream = appearanceOf(widget.dict);
+        const dict = (stream instanceof PDFRef ? doc.context.lookup(stream, PDFStream) : stream)?.dict;
+        const own = dict?.lookupMaybe(n("Resources"), PDFDict);
+        for (const { kind, name, ref } of resources) {
+          const group = own?.lookupMaybe(n(kind), PDFDict) ?? doc.context.obj({});
+          group.set(name, ref);
+          own?.set(n(kind), group);
+        }
+      }
+    },
+  };
+}
+
+/** Vuelve a dibujar los campos recién creados cuyo texto no cabe en la fuente (hacer-pdf-rellenable). */
+export function drawMissing(doc: PDFDocument, font: PDFFont): void {
+  if (!canWrite(font)) return;
+  for (const field of doc.getForm().getFields()) {
+    const text =
+      field instanceof PDFTextField
+        ? (field.getText() ?? "")
+        : field instanceof PDFOptionList
+          ? field.getOptions().join("")
+          : field instanceof PDFDropdown
+            ? field.getSelected().join("")
+            : "";
+    if (text && !covers(font, text)) draw(doc, field as PDFTextField | PDFDropdown | PDFOptionList, font);
+  }
 }
 
 /**
@@ -524,7 +573,8 @@ function autoSize(field: PDFTextField, text: string, font: PDFFont, width: numbe
  * suya, que el formulario no conoce, y congela el tamaño automático: se deja como estaba, para que quien siga editando el
  * formulario en su programa escriba con la letra de siempre.
  */
-function draw(field: PDFTextField | PDFDropdown | PDFOptionList, font: PDFFont): void {
+function draw(doc: PDFDocument, field: PDFTextField | PDFDropdown | PDFOptionList, font: PDFFont): void {
+  const letters = missingLetters(doc, font);
   const holders = [field.acroField, ...field.acroField.getWidgets()];
   const saved = holders.map((h) => h.dict.get(n("DA")));
   const restore = () =>
@@ -536,26 +586,35 @@ function draw(field: PDFTextField | PDFDropdown | PDFOptionList, font: PDFFont):
   if (field instanceof PDFTextField)
     field.updateAppearances(font, (f, widget, face) => {
       restore(); // el tamaño calculado para un sitio no vale para el siguiente
+      const text = f.getText() ?? "";
       const size = daSize(widget.getDefaultAppearance()) ?? daSize(f.acroField.getDefaultAppearance());
       const { width, height } = widget.getRectangle();
-      const best = size ? undefined : autoSize(f, f.getText() ?? "", face, width, height);
+      const best = size ? undefined : autoSize(f, text, face, width, height);
       if (best) {
         const da = widget.getDefaultAppearance() ?? f.acroField.getDefaultAppearance() ?? "/Helv 0 Tf 0 g";
         const fixed = /Tf\b/.test(da) ? da.replace(/-?[\d.]+(\s+Tf\b)/, `${best}$1`) : `/Helv ${best} Tf ${da}`;
         widget.setDefaultAppearance(fixed);
       }
-      return defaultTextFieldAppearanceProvider(f, widget, face);
+      if (!f.isMultiline() || !breaksAnywhere(text))
+        return letters.of(widget, defaultTextFieldAppearanceProvider(f, widget, face));
+      // La biblioteca solo cambia de renglón en los espacios, y el chino y el japonés no los llevan.
+      const letter = size || best || MULTILINE_MAX;
+      f.setText(wrapLines(text, (part) => face.widthOfTextAtSize(part, letter), Math.max(1, width - 4)).join("\n"));
+      const drawn = defaultTextFieldAppearanceProvider(f, widget, face);
+      f.setText(text);
+      return letters.of(widget, drawn);
     });
   else if (field instanceof PDFDropdown)
     field.updateAppearances(font, (f, widget, face) => {
       restore();
-      return defaultDropdownAppearanceProvider(f, widget, face);
+      return letters.of(widget, defaultDropdownAppearanceProvider(f, widget, face));
     });
   else
     field.updateAppearances(font, (f, widget, face) => {
       restore();
-      return defaultOptionListAppearanceProvider(f, widget, face);
+      return letters.of(widget, defaultOptionListAppearanceProvider(f, widget, face));
     });
+  letters.finish();
   restore();
 }
 
@@ -641,10 +700,10 @@ function write(
       shown = picked.join("");
     }
   } else return;
-  if (covers(font, shown)) draw(field, font);
+  if (covers(font, shown) || canWrite(font)) draw(doc, field, font);
   else if (fixed) throw new ToolError("INVALID_OPTIONS", "font_chars");
   else {
-    // Escrituras que la letra incluida no tiene (árabe, chino…): las dibuja el lector con las suyas.
+    // Escrituras que la letra incluida no tiene y sin quien las pinte: las dibuja el lector con las suyas.
     for (const widget of field.acroField.getWidgets()) widget.dict.delete(n("AP"));
     form.acroForm.dict.set(n("NeedAppearances"), PDFBool.True);
     form.markFieldAsClean(field.ref);
@@ -744,7 +803,7 @@ export function flattenFields(doc: PDFDocument, font?: PDFFont): number {
       try {
         const text = field instanceof PDFTextField ? savedText(field) : listValues(field).join("");
         const face = font ?? form.getDefaultFont();
-        if (text && covers(face, text)) draw(field, face);
+        if (text && (covers(face, text) || canWrite(face))) draw(doc, field, face);
       } catch {
         // Un campo que no se puede dibujar se queda como lo trae el archivo.
       }

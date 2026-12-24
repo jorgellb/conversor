@@ -25,6 +25,8 @@ export function fontCss(obj: {
     lineHeight: `${obj.lineHeight ?? obj.size * 1.2}px`,
     whiteSpace: "pre-wrap" as const,
     overflowWrap: "break-word" as const,
+    // Un párrafo en árabe o hebreo empieza por la derecha, como sale en el PDF (D-412).
+    unicodeBidi: "plaintext" as const,
   };
 }
 

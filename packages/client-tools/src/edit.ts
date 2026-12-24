@@ -29,7 +29,9 @@ import {
   type InFile,
   type ToolResult,
 } from "./common";
+import { writeText } from "./letras";
 import { embedFont, encodable, type FontKind, type FontLoader, type FontStyle } from "./pdfutil";
+import { wrapLines } from "./renglones";
 import { notesFor, type Locale } from "./notes";
 import { embedPhoto } from "./incrustar";
 import { fillFields, flattenFields, readFields } from "./fields";
@@ -179,22 +181,7 @@ function styleOf(bold?: boolean, italic?: boolean): FontStyle {
 
 /** Corta el texto en líneas que caben en `width` (respeta los saltos de línea escritos). */
 export function wrapText(text: string, font: PDFFont, size: number, width: number): string[] {
-  const lines: string[] = [];
-  for (const paragraph of text.split(/\r?\n/)) {
-    const words = paragraph.split(/(\s+)/);
-    let line = "";
-    for (const word of words) {
-      const candidate = line + word;
-      if (line && font.widthOfTextAtSize(candidate.trimEnd(), size) > width) {
-        lines.push(line.trimEnd());
-        line = word.trimStart();
-      } else {
-        line = candidate;
-      }
-    }
-    lines.push(line.trimEnd());
-  }
-  return lines;
+  return wrapLines(text, (s) => font.widthOfTextAtSize(s, size), width);
 }
 
 function svgPath(points: [number, number][], closed: boolean): string {
@@ -228,7 +215,7 @@ async function drawObject(ctx: DrawContext, obj: EditObject): Promise<void> {
       lines.forEach((line, i) => {
         const w = font.widthOfTextAtSize(line, obj.size);
         const dx = obj.align === "center" ? (obj.width - w) / 2 : obj.align === "right" ? obj.width - w : 0;
-        page.drawText(line, {
+        writeText(page, line, {
           x: obj.x + dx,
           y: flipY(obj.y + ascent + i * lineHeight),
           size: obj.size,

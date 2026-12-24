@@ -19,6 +19,10 @@
     {
       "q": "Can I undo a change?",
       "a": "Yes, with the undo button or Ctrl+Z. Until you save, the original file is untouched."
+    },
+    {
+      "q": "Can I type emoji, Chinese, Arabic or other scripts?",
+      "a": "Yes. Anything missing from the site’s fonts is painted with the ones on your device, just as you see it on screen, so it looks the same in any reader. It can also be searched and copied."
     }
   ]
 }

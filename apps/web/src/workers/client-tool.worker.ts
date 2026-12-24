@@ -18,6 +18,7 @@ import {
   type Decoded,
   type DrawTarget,
   type FontKind,
+  type FontLoader,
   type FontStyle,
   type ImageCodec,
   type InFile,
@@ -28,6 +29,8 @@ import {
   type WasmName,
 } from "@conversor/client-tools";
 import { init } from "@embedpdf/pdfium";
+
+import { letterPainter } from "./letter-painter";
 
 type Pdfium = Awaited<ReturnType<typeof init>>;
 
@@ -74,6 +77,8 @@ async function loadFont(kind: FontKind, style: FontStyle = "regular"): Promise<U
   }
   return fontCache.get(file)!;
 }
+
+const fonts: FontLoader = Object.assign(loadFont, { painter: letterPainter() });
 
 // URL del WebAssembly con el resumen del contenido en el nombre (next.config.ts, scripts/wasm-assets.mjs).
 const WASM_URLS: Record<string, string> = JSON.parse(process.env.NEXT_PUBLIC_WASM_URLS ?? "{}");
@@ -389,7 +394,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest | { painted: number; b
           "anotar-pdf",
           [file],
           { guardar: "anotaciones", autor: options.autor, model: options.model },
-          { fonts: loadFont, passwords },
+          { fonts, passwords },
         );
         const xml = await exportXfdf(annotated.outputs[0]);
         self.postMessage({ id, type: "done", data: { xml } });
@@ -424,7 +429,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest | { painted: number; b
     return;
   }
   const env: ClientEnv = {
-    fonts: loadFont,
+    fonts,
     toPng,
     renderer,
     encoder: encodeRaster,
