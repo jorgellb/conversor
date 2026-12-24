@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import logging
 import zipfile
-from dataclasses import dataclass
 from pathlib import Path
 
 import pikepdf
@@ -121,27 +120,15 @@ def page_count(pdf_path: Path, max_pages: int) -> int:
     return total
 
 
-@dataclass
-class _CsvOptions:
-    tipos: bool = False
-    decimal: str = "auto"
-    encabezado: bool = False
-
-
 def readable(ctx: ToolContext, path: Path, ext: str) -> tuple[Path, str]:
     """LibreOffice lee un CSV o un TXT como UTF-8 con comas: perdía los acentos de Windows-1252, partía por la coma decimal
     y quitaba los ceros de los códigos postales (D-277). Se le da una hoja ya leída, con cada celda como texto."""
     if ext == "csv":
-        from openpyxl import Workbook
-
-        from tools.utils.datos import _fill_sheet, read_csv
+        from tools.office.tabla import printable_table
+        from tools.utils.datos import read_csv
 
         rows, _, _ = read_csv(ctx, path)
-        wb = Workbook(write_only=True)
-        _fill_sheet(wb.create_sheet(), rows, _CsvOptions())
-        out = ctx.work / f"{path.stem}-csv.xlsx"
-        wb.save(out)
-        return out, "xlsx"
+        return printable_table(rows, ctx.work / f"{path.stem}-csv.xlsx"), "xlsx"
     if ext == "txt":
         from tools.office.chromium_a_pdf import decode_text
 
@@ -151,11 +138,11 @@ def readable(ctx: ToolContext, path: Path, ext: str) -> tuple[Path, str]:
     return path, ext
 
 
-def prepared(ctx: ToolContext, path: Path, ext: str, fit_width: bool = True) -> tuple[Path, str]:
-    """El documento con los números en el idioma de la página y, si es un libro, con todas las columnas en el ancho
-    (tools/office/preparar.py). Un XLS pasa antes a XLSX con el LibreOffice del worker; si no se puede (con contraseña,
-    dañado), sigue como estaba y lo que tenga que decir lo dice Gotenberg."""
-    from tools.office.preparar import prepare_charts, prepare_xlsx
+def prepared(ctx: ToolContext, path: Path, ext: str, fit_width: bool = True, paged: bool = True) -> tuple[Path, str]:
+    """El documento con los números en el idioma de la página, con papel y, si es un libro, con todas las columnas en el
+    ancho y los títulos en cada página (tools/office/preparar.py). Un XLS pasa antes a XLSX con el LibreOffice del worker; si
+    no se puede (con contraseña, dañado), sigue como estaba y lo que tenga que decir lo dice Gotenberg."""
+    from tools.office.preparar import prepare_charts, prepare_rtf, prepare_xlsx
 
     if ext == "xls" and not zipfile.is_zipfile(path) and (fit_width or ctx.locale == "es"):
         from tools.office.hojas import libreoffice
@@ -165,7 +152,13 @@ def prepared(ctx: ToolContext, path: Path, ext: str, fit_width: bool = True) -> 
         except (ToolError, OSError) as exc:
             log.warning("XLS sin pasar a XLSX: %s", exc)
     if ext in ("xls", "xlsx") and zipfile.is_zipfile(path):
-        return prepare_xlsx(path, ctx.work / f"preparado-{path.stem}.xlsx", ctx.locale, fit_width), "xlsx"
+        return prepare_xlsx(path, ctx.work / f"preparado-{path.stem}.xlsx", ctx.locale, fit_width and paged, paged), "xlsx"
+    if ext == "ods" and zipfile.is_zipfile(path):
+        from tools.office.preparar_ods import prepare_ods
+
+        return prepare_ods(path, ctx.work / f"preparado-{path.stem}.ods", ctx.locale, fit_width and paged, paged), "ods"
+    if ext == "rtf":
+        return prepare_rtf(path, ctx.work / f"preparado-{path.stem}.rtf", ctx.locale), "rtf"
     if ext in ("docx", "pptx") and zipfile.is_zipfile(path):
         return prepare_charts(path, ctx.work / f"preparado-{path.stem}.{ext}", ctx.locale), ext
     return path, ext
@@ -180,7 +173,7 @@ def libreoffice_pdf(ctx: ToolContext, path: Path, ext: str, fields: dict[str, st
     if zipfile.is_zipfile(path):
         check_zip(path)
     path, ext = readable(ctx, path, ext)
-    path, ext = prepared(ctx, path, ext, fit_width and fields.get("singlePageSheets") != "true")
+    path, ext = prepared(ctx, path, ext, fit_width, paged=fields.get("singlePageSheets") != "true")
     upload_name = f"documento.{ext}"
     dst.write_bytes(gotenberg.libreoffice(ctx.settings.GOTENBERG_URL, path, upload_name, fields))
     if not keep_structure:

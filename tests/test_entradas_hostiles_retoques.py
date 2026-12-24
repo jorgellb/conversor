@@ -11,7 +11,7 @@ import pytest
 from billiard.exceptions import SoftTimeLimitExceeded
 
 from tools.numeros import parse_amount
-from tools.office import preparar
+from tools.office import preparar, preparar_ods
 
 SIZE = 200_000
 LIMIT = 1.5  # segundos de CPU; lo normal son centésimas
@@ -75,6 +75,42 @@ def test_sheets_in_linear_time(name):
     assert cpu(lambda: preparar.fit_sheet(SHEETS[name])) < LIMIT
 
 
+TITLES = {
+    "paneles": sheet(head=many("<pane ")), "vistas abiertas": sheet(head=many('<sheetView topLeftCell="A1">')), "filas sin número": sheet(cells=many("<row >")),
+    "filtros": sheet(tail=many("<autoFilter ")), "panel enorme": sheet(head=f'<sheetView/><pane state="frozen" ySplit="{"9" * 300}" xSplit="{"9" * 300}"/>'),
+}
+
+
+@pytest.mark.parametrize("name", TITLES)
+def test_titles_in_linear_time(name):
+    assert cpu(lambda: preparar.sheet_titles(TITLES[name], None)) < LIMIT
+    assert cpu(lambda: preparar._with_titles(many("<sheets>") + "</sheets>", {0: ("a", preparar.Titles((1, 1)))})) < LIMIT
+    assert cpu(lambda: preparar._with_page_size("<w:document>" + many("<w:sectPr>"))) < LIMIT
+
+
+def ods(head: str = "", rows: str = "<table:table-row/>", tail: str = "") -> str:
+    return f'<office:spreadsheet><table:table table:name="a">{head}{rows}</table:table>{tail}</office:spreadsheet>'
+
+
+ODS = {
+    "tablas sin cerrar": "<office:spreadsheet>" + many('<table:table table:name="a">'), "estilos sin cerrar": many('<style:style style:family="table">') + ods(),
+    "tablas": "<office:spreadsheet>" + many('<table:table table:name="a"><table:table-row/></table:table>'), "columnas": ods(many("<table:table-column/>")),
+    "columnas con espacios": ods("<table:table-column" + many(" ")), "celdas": ods(rows="<table:table-row>" + many("<table:table-cell>")),
+    "filas": ods(rows=many("<table:table-row>")), "dibujos": ods(tail=many('table:end-cell-address="')), "intervalos": ods(tail=many("<table:database-range ")),
+    "zonas": ods().replace('name="a"', f'name="a" table:print-ranges="{many(".A1:")}"'), "repetidas": ods(f'<table:table-column table:number-columns-repeated="{"9" * 40}"/>'),
+}
+
+
+@pytest.mark.parametrize("name", ODS)
+def test_ods_in_linear_time(name):
+    styles = "<office:styles>" + many('<style:page-layout style:name="a">') + many("<number:date-style ")
+    settings = many('<config:config-item-map-entry config:name="a">')
+    assert cpu(lambda: preparar_ods.fit_pages(ODS[name], styles, settings, True)) < LIMIT
+    assert cpu(lambda: preparar_ods.localize(styles, ("es", "ES"))) < LIMIT
+    assert cpu(lambda: preparar_ods.language(many('<style:default-style style:family="table-cell"'), "es")) < LIMIT
+    assert cpu(lambda: preparar_ods._general("<office:styles>" + many("<style:style "), ("es", "ES"))) < LIMIT
+
+
 @pytest.mark.parametrize("drawing", ["<oneCellAnchor><col>1<", "<oneCellAnchor", "<oneCellAnchor>", "<to>  ", "<oneCellAnchor><col>1</col><ext a='1' ",
                                      '<xdr:oneCellAnchor><xdr:col>7</xdr:col><xdr:ext cx="99"/></xdr:oneCellAnchor>'])
 def test_drawings_in_linear_time(drawing):
@@ -98,7 +134,7 @@ def test_a_drawing_shared_by_many_sheets_is_read_once(tmp_path, monkeypatch):
     monkeypatch.setattr(preparar, "_anchors", lambda xml: read.append(1) or real(xml))
     out = preparar.prepare_xlsx(tmp_path / "a.xlsx", tmp_path / "b.xlsx", "es", True)
     with zipfile.ZipFile(out) as zf:
-        assert len(read) == 1 and all(b'fitToWidth="2"' in zf.read(f"xl/worksheets/s{n}.xml") for n in range(9))
+        assert len(read) == 1 and all(b'fitToWidth="3"' in zf.read(f"xl/worksheets/s{n}.xml") for n in range(9))
 
 
 # --- Textos largos de un PDF ---

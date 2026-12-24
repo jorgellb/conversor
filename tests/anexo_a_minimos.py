@@ -281,7 +281,7 @@ MINIMOS: dict[str, dict[str, Opt]] = {
     # --- A.8 Convertir a PDF ---
     "convertir-a-pdf": OFFICE_A_PDF,
     **{slug: WORD_A_PDF for slug in ("word-a-pdf", "odt-a-pdf", "rtf-a-pdf")},
-    "excel-a-pdf": EXCEL_A_PDF, "ods-a-pdf": SHEET_A_PDF,
+    "excel-a-pdf": EXCEL_A_PDF, "ods-a-pdf": EXCEL_A_PDF,
     **{slug: SLIDE_A_PDF for slug in ("ppt-a-pdf", "odp-a-pdf")},
     **{slug: DRAW_A_PDF for slug in ("odg-a-pdf", "publisher-a-pdf", "pub-a-pdf")},
     "csv-a-pdf": {"formato": E("pdf", "pdf", "pdfa", "pdfua"), "paginas": D("todas"), "hoja_una_pagina": D(False), "ajustar_ancho": D(True)},

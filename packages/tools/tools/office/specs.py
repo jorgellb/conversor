@@ -37,7 +37,7 @@ class SheetOptions(DrawOptions):
 
 
 class ExcelOptions(SheetOptions):
-    """Lo que se le hace al libro antes de convertirlo (preparar.py), solo con XLS y XLSX."""
+    """Lo que se le hace al libro antes de convertirlo (preparar.py y preparar_ods.py), solo con XLS, XLSX y ODS."""
     ajustar_ancho: bool = opt(True, "Que quepan todas las columnas en el ancho de la página", "Fit all columns to the page width", advanced=True,
                               show_if={"hoja_una_pagina": (False,)})
 
@@ -283,7 +283,7 @@ SPECS: list[ToolSpec] = [
     office("odt-a-pdf", "odt-to-pdf", "ODT a PDF", "ODT to PDF", ("odt",),
            "Convierte documentos de OpenDocument Texto a PDF.", "Convert OpenDocument Text files to PDF.", options=WordOptions, related=("word-a-pdf",)),
     office("ods-a-pdf", "ods-to-pdf", "ODS a PDF", "ODS to PDF", ("ods",),
-           "Convierte hojas de cálculo ODS a PDF.", "Convert ODS spreadsheets to PDF.", options=SheetOptions, related=("excel-a-pdf",)),
+           "Convierte hojas de cálculo ODS a PDF.", "Convert ODS spreadsheets to PDF.", options=ExcelOptions, related=("excel-a-pdf",)),
     office("odp-a-pdf", "odp-to-pdf", "ODP a PDF", "ODP to PDF", ("odp",),
            "Convierte presentaciones ODP a PDF.", "Convert ODP presentations to PDF.", options=SlideOptions, related=("ppt-a-pdf",)),
     office("odg-a-pdf", "odg-to-pdf", "ODG a PDF", "ODG to PDF", ("odg",),
