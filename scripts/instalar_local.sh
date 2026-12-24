@@ -25,7 +25,7 @@ echo "==> Motores de las herramientas (los mismos que instala la CI)"
 apt-get install -y --no-install-recommends \
   libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui libreoffice-draw-nogui \
   softhsm2 calibre openscad libassimp5 pst-utils gdal-bin \
-  fluidsynth fluid-soundfont-gm musescore3 espeak-ng fonts-liberation2 fonts-dejavu \
+  fluidsynth fluid-soundfont-gm musescore3 espeak-ng fonts-liberation2 fonts-dejavu fonts-wqy-microhei \
   tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng tesseract-ocr-osd ffmpeg \
   djvulibre-bin libheif-examples poppler-utils libtiff-tools qpdf restic default-jre-headless
 

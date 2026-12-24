@@ -632,6 +632,12 @@
    "b64": "TVRoZAAAAAYAAAABAeBNVHJrAAAABAD/LwA="
   },
   {
+   "id": "midi-de-windows",
+   "declared": "rmi",
+   "expected": "mid",
+   "b64": "UklGRiQAAABSTUlEZGF0YRoAAABNVGhkAAAABgAAAAEB4E1UcmsAAAAEAP8vAA=="
+  },
+  {
    "id": "musicxml",
    "declared": "musicxml",
    "expected": "musicxml",

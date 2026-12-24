@@ -89,7 +89,7 @@ MIME = {
 }
 
 EXT_ALIASES = {"jpeg": "jpg", "tif": "tiff", "htm": "html", "markdown": "md", "oga": "ogg", "aif": "aiff", "ssa": "ass", "yml": "yaml",
-               "tgz": "gz", "tbz2": "bz2", "tbz": "bz2", "txz": "xz", "vcard": "vcf", "ical": "ics", "ifb": "ics", "dio": "drawio", "latex": "tex", "midi": "mid", "kar": "mid", "mermaid": "mmd",
+               "tgz": "gz", "tbz2": "bz2", "tbz": "bz2", "txz": "xz", "vcard": "vcf", "ical": "ics", "ifb": "ics", "dio": "drawio", "latex": "tex", "midi": "mid", "kar": "mid", "rmi": "mid", "mermaid": "mmd",
                "gco": "gcode", "g": "gcode"}  # D-258: .gco y .g son G-code
 
 
@@ -287,6 +287,8 @@ def detect(path: Path, declared_ext: str = "") -> Detected | None:
         return Detected("wav", "audio")
     if head[:4] == b"RIFF" and head[8:12] == b"AVI ":
         return Detected("avi", "video")
+    if head[:4] == b"RIFF" and head[8:12] == b"RMID":  # el MIDI de Windows (.rmi), a menudo con el nombre .mid
+        return Detected("mid", "audio")
     if head[:2] == b"BM" and len(head) > 26:
         return Detected("bmp", "image")
     if head[:4] in (b"II*\x00", b"MM\x00*"):

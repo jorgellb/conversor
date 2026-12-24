@@ -74,28 +74,28 @@ def _header(fmt: int, ntracks: int, division: int) -> bytes:
 
 
 def test_midi_unplayable_or_cut_files_are_rejected():
-    from tools.av.midi import duration
+    from tools.av.midi import load
 
     body = midi(SCALE)[14:]
     with pytest.raises(ToolError) as err:
-        duration(_header(0, 1, 0) + body)
+        load(_header(0, 1, 0) + body)
     assert err.value.code == "CORRUPT_FILE"
-    for header in (_header(2, 1, 480), _header(0, 1, 0xE728)):  # formato 2 y SMPTE de 25 fps
-        with pytest.raises(ToolError) as err:
-            duration(header + body)
-        assert err.value.detail == "midi_unsupported"
-    assert duration(_header(2, 1, 480) + body, playable=False) == pytest.approx(3.0)
     with pytest.raises(ToolError) as err:
-        duration(_header(0, 1, 480) + b"MTrk\x00")
+        load(_header(2, 2, 480) + body + body)  # formato 2: dos piezas distintas
+    assert err.value.detail == "midi_unsupported"
+    assert load(_header(2, 1, 480) + body).seconds() == pytest.approx(3.0)  # con una sola, es un formato 0
+    assert load(_header(0, 1, 0xE728) + body).seconds() == pytest.approx(2.88)  # SMPTE: 25 fps de 40 ticks, sin tempo
+    with pytest.raises(ToolError) as err:
+        load(_header(0, 1, 480) + b"MTrk\x00")
     assert err.value.code == "CORRUPT_FILE"
 
 
 @pytest.mark.skipif(not Path(get_settings().FLUIDSYNTH_BIN).is_file(), reason="sin FluidSynth")
 def test_fluidsynth_output_is_bounded_by_parsed_duration(make_ctx, tmp_path, monkeypatch):
     """Aunque el lector se equivoque, el WAV no pasa de lo que dice (más la cola y un margen)."""
-    from tools.av import midi as mod
+    from tools.av.midifile import Song
 
-    monkeypatch.setattr(mod, "duration", lambda data, playable=True: 1.0)  # el lector «cree» que dura 1 s
+    monkeypatch.setattr(Song, "seconds", lambda self: 1.0)  # el lector «cree» que dura 1 s
     src = tmp_path / "largo.mid"
     src.write_bytes(midi([(60, 3000)]))  # 25 min de verdad: unos 260 MB de WAV, por encima del tope de 128 MB
     with pytest.raises(ToolError) as err:
@@ -122,14 +122,15 @@ def test_mxl_checks_the_rootfile_not_a_decoy(tmp_path):
     evil = '<?xml version="1.0"?><!DOCTYPE s [<!ENTITY x "EXPANDIDO">]><score-partwise><work><work-title>&x;</work-title></work></score-partwise>'
     path = _mxl(tmp_path, {"META-INF/container.xml": container, "a_decoy.xml": MUSICXML, "real.xml": evil})
     with pytest.raises(ToolError) as err:
-        _checked(Inp(path))
+        _checked(Inp(path), tmp_path / "salida.musicxml")
     assert err.value.detail == "xml_entities"
     missing = _mxl(tmp_path, {"META-INF/container.xml": container, "otra.xml": MUSICXML}, "m.mxl")
     with pytest.raises(ToolError) as err:
-        _checked(Inp(missing))
+        _checked(Inp(missing), tmp_path / "salida.musicxml")
     assert err.value.code == "CORRUPT_FILE"
     ok = _mxl(tmp_path, {"META-INF/container.xml": container, "real.xml": MUSICXML}, "ok.mxl")
-    assert _checked(Inp(ok)) == "mxl"
+    _checked(Inp(ok), tmp_path / "salida.musicxml")
+    assert "Canción de prueba" in (tmp_path / "salida.musicxml").read_text(encoding="utf-8")
 
 
 def test_mxl_uncompressed_cap(tmp_path):
@@ -146,7 +147,7 @@ def test_mxl_uncompressed_cap(tmp_path):
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("score.xml", big)
     with pytest.raises(ToolError) as err:
-        _checked(Inp(path))
+        _checked(Inp(path), tmp_path / "salida.musicxml")
     assert err.value.code == "LIMIT_EXCEEDED"
 
 
