@@ -39,6 +39,7 @@ jobs:
               - 'infra/**'
               - 'scripts/test_en_imagen.sh'
               - 'tests/en_imagen.py'
+              - 'tests/conftest.py'
             smokescreen:
               - 'infra/smokescreen/Dockerfile'
             gotenberg:

@@ -274,6 +274,8 @@ export function detectHead(head: Uint8Array, declaredExt = ""): Detected | null 
   if (startsWith(head, "BM") && head.length > 26) return { ext: "bmp", family: "image" };
   if (startsWith(head, [0x49, 0x49, 0x2a, 0x00]) || startsWith(head, [0x4d, 0x4d, 0x00, 0x2a]))
     return { ext: rawKind(head, declared) ?? "tiff", family: "image" };
+  if (startsWith(head, [0x49, 0x49, 0x2b, 0, 8, 0, 0, 0]) || startsWith(head, [0x4d, 0x4d, 0, 0x2b, 0, 8, 0, 0]))
+    return { ext: "tiff", family: "image" }; // BigTIFF (D-418)
   if (startsWith(head, "8BPS") && head[4] === 0 && (head[5] === 1 || head[5] === 2))
     return { ext: head[5] === 1 ? "psd" : "psb", family: "image" };
   const ftyp = ftypKind(head);

@@ -293,6 +293,8 @@ def detect(path: Path, declared_ext: str = "") -> Detected | None:
         return Detected("bmp", "image")
     if head[:4] in (b"II*\x00", b"MM\x00*"):
         return Detected(_raw_kind(head, declared) or "tiff", "image")
+    if head[:8] in (b"II+\0\x08\0\0\0", b"MM\0+\0\x08\0\0"):  # BigTIFF (D-418)
+        return Detected("tiff", "image")
     if head[:4] == b"8BPS" and head[4:6] in (b"\x00\x01", b"\x00\x02"):
         return Detected("psd" if head[5] == 1 else "psb", "image")
     kind = _ftyp_kind(head)

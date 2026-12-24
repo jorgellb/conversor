@@ -442,8 +442,10 @@ def _picture(data: bytes) -> tuple[bytes, str, str] | None:
 
         from PIL import Image
 
+        from tools.tiff import mended
+
         try:
-            with Image.open(BytesIO(data)) as im:
+            with Image.open(BytesIO(mended(data, 40_000_000) or data)) as im:
                 out = BytesIO()
                 im.convert("RGBA" if "A" in im.getbands() else "RGB").save(out, "PNG")
                 return out.getvalue(), "png", "image/png"

@@ -4,7 +4,9 @@ from __future__ import annotations
 from contextlib import contextmanager
 
 import hashlib
+import io
 import mimetypes
+import mmap
 import os
 import re
 import resource
@@ -203,7 +205,9 @@ def _whole_tiff(src) -> bool:
     try:
         with open(src, "rb") as f:
             head = f.read(8)
-            if head[:4] not in (b"II*\x00", b"MM\x00*"):
+            if head[:4] in (b"II+\0", b"MM\0+"):  # BigTIFF
+                head += f.read(8)
+            elif head[:4] not in (b"II*\0", b"MM\0*"):
                 return False
             tags = TiffImagePlugin.ImageFileDirectory_v2(head)
             f.seek(tags.next)
@@ -213,6 +217,20 @@ def _whole_tiff(src) -> bool:
         return False
 
 
+def mended_tiff(src, max_pixels: int) -> io.BytesIO | None:
+    """Un TIFF con las etiquetas mal escritas o con muestras que Pillow no conoce, ya arreglado (D-418)."""
+    if not isinstance(src, (str, Path)):
+        return None
+    with open(src, "rb") as f:
+        if f.read(4) not in (b"II*\0", b"MM\0*", b"II+\0", b"MM\0+"):
+            return None
+        from tools.tiff import mended
+
+        with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
+            fixed = mended(data, max_pixels)
+    return io.BytesIO(fixed) if fixed else None
+
+
 @contextmanager
 def open_image(src, max_pixels: int):
     """Abre una imagen sin descomprimirla y corta las bombas de píxeles (12.3)."""
@@ -220,7 +238,7 @@ def open_image(src, max_pixels: int):
 
     _teach_tiff()
     try:
-        img = Image.open(src)
+        img = Image.open(mended_tiff(src, max_pixels) or src)
     except Image.DecompressionBombError as exc:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, bomb_detail(exc, max_pixels)) from exc
     except (UnidentifiedImageError, OSError, SyntaxError, TypeError, ValueError) as exc:  # cabeceras sin medidas o imposibles

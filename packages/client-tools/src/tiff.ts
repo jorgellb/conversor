@@ -8,6 +8,7 @@ import { ToolError } from "./common";
 import { asImage, colourSpace, usefulProfile } from "./incrustar";
 import { checkPixels, orient, rgba, type Rgba } from "./rasters";
 import type { PdfRenderer } from "./render";
+import { checkStrips, mendTags, oldJpeg, soundTiff } from "./tiff-arreglos";
 
 // UTIF pide los JPEG de dentro siempre en RGB: los grises y los CMYK ocupaban otro sitio que el que esperaba.
 interface JpegDecoder {
@@ -30,8 +31,8 @@ export interface TiffPages {
   pages: IFD[];
 }
 
-export function tiffPages(bytes: Uint8Array): TiffPages {
-  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+export function tiffPages(source: Uint8Array): TiffPages {
+  const { buffer } = soundTiff(source);
   let ifds: IFD[];
   try {
     ifds = UTIF.decode(buffer);
@@ -41,6 +42,9 @@ export function tiffPages(bytes: Uint8Array): TiffPages {
   // Fuera las miniaturas y versiones reducidas (NewSubfileType con el bit 0).
   const pages = ifds.filter((ifd) => !(num(ifd, 254) & 1) && num(ifd, 256) > 0 && num(ifd, 257) > 0);
   if (!pages.length) throw new ToolError("CORRUPT_FILE", "TIFF");
+  // Los datos acaban donde acababa el archivo: detrás van los índices nuevos.
+  for (const page of pages) mendTags(page, source.length);
+  for (const page of pages) Object.assign(page, { dataEnd: source.length });
   return { buffer, pages };
 }
 
@@ -68,21 +72,100 @@ function spread(raw: Uint8Array, width: number, height: number, bits: number, co
     return out;
   }
   const line = Math.ceil((perLine * bits) / 8);
-  const max = (1 << bits) - 1;
+  const max = 2 ** bits - 1;
   for (let y = 0; y < height; y += 1)
     for (let x = 0; x < perLine; x += 1) {
       const bit = x * bits;
-      out[y * perLine + x] = (((raw[y * line + (bit >> 3)] >> (8 - bits - (bit & 7))) & max) * 255) / max;
+      const at = y * line + (bit >> 3);
+      const window = (raw[at] << 16) | (raw[at + 1] << 8) | raw[at + 2]; // hasta 16 bits, empiece donde empiece
+      out[y * perLine + x] = Math.round((((window >> (24 - bits - (bit & 7))) & max) * 255) / max);
     }
   return out;
 }
 
-/** Las muestras de la página, ya descomprimidas, o nada si es un caso que resuelve UTIF (paleta, decimales, YCbCr, RAW). */
+const [UNSIGNED, SIGNED, FLOAT, UNKNOWN] = [1, 2, 3, 4];
+
+/** Lee un número de más de 8 bits. UTIF ya deja los de 16 con el byte bajo primero; los demás van como en el archivo. */
+function reader(raw: Uint8Array, bits: number, format: number, little: boolean): (i: number) => number {
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  const size = bits / 8;
+  const low = little || bits === 16;
+  if (format === FLOAT && bits === 32) return (i) => view.getFloat32(i * 4, low);
+  if (format === FLOAT && bits === 64) return (i) => view.getFloat64(i * 8, low);
+  const whole = (i: number) => {
+    let v = 0;
+    for (let k = 0; k < size; k += 1) v = v * 256 + raw[i * size + (low ? size - 1 - k : k)];
+    return v;
+  };
+  if (format === FLOAT) {
+    // 16 bits (OpenEXR, cámaras) y 24 (Photoshop): signo, exponente y mantisa.
+    const [fraction, bias, top] = bits === 16 ? [1024, 15, 31] : [65536, 63, 127];
+    return (i) => {
+      const v = whole(i);
+      const sign = v >= 2 ** (bits - 1) ? -1 : 1;
+      const exponent = Math.floor(v / fraction) & top;
+      const rest = v % fraction;
+      if (exponent === top) return rest ? NaN : sign * Infinity;
+      return sign * (exponent ? 2 ** (exponent - bias) * (1 + rest / fraction) : 2 ** (1 - bias) * (rest / fraction));
+    };
+  }
+  return format === SIGNED ? (i) => (whole(i) >= 2 ** (bits - 1) ? whole(i) - 2 ** bits : whole(i)) : whole;
+}
+
+/**
+ * Decimales y enteros de medir (mapas de alturas, cámaras científicas, Photoshop en 32 bits) a 8 bits, como en el servidor:
+ * de 0 a 1 o de 0 a 255 van tal cual; los demás, de su mínimo a su máximo. Donde no hay dato, blanco.
+ */
+function measured(planes: Uint8Array[], ifd: IFD, channels: number, little: boolean): Uint8Array {
+  const [count, perPixel] = [num(ifd, 256) * num(ifd, 257), num(ifd, 277, 1)];
+  const [bits, format] = [num(ifd, 258, 1), num(ifd, 339, 1)];
+  const reads = planes.map((plane) => reader(plane, bits, format, little));
+  const at =
+    planes.length > 1 ? (i: number, k: number) => reads[k](i) : (i: number, k: number) => reads[0](i * perPixel + k);
+  const missing = Number.parseFloat(String(ifd.t42113 ?? "")); // GDAL
+  const valid = (v: number) =>
+    Number.isFinite(v) && !(v === missing || Math.abs(v - missing) <= Math.abs(missing) * 1e-6);
+  let [low, high] = [Infinity, -Infinity];
+  for (let i = 0; i < count; i += 1)
+    for (let k = 0; k < channels; k += 1) {
+      const v = at(i, k);
+      if (!valid(v)) continue;
+      if (v < low) low = v;
+      if (v > high) high = v;
+    }
+  let scale = high > low ? 255 / (high - low) : 1;
+  if (low >= 0 && high <= 1 && format === FLOAT) [low, scale] = [0, 255];
+  else if (low >= 0 && high <= 255) [low, scale] = [0, 1];
+  else if (low >= 0 && high <= 65535 && format !== FLOAT && bits > 16) [low, scale] = [0, 1 / 257];
+  const full = format === FLOAT ? 1 : 2 ** (format === SIGNED ? bits - 1 : bits) - 1;
+  const out = new Uint8Array(count * perPixel);
+  for (let i = 0; i < count; i += 1)
+    for (let k = 0; k < perPixel; k += 1) {
+      const v = at(i, k);
+      const shown = k < channels ? (valid(v) ? (v - low) * scale : 255) : (v / full) * 255;
+      out[i * perPixel + k] = Math.max(0, Math.min(255, Math.round(shown)));
+    }
+  return out;
+}
+
+/** Las muestras de la página, ya descomprimidas, o nada si es un caso que resuelve UTIF (paleta, YCbCr, RAW). */
 function samplesOf(buffer: ArrayBuffer, ifd: IFD): Samples | null {
   const [width, height, bits, perPixel] = [num(ifd, 256), num(ifd, 257), num(ifd, 258, 1), num(ifd, 277, 1)];
-  const ready = [1, 2, 4, 8, 16].includes(bits) && list(ifd, 258).every((b) => b === bits) && num(ifd, 339, 1) === 1;
-  let all: Uint8Array;
-  if (num(ifd, 284, 1) === 2 && perPixel > 1 && ready) {
+  const [compression, format] = [num(ifd, 259, 1), num(ifd, 339, 1)];
+  const same = list(ifd, 258).every((b) => b === bits);
+  const plain = same && bits <= 16 && (format === UNSIGNED || format === UNKNOWN);
+  const measure =
+    same &&
+    compression !== 7 &&
+    ((format === FLOAT && [16, 24, 32, 64].includes(bits)) ||
+      (format === SIGNED && [16, 32].includes(bits)) ||
+      (format === UNSIGNED && [24, 32].includes(bits)));
+  const known = CHANNELS[num(ifd, 262, 1)] !== undefined;
+  // UTIF solo deshace las diferencias entre bytes enteros.
+  if (known && num(ifd, 317, 1) !== 1 && bits % 8) throw new ToolError("UNSUPPORTED_FORMAT", "TIFF");
+  const raw: Uint8Array[] = [];
+  let all: Uint8Array | null = null;
+  if (num(ifd, 284, 1) === 2 && perPixel > 1 && known && (plain || measure)) {
     // Un plano por canal: se descomprimen como páginas de gris y se intercalan.
     const parts = (tag: number, k: number) => {
       const values = list(ifd, tag);
@@ -94,17 +177,25 @@ function samplesOf(buffer: ArrayBuffer, ifd: IFD): Samples | null {
       const plane = { ...ifd, t258: [bits], t262: [1], t277: [1], t284: [1] } as IFD;
       for (const tag of [273, 279, 324, 325]) if (ifd[`t${tag}`]) plane[`t${tag}`] = parts(tag, k);
       UTIF.decodeImage(buffer, plane);
+      raw.push(plane.data);
+      if (measure) continue;
       const one = spread(plane.data, width, height, bits, 1);
       for (let i = 0; i < one.length; i += 1) all[i * perPixel + k] = one[i];
     }
   } else {
-    UTIF.decodeImage(buffer, ifd);
-    if (!ready) return null;
-    all = spread(ifd.data, width, height, bits, perPixel);
+    const old = oldJpeg(new Uint8Array(buffer), ifd);
+    if (old) Object.assign(ifd, { data: old, width, height, ...(perPixel === 3 && { t262: [2] }) });
+    else UTIF.decodeImage(buffer, ifd);
+    if (!plain && !measure) return null;
+    raw.push(ifd.data);
+    if (plain) all = spread(ifd.data, width, height, bits, perPixel);
   }
   const photometric = num(ifd, 262, 1); // después de descomprimir: un JPEG en YCbCr ya es RGB
   const channels = CHANNELS[photometric];
   if (!channels || perPixel < channels || (photometric === CMYK && num(ifd, 332, 1) !== 1)) return null;
+  const little = new Uint8Array(buffer, 0, 1)[0] === 0x49;
+  if (measure) all = measured(raw, ifd, channels, little);
+  if (!all) return null;
 
   let alpha: Uint8Array | null = null;
   let premultiplied = false;
@@ -122,7 +213,7 @@ function samplesOf(buffer: ArrayBuffer, ifd: IFD): Samples | null {
       if (alpha) alpha[i] = all[i * perPixel + channels + which];
     }
     if (!extras.length && alpha!.every((a) => a === 0)) alpha = null; // sin decir qué es y todo a cero: relleno
-  } else if (photometric === WHITE_IS_ZERO && data === ifd.data) data = data.slice();
+  } else if (photometric === WHITE_IS_ZERO && data.buffer === ifd.data?.buffer) data = data.slice();
   if (photometric === WHITE_IS_ZERO) for (let i = 0; i < data.length; i += 1) data[i] = 255 - data[i];
   if (alpha && premultiplied)
     for (let i = 0; i < data.length; i += 1) {
@@ -228,6 +319,13 @@ async function managed(s: Samples, icc: Uint8Array | null, renderer: PdfRenderer
   }
 }
 
+/** Un JPEG sin pérdida (radiografías, cámaras) no está dañado: es que no se sabe leer. Lo dice la marca de su cabecera. */
+function losslessJpeg(buffer: ArrayBuffer, ifd: IFD): boolean {
+  const from = num(ifd, 273) || num(ifd, 324);
+  const head = new Uint8Array(buffer, from, Math.min(4096, buffer.byteLength - from));
+  return num(ifd, 259) === 7 && head.some((v, i) => v === 0xff && head[i + 1] === 0xc3);
+}
+
 /** Una página en RGBA, con sus colores y derecha. */
 export async function tiffPage(
   buffer: ArrayBuffer,
@@ -236,9 +334,12 @@ export async function tiffPage(
   maxPixels?: number,
 ): Promise<Rgba> {
   checkPixels(num(ifd, 256), num(ifd, 257), maxPixels);
-  if (!COMPRESSIONS.has(num(ifd, 259, 1))) throw new ToolError("UNSUPPORTED_FORMAT", "TIFF");
+  // LogL y YCbCr en planos sueltos daban una imagen en blanco o con otros colores.
+  const strange = num(ifd, 262) === 32844 || (num(ifd, 262) === 6 && num(ifd, 284, 1) === 2);
+  if (strange || !COMPRESSIONS.has(num(ifd, 259, 1))) throw new ToolError("UNSUPPORTED_FORMAT", "TIFF");
   let s: Samples | null;
   let out: Rgba;
+  checkStrips(ifd, Number(ifd.dataEnd ?? buffer.byteLength));
   try {
     s = samplesOf(buffer, ifd);
     if (s) out = rgba(s.width, s.height);
@@ -246,8 +347,9 @@ export async function tiffPage(
       const px = UTIF.toRGBA8(ifd);
       out = rgba(ifd.width, ifd.height, new Uint8ClampedArray(px.buffer, px.byteOffset, px.byteLength));
     }
-  } catch {
-    throw new ToolError("CORRUPT_FILE", "TIFF");
+  } catch (e) {
+    if (e instanceof ToolError) throw e;
+    throw new ToolError(losslessJpeg(buffer, ifd) ? "UNSUPPORTED_FORMAT" : "CORRUPT_FILE", "TIFF");
   }
   if (s) {
     const { data, channels, photometric, alpha } = s;

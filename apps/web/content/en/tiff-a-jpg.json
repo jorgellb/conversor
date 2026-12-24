@@ -14,7 +14,7 @@
     },
     {
       "q": "Does it work with print TIFFs, in CMYK?",
-      "a": "Yes. Colours are worked out with the profile stored in the file or, if there is none, with a usual print profile, and the JPG comes out in RGB so it looks right on any screen. 16-bit files, Lab files and other profiles such as Adobe RGB work too."
+      "a": "Yes. Colours are worked out with the profile stored in the file or, if there is none, with a usual print profile, and the JPG comes out in RGB so it looks right on any screen. Files with 10 to 32 bits per channel, BigTIFF plans and maps, Lab files and other profiles such as Adobe RGB work too."
     },
     {
       "q": "Can I put all the pages in a single file?",

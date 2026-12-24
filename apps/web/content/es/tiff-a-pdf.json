@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "¿Se pierde calidad al convertir?",
-      "a": "No. Los TIFF con compresión G4 o JPEG se copian sin recomprimir, y el resto se guarda con compresión sin pérdida. Solo los de 16 bits por canal pasan a 8, que es lo que enseña una pantalla y lo que usa una impresora."
+      "a": "No. Los TIFF con compresión G4 o JPEG se copian sin recomprimir, y el resto se guarda con compresión sin pérdida. Solo los de más de 8 bits por canal (10, 12, 16 o 32) pasan a 8, que es lo que enseña una pantalla y lo que usa una impresora."
     },
     {
       "q": "¿Qué pasa con un TIFF de muchas páginas?",

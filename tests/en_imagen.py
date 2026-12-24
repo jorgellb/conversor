@@ -68,8 +68,12 @@ def _missing_test_library(call) -> bool:
 
 
 def pytest_configure(config):
+    import tools.base
     from core import registry
 
+    for module in (registry, tools.base):
+        if not str(module.__file__).startswith(CODE):
+            pytest.exit(f"{module.__name__} no sale de la imagen, sino de {module.__file__}: no se está probando lo que se despliega", returncode=3)
     _keep_test_libraries_from_tools()
 
     original = registry.load_impl

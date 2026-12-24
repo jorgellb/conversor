@@ -14,7 +14,7 @@
     },
     {
       "q": "¿Sirve para los TIFF de imprenta, en CMYK?",
-      "a": "Sí. Los colores se calculan con el perfil que lleva el archivo o, si no lleva ninguno, con uno habitual de imprenta, y el JPG sale en RGB para que se vea bien en cualquier pantalla. También admite los de 16 bits, en Lab y con otros perfiles, como Adobe RGB."
+      "a": "Sí. Los colores se calculan con el perfil que lleva el archivo o, si no lleva ninguno, con uno habitual de imprenta, y el JPG sale en RGB para que se vea bien en cualquier pantalla. También admite los de 10 a 32 bits por canal, los BigTIFF de planos y mapas, en Lab y con otros perfiles, como Adobe RGB."
     },
     {
       "q": "¿Puedo juntar todas las páginas en un solo archivo?",

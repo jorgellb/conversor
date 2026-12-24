@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from core.errors import ErrorCode, ToolError
-from tools.base import bomb_detail
+from tools.base import bomb_detail, mended_tiff
 from tools.mesh.formats import Model, Part
 
 PX_MM = 25.4 / 96  # un píxel de SVG (CSS) en milímetros
@@ -363,23 +363,41 @@ def from_dxf(path: Path, options: dict, locale: str, notes: list[str], name: str
 
 # ——— Imágenes: logo (un nivel) e imagen (varios niveles) ———
 
+MEASURES = ("I;16", "I;16B", "I;16L", "I", "F")
+
+
 def _open_gray(path: Path, max_side: int = 1600, precise: bool = False):
-    from PIL import Image, ImageOps
+    from PIL import Image, ImageOps, UnidentifiedImageError
 
     Image.MAX_IMAGE_PIXELS = 100_000_000
     try:
-        img = Image.open(path)
+        try:
+            img = Image.open(path)
+        except UnidentifiedImageError:
+            img = None
+        # Las alturas se leen con toda su precisión; lo demás, con los TIFF raros ya arreglados (D-418).
+        if img is None or img.mode not in MEASURES:
+            img = Image.open(mended_tiff(path, Image.MAX_IMAGE_PIXELS) or path)
         img.draft("L", (max_side, max_side))
+        gaps = getattr(img, "tag_v2", {}).get(42113, "")
         img = ImageOps.exif_transpose(img)
     except Image.DecompressionBombError as exc:  # medidas enormes en la cabecera: es un límite, no un archivo roto (D-351)
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, bomb_detail(exc, 2 * Image.MAX_IMAGE_PIXELS)) from exc
     except Exception as exc:  # noqa: BLE001
         raise ToolError(ErrorCode.CORRUPT_FILE, "Imagen no válida") from exc
-    if img.mode in ("I;16", "I;16B", "I;16L", "I", "F"):
+    if img.mode in MEASURES:
         # 16 bits o coma flotante (mapas de alturas de terreno): se reparten en 0-255 por su rango real, no se recortan
         # a 255 como haría convert("L") (D-258). En modo F para no perder precisión al reducir.
-        arr = np.asarray(img, dtype=np.float64)
-        lo, hi = float(arr.min()), float(arr.max())
+        # Los huecos del mapa (el valor «sin dato» de GDAL, a menudo -9999) quedan al nivel más bajo: contados como alturas,
+        # aplastaban el relieve entero (D-418).
+        arr = np.array(img, dtype=np.float64)
+        known = np.isfinite(arr)
+        try:
+            known &= ~np.isclose(arr, float(str(gaps).strip("\0 ")), rtol=1e-6, atol=0)
+        except ValueError:
+            pass
+        lo, hi = (float(arr[known].min()), float(arr[known].max())) if known.any() else (0.0, 0.0)
+        arr[~known] = lo
         img = Image.fromarray(((arr - lo) / (hi - lo or 1.0) * 255.0).astype(np.float32), mode="F")
         img.thumbnail((max_side, max_side))
         return img if precise else img.convert("L")

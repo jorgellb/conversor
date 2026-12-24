@@ -83,6 +83,8 @@ def screen(img, cmyk_profile: str = ""):
         out = _to_srgb(out, icc) or _to_srgb(out, _default_cmyk(cmyk_profile)) or out.convert("RGB")
     elif out.mode == "LAB":
         out = _to_srgb(out, None, lab=True) or out.convert("L")
+    elif out.mode == "La":  # gris premultiplicado: Pillow solo sabe pasarlo a gris con transparencia
+        out = out.convert("LA")
     elif out.mode not in PLAIN:
         out = out.convert("RGBA" if "A" in out.getbands() or "a" in out.getbands() else "RGB")
     elif icc and out.mode != "1":

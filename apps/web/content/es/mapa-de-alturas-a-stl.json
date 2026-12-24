@@ -4,7 +4,7 @@
   "intro": [
     "Mapa de alturas a STL convierte una imagen en escala de grises en un relieve 3D en el que cada píxel es una altura: lo blanco sube y lo negro se queda en la base. Sirve para maquetas de terreno a partir de modelos de elevación, texturas, placas con relieve y moldes.",
     "Elige el ancho en milímetros, la altura máxima del relieve y el grosor de la base. La resolución fija cuántos píxeles por milímetro se usan; con imágenes grandes, se reduce lo necesario para no pasar del límite de triángulos de tu plan. En «Opciones adicionales» puedes invertirlo para que suba lo oscuro y pedir 3MF u OBJ en lugar de STL.",
-    "El resultado es un sólido cerrado con la base plana, listo para imprimir. Los modelos de elevación del IGN o de otros servicios suelen exportarse como imagen de 16 bits: se admiten tal cual, y su rango real de valores se reparte entre la base y la altura máxima, así que no hace falta pasarlos antes a 8 bits.",
+    "El resultado es un sólido cerrado con la base plana, listo para imprimir. Los modelos de elevación del IGN o de otros servicios suelen exportarse como imagen de 16 bits: se admiten tal cual, y su rango real de valores se reparte entre la base y la altura máxima, así que no hace falta pasarlos antes a 8 bits. También los GeoTIFF con decimales: las zonas marcadas como sin datos quedan al nivel más bajo y no aplastan el relieve.",
     "Admite PNG, JPG, WebP, BMP, GIF y TIFF, hasta cinco imágenes por tarea. Cada una se procesa en un proceso aislado de nuestro servidor de la Unión Europea y se borra al caducar."
   ],
   "steps": [

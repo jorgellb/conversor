@@ -20,7 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 # el entorno dejaba APP_ENV sin valor, y las siguientes se creían en producción (solo pasaba con un reparto concreto).
 os.environ.setdefault("APP_ENV", "development")
 os.environ.setdefault("SERVICE_ROLE", "test")
-sys.path[:0] = [str(ROOT / "packages/core"), str(ROOT / "packages/tools"), str(ROOT / "apps/api"), str(ROOT / "scripts/fixtures")]
+_CODE = [str(ROOT / "packages/core"), str(ROOT / "packages/tools"), str(ROOT / "apps/api"), str(ROOT / "scripts/fixtures")]
+# Dentro de la imagen de un worker (scripts/test_en_imagen.sh) manda el código de la imagen, y el del repositorio va detrás. Con él
+# delante, el arnés tomaba las herramientas por pruebas y les dejaba usar librerías que su imagen no lleva (D-418).
+sys.path[:] = [*sys.path, *_CODE] if os.environ.get("GRUPO_WORKER") else [*_CODE, *sys.path]
 
 def _pg_bin() -> Path:
     # PostgreSQL 16 en producción y en la CI; en local vale la versión que traiga la distribución (Debian 13: 17).

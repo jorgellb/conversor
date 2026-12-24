@@ -158,7 +158,7 @@ def image_blob(path: Path, max_pixels: int) -> bytes | list[bytes]:
             if img.format in ("JPEG", "MPO"):
                 return _jpeg_blob(img, path.read_bytes())
             if img.format == "TIFF":
-                return _tiff_blob(img, path.read_bytes(), max_pixels)
+                return _tiff_blob(img, img.fp.getvalue() if isinstance(img.fp, io.BytesIO) else path.read_bytes(), max_pixels)
             img.load()
             if img.format in NATIVE:
                 data = path.read_bytes()

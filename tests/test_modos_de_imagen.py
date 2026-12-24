@@ -146,7 +146,7 @@ def test_the_jpegs_inside_a_scan_are_not_recompressed(make_ctx, tmp_path, mode, 
 
 
 def test_a_colour_mode_nobody_reads_is_not_called_damaged(make_ctx, tmp_path):  # noqa: F811
-    src = tiff(tmp_path / "a.tif", np.zeros((4, 4, 3), np.uint16), 8)  # Lab de 16 bits
+    src = tiff(tmp_path / "a.tif", np.zeros((4, 4), np.uint16), 32844)  # LogL: el logaritmo de la luz
     with pytest.raises(ToolError) as err:
         run("tiff-a-pdf", make_ctx("tiff-a-pdf", [src]))
     assert (err.value.code, err.value.detail) == (ErrorCode.UNSUPPORTED_FORMAT, "image_samples")

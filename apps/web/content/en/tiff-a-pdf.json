@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "Is quality lost in the conversion?",
-      "a": "No. TIFFs with G4 or JPEG compression are copied without recompression, and the rest are stored with lossless compression. Only those with 16 bits per channel go down to 8, which is what a screen shows and a printer uses."
+      "a": "No. TIFFs with G4 or JPEG compression are copied without recompression, and the rest are stored with lossless compression. Only those with more than 8 bits per channel (10, 12, 16 or 32) go down to 8, which is what a screen shows and a printer uses."
     },
     {
       "q": "What happens with a TIFF that has many pages?",
