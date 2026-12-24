@@ -88,7 +88,7 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | Smokescreen v0.1.0 (compilado desde su etiqueta con `golang:1.25.14-bookworm`, D-155) | MIT (el binario lleva `LICENSE.txt`; sus dependencias en `vendor/` son MIT, BSD y Apache-2.0) | Proxies de salida `egressweb` y `egressai` |
 | markdown-it-py, mdit-py-plugins | MIT | markdown-a-pdf |
 | Pygments | BSD-2-Clause | Código resaltado en markdown-a-pdf |
-| charset-normalizer | MIT | Detección de la codificación en txt-a-pdf y markdown-a-pdf, y de los CSV de F6-B en `workerutils` (D-213) |
+| charset-normalizer | MIT | Detección de la codificación en txt-a-pdf y markdown-a-pdf, de los CSV de F6-B en `workerutils` (D-213) y de los CSV adjuntos a un correo en `workermedia` (D-420) |
 | openpyxl 3.1.5 (y et-xmlfile) en el extra `utils` | MIT | xlsx-a-csv, csv-a-xlsx y excel-a-json (F6-B1, D-213) |
 | openpyxl 3.1.5 (y et-xmlfile) en el extra `media` | MIT | Los CSV adjuntos a un correo o a un buzón, al pasarlo a PDF (D-379) |
 | fontTools 4.68.0 y brotli 1.2.1 en el extra `utils` | MIT; MIT | Conversiones de fuentes TTF, OTF, WOFF y WOFF2 (F6-F, D-215) |

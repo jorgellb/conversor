@@ -24,6 +24,7 @@ current: list[str] = []
 seen: set[str] = set()
 unloaded: dict[str, str] = {}  # archivos de pruebas que no se han podido cargar en esta imagen, y por qué
 ignored: Counter[str] = Counter()  # fallos que no son asunto de esta imagen, por motivo
+absent: list[str] = []  # librerías que alguna herramienta puede pedir y la imagen no lleva (tests/librerias.py)
 
 
 def _keep_test_libraries_from_tools() -> None:
@@ -74,6 +75,11 @@ def pytest_configure(config):
     for module in (registry, tools.base):
         if not str(module.__file__).startswith(CODE):
             pytest.exit(f"{module.__name__} no sale de la imagen, sino de {module.__file__}: no se está probando lo que se despliega", returncode=3)
+    if GROUP:
+        import librerias
+
+        installed = [p for p in sys.path if p != DEPS]
+        absent.extend(librerias.missing(GROUP, lambda name: PathFinder.find_spec(name, installed) is not None))
     _keep_test_libraries_from_tools()
 
     original = registry.load_impl
@@ -120,6 +126,8 @@ def pytest_terminal_summary(terminalreporter):
 
     mine = {s.slug_es for s in load_registry().specs if s.impl and s.worker_group == GROUP}
     terminalreporter.write_line(f"{GROUP}: probadas {len(seen & mine)} de {len(mine)} herramientas; {ignored.total()} pruebas no iban con esta imagen")
+    for line in absent:
+        terminalreporter.write_line(f"FALTA {line}")
     for file, why in sorted(unloaded.items()):
         terminalreporter.write_line(f"sin cargar {file}: {why}")
     for why, n in ignored.most_common(8):
@@ -129,5 +137,5 @@ def pytest_terminal_summary(terminalreporter):
 
 
 def pytest_sessionfinish(session, exitstatus):
-    if not seen and exitstatus == 0:
-        session.exitstatus = 1  # ninguna prueba ha llegado a una herramienta: el arnés está roto
+    if absent or not seen and exitstatus == 0:
+        session.exitstatus = 1  # le falta una librería, o ninguna prueba ha llegado a una herramienta: el arnés está roto

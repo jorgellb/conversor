@@ -26,10 +26,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# hacer-pdf-rellenable (F4-B1): pyHanko (MIT) crea los campos de firma; workerpdf no firma ni tiene el token.
+# hacer-pdf-rellenable (F4-B1): pyHanko (MIT) crea los campos de firma; workerpdf no firma ni tiene el token. Con `opentype`
+# (fontTools y uharfbuzz, MIT), solicitar-firmas escribe los nombres en la página de firmas (D-419).
 # reportlab (BSD): el PDF de las facturas del pase (D-273), en la imagen de la API, que instala este extra.
 # numpy (BSD-3-Clause; también en office y ocr) pasa a 8 bits los TIFF que Pillow no sabe leer (tools/tiff.py, D-418).
-pdf = ["pikepdf==10.18.5", "pypdfium2==5.15.2", "pillow==13.0.0", "img2pdf==0.6.3", "pyHanko==0.38.2", "pyhanko-certvalidator==0.33.1",
+pdf = ["pikepdf==10.18.5", "pypdfium2==5.15.2", "pillow==13.0.0", "img2pdf==0.6.3", "pyHanko[opentype]==0.38.2", "pyhanko-certvalidator==0.33.1",
        "reportlab==5.1.3", "numpy==2.5.5"]
 office = [
   "pikepdf==10.18.5",
@@ -66,8 +67,9 @@ media = [
   # firmados con S/MIME.
   "tinycss2==1.5.1",
   "asn1crypto==1.5.1",
-  # Los CSV adjuntos a un correo se pasan a hoja antes de LibreOffice, como los sueltos (D-379).
+  # Los CSV adjuntos a un correo se pasan a hoja antes de LibreOffice, como los sueltos (D-379 y D-420).
   "openpyxl==3.1.5",
+  "charset-normalizer==3.5.3",
   # F5, lote C: RAW (LibRaw en rawpy, sin los demosaicos GPL), PSD, vectorizar y quitar fondo (rembg con su modelo
   # descargado al construir; nunca bria-rmbg, D-96).
   "rawpy==0.28.0",

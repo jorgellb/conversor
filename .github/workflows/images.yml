@@ -40,6 +40,7 @@ jobs:
               - 'scripts/test_en_imagen.sh'
               - 'tests/en_imagen.py'
               - 'tests/conftest.py'
+              - 'tests/librerias.py'
             smokescreen:
               - 'infra/smokescreen/Dockerfile'
             gotenberg:
