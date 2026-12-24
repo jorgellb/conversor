@@ -41,7 +41,7 @@ def _needs_pdfium(xobj: pikepdf.Stream) -> bool:
     return "/Decode" in xobj and (indexed or "/DCTDecode" in filters_of(xobj))
 
 
-def _from_pdfium(xobj: pikepdf.Stream) -> Image.Image:
+def from_pdfium(xobj: pikepdf.Stream) -> Image.Image:
     import pypdfium2 as pdfium
     import pypdfium2.raw as raw
 
@@ -73,12 +73,15 @@ def shown(xobj: pikepdf.Stream) -> Image.Image:
                 return img
         except Exception:  # noqa: BLE001 - JBIG2, JPX raros y otros que PDFium sí lee
             pass
-    return _from_pdfium(xobj)
+    return from_pdfium(xobj)
 
 
 def inks(xobj: pikepdf.Stream) -> Image.Image:
     """Una imagen CMYK de 8 bits con sus tintas de verdad (0 es papel), sin pasar por RGB."""
-    img = pikepdf.PdfImage(xobj).as_pil_image()
+    if filters_of(xobj) == ["/JPXDecode"]:
+        img = Image.open(io.BytesIO(xobj.read_raw_bytes()))  # pikepdf lo da en RGB
+    else:
+        img = pikepdf.PdfImage(xobj).as_pil_image()
     if img.mode != "CMYK":
         raise ValueError("no es CMYK")
     if "/DCTDecode" not in filters_of(xobj):

@@ -118,7 +118,8 @@ def test_photos_stop_weighing_like_a_bitmap(make_ctx):
     respx.post(_route("convert/url")).mock(return_value=Response(200, content=heavy))
     out = run("web-a-pdf", make_ctx("web-a-pdf", [], {"url": "https://www.ejemplo.com/"}))
     images = _images(out[0]["path"])
-    assert images[0][0] == "/DCTDecode" and max(images[0][1:]) == round(297 / 25.4 * web_a_pdf.PHOTO_DPI)
+    # A los puntos por pulgada de como se ve en la hoja (D-421), no de la hoja entera.
+    assert images[0][0] == "/DCTDecode" and images[0][2] == round(200 / 72 * web_a_pdf.PHOTO_DPI)
     assert images[1:] == [("/FlateDecode", 900, 400), ("/FlateDecode", 40, 40)]
     with open(out[0]["path"], "rb") as f:
         assert len(f.read()) < len(heavy) / 8

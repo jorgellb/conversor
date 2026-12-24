@@ -194,17 +194,19 @@ def browser_fields(locale: str, limpiar: bool, recorrer: bool = True, hojas: boo
 
 def lighter_photos(path: Path, papel: str, dpi: int = PHOTO_DPI) -> None:
     """Chromium guarda sin pérdida las fotos WebP y AVIF, que ya son la mayoría: una portada pasaba de 80 MB (D-414)."""
-    from tools.pdf.comprimir_pdf import _iter_image_objects, _recompress_image
+    from tools.pdf import aligerar, vistas
 
     max_side = round(max(gotenberg.PAPER_MM.get(papel, gotenberg.PAPER_MM["A4"])) / 25.4 * dpi)
     changed = False
     with pikepdf.open(path) as pdf:
-        for image in _iter_image_objects(pdf):
+        seen = vistas.shown_inches(pdf)
+        for image in vistas.images(pdf):
             jpeg = "/DCTDecode" in str(image.get("/Filter", ""))
-            big = max(int(image.get("/Width", 0)), int(image.get("/Height", 0))) > max_side
-            if big or (not jpeg and len(image.read_raw_bytes()) > 60_000):
-                # Un logotipo o una captura de pantalla ocupan casi lo mismo de las dos formas: esos se quedan sin pérdida.
-                changed |= _recompress_image(image, max_side, PHOTO_QUALITY, False, False, gain=0.95 if jpeg else 0.5)
+            size, shown = (int(image.get("/Width", 0)), int(image.get("/Height", 0))), seen.get(image.objgen)
+            # Un logotipo o una captura de pantalla ocupan casi lo mismo de las dos formas: esos se quedan sin pérdida.
+            target = aligerar.Target(dpi, PHOTO_QUALITY, page_side=max_side, gain=0.95 if jpeg else 0.5)
+            if min(size) and (aligerar.ratio(size, shown, target) < 1 or (not jpeg and len(image.read_raw_bytes()) > 60_000)):
+                changed |= aligerar.recompress(image, target, shown)
         if changed:
             lighter = path.with_suffix(".ligero.pdf")
             pdf.save(lighter, compress_streams=True, object_stream_mode=pikepdf.ObjectStreamMode.generate)

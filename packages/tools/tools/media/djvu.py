@@ -14,7 +14,6 @@ import base64
 import io
 import mmap
 import re
-import shutil
 import time
 import zlib
 from dataclasses import dataclass, field
@@ -25,6 +24,7 @@ from pikepdf import Array, Dictionary, Name
 
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name, pixels_detail, reading_input, run_engine
+from tools.pdf import bitonal
 from tools.pdf.common import with_batch_zip
 
 BATCH = 10
@@ -475,7 +475,7 @@ def _stencil(doc: Document, pdf: pikepdf.Pdf, bits, small: bool = False) -> pike
     if coded:
         data, kind, extra = coded, Name.JBIG2Decode, {}
     else:
-        data, kind = _fax(bits), Name.CCITTFaxDecode
+        data, kind = bitonal.fax(bits), Name.CCITTFaxDecode
         extra = {"DecodeParms": Dictionary(K=-1, Columns=bits.width, Rows=bits.height, BlackIs1=False)}
     stream = pikepdf.Stream(pdf, data)
     stream.stream_dict = Dictionary(Type=Name.XObject, Subtype=Name.Image, Width=bits.width, Height=bits.height, ImageMask=True, BitsPerComponent=1,
@@ -484,30 +484,13 @@ def _stencil(doc: Document, pdf: pikepdf.Pdf, bits, small: bool = False) -> pike
 
 
 def _jbig2(doc: Document, bits) -> bytes | None:
-    if doc.coding > JBIG2_SECONDS or not shutil.which("jbig2"):
+    if doc.coding > JBIG2_SECONDS:
         return None
-    source = doc.work / "trazos.pbm"
-    bits.save(source)
     start = time.monotonic()
     try:
-        return run_engine(["jbig2", "-p", str(source)], cwd=doc.work, timeout=120, mem_mb=1024, max_stdout=MAX_OUTPUT).stdout or None
-    except ToolError as exc:
-        if exc.code != ErrorCode.ENGINE_FAILED:
-            raise
-        return None
+        return bitonal.jbig2(bits, doc.work)
     finally:
         doc.coding += time.monotonic() - start
-
-
-def _fax(bits) -> bytes:
-    from PIL import Image, ImageChops
-
-    buf = io.BytesIO()
-    # Pillow guarda el blanco como 1 (BlackIsZero); al G4 le conviene que el papel sea el «blanco» del fax.
-    ImageChops.invert(bits).save(buf, "TIFF", compression="group4", tiffinfo={278: bits.height})
-    with Image.open(io.BytesIO(buf.getvalue())) as tiff:
-        start, length = tiff.tag_v2[273][0], tiff.tag_v2[279][0]
-    return buf.getvalue()[start:start + length]
 
 
 def _palette(doc: Document, pdf: pikepdf.Pdf, path: Path, bits) -> list[Layer]:

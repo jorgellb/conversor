@@ -78,8 +78,9 @@ def test_transparent_images_shrink_and_stay_transparent(make_ctx, tmp_path, phot
     assert out.stat().st_size < src.stat().st_size / 1.5 and note != "NOT_SMALLER" and same_look(src, out)
     with pikepdf.open(out) as pdf:
         img = pdf.pages[0].obj.Resources.XObject.Im0
-        # La máscara solo se reduce si así ocupa menos: la de un círculo nítido ya pesa casi nada a tamaño completo.
-        assert int(img.Width) < N and int(img.SMask.Width) == (int(img.Width) if soft else N)
+        # La máscara, que dibuja contornos, se queda con más puntos que la foto y solo se reduce si así ocupa menos: la de un
+        # círculo nítido ya pesa casi nada a tamaño completo.
+        assert int(img.Width) == round(500 / 72 * 144) and int(img.SMask.Width) == (round(500 / 72 * 216) if soft else N)
 
 
 def test_a_premultiplied_image_is_left_alone(make_ctx, tmp_path, photo):
