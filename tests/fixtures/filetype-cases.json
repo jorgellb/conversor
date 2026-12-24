@@ -602,6 +602,36 @@
    "b64": "QkVHSU46VkNBTEVOREFSDQpWRVJTSU9OOjIuMA0KRU5EOlZDQUxFTkRBUg0K"
   },
   {
+   "id": "mhtml-de-chrome",
+   "declared": "mhtml",
+   "expected": "mhtml",
+   "b64": "RnJvbTogPFNhdmVkIGJ5IEJsaW5rPg0KTUlNRS1WZXJzaW9uOiAxLjANCkNvbnRlbnQtVHlwZTogbXVsdGlwYXJ0L3JlbGF0ZWQ7DQoJdHlwZT0idGV4dC9odG1sIjsNCg=="
+  },
+  {
+   "id": "mht-de-explorer",
+   "declared": "mht",
+   "expected": "mhtml",
+   "b64": "RnJvbTogIkd1YXJkYWRvIHBvciBXaW5kb3dzIEludGVybmV0IEV4cGxvcmVyIDgiDQpNSU1FLVZlcnNpb246IDEuMA0K"
+  },
+  {
+   "id": "webarchive",
+   "declared": "webarchive",
+   "expected": "webarchive",
+   "b64": "YnBsaXN0MDDRAQJfEA9XZWJNYWluUmVzb3VyY2UAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  {
+   "id": "webarchive-xml",
+   "declared": "webarchive",
+   "expected": "webarchive",
+   "b64": "PD94bWwgdmVyc2lvbj0iMS4wIj8+CjxwbGlzdCB2ZXJzaW9uPSIxLjAiPjxkaWN0PjxrZXk+V2ViTWFpblJlc291cmNlPC9rZXk+PC9kaWN0PjwvcGxpc3Q+"
+  },
+  {
+   "id": "plist-que-no-es-pagina",
+   "declared": "plist",
+   "expected": null,
+   "b64": "YnBsaXN0MDDRAQIAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  {
    "id": "mbox",
    "declared": "mbox",
    "expected": "mbox",

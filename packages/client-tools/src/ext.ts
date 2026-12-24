@@ -6,6 +6,7 @@ export const EXT_ALIASES: Record<string, string> = {
   jpeg: "jpg",
   tif: "tiff",
   htm: "html",
+  mht: "mhtml",
   markdown: "md",
   oga: "ogg",
   aif: "aiff",

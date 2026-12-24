@@ -101,7 +101,7 @@ Catálogo publicado en esta entrega: 333 herramientas (F1 43, F2 60, F3 10, F4 1
 | `odg-a-pdf` / `odg-to-pdf` | servidor | office | light | F1 | activa | odg → pdf, zip | redactado, sin revisar |
 | `rtf-a-pdf` / `rtf-to-pdf` | servidor | office | light | F1 | activa | rtf → pdf, zip | redactado, sin revisar |
 | `txt-a-pdf` / `txt-to-pdf` | servidor | office | light | F1 | activa | txt → pdf, zip | redactado, sin revisar |
-| `html-a-pdf` / `html-to-pdf` | servidor | office | light | F1 | activa | html, zip → pdf, zip | redactado, sin revisar |
+| `html-a-pdf` / `html-to-pdf` | servidor | office | light | F1 | activa | html, mhtml, webarchive, zip → pdf, zip | redactado, sin revisar |
 | `markdown-a-pdf` / `markdown-to-pdf` | servidor | office | light | F1 | activa | md, zip → pdf, zip | redactado, sin revisar |
 | `superponer-pdf` / `overlay-pdf` | servidor | office | light | F2 | activa | pdf, doc, docx, rtf, odt, txt, xls, xlsx, ods, csv, ppt, pptx, pps, odp, odg, jpg, png, gif, bmp, tiff, webp → pdf, zip | redactado, sin revisar |
 | `svg-a-pdf` / `svg-to-pdf` | servidor | office | light | F2 | activa | svg → pdf, zip | redactado, sin revisar |

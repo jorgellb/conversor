@@ -4,6 +4,7 @@ Los recursos remotos no se cargan: solo los que vienen dentro del ZIP (HTML) o i
 """
 from __future__ import annotations
 
+import base64
 import codecs
 import html
 import mimetypes
@@ -17,6 +18,7 @@ from urllib.parse import unquote
 import charset_normalizer
 
 from core.errors import ErrorCode, ToolError
+from core.filetype import normalize_ext
 from core.zipguard import check_zip, member_name
 from tools.base import ToolContext, derived_name
 from tools.office import gotenberg, markdown_html
@@ -36,12 +38,14 @@ _FRAMES = re.compile(rb"(?<![A-Za-z])[\xb0-\xb4\xb9-\xbc\xbf-\xc5\xc8-\xce\xd9-\
 NOTES = {
     "es": {"single": "{n} imagen(es) no se han incluido: sube un ZIP con el documento y sus imágenes para que entren.",
            "zip": "{n} imagen(es) no se han incluido: solo se cargan las que van dentro del ZIP junto al documento, nunca de la web.",
-           "html": "{n} imagen(es) no vienen en el archivo y no salen: guarda la página completa en el navegador y sube un ZIP con el .html y su carpeta.",
-           "html_zip": "{n} imagen(es) no están en el ZIP y no salen: las de internet no se cargan."},
+           "html": "{n} imagen(es) no vienen en el archivo y no salen: guarda la página en el navegador en un solo archivo (.mhtml), o sube un ZIP con el .html y su carpeta.",
+           "html_zip": "{n} imagen(es) no están en el ZIP y no salen: las de internet no se cargan.",
+           "html_single": "{n} imagen(es) no se guardaron con la página y no salen: baja hasta el final antes de guardarla, para que carguen todas."},
     "en": {"single": "{n} image(s) were not included: upload a ZIP with the document and its images to include them.",
            "zip": "{n} image(s) were not included: only images inside the ZIP next to the document are loaded, never from the web.",
-           "html": "{n} image(s) are not in the file and do not show: save the complete page in your browser and upload a ZIP with the .html and its folder.",
-           "html_zip": "{n} image(s) are not in the ZIP and do not show: those on the internet are not loaded."},
+           "html": "{n} image(s) are not in the file and do not show: save the page in your browser as a single file (.mhtml), or upload a ZIP with the .html and its folder.",
+           "html_zip": "{n} image(s) are not in the ZIP and do not show: those on the internet are not loaded.",
+           "html_single": "{n} image(s) were not saved with the page and do not show: scroll to the end before saving it, so that they all load."},
 }
 
 
@@ -125,6 +129,7 @@ _IMPORT_RE = re.compile(r"""(?P<pre>@import\s+)(?P<q>["'])(?P<url>[^"']+)(?P=q)"
 _SRCSET_RE = re.compile(r"""(?P<pre>\s(?:image)?srcset\s*=\s*)(?P<q>["'])(?P<list>[^"'<>]*)(?P=q)""", re.I)
 _CANDIDATE_RE = re.compile(r"(?:^|(?<=[\s,]))([^\s,]\S*?)(?:(\s+[\d.]+[wxh])\s*(?:,|$)|,\s|,?\s*$)")
 _CHARSET_RE = re.compile(rb"""(?:<meta\b[^>]{0,400}?charset\s*=\s*["']?|@charset\s+["'])([A-Za-z0-9_:.-]{2,40})""", re.I)
+_PIXEL_RE = re.compile(r"""\s(?:width|height)\s*=\s*["']?[01](?:px)?["'\s/>]""", re.I)
 _SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*:", re.I)
 
 
@@ -245,7 +250,29 @@ def site_from_zip(path: Path) -> list[tuple[str, bytes, str]]:
             mime = "text/html" if flat[member] == "index.html" else mimetypes.guess_type(member)[0] or "application/octet-stream"
             files.append((flat[member], data, mime))
     files.sort(key=lambda f: f[0] != "index.html")
-    return files
+    return svg_inside_css(files)
+
+
+def svg_inside_css(files: list[tuple[str, bytes, str]]) -> list[tuple[str, bytes, str]]:
+    """Los SVG que citan los estilos, dentro de ellos. Un icono hecho con `mask-image` pide permiso de origen, que un archivo
+    suelto no tiene: Chromium dejaba un cuadrado de color en su lugar (D-415)."""
+    small = {name: data for name, data, _ in files if name.lower().endswith(".svg") and len(data) <= 32_768}
+    if not small:
+        return files
+
+    def style(m: re.Match) -> str:
+        name, _, frag = m.group("url").strip().partition("#")
+        if name not in small:
+            return m.group(0)
+        inside = base64.b64encode(small[name]).decode()
+        return f"{m.group('pre')}data:image/svg+xml;base64,{inside}{'#' + frag if frag else ''}{m.group('post')}"
+
+    out = []
+    for name, data, mime in files:
+        if name.lower().endswith((".css", ".html", ".htm")):
+            data = _CSS_URL_RE.sub(style, data.decode("utf-8", errors="surrogateescape")).encode("utf-8", errors="surrogateescape")
+        out.append((name, data, mime))
+    return out
 
 
 def _missing_images(page: str, names: set[str]) -> int:
@@ -254,26 +281,39 @@ def _missing_images(page: str, names: set[str]) -> int:
     for tag in markdown_html.IMG.finditer(page):
         found = markdown_html.SRC.search(tag.group(0))
         src = html.unescape(next((g for g in found.groups() if g is not None), "")).strip() if found else ""
+        if _PIXEL_RE.search(tag.group(0)):
+            continue  # el punto invisible con el que se cuentan las visitas
         missing += bool(src) and not src.lower().startswith(("data:", "about:")) and src.split("#")[0] not in names
     return missing
 
 
 def run_html(ctx: ToolContext) -> list[dict]:
+    from tools.office.pagina_guardada import saved_from_web, saved_page
+    from tools.office.web_a_pdf import PHOTO_DPI, lighter_photos, preparation
+
     o = ctx.options
     fields = gotenberg.page_fields(o.papel, o.orientacion, o.margenes_mm, o.imprimir_fondos, o.una_pagina, o.medio, o.tamano_css)
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
-        ext = inp.ext or Path(inp.name).suffix.lstrip(".").lower()
-        if ext == "zip":
+        ext = normalize_ext(inp.ext or Path(inp.name).suffix.lstrip("."))
+        single = ext in ("mhtml", "webarchive")
+        if single:
+            files = saved_page(inp.path, ext)
+        elif ext == "zip":
             files = site_from_zip(inp.path)
         else:
             page = _only_local_srcset(decode_markup(inp.path.read_bytes()))
             files = [("index.html", codecs.BOM_UTF8 + page.encode("utf-8", errors="replace"), "text/html")]
-        out = _convert(ctx, files, fields, inp.name)
-        missing = _missing_images(files[0][1].decode("utf-8", errors="replace"), {name for name, _, _ in files})
+        page = files[0][1].decode("utf-8", errors="replace")
+        # Una página de internet trae sus avisos y sus barras; en un documento propio, lo fijo es un membrete y se repite adrede.
+        web = single or saved_from_web(page)
+        out = _convert(ctx, files, {**fields, "waitForExpression": preparation(web and o.limpiar, hojas=web)}, inp.name)
+        lighter_photos(Path(out["path"]), o.papel, PHOTO_DPI if web else 300)
+        missing = _missing_images(page, {name for name, _, _ in files})
         if missing:
-            out["note"] = NOTES.get(ctx.locale, NOTES["es"])["html_zip" if ext == "zip" else "html"].format(n=missing)
+            note = "html_single" if single else "html_zip" if ext == "zip" else "html"
+            out["note"] = NOTES.get(ctx.locale, NOTES["es"])[note].format(n=missing)
         outputs.append(out)
     return with_batch_zip(ctx, outputs, "html-pdf.zip")
 

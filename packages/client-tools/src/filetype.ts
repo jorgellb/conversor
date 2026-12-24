@@ -53,6 +53,7 @@ export const TEXT_FAMILY = new Set([
   "drawio",
   "tex",
   "musicxml",
+  "mhtml",
 ]);
 // Firmas CMS (F6-G): DER binario (una SEQUENCE ASN.1) o PEM y Base64 de texto; solo con su extensión declarada.
 const CMS = new Set(["csig", "p7m", "p7s"]);
@@ -324,6 +325,9 @@ export function detectHead(head: Uint8Array, declaredExt = ""): Detected | null 
     return { ext: "bz2", family: "archive" };
   if (startsWith(head, [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00])) return { ext: "xz", family: "archive" };
   if (head.length > 262 && ascii(head, 257, 262) === "ustar") return { ext: "tar", family: "archive" };
+  // Archivo web de Safari (D-415).
+  if (declared === "webarchive" && (startsWith(head, "bplist00") || ascii(head, 0, 512).includes("<plist")))
+    return { ext: "webarchive", family: "webpage" };
   if (startsWith(head, "AT&TFORM")) return { ext: "djvu", family: "djvu" };
   if (ascii(head, 60, 68) === "BOOKMOBI") return { ext: "mobi", family: "ebook" };
   if (startsWith(head, "AutoCAD Binary DXF")) return { ext: "dxf", family: "cad" };

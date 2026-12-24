@@ -83,6 +83,8 @@ class HtmlOptions(BaseModel):
     una_pagina: bool = opt(False, "Una sola página larga", "One long page", advanced=True)
     medio: Literal["print", "screen"] = opt("print", "Tipo de medio", "Media type", advanced=True, labels=MEDIA)
     tamano_css: bool = opt(False, "Usar el tamaño de página del CSS (@page)", "Use the CSS page size (@page)", advanced=True)
+    limpiar: bool = opt(True, "Quitar avisos de cookies y barras fijas (páginas guardadas de internet)",
+                        "Remove cookie notices and fixed bars (pages saved from the internet)", advanced=True)
 
 
 class MarkdownOptions(BaseModel):
@@ -296,9 +298,9 @@ SPECS: list[ToolSpec] = [
            "Convierte archivos de texto a PDF, con la codificación detectada automáticamente.",
            "Convert text files to PDF, with the encoding detected automatically.",
            options=TxtOptions, impl="tools.office.chromium_a_pdf:run_txt", secret_fields=(), related=("markdown-a-pdf", "convertir-a-pdf")),
-    office("html-a-pdf", "html-to-pdf", "HTML a PDF", "HTML to PDF", ("html", "zip"),
-           "Convierte una página HTML, o un ZIP con la página y sus recursos, a PDF. Los recursos de internet no se cargan.",
-           "Convert an HTML page, or a ZIP with the page and its assets, to PDF. Resources from the internet are not loaded.",
+    office("html-a-pdf", "html-to-pdf", "HTML a PDF", "HTML to PDF", ("html", "mhtml", "webarchive", "zip"),
+           "Convierte a PDF una página HTML, una guardada desde el navegador (MHTML o archivo web de Safari) o un ZIP con sus recursos.",
+           "Convert to PDF an HTML page, one saved from the browser (MHTML or Safari web archive) or a ZIP with its assets.",
            options=HtmlOptions, impl="tools.office.chromium_a_pdf:run_html", secret_fields=(), related=("web-a-pdf", "markdown-a-pdf")),
     office("markdown-a-pdf", "markdown-to-pdf", "Markdown a PDF", "Markdown to PDF", ("md", "zip"),
            "Convierte Markdown con tablas, fórmulas, listas de tareas y código resaltado a un PDF limpio.",

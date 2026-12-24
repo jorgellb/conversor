@@ -14,7 +14,7 @@ EBML = bytes.fromhex("1A45DFA3")
 # Formatos que comparten contenedor: se confía en la extensión declarada solo dentro de su familia.
 OLE2_FAMILY = {"doc", "xls", "ppt", "pps", "msg", "pub", "vsd"}
 TEXT_FAMILY = {"txt", "mmd", "csv", "md", "markdown", "html", "htm", "svg", "xml", "json", "yaml", "srt", "vtt", "ass", "eml", "fb2", "dxf",
-               "xsig", "csig", "p7m", "p7s", "gpx", "kml", "geojson", "tcx", "vcf", "ics", "mbox", "drawio", "tex", "musicxml",
+               "xsig", "csig", "p7m", "p7s", "gpx", "kml", "geojson", "tcx", "vcf", "ics", "mbox", "drawio", "tex", "musicxml", "mhtml",
                # Mallas de texto (F7-A, D-244): STL ASCII y OBJ.
                "stl", "obj",
                # F7-B (D-248): AMF y DAE (XML), glTF (JSON) y FBX ASCII.
@@ -64,7 +64,7 @@ MIME = {
     "epub": "application/epub+zip", "zip": "application/zip", "rtf": "application/rtf",
     "html": "text/html", "svg": "image/svg+xml", "txt": "text/plain", "csv": "text/csv",
     "md": "text/markdown", "djvu": "image/vnd.djvu", "mobi": "application/x-mobipocket-ebook", "eml": "message/rfc822",
-    "msg": "application/vnd.ms-outlook", "dxf": "image/vnd.dxf", "rar": "application/vnd.rar", "cbz": "application/vnd.comicbook+zip",
+    "mhtml": "multipart/related", "webarchive": "application/x-webarchive", "msg": "application/vnd.ms-outlook", "dxf": "image/vnd.dxf", "rar": "application/vnd.rar", "cbz": "application/vnd.comicbook+zip",
     "cbr": "application/vnd.comicbook-rar", "fb2": "application/x-fictionbook+xml", "vsdx": "application/vnd.ms-visio.drawing",
     "psd": "image/vnd.adobe.photoshop", "psb": "image/vnd.adobe.photoshop", "cr2": "image/x-canon-cr2", "nef": "image/x-nikon-nef",
     "arw": "image/x-sony-arw", "dng": "image/x-adobe-dng",
@@ -88,7 +88,7 @@ MIME = {
     "json": "application/json", "xml": "application/xml", "yaml": "application/yaml",
 }
 
-EXT_ALIASES = {"jpeg": "jpg", "tif": "tiff", "htm": "html", "markdown": "md", "oga": "ogg", "aif": "aiff", "ssa": "ass", "yml": "yaml",
+EXT_ALIASES = {"jpeg": "jpg", "tif": "tiff", "htm": "html", "mht": "mhtml", "markdown": "md", "oga": "ogg", "aif": "aiff", "ssa": "ass", "yml": "yaml",
                "tgz": "gz", "tbz2": "bz2", "tbz": "bz2", "txz": "xz", "vcard": "vcf", "ical": "ics", "ifb": "ics", "dio": "drawio", "latex": "tex", "midi": "mid", "kar": "mid", "rmi": "mid", "mermaid": "mmd",
                "gco": "gcode", "g": "gcode"}  # D-258: .gco y .g son G-code
 
@@ -343,6 +343,9 @@ def detect(path: Path, declared_ext: str = "") -> Detected | None:
         return Detected("xz", "archive")
     if head[257:262] == b"ustar":
         return Detected("tar", "archive")
+    # Archivo web de Safari (D-415): una lista de propiedades; lo que trae dentro se mira al leerlo.
+    if declared == "webarchive" and (head.startswith(b"bplist00") or b"<plist" in head[:512]):
+        return Detected("webarchive", "webpage")
     if head.startswith(b"AT&TFORM"):
         return Detected("djvu", "djvu")
     if head[60:68] == b"BOOKMOBI":

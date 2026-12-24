@@ -176,22 +176,27 @@ def _document_to_pdf(ctx: ToolContext, path: Path, ext: str, dst: Path) -> None:
     select_pages(dst, "todas", ctx.plan.pdf_pages)
 
 
-def browser_fields(locale: str, limpiar: bool, recorrer: bool = True, hojas: bool = True) -> dict[str, str]:
-    """Cómo se presenta Chromium y qué hace en la página antes de imprimirla (también en captura-web)."""
+def preparation(limpiar: bool, recorrer: bool = True, hojas: bool = True) -> str:
+    """Lo que Chromium hace en la página antes de imprimirla: `pagina.js` con sus opciones."""
     script = PREPARE.read_text(encoding="utf-8")
     options = json.dumps({"limpiar": limpiar, "recorrer": recorrer, "hojas": hojas})
+    return f"(() => {{\n{script}\nreturn prepararPagina({options});\n}})()"
+
+
+def browser_fields(locale: str, limpiar: bool, recorrer: bool = True, hojas: bool = True) -> dict[str, str]:
+    """Cómo se presenta Chromium y qué hace en la página antes de imprimirla (también en captura-web)."""
     return {
         "userAgent": UA,
         "extraHttpHeaders": json.dumps({"Accept-Language": LANGUAGES.get(locale, LANGUAGES["es"])}),
-        "waitForExpression": f"(() => {{\n{script}\nreturn prepararPagina({options});\n}})()",
+        "waitForExpression": preparation(limpiar, recorrer, hojas),
     }
 
 
-def lighter_photos(path: Path, papel: str) -> None:
+def lighter_photos(path: Path, papel: str, dpi: int = PHOTO_DPI) -> None:
     """Chromium guarda sin pérdida las fotos WebP y AVIF, que ya son la mayoría: una portada pasaba de 80 MB (D-414)."""
     from tools.pdf.comprimir_pdf import _iter_image_objects, _recompress_image
 
-    max_side = round(max(gotenberg.PAPER_MM.get(papel, gotenberg.PAPER_MM["A4"])) / 25.4 * PHOTO_DPI)
+    max_side = round(max(gotenberg.PAPER_MM.get(papel, gotenberg.PAPER_MM["A4"])) / 25.4 * dpi)
     changed = False
     with pikepdf.open(path) as pdf:
         for image in _iter_image_objects(pdf):

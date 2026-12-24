@@ -15635,8 +15635,8 @@
       "slug_en": "html-to-pdf",
       "name_es": "HTML a PDF",
       "name_en": "HTML to PDF",
-      "summary_es": "Convierte una página HTML, o un ZIP con la página y sus recursos, a PDF. Los recursos de internet no se cargan.",
-      "summary_en": "Convert an HTML page, or a ZIP with the page and its assets, to PDF. Resources from the internet are not loaded.",
+      "summary_es": "Convierte a PDF una página HTML, una guardada desde el navegador (MHTML o archivo web de Safari) o un ZIP con sus recursos.",
+      "summary_en": "Convert to PDF an HTML page, one saved from the browser (MHTML or Safari web archive) or a ZIP with its assets.",
       "category": "office",
       "where": "server",
       "worker_group": "office",
@@ -15645,6 +15645,8 @@
       "light_when": [],
       "inputs": [
         "html",
+        "mhtml",
+        "webarchive",
         "zip"
       ],
       "outputs": [
@@ -15792,6 +15794,16 @@
             "x-title": {
               "en": "Use the CSS page size (@page)",
               "es": "Usar el tamaño de página del CSS (@page)"
+            }
+          },
+          "limpiar": {
+            "default": true,
+            "title": "Quitar avisos de cookies y barras fijas (páginas guardadas de internet)",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Remove cookie notices and fixed bars (pages saved from the internet)",
+              "es": "Quitar avisos de cookies y barras fijas (páginas guardadas de internet)"
             }
           }
         },

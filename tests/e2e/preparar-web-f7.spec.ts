@@ -16,7 +16,16 @@ const LONG = Array.from(
   (_, i) => `<p>Párrafo ${i} de la noticia, con texto de sobra para llenar un renglón.</p>`,
 ).join("");
 
+const NONCE = "style-src 'nonce-propio'";
+
 type Options = { limpiar?: boolean; recorrer?: boolean; hojas?: boolean };
+
+/** Como Gotenberg: la misma expresión una y otra vez hasta que dice que ha acabado. */
+async function prepare(page: Page, options: Options = {}) {
+  const call = `(() => {\n${SCRIPT}\nreturn prepararPagina(${JSON.stringify({ limpiar: true, recorrer: true, hojas: true, ...options })});\n})()`;
+  expect(await page.evaluate(call), "la primera vez solo empieza").toBe(false);
+  await expect.poll(() => page.evaluate(call), { timeout: 30_000, intervals: [100] }).toBe(true);
+}
 
 async function prepared(page: Page, html: string, options: Options = {}) {
   await page.route(`${SITE}**`, (route) =>
@@ -29,9 +38,7 @@ async function prepared(page: Page, html: string, options: Options = {}) {
   );
   await page.setViewportSize({ width: 780, height: 437 });
   await page.goto(SITE);
-  const call = `(() => {\n${SCRIPT}\nreturn prepararPagina(${JSON.stringify({ limpiar: true, recorrer: true, hojas: true, ...options })});\n})()`;
-  expect(await page.evaluate(call), "la primera vez solo empieza").toBe(false);
-  await expect.poll(() => page.evaluate(call), { timeout: 30_000, intervals: [100] }).toBe(true);
+  await prepare(page, options);
 }
 
 /** Hojas del PDF que daría Chromium. */
@@ -127,6 +134,21 @@ test("una web que se mueve dentro de un recuadro se imprime entera", async ({ pa
     `<div style="height:100vh;overflow:hidden"><main style="height:100%;overflow-y:auto">${LONG}</main></div>`,
   );
   expect(await sheets(page)).toBeGreaterThan(1);
+});
+
+test("la política de seguridad de la web no impide prepararla", async ({ page }) => {
+  await page.route(`${SITE}estricta`, (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      headers: { "content-security-policy": NONCE },
+      body: `<!doctype html><style nonce="propio">#barra{position:sticky;top:0} #aviso{position:fixed;bottom:0}</style>
+        <div id="barra">Diario</div>${LONG}<div id="aviso">Usamos cookies</div>`,
+    }),
+  );
+  await page.goto(`${SITE}estricta`);
+  await prepare(page);
+  expect(await position(page, "#barra")).toBe("relative");
+  await expect(page.locator("#aviso")).toBeHidden();
 });
 
 test("sin «limpiar» no se quita nada", async ({ page }) => {

@@ -31,9 +31,10 @@ function prepararPagina(o) {
   const mark = (el, name) => {
     const where = el.getRootNode();
     if (!styled.has(where)) {
-      const style = document.createElement("style");
-      style.textContent = sheet;
-      (where === document ? document.head || root : where).append(style);
+      // Construida y no en un <style>: la política de seguridad de muchas webs (CSP) no deja añadir uno.
+      const rules = new CSSStyleSheet();
+      rules.replaceSync(sheet);
+      where.adoptedStyleSheets = [...where.adoptedStyleSheets, rules];
       styled.add(where);
     }
     const now = (el.getAttribute(MARK) || "").split(" ").filter(Boolean);
