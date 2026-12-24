@@ -3,8 +3,8 @@
   "reviewed": false,
   "intro": [
     "CSV to ICS turns a CSV list of events into an iCalendar (.ics) calendar that Google Calendar, Outlook, Apple Calendar and Thunderbird import. It is useful for putting into your calendar a class timetable, a fixture list, project dates, work shifts or any list of appointments you keep in a sheet.",
-    "We recognise columns in English and Spanish: title or subject, start date and time, end date and time, all day, location, description and categories, and also the Google Calendar and Outlook export templates. Dates can be ISO (2026-04-03) or day/month/year; if the columns are in English they are read as month/day, unless you choose another order.",
-    "You choose the time zone of the CSV times (Madrid by default) and the calendar includes it with its definition, so every app places the events correctly even when opened in another country. An event with no time is all day, and one with no end time lasts an hour. Rows without a valid start date are skipped and we tell you how many.",
+    "We recognise columns in English and Spanish: title or subject, start date and time, end date and time, all day, location, description and categories, and also the Google Calendar and Outlook export templates. Dates can be ISO (2026-04-03), written out (April 3, 2026) or day/month/year; if any has a day above 12, the order is worked out from it, and otherwise columns in English are read as month/day, unless you choose another order. Times can be 9:30, 9:30 AM, 5 pm, 17 h or 9:30-11:00.",
+    "You choose the time zone of the CSV times (Madrid by default) and the calendar includes it with its definition, so every app places the events correctly even when opened in another country. An event with no time is all day, and one with no end time lasts an hour. Rows without a valid start date are skipped and we tell you how many, and also which columns were not used. If the sheet has a “Time zone” column, each row uses its own.",
     "Each event gets a unique identifier, so you can import the file without it mixing with others. Data is processed on our server, without sending it to artificial intelligence services."
   ],
   "steps": [
@@ -23,7 +23,7 @@
     },
     {
       "q": "What about 03/04/2026?",
-      "a": "It is read as 3 April if the columns are in Spanish and as March 4 if they are in English. You can set the order in the options."
+      "a": "It depends on the rest of the sheet: if there is a 25/12/2026, the day comes first and it is 3 April; if there is a 12/25/2026, it is March 4. With no clue, 3 April if the columns are in Spanish and March 4 if they are in English. You can set the order in the options."
     }
   ]
 }

@@ -121,12 +121,12 @@ def _with_newline(chunks):
 RISKY_START = ("=", "+", "@", "\t", "\r")
 
 
-PHONE_OR_NUMBER = re.compile(r"[+-][\d\s().,/-]*")
+PHONE_OR_NUMBER = re.compile(r"[+-][\d\s()+.,;/-]*")
 
 
 def guard_formula(value: str) -> str:
-    """Un «+» o un «-» seguidos solo de cifras, espacios y signos de un teléfono o un número («+34 600 111 222», «-5,2») no
-    son peligrosos y no llevan apóstrofo: estropearía los teléfonos al importar contactos en Google u Outlook."""
+    """Un «+» o un «-» seguidos solo de cifras, espacios y signos de uno o varios teléfonos o un número («+34 600 111 222; +34 91…»,
+    «-5,2») no son peligrosos y no llevan apóstrofo: estropearía los teléfonos al importar contactos en Google u Outlook."""
     if value[:1] in ("=", "@", "\t", "\r") or (value[:1] in "+-" and value[:1] and not PHONE_OR_NUMBER.fullmatch(value)):
         return "'" + value
     return value

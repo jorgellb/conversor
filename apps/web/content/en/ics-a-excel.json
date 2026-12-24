@@ -4,7 +4,7 @@
   "intro": [
     "ICS to Excel turns an iCalendar (.ics) calendar into an Excel sheet with all its events. It is the quickest way to review a whole schedule, filter by date or place, add up the hours spent on a client or print a course calendar.",
     "With the full columns, each event has its title, start and end, whether it is all day, its time zone, location, description, organiser, attendees, status, categories, recurrence rule and identifier. You can also choose the Google Calendar or Outlook templates if you will import the sheet into one of them.",
-    "The first row stays frozen and every cell is stored as text, so nothing becomes a formula. Recurring events appear once, with their recurrence rule in the full columns; the Google and Outlook templates do not support it and we warn you.",
+    "The first row stays frozen, with filters. With the full columns, start and end are real dates you can sort, filter and subtract; the other cells are text, so nothing becomes a formula. Recurring events appear once, with their recurrence rule in the full columns; the Google and Outlook templates do not support it and we warn you.",
     "We read calendars from Google, Outlook, Apple, Thunderbird and any program that exports iCalendar, including several calendars in one file. Events are processed on our server, without sending them to artificial intelligence services, with up to 100,000 per file."
   ],
   "steps": [
@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "Are times shown in my time zone?",
-      "a": "With the full columns, they are shown in the event's own time zone, which appears in its column: if the calendar is from another country, the times are local to it. With the Google and Outlook templates they are converted to the calendar's zone or to the one you choose in “Time zone of the times”."
+      "a": "With the full columns, they are shown in the event's own time zone, which appears in its column: if the calendar is from another country, the times are local to it. Those Google stores in UTC are converted to the calendar's zone. With the Google and Outlook templates they are converted to the calendar's zone or to the one you choose in “Time zone of the times”."
     },
     {
       "q": "Can I convert an Outlook calendar?",
