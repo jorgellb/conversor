@@ -4,6 +4,8 @@ pysubs2 (MIT) solo lee (tools/subs.py, la misma lectura que traducir-subtitulos)
 ordenada por tiempo y con las etiquetas de estilo bien pasadas: negrita, cursiva, subrayado y tachado de ASS
 (`{\\b1}…{\\b0}`, también los del estilo de la línea) se convierten en `<b>`, `<i>`, `<u>` y `<s>`; el resto de etiquetas
 (posición, color, karaoke) se quita. Los comentarios y los dibujos vectoriales de ASS (`{\\p1}`) no son texto y no salen.
+Lo que un programa repite para dar un efecto sale una sola vez: las frases de los subtítulos automáticos de YouTube, que suben
+una línea, y en ASS las capas de un cartel, su movimiento fotograma a fotograma y las sílabas de un karaoke.
 """
 from __future__ import annotations
 
@@ -13,7 +15,7 @@ import re
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
 from tools.pdf.common import with_batch_zip
-from tools.subs import parse, read, vtt_extras
+from tools.subs import STYLE_TAG, VTT_INLINE_TIME, parse, read, vtt_extras
 
 TARGET = {"srt-a-vtt": ("srt", "vtt"), "vtt-a-srt": ("vtt", "srt"), "ass-a-srt": ("ass", "srt")}
 OVERRIDE = re.compile(r"\{([^}]*)\}")
@@ -21,18 +23,26 @@ OVERRIDE = re.compile(r"\{([^}]*)\}")
 ORDER = re.compile(r"\{(\\[^}]*)\}")
 # Las etiquetas de un bloque en su orden: \b, \i, \u, \s y \p con su número, y \r (con o sin estilo).
 TAG = re.compile(r"\\(?:([biusp])(\d+)|r([^\\}]*))")
-TAG_FOR = {"b": "b", "i": "i", "u": "u", "s": "s"}
+# La posición de un SRT («{\an8}», arriba) como la escribe WebVTT.
+PLACE = re.compile(r"\\an([1-9])")
+PLACES = {1: " align:left", 3: " align:right", 4: " line:50% align:left", 5: " line:50%", 6: " line:50% align:right",
+          7: " line:0 align:left", 8: " line:0", 9: " line:0 align:right"}
+FRAME_MS = 200  # un trozo más corto es un fotograma o dos de un movimiento, no algo que se lea
 
 NOTES = {
     "es": {"vtt": "Los ajustes de posición de WebVTT (align, position, line) y los nombres de quien habla (<v>) no existen en "
                   "SRT y no se conservan.",
            "ass": "La posición, los colores, las fuentes y los efectos de ASS no existen en SRT: se conservan el texto, los tiempos, "
                   "la negrita, la cursiva, el subrayado y el tachado.",
-           "skipped": "{n} comentario(s) o dibujo(s) de ASS no se han incluido.", "count": "{n} subtítulos."},
+           "skipped": "{n} comentario(s) o dibujo(s) de ASS no se han incluido.", "count": "{n} subtítulos.",
+           "rolling": "Las frases que el subtítulo automático de YouTube repite al subir la línea salen una sola vez.",
+           "effects": "{n} línea(s) repetidas para dar un efecto (capas, movimiento o karaoke) se han unido."},
     "en": {"vtt": "WebVTT position settings (align, position, line) and speaker names (<v>) do not exist in SRT and are not kept.",
            "ass": "ASS position, colours, fonts and effects do not exist in SRT: text, timings, bold, italics, underline and "
                   "strikethrough are kept.",
-           "skipped": "{n} ASS comment(s) or drawing(s) were not included.", "count": "{n} subtitles."},
+           "skipped": "{n} ASS comment(s) or drawing(s) were not included.", "count": "{n} subtitles.",
+           "rolling": "Sentences that YouTube's automatic captions repeat as the line scrolls up come out only once.",
+           "effects": "{n} line(s) repeated to create an effect (layers, motion or karaoke) were merged."},
 }
 
 
@@ -105,9 +115,52 @@ def _plain(fragment: str, escape: bool) -> str:
     return html.escape(text, quote=False) if escape else text
 
 
-def write(subs, target: str, keep_tags: bool, source: str = "") -> tuple[str, int, int]:
-    events = [e for e in subs.events if not e.is_comment]
-    skipped = len(subs.events) - len(events)
+def _without_scroll(blocks: list[list]) -> list[list]:
+    """Cada frase una vez: en los subtítulos automáticos de YouTube, cada uno repite arriba la línea del anterior y, entre los dos,
+    va otro de 10 ms solo con esa línea."""
+    out: list[list] = []
+    shown, end = [], 0
+    for start, stop, text, place in blocks:
+        lines = text.split("\n")
+        repeated = 0
+        if start - end <= 20:
+            repeated = next((n for n in range(min(len(shown), len(lines)), 0, -1) if shown[-n:] == lines[:n]), 0)
+        shown, end = lines, stop
+        if repeated < len(lines):
+            out.append([start, stop, "\n".join(lines[repeated:]), place])
+        elif out:
+            out[-1][1] = max(out[-1][1], stop)
+    return out
+
+
+def _without_effects(blocks: list[list]) -> list[list]:
+    """Un cartel de Aegisub son varias capas con el mismo texto a la vez (borde, sombra, relleno) o, si se mueve, un trozo por
+    fotograma: se unen los que coinciden en el tiempo y los trozos seguidos que no da tiempo a leer."""
+    out: list[list] = []
+    last: dict[str, tuple[list, int]] = {}
+    for block in blocks:
+        start, stop, text, _place = block
+        key = STYLE_TAG.sub("", text)  # una capa puede ir en negrita y otra no
+        previous, piece = last.get(key, (None, 0))
+        if previous and (start < previous[1] or (start - previous[1] <= 10 and min(piece, stop - start) < FRAME_MS)):
+            previous[1] = max(previous[1], stop)
+        else:
+            previous = block
+            out.append(block)
+        last[key] = (previous, stop - start)
+    return out
+
+
+def write(subs, target: str, keep_tags: bool, source: str = "", rolling: bool = False) -> tuple[str, int, int, int]:
+    """(texto, subtítulos, comentarios y dibujos fuera, repeticiones unidas)."""
+    # El karaoke de Aegisub deja la línea original como comentario («karaoke») y genera una por sílaba («fx»).
+    sung = source == "ass" and any(e.is_comment and e.effect.lower().startswith("karaoke") for e in subs.events)
+    syllables = sum(1 for e in subs.events if sung and not e.is_comment and e.effect.lower() == "fx")
+    if syllables:
+        events = [e for e in subs.events if (e.effect.lower().startswith("karaoke") if e.is_comment else e.effect.lower() != "fx")]
+    else:
+        events = [e for e in subs.events if not e.is_comment]
+    skipped = len(subs.events) - len(events) - syllables
     events.sort(key=lambda e: (e.start, e.end))
     blocks = []
     sep = "," if target == "srt" else "."
@@ -117,13 +170,15 @@ def write(subs, target: str, keep_tags: bool, source: str = "") -> tuple[str, in
         if not text:
             skipped += bool(re.search(r"\\p[1-9]", event.text))  # un dibujo sin texto
             continue
-        end = max(event.end, event.start + 1)
-        blocks.append((_stamp(event.start, sep), _stamp(end, sep), text))
-    if target == "srt":
-        body = "\n".join(f"{n}\n{a} --> {b}\n{t}\n" for n, (a, b, t) in enumerate(blocks, 1))
-    else:
-        body = "WEBVTT\n\n" + "\n".join(f"{n}\n{a} --> {b}\n{t}\n" for n, (a, b, t) in enumerate(blocks, 1))
-    return body, len(blocks), skipped
+        place = PLACE.search(event.text) if target == "vtt" else None
+        blocks.append([event.start, max(event.end, event.start + 1), text, PLACES.get(int(place.group(1)), "") if place else ""])
+    before = len(blocks)
+    if source == "ass":
+        blocks = _without_effects(blocks)
+    elif rolling:
+        blocks = _without_scroll(blocks)
+    body = "\n".join(f"{n}\n{_stamp(a, sep)} --> {_stamp(b, sep)}{place}\n{t}\n" for n, (a, b, t, place) in enumerate(blocks, 1))
+    return body if target == "srt" else "WEBVTT\n\n" + body, len(blocks), skipped, syllables + before - len(blocks)
 
 
 def run(ctx: ToolContext) -> list[dict]:
@@ -135,14 +190,18 @@ def run(ctx: ToolContext) -> list[dict]:
         ctx.report(n / len(ctx.inputs), None)
         text = read(inp.path)
         subs = parse(inp.path, source)
-        body, count, skipped = write(subs, target, keep, source)
+        body, count, skipped, merged = write(subs, target, keep, source, rolling=source == "vtt" and bool(VTT_INLINE_TIME.search(text)))
         if not count:
             raise ToolError(ErrorCode.CORRUPT_FILE, "subtítulos no válidos")
         notes = [t["count"].format(n=count)]
         if source == "vtt" and vtt_extras(text):
             notes.append(t["vtt"])
+        if source == "vtt" and merged:
+            notes.append(t["rolling"])
         if source == "ass":
             notes.append(t["ass"])
+            if merged:
+                notes.append(t["effects"].format(n=merged))
             if skipped:
                 notes.append(t["skipped"].format(n=skipped))
         name = derived_name(inp.name, "", target)

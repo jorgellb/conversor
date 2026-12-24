@@ -46,7 +46,7 @@ def test_vcard_reader_keeps_commas_types_and_qp():
 
     (john, ana), _ = read_vcf(VCF_COMMAS.encode())
     assert john.full == "Smith, John" and john.title == "Director, Ventas" and john.org == "Acme, S.L."
-    assert john.note == "Nota larga que se parte en dos líneas"
+    assert john.note == "Llamar lunes, martes o jueves\nNota larga que se parte en dos líneas"  # las dos notas, no solo la última
     assert john.addresses == [("work", {"street": "Calle Mayor, 5, 2º B", "city": "Madrid", "region": "", "code": "28013", "country": "España"})]
     assert ("fax", "910 000 001") in john.phones and ("cell", "600 333 444") in john.phones and ("home", "912 345 678") in john.phones
     assert ana.full == "Ana, la de Ventas" and ana.categories == ["Clientes, VIP", "Madrid"] and ana.phones == [("fax", "910 999 999")]

@@ -3,8 +3,8 @@
   "reviewed": false,
   "intro": [
     "CSV a ICS convierte una lista de eventos en CSV en un calendario iCalendar (.ics) que importan Google Calendar, Outlook, Apple Calendar y Thunderbird. Es útil para pasar al calendario un horario de clases, un calendario de partidos, las fechas de un proyecto, unos turnos de trabajo o cualquier lista de citas que tengas en una hoja.",
-    "Reconocemos columnas en español y en inglés: título o asunto, fecha y hora de inicio, fecha y hora de fin, todo el día, lugar, descripción y categorías, y también la plantilla de exportación de Google Calendar y de Outlook. Las fechas pueden ir en formato ISO (2026-04-03) o como día/mes/año; si las columnas están en inglés se entienden como mes/día, salvo que elijas otro orden.",
-    "Eliges la zona horaria de las horas del CSV (Madrid por defecto) y el calendario la incluye con su definición, para que cada aplicación coloque bien los eventos aunque se abra en otro país. Un evento sin hora es de todo el día, y uno sin hora de fin dura una hora. Las filas sin una fecha de inicio válida se saltan y te decimos cuántas.",
+    "Reconocemos columnas en español y en inglés: título o asunto, fecha y hora de inicio, fecha y hora de fin, todo el día, lugar, descripción y categorías, y también la plantilla de exportación de Google Calendar y de Outlook. Las fechas pueden ir en formato ISO (2026-04-03), con letra (3 de abril de 2026) o como día/mes/año; si alguna tiene un día mayor que 12, el orden se deduce de ella, y si no, con las columnas en inglés se entienden como mes/día, salvo que elijas otro. Las horas valen como 9:30, 9.30 h, 17 h, 5 pm o 9:30-11:00.",
+    "Eliges la zona horaria de las horas del CSV (Madrid por defecto) y el calendario la incluye con su definición, para que cada aplicación coloque bien los eventos aunque se abra en otro país. Un evento sin hora es de todo el día, y uno sin hora de fin dura una hora. Las filas sin una fecha de inicio válida se saltan y te decimos cuántas, y también qué columnas no se han usado. Si la hoja tiene una columna «Zona horaria», manda la de cada fila.",
     "Cada evento recibe un identificador único, así que puedes importar el archivo sin que se mezcle con otros. Los datos se tratan en nuestro servidor, sin enviarlos a servicios de inteligencia artificial."
   ],
   "steps": [
@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Qué pasa con 03/04/2026?",
-      "a": "Se lee como 3 de abril si las columnas están en español y como 4 de marzo si están en inglés. Puedes fijar el orden en las opciones."
+      "a": "Depende del resto de la hoja: si hay un 25/12/2026, el día va delante y es el 3 de abril; si hay un 12/25/2026, es el 4 de marzo. Sin ninguna pista, 3 de abril si las columnas están en español y 4 de marzo si están en inglés. Puedes fijar el orden en las opciones."
     }
   ]
 }

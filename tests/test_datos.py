@@ -5,6 +5,7 @@ import csv
 import datetime as dt
 import io
 import json
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -198,7 +199,7 @@ def test_csv_to_json_and_back(make_ctx, tmp_path):
     out = run("csv-a-json", make_ctx("csv-a-json", [src]))
     data = json.loads(_out(out).read_text())
     assert data == [{"id": 1, "nombre": "Peña", "precio": 9.95, "activo": True, "cp": "04001"},
-                    {"id": 2, "nombre": "Uno, dos", "precio": None, "activo": False, "cp": 28080}]
+                    {"id": 2, "nombre": "Uno, dos", "precio": None, "activo": False, "cp": "28080"}]  # la columna entera es de códigos
     rows = json.loads(_out(run("csv-a-json", make_ctx("csv-a-json", [src], {"forma": "filas", "tipos": False}))).read_text())
     assert rows[0] == ["id", "nombre", "precio", "activo", "cp"] and rows[2][1] == "Uno, dos"
     back = _file(tmp_path, "datos.json", _out(out).read_bytes())
@@ -560,3 +561,94 @@ def test_quotes_after_a_space_keep_the_cell_whole(tmp_path):
     # Sin nada que arreglar, los espacios del principio de una celda se respetan.
     src.write_text('a,b\nAna,"dijo, ""hola"""\n Luis,x\n', encoding="utf-8")
     assert read_csv(None, src)[0] == [["a", "b"], ["Ana", 'dijo, "hola"'], [" Luis", "x"]]
+
+
+# --- Datos con el sentido que tienen en su programa --------------------------------------------------------------------
+
+
+def test_excel_numbers_come_out_as_excel_shows_them(make_ctx, tmp_path):
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["Precio", "C.P."])
+    ws.append([123.25, 8001])
+    ws.append([5, 28001])
+    ws["B2"].number_format = ws["B3"].number_format = "00000"
+    path = tmp_path / "precios.xlsx"
+    wb.save(path)
+    with zipfile.ZipFile(path) as zf:
+        members = {n: zf.read(n) for n in zf.namelist()}
+    # Excel guarda 17 cifras y enseña 15: 3 × 6,66 está en el libro como 19.979999999999997.
+    members["xl/worksheets/sheet1.xml"] = members["xl/worksheets/sheet1.xml"].replace(b"123.25", b"19.979999999999997")
+    with zipfile.ZipFile(path, "w") as zf:
+        for n, data in members.items():
+            zf.writestr(n, data)
+    data = json.loads(_out(run("excel-a-json", make_ctx("excel-a-json", [path]))).read_text())
+    assert data == [{"Precio": 19.98, "C.P.": "08001"}, {"Precio": 5, "C.P.": "28001"}]
+    text = _out(run("xlsx-a-csv", make_ctx("xlsx-a-csv", [path]))).read_text("utf-8-sig")
+    assert text.splitlines()[1:] == ["19.98,08001", "5,28001"]
+
+
+def test_csv_to_json_a_column_of_codes_is_all_text(make_ctx, tmp_path):
+    src = _file(tmp_path, "s.csv", "CP;Teléfono;Importe;Socio\n28001;600111222;12,50;VERDADERO\n08001;+34 600 111 222;3;FALSO\n")
+    data = json.loads(_out(run("csv-a-json", make_ctx("csv-a-json", [src]))).read_text())
+    assert data == [{"CP": "28001", "Teléfono": "600111222", "Importe": 12.5, "Socio": True},
+                    {"CP": "08001", "Teléfono": "+34 600 111 222", "Importe": 3, "Socio": False}]
+
+
+@pytest.mark.parametrize("source,rows,note", [
+    # La respuesta de una API lleva la lista dentro de otro objeto: salía una sola fila con todo el JSON en una celda.
+    ({"status": "ok", "data": {"users": [{"id": 1, "addr": {"city": "Madrid"}}, {"id": 2}]}},
+     [["id", "addr.city"], ["1", "Madrid"], ["2", ""]], "«data.users» del objeto principal. Fuera de la tabla quedan sus otros datos: status."),
+    # Firebase exporta un objeto con un registro por clave: salía una fila con una columna por registro y campo.
+    ({"users": {"u1": {"name": "Ana", "age": 3}, "u2": {"name": "Luis", "age": 4}, "u3": {"name": "Eva"}}},
+     [["clave", "name", "age"], ["u1", "Ana", "3"], ["u2", "Luis", "4"], ["u3", "Eva", ""]], "«clave»"),
+    ({"name": "Ana", "address": {"city": "Madrid"}, "job": {"title": "Jefa"}}, [["name", "address.city", "job.title"], ["Ana", "Madrid", "Jefa"]], None),
+])
+def test_json_to_csv_finds_the_records(make_ctx, tmp_path, source, rows, note):
+    out = run("json-a-csv", make_ctx("json-a-csv", [_file(tmp_path, "a.json", json.dumps(source))]))
+    assert list(csv.reader(io.StringIO(_out(out).read_text("utf-8-sig")))) == rows
+    assert (note in out[0]["note"]) if note else not out[0]["note"]
+
+
+def test_json_to_yaml_writes_scripts_as_blocks(make_ctx, tmp_path):
+    data = {"steps": [{"run": "npm ci\nnpm test\n"}, {"n": "y", "raro": " uno \n\n\tdos\n\n", "crlf": "a\r\nb", "uno": "solo\n"}]}
+    out = run("json-a-yaml", make_ctx("json-a-yaml", [_file(tmp_path, "ci.json", json.dumps(data))]))
+    text = _out(out).read_text()
+    assert "- run: |\n    npm ci\n    npm test\n" in text and "'y'" in text
+    back = run("yaml-a-json", make_ctx("yaml-a-json", [_file(tmp_path, "ci.yaml", _out(out).read_bytes())]))
+    assert json.loads(_out(back).read_text()) == data
+
+
+def test_yaml_application_tags_and_dates_as_written(make_ctx, tmp_path):
+    doc = ("Resources:\n  Name: !Sub '${AWS::StackName}-x'\n  Arn: !GetAtt Bucket.Arn\n  Ref: !Ref Bucket\n"
+           "wifi: !secret clave\nhora: 2026-11-20T10:00:00Z\nversion: 2026-02-30\n")
+    out = run("yaml-a-json", make_ctx("yaml-a-json", [_file(tmp_path, "t.yaml", doc)]))
+    data = json.loads(_out(out).read_text())
+    assert data["Resources"] == {"Name": {"Fn::Sub": "${AWS::StackName}-x"}, "Arn": {"Fn::GetAtt": ["Bucket", "Arn"]}, "Ref": {"Ref": "Bucket"}}
+    assert data["wifi"] == {"!secret": "clave"} and "1 etiqueta(s) propias de una aplicación (!secret)" in out[0]["note"]
+    assert (data["hora"], data["version"]) == ("2026-11-20T10:00:00Z", "2026-02-30")
+
+
+@pytest.mark.parametrize("codec", ["mac_roman", "cp850", "cp1252"])
+def test_fix_encoding_of_a_file_opened_on_a_mac_or_a_console(make_ctx, tmp_path, codec):
+    good = "Nombre;Ciudad\nMaría Peña;León\nJosé;¿Qué? ¡Sí! 5 €\n"
+    broken = good.encode("utf-8").decode(codec)
+    out = run("arreglar-codificacion-csv", make_ctx("arreglar-codificacion-csv", [_file(tmp_path, "m.csv", broken)]))
+    assert _out(out).read_text("utf-8-sig") == good
+
+
+@pytest.mark.parametrize("text", ["√2 y √x", "¬A ∧ ¬B", "├── carpeta\n└── archivo", "Raíz: √", "┬─┬"])
+def test_symbols_that_are_not_an_error_stay(text):
+    from tools.utils.datos import fix_mojibake
+
+    assert fix_mojibake(text)[0] == text
+
+
+def test_every_excel_font_says_its_name():
+    """Un estilo de openpyxl sin nombre de letra se pinta con serifa fuera de Excel (LibreOffice, nuestro Excel a PDF)."""
+    tools = Path(__file__).resolve().parents[1] / "packages" / "tools" / "tools"
+    nameless = [f"{path.name}: {call}" for path in tools.rglob("*.py")
+                for call in re.findall(r"(?<!\w)Font\((?!\))[^)]*\)", path.read_text(encoding="utf-8")) if "bold=" in call and "name=" not in call]
+    assert not nameless, nameless

@@ -3,8 +3,8 @@
   "reviewed": false,
   "intro": [
     "Shapefile to GeoJSON turns Shapefile layers, the classic format of ArcGIS and of land registries, councils and mapping agencies, into GeoJSON for web maps and modern applications. Since a Shapefile is several files, upload them in a ZIP: at least the .shp, .shx and .dbf, plus the .prj with its coordinate system.",
-    "We use GDAL, the reference library in the GIS world. With the .prj, coordinates are transformed to WGS84 (EPSG:4326), which GeoJSON requires: a Shapefile in UTM or ETRS89, such as those from national registries, ends up correctly placed on the map. If the ZIP carries a .cpg, the attributes' encoding is respected.",
-    "Every attribute in the .dbf table becomes a property of each element. If the ZIP holds several layers, you get one GeoJSON per layer, named after it. Coordinates are written with 7 decimals.",
+    "We use GDAL, the reference library in the GIS world. With the .prj, coordinates are transformed to WGS84 (EPSG:4326), which GeoJSON requires: a Shapefile in UTM or ETRS89, such as those from national registries, ends up correctly placed on the map. If the ZIP carries a .cpg, the attributes' encoding is respected; if not, we detect it, so accented letters come out right.",
+    "Every attribute in the .dbf table becomes a property of each element. An element with several parts, such as a municipality with islands, stays a single one. If the ZIP holds several layers, you get one GeoJSON per layer, named after it. Coordinates are written with 7 decimals.",
     "GDAL runs in a separate process, with no network access and limited time and memory, and the ZIP is checked before it is opened. Up to 20 files per batch with an account (5 without one) and 20 layers per ZIP."
   ],
   "steps": [
@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "What happens if I leave out the .prj?",
-      "a": "Without it the coordinate system is unknown: coordinates are taken as latitude and longitude (WGS84) and the note says so. If they were in UTM, they will be out of range or in the wrong place; always include the .prj."
+      "a": "Without it the coordinate system is unknown: coordinates are taken as latitude and longitude (WGS84) and the note says so. If they are clearly in metres (UTM or another projection), there is no way to know where they belong and we ask you for the .prj; always include it."
     },
     {
       "q": "Can I upload just the .shp?",
