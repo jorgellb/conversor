@@ -108,7 +108,8 @@ def _bambu_colors(raw: bytes) -> list:
 
 
 def _prusa_colors(raw: bytes) -> list:
-    found = dict(re.findall(r"(?m)^;?\s*(extruder_colour|filament_colour)\s*=\s*(.*?)\s*$", raw.decode("utf-8", "replace")))
+    # Solo espacios de la misma línea: con «\s», un archivo de líneas vacías se recorría entero desde cada una.
+    found = dict(re.findall(r"(?m)^;?[ \t]*(extruder_colour|filament_colour)[ \t]*=(.*)$", raw.decode("utf-8", "replace")))
     lists = [[_hex(v) for v in found.get(key, "").split(";")] for key in ("extruder_colour", "filament_colour")]
     return [next((c[k] for c in lists if k < len(c) and c[k]), None) for k in range(max(len(c) for c in lists))]
 

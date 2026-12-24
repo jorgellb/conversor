@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import struct
+import time
 import zipfile
 from pathlib import Path
 
@@ -720,3 +721,33 @@ def test_fbx_mirrored_object_keeps_its_faces_outwards(make_ctx, tmp_path):
     pytest.importorskip("pyassimp")
     model, _note = _one(make_ctx, "fbx-a-stl", src)
     assert _mesh(model.parts[0]).volume == pytest.approx(6000, rel=1e-4)
+
+
+def _bomb(root: str, body: str, encoding: str) -> bytes:
+    """Entidades anidadas que ocuparían 9 GB, con el DOCTYPE escondido detrás de 70 KB de comentario."""
+    entities = "".join(f'<!ENTITY a{i} "{f"&a{i - 1};" * 10}">' for i in range(1, 10))
+    text = f'<?xml version="1.0" encoding="{encoding}"?><!--{"x" * 70_000}--><!DOCTYPE {root} [<!ENTITY a0 "lollollol">{entities}]>{body}'
+    return text.encode(encoding)
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+@pytest.mark.parametrize("body", ['<svg xmlns="http://www.w3.org/2000/svg"><text>&a9;</text></svg>', '<svg xmlns="http://www.w3.org/2000/svg" id="&a9;"/>'])
+def test_nested_entities_never_expand(tmp_path, body, encoding):
+    from tools.mesh.escena import parse_x3d
+    from tools.mesh.svg import parse
+
+    with pytest.raises(ToolError):
+        parse(_bomb("svg", body, encoding))
+    path = tmp_path / "a.x3d"
+    path.write_bytes(_bomb("X3D", body.replace("svg", "X3D"), encoding))
+    with pytest.raises(ToolError):
+        parse_x3d(path)
+
+
+def test_slicer_colours_with_a_file_full_of_blank_lines():
+    from tools.mesh.laminadores import _prusa_colors
+
+    blank = b"\n" * 300_000 + b" " * 300_000
+    started = time.monotonic()
+    assert _prusa_colors(blank + b"\n; extruder_colour = #FF0000;#00FF00 \n;filament_colour=#0000FF\r\n") == [(255, 0, 0, 255), (0, 255, 0, 255)]
+    assert time.monotonic() - started < 2
