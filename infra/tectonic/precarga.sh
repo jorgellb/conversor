@@ -2,6 +2,8 @@
 # Llena la caché de Tectonic con los documentos de precarga (F6-K, D-227, D-230). Uso: precarga.sh <tectonic> <caché>.
 # Clases (article, report, book, KOMA, memoir, letter, beamer), paquetes habituales de tesis y apuntes y los estilos de
 # BibTeX más usados: cada estilo necesita una compilación con su \bibliographystyle para que Tectonic descargue su .bst.
+# En documentos.sh, lo demás que llevan los documentos de verdad: tamaños y letras, un centenar largo de paquetes, clases de
+# revistas y currículos, temas de Beamer e idiomas. Unos 75 MB más de caché.
 set -eu
 exe="$1"; cache="$2"; here="$(cd "$(dirname "$0")" && pwd)"
 export TECTONIC_CACHE_DIR="$cache"
@@ -42,9 +44,20 @@ for st in plain alpha abbrv unsrt ieeetr apalike siam acm plainnat unsrtnat abbr
   printf '\\documentclass{article}%s\\begin{document}Texto \\cite{knuth84}.\\nocite{*}\\bibliographystyle{%s}\\bibliography{refs}\\end{document}\n' "$pkg" "$st" > "$tmp/b-$st.tex"
 done
 cd "$tmp"
-for f in precarga.tex precarga-beamer.tex c-*.tex b-*.tex; do
-  retry "$exe" -X compile "$f" >/dev/null
-done
+. "$here/documentos.sh"
+retry "$exe" -X compile precarga.tex >/dev/null  # el primero, solo: crea el formato de LaTeX
+# Los demás, de cuatro en cuatro: casi todo el tiempo es esperar a la red, archivo a archivo. Tectonic baja cada uno a un
+# nombre propio del proceso y luego lo renombra, así que varios a la vez no estropean la caché.
+quarter() {
+  i=0
+  for f in precarga-beamer.tex [bcfiklpxy]-*.tex; do
+    i=$((i + 1))
+    if [ $((i % 4)) -eq "$1" ]; then retry "$exe" -X compile "$f" >/dev/null 2>"$f.err" || { cat "$f.err" >&2; return 1; }; fi
+  done
+}
+pids=''
+for k in 0 1 2 3; do quarter "$k" & pids="$pids $!"; done
+for pid in $pids; do wait "$pid"; done
 printf '\\documentclass{article}\\usepackage[backend=bibtex]{biblatex}\\addbibresource{refs.bib}\\begin{document}Texto \\cite{knuth84}.\\printbibliography\\end{document}\n' > biblatex.tex
 retry "$exe" -X compile biblatex.tex >/dev/null
 # Tectonic apunta en hashes/*.lock cuándo comprobó el paquete y a los 7 días vuelve a preguntar a la red, también con

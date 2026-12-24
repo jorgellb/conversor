@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "LaTeX to PDF compiles LaTeX documents into PDF without installing TeX Live or MiKTeX. Upload a single .tex or a ZIP with the whole project (main document, chapters, images and bibliography) and download the PDF, ready to hand in an assignment, a paper or a thesis from any computer.",
-    "We use Tectonic, a modern engine based on XeTeX: it understands UTF-8, so accented letters work without any setup, supports fontspec and runs as many passes as needed by itself so the table of contents, cross-references and BibTeX bibliography come out right. The most common packages are installed: amsmath, graphicx, hyperref, geometry, babel, booktabs, siunitx, listings, TikZ, pgfplots, beamer, the report, book, KOMA-Script and memoir classes, and many more.",
+    "We use Tectonic, a modern engine based on XeTeX: it understands UTF-8, so accented letters work without any setup, supports fontspec and runs as many passes as needed by itself so the table of contents, cross-references and BibTeX bibliography come out right. The most common packages are installed: amsmath, graphicx, hyperref, geometry, babel, booktabs, siunitx, listings, TikZ, pgfplots, tcolorbox, algorithm2e, mhchem, beamer with all its themes, the report, book, KOMA-Script, memoir, IEEEtran, elsarticle, llncs, revtex, acmart, exam and moderncv classes, and many more.",
     "In a ZIP, the main document is the one with \\documentclass (preferably named main.tex), and relative paths in \\input, \\include and \\includegraphics work as on your computer. If the document does not compile, instead of a generic error we give you the LaTeX log and, in the note, the first error with its line number.",
     "For safety, the compiler runs isolated: it can only read your project's files and its own packages, it cannot run system commands or connect to the internet. A document that tries to read other files on the server simply does not find them."
   ],
@@ -15,15 +15,15 @@
   "faq": [
     {
       "q": "Why does it say a package is missing?",
-      "a": "Because it is not among the installed ones: the compiler does not download packages from the internet. The common ones are there; if you need a very specific one, compile on your computer."
+      "a": "Because it is not among the installed ones: the compiler does not download packages from the internet. The common ones are there. If the missing one is yours or part of a template, upload it in a ZIP with the document, including its .sty or .cls files."
     },
     {
       "q": "Can I use biber and biblatex?",
-      "a": "BibTeX works; biber is not available. With biblatex use the backend=bibtex option, or natbib."
+      "a": "biblatex, natbib and BibTeX work. biber is not available: we compile biblatex with its BibTeX backend without you changing anything, but styles that require biber, such as APA, do not work."
     },
     {
       "q": "Does it work with pdflatex documents?",
-      "a": "The engine is XeTeX, compatible with almost every pdflatex document. inputenc or fontenc are ignored harmlessly; pdflatex-only packages, such as some parts of microtype, may behave slightly differently."
+      "a": "Yes, with almost all of them. The engine is XeTeX and we adapt what belongs to pdflatex: files in latin1 and other old encodings are turned into UTF-8, fontenc becomes Unicode, and times, helvet, mathpazo and other classic fonts are swapped for their OpenType version. Only margin adjustment is kept from microtype, so the odd line break may change. If the font lacks a character, we tell you which one."
     }
   ]
 }

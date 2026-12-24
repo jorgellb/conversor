@@ -14,9 +14,10 @@ import zipfile
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
-from core.zipguard import check_zip
+from core.zipguard import check_zip, member_name
 from tools.base import ToolContext, derived_name, run_engine
 from tools.pdf.common import with_batch_zip
+from tools.utils.latex_xetex import missing_characters, to_xetex
 
 MAX_TEX_BYTES = 5 * 1024 * 1024
 MAX_PROJECT_BYTES = 200 * 1024 * 1024
@@ -28,10 +29,20 @@ NOTES = {
     "es": {"ok": "Compilado con Tectonic (XeTeX).", "failed": "No se ha podido compilar: {error} Te dejamos el registro para que veas el detalle.",
            "main": "Documento principal: {name}.", "cites": "Hay citas sin resolver ({keys}): revisa las claves y el archivo .bib.",
            "bibtex": "BibTeX ha avisado de problemas en la bibliografía: «{msg}».", "refs": "Hay referencias cruzadas sin resolver.",
+           "glyphs": "La letra del documento no tiene estos caracteres y no salen: {chars}",
+           "package": "«{name}» no está entre los paquetes instalados: si es tuyo o de una plantilla, súbelo en un ZIP con el documento.",
+           "file": "Falta «{name}»: sube un ZIP con el documento y todos sus archivos (capítulos, imágenes y bibliografía).",
+           "font": "No tenemos la letra «{name}»: pon otra o incluye su archivo en el ZIP y cárgala por el nombre del archivo.",
+           "eps": "Las imágenes EPS no se admiten: conviértelas en PDF o PNG.",
            "denied": "«el documento intenta leer o escribir un archivo fuera del proyecto»", "unknown": "«error de LaTeX sin detalle»"},
     "en": {"ok": "Compiled with Tectonic (XeTeX).", "failed": "It could not be compiled: {error} Here is the log so you can see the details.",
            "main": "Main document: {name}.", "cites": "There are unresolved citations ({keys}): check the keys and the .bib file.",
            "bibtex": "BibTeX reported problems in the bibliography: «{msg}».", "refs": "There are unresolved cross-references.",
+           "glyphs": "The document's font lacks these characters and they do not appear: {chars}",
+           "package": "“{name}” is not among the installed packages: if it is yours or part of a template, upload it in a ZIP with the document.",
+           "file": "“{name}” is missing: upload a ZIP with the document and all its files (chapters, images and bibliography).",
+           "font": "We do not have the “{name}” font: choose another one, or include its file in the ZIP and load it by file name.",
+           "eps": "EPS images are not supported: convert them to PDF or PNG.",
            "denied": "«the document tries to read or write a file outside the project»", "unknown": "«LaTeX error without details»"},
 }
 
@@ -51,7 +62,7 @@ def _project(ctx: ToolContext, inp, n: int) -> tuple[Path, str]:
     try:
         with zipfile.ZipFile(inp.path) as zf:
             for info in zf.infolist():
-                parts = [p for p in info.filename.replace("\\", "/").split("/") if p not in ("", ".")]
+                parts = [p for p in member_name(info).replace("\\", "/").split("/") if p not in ("", ".")]
                 if info.is_dir() or not parts or ".." in parts or parts[0] == "__MACOSX" or any(p.startswith(".") for p in parts):
                     continue
                 dst = folder.joinpath(*parts)
@@ -86,6 +97,8 @@ def warnings(folder: Path, main: str, t: dict) -> list[str]:
     notes = []
     log_path = folder / Path(main).with_suffix(".log")
     log = _tail(log_path) if log_path.exists() else ""
+    if chars := missing_characters(log):
+        notes.append(t["glyphs"].format(chars=chars))
     keys = list(dict.fromkeys(re.findall(r"Citation `([^']{1,80})' (?:on page \d+ )?undefined", log)))
     if keys:
         notes.append(t["cites"].format(keys=", ".join(keys[:5]) + ("…" if len(keys) > 5 else "")))
@@ -105,8 +118,21 @@ def first_error(log: str, line_word: str = "línea") -> str:
     m = re.search(r"^! (.+?)$(?:.{0,4000}?^l\.(\d+))?", log, re.M | re.S)
     if not m:
         return ""
-    text = re.sub(r"/[\w./-]+/", "", m.group(1)).strip()[:200]
+    # Tectonic repite el «!» y el punto final al parar en el primer error.
+    text = re.sub(r"/[\w./-]+/", "", m.group(1)).strip().removeprefix("! ")[:200]
+    text = re.sub(r"\.\.$", ".", text)
     return f"«{text}»" + (f" ({line_word} {m.group(2)})" if m.group(2) else "")
+
+
+def advice(error: str, t: dict) -> str:
+    """Qué hacer cuando el error es que falta algo («LaTeX Error: File `foo.sty' not found.») o una imagen EPS."""
+    if m := re.search(r"File `([\w.+-]{1,80})\.(?:sty|cls)' not found", error):
+        return " " + t["package"].format(name=m[1])
+    if m := re.search(r"File `([^'\n]{1,150})' not found", error):
+        return " " + t["file"].format(name=m[1])
+    if m := re.search(r"The\s+font\s+\"([^\"\n]{1,80})\"\s+cannot\s+be", error):
+        return " " + t["font"].format(name=m[1])
+    return " " + t["eps"] if re.search(r"image inclusion failed for \"[^\"\n]{1,150}\.eps\"", error, re.I) else ""
 
 
 def run(ctx: ToolContext) -> list[dict]:
@@ -119,6 +145,7 @@ def run(ctx: ToolContext) -> list[dict]:
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
         folder, main = _project(ctx, inp, n)
+        to_xetex(folder, main, MAX_TEX_BYTES)
         result = run_engine([str(exe), "-X", "compile", "--untrusted", "--only-cached", "--keep-logs", "--keep-intermediates", main],
                             cwd=folder, timeout=600, mem_mb=2048, extra_env={"TECTONIC_CACHE_DIR": str(cache)},
                             ok_codes=tuple(range(256)), max_file_mb=512,
@@ -140,9 +167,10 @@ def run(ctx: ToolContext) -> list[dict]:
         log = _tail(log_path) if log_path.exists() else stderr
         error = first_error(log + "\n" + stderr, "línea" if ctx.locale == "es" else "line")
         if not error:
-            error = t["denied"] if "Permission denied" in stderr or "os error 13" in stderr else t["unknown"]
+            cause = re.findall(r"^caused by: (.{1,200})$", stderr, re.M)  # al escribir el PDF, el registro no dice nada
+            error = t["denied"] if "Permission denied" in stderr or "os error 13" in stderr else f"«{cause[-1]}»" if cause else t["unknown"]
         name = derived_name(inp.name, "-registro", "log")
         dst = ctx.output(name)
         dst.write_text(log[-MAX_LOG_BYTES:], encoding="utf-8")
-        outputs.append({"path": str(dst), "name": name, "note": t["failed"].format(error=error)})
+        outputs.append({"path": str(dst), "name": name, "note": t["failed"].format(error=error + advice(error, t))})
     return with_batch_zip(ctx, outputs, "latex-pdf.zip")
