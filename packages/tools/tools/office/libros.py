@@ -138,10 +138,29 @@ def _title_on_top(textpage, title: str) -> bool:
     return False
 
 
-def toc_to_front(path: Path, title: str) -> int:
+def _has_cover(pdf: pikepdf.Pdf) -> bool:
+    """La primera página es la cubierta que pone Calibre: solo una imagen, con el nombre que le da él («Image0»). La añade
+    después de numerar el libro, así que el índice no la cuenta."""
+    resources = pdf.pages[0].obj.get("/Resources", pikepdf.Dictionary())
+    return "/Font" not in resources and [str(k) for k in resources.get("/XObject", {}).keys()] == ["/Image0"]
+
+
+def _write_numbers(pdf: pikepdf.Pdf, first: int, margin_pt: float) -> None:
+    """El número de cada página del libro, centrado en el margen de abajo: sin él, los números del índice no servían en papel."""
+    font = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica))
+    for number, page in enumerate(pdf.pages[first:], 1):
+        left, bottom, right, _ = (float(v) for v in page.mediabox)
+        name = page.add_resource(font, pikepdf.Name.Font, pikepdf.Name("/NumeroPagina"), replace_existing=True)
+        x = (left + right) / 2 - 0.278 * 9 * len(str(number))  # las cifras de Helvetica miden 0,556 em
+        page.contents_add(b"q\n", prepend=True)
+        page.contents_add(f"\nQ q 0.35 g BT {name} 9 Tf {x:.2f} {bottom + margin_pt / 2 - 3:.2f} Td ({number}) Tj ET Q\n".encode())
+
+
+def toc_to_front(path: Path, title: str, margin_pt: float = 0) -> int:
     """Calibre añade el índice al final y sin marcador. Se busca desde el final la página que empieza con su título,
-    se pasan esas páginas al principio y se numeran las páginas del PDF (i, ii… el índice; 1, 2… el libro) para que
-    los números del índice sigan coincidiendo. Devuelve cuántas páginas tiene el índice (0 si no se encontró)."""
+    se pasan esas páginas al principio, detrás de la cubierta, y se numeran las páginas del PDF (i, ii… la cubierta y el
+    índice; 1, 2… el libro) para que los números del índice sigan coincidiendo. Con sitio en el margen, también se
+    escriben. Devuelve cuántas páginas tiene el índice (0 si no se encontró)."""
     import pypdfium2 as pdfium
 
     doc = pdfium.PdfDocument(str(path))
@@ -167,12 +186,72 @@ def toc_to_front(path: Path, title: str) -> int:
         toc = [pdf.pages[i] for i in range(start, total)]
         for _ in range(count):
             del pdf.pages[start]
-        for k, page in enumerate(toc):
+        cover = int(_has_cover(pdf))
+        for k, page in enumerate(toc, cover):
             pdf.pages.insert(k, page)
         pdf.Root.PageLabels = pikepdf.Dictionary(
-            Nums=pikepdf.Array([0, pikepdf.Dictionary(S=pikepdf.Name.r), count, pikepdf.Dictionary(S=pikepdf.Name.D, St=1)]))
+            Nums=pikepdf.Array([0, pikepdf.Dictionary(S=pikepdf.Name.r), cover + count, pikepdf.Dictionary(S=pikepdf.Name.D, St=1)]))
+        if margin_pt >= 8 * MM_TO_PT:
+            _write_numbers(pdf, cover + count, margin_pt)
         pdf.save(path)
     return count
+
+
+FB = "http://www.gribuser.ru/xml/fictionbook/2.0"
+FB2_WORDS = {"es": ("Sinopsis", "Notas"), "en": ("Synopsis", "Notes")}
+# Calibre pone los títulos de un FB2 en cajas grises con borde.
+FB2_CSS = "h1,h2,h3,h4,h5,h6{border:0!important;background-color:transparent!important;text-align:center!important}"
+
+
+def tidy_fb2(path: Path, locale: str) -> None:
+    """Prepara un FB2 para la plantilla de Calibre, que trata cada nota al pie como un capítulo (una página y una línea del
+    índice por nota), titula la sinopsis en inglés y escribe el nombre interno de las notas («notes»)."""
+    from xml.etree import ElementTree as ET
+
+    from defusedxml import ElementTree as SafeET
+
+    def q(tag: str) -> str:
+        return f"{{{FB}}}{tag}"
+
+    synopsis, notes = FB2_WORDS.get(locale, FB2_WORDS["es"])
+    tree = SafeET.fromstring(path.read_bytes())  # ya revisado en check_book
+    bodies = tree.findall(q("body"))
+    if not bodies:
+        return
+    bodies[0].attrib.pop("name", None)
+    for body in bodies[1:]:  # el primero es el libro; los que llevan nombre, las notas y los comentarios
+        if body.attrib.pop("name", None) is None:
+            continue
+        for section in body.iter(q("section")):
+            title = section.find(q("title"))
+            if title is None or not section.get("id"):
+                continue
+            label = " ".join("".join(title.itertext()).split())
+            section.remove(title)
+            p = section.find(q("p"))
+            if p is None:
+                p = ET.Element(q("p"))
+                section.insert(0, p)
+            strong = ET.Element(q("strong"))
+            strong.text, strong.tail, p.text = label, f" {p.text or ''}", None
+            p.insert(0, strong)
+        if body.find(q("title")) is None:
+            title = ET.Element(q("title"))
+            ET.SubElement(title, q("p")).text = notes
+            body.insert(0, title)
+    info = tree.find(f"{q('description')}/{q('title-info')}")
+    annotation = info.find(q("annotation")) if info is not None else None
+    if annotation is not None:
+        info.remove(annotation)
+        if "".join(annotation.itertext()).strip():
+            body = ET.Element(q("body"))
+            section = ET.SubElement(body, q("section"))
+            ET.SubElement(ET.SubElement(section, q("title")), q("p")).text = synopsis
+            section.extend(annotation)
+            tree.insert(list(tree).index(bodies[0]), body)
+    ET.register_namespace("", FB)
+    ET.register_namespace("l", "http://www.w3.org/1999/xlink")
+    path.write_bytes(ET.tostring(tree, encoding="utf-8", xml_declaration=True))
 
 
 FONT_OBFUSCATION = ("http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC")
@@ -223,12 +302,16 @@ def run(ctx: ToolContext) -> list[dict]:
         work.mkdir(parents=True, exist_ok=True)
         src = work / f"libro.{ext}"
         src.write_bytes(inp.path.read_bytes())
+        if ext == "fb2":
+            tidy_fb2(src, ctx.locale)
         tmp = work / "libro.pdf"
         args = ["ebook-convert", str(src), str(tmp), "--paper-size", PAPER.get(o.papel, "a5"),
                 "--pdf-page-margin-left", margin, "--pdf-page-margin-right", margin,
                 "--pdf-page-margin-top", margin, "--pdf-page-margin-bottom", margin,
                 "--base-font-size", str(o.tamano_letra), "--pdf-default-font-size", str(o.tamano_letra),
-                "--disable-remove-fake-margins"] + (["--no-inline-fb2-toc"] if src.suffix == ".fb2" else [])  # el índice propio va aparte
+                "--disable-remove-fake-margins", "--preserve-cover-aspect-ratio"]
+        if ext == "fb2":
+            args += ["--no-inline-fb2-toc", "--extra-css", FB2_CSS]  # el índice propio va aparte
         if o.indice:
             args += ["--pdf-add-toc", "--toc-title", title]
         env = {"QT_QPA_PLATFORM": "offscreen", "CALIBRE_CONFIG_DIRECTORY": str(work / "config"), "CALIBRE_TEMP_DIR": str(work),
@@ -244,7 +327,7 @@ def run(ctx: ToolContext) -> list[dict]:
             if len(pdf.pages) > ctx.plan.pdf_pages:
                 raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(pdf.pages)}>{ctx.plan.pdf_pages}")
         if o.indice:
-            toc_to_front(tmp, title)
+            toc_to_front(tmp, title, o.margenes_mm * MM_TO_PT)
         name = derived_name(inp.name, "", "pdf")
         dst = ctx.output(name)
         dst.write_bytes(tmp.read_bytes())
