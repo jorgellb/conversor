@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts" / "fixtures"))
 
 import facturas  # noqa: E402
+from core.errors import ToolError  # noqa: E402
 from test_desde_pdf import fake_verapdf, mrr  # noqa: E402,F401 - fixture compartida
 from contexto import make_ctx, run  # noqa: E402,F401 - fixture compartida
 
@@ -453,3 +454,46 @@ def test_only_ordinary_documents_are_attached_and_names_do_not_clash():
 
     kept = convertir._supplements([(attachment_name(n, m), m, c) for n, m, c in files], "factura.xml")
     assert kept == [("a.pdf", "application/pdf", b"1"), ("factura-2.XML", "text/xml", b"2"), ("a-2.pdf", "application/pdf", b"3")]
+
+
+# ——— FatturaPA: la factura italiana, que casi siempre llega como .xml.p7m (D-403) ———
+
+@respx.mock
+def test_italian_invoice_is_represented_with_its_own_rules(make_ctx, tmp_path):
+    sent = _gotenberg()
+    out = run("factura-electronica-a-pdf", make_ctx("factura-electronica-a-pdf", [_file(tmp_path, "it.xml", facturas.fatturapa())], {"salida": "pdf"}))
+    page = sent.calls[0].request.content.decode("utf-8", "replace").replace("\u00a0", " ")
+    for text in ("Minuta de honorarios", "ALPHA SRL", "IT01234567890", "FatturaPA FPR12", "Caja de previsión: Inarcassa (4 % de 1000,00 €)",
+                 "Retención de IRPF (personas físicas) 20 %", "Excluida de IVA (art. 15)", "Transferencia", "IT60 X054 2811 1010 0000 0123 456",
+                 "123 (01/09/2012)", "C-9 (31/01/2026)", "Forfettario (tanto alzado)", "copia di cortesia.pdf", "Lavori di novembre"):
+        assert text in page, text
+    total, held, payable = (page.index(x) for x in ("1318,80 €", "-200,00 €", "1118,80 €"))
+    assert total < held < payable  # el total italiano es antes de la retención
+    assert "sin comprobar su esquema" in out[0]["note"]
+
+
+def test_italian_credit_note_batch_and_amounts():
+    from tools.utils.facturas import fatturapa, representar
+
+    root, inv = fatturapa.open_invoice(facturas.fatturapa("TD04", bodies=3))
+    details = representar.details_of(root, inv)
+    assert (inv.syntax, inv.number, inv.total) == ("fatturapa", "123", "1318.80") and len(details) == 3 == details[0].invoice_count
+    d = details[0]
+    assert (d.kind, d.net, d.tax, d.total, d.payable) == ("abono", "1090.00", "228.80", "1318.80", "1118.80")
+    assert [name for name, _mime, _content in inv.attachments] == ["copia di cortesia.pdf"] * 3
+    assert "<h1>Abono</h1>" in representar.render(details, "es", d.spec, "it.xml") and "<h1>Credit note</h1>" in representar.render(d, "en", d.spec, "it.xml")
+
+
+def test_italian_invoice_is_still_out_of_the_validator_and_of_the_other_pages(make_ctx, tmp_path):
+    from tools.utils.facturas import lectura
+
+    with pytest.raises(ToolError) as err:
+        lectura.read_invoice(facturas.fatturapa())  # la que usa validar-factura-electronica, que lo dice en su informe
+    assert err.value.detail == "not_invoice"
+    with pytest.raises(ToolError) as err:
+        run("facturae-a-pdf", make_ctx("facturae-a-pdf", [_file(tmp_path, "it.xml", facturas.fatturapa())]))
+    assert err.value.detail == "invoice_syntax:fatturapa>facturae"
+    empty = facturas.fatturapa().split(b"<FatturaElettronicaBody>")[0] + b"</p:FatturaElettronica>"
+    with pytest.raises(ToolError) as err:
+        run("factura-electronica-a-pdf", make_ctx("factura-electronica-a-pdf", [_file(tmp_path, "vacia.xml", empty)]))
+    assert err.value.detail == "not_invoice"

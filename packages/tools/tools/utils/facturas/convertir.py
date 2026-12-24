@@ -24,7 +24,7 @@ from pathlib import Path
 from core.errors import ErrorCode, ToolError, message
 from tools.base import ToolContext, derived_name
 from tools.pdf.common import with_batch_zip
-from tools.utils.facturas import lectura, motores, representar
+from tools.utils.facturas import fatturapa, lectura, motores, representar
 from tools.utils.facturas.validar import spec_label
 
 STAGE = "verapdf"
@@ -39,13 +39,15 @@ TEXTS = {
            "simple": "PDF sin el XML incrustado.", "zip": "facturas-pdf.zip", "desc": "Factura electrónica original",
            "failed": "no-convertidas.txt", "failed_head": "Archivos que no se han convertido:",
            "failed_note": "{n} archivo(s) no se han convertido: mira el motivo en este archivo.",
-           "unchecked": "No se ha podido comprobar con veraPDF.", "xsd": "La factura no cumple el esquema oficial de {syntax}: {first}"},
+           "unchecked": "No se ha podido comprobar con veraPDF.", "xsd": "La factura no cumple el esquema oficial de {syntax}: {first}",
+           "no_schema": "Factura italiana (FatturaPA): se representa sin comprobar su esquema."},
     "en": {"check": "Checking the PDF/A-3 with veraPDF…", "embedded": "PDF/A-3 with the original XML embedded unchanged ({name}).",
            "attached": "It also carries the documents attached to the invoice: {names}.", "attached_desc": "Invoice attachment",
            "simple": "PDF without the embedded XML.", "zip": "invoices-pdf.zip", "desc": "Original e-invoice",
            "failed": "not-converted.txt", "failed_head": "Files that were not converted:",
            "failed_note": "{n} file(s) were not converted: see why in this file.",
-           "unchecked": "It could not be checked with veraPDF.", "xsd": "The invoice does not meet the official {syntax} schema: {first}"},
+           "unchecked": "It could not be checked with veraPDF.", "xsd": "The invoice does not meet the official {syntax} schema: {first}",
+           "no_schema": "Italian invoice (FatturaPA): it is represented without checking its schema."},
 }
 SYNTAX_NAMES = {"facturae": "Facturae", "ubl": "UBL 2.1", "cii": "CII D16B"}
 
@@ -119,6 +121,8 @@ def _check(ctx: ToolContext, root, inv, data: bytes, want: str | None) -> None:
     t = _texts(ctx)
     if want and inv.syntax != want:
         raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, f"invoice_syntax:{inv.syntax}>{want}")
+    if inv.syntax == "fatturapa":  # su XSD no está aquí: se representa y se dice
+        return
     if inv.syntax == "facturae":
         result = motores.facturae(ctx.settings, root, data, lectura.facturae_version(root), check_signature=False)
         errors = [f.text for f in result.findings if f.code == "XSD"]
@@ -157,7 +161,7 @@ def _utils_stage(ctx: ToolContext) -> list[dict]:
             if inp.path.stat().st_size > lectura.MAX_XML_BYTES:
                 raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"xml_size:{inp.path.stat().st_size // 1048576}>{lectura.MAX_XML_BYTES // 1048576}")
             data = inp.path.read_bytes()
-            root, inv = lectura.read_invoice(data)
+            root, inv = fatturapa.open_invoice(data)
             _check(ctx, root, inv, data, want)
         except ToolError as err:
             if err.code not in PER_FILE or len(ctx.inputs) == 1:
@@ -170,7 +174,7 @@ def _utils_stage(ctx: ToolContext) -> list[dict]:
         lang = representar.language_of(details[0], ctx.locale, o.idioma)
         name = Path(inp.name).name if inp.name.lower().endswith(".xml") else f"{Path(inp.name).stem}.xml"
         pdf = _pdf(ctx, representar.render(details, lang, spec_label(inv), name), pdfa, n)
-        warnings = representar.warnings(details, lang)
+        warnings = representar.warnings(details, lang) + ([t["no_schema"]] if inv.syntax == "fatturapa" else [])
         if pdfa:
             carried = embed(pdf, data, name, t["desc"], attachments, t["attached_desc"])
             if carried:

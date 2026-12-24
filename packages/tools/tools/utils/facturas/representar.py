@@ -36,7 +36,7 @@ LABELS = {
            "operation_date": "Fecha de la operación", "tax_point": "Fecha de devengo", "delivery_date": "Fecha de entrega", "place": "Lugar de expedición",
            "period": "Periodo", "order": "Pedido", "sales_order": "Pedido del vendedor", "contract": "Contrato", "project": "Proyecto",
            "delivery_note": "Albarán", "receipt": "Recepción", "tender": "Licitación", "object": "Objeto facturado", "cost_centre": "Referencia contable",
-           "creditor": "Identificador del acreedor", "file": "Expediente", "related": "Factura relacionada", "rate_eur": "Tipo de cambio",
+           "creditor": "Identificador del acreedor", "agreement": "Convenio", "stamp": "Impuesto de timbre", "regime": "Régimen fiscal", "file": "Expediente", "related": "Factura relacionada", "rate_eur": "Tipo de cambio",
            "code": "Ref.", "buyer_code": "Ref. del cliente", "standard_code": "Código", "class_code": "Clasificación", "origin": "Origen",
            "order_line": "Línea del pedido", "gross": "Precio {price}, menos {discount} de descuento", "per": "por {n}",
            "allowance": "Descuento", "charge": "Recargo", "of": "de", "delivery": "Entrega", "payee": "Beneficiario del pago",
@@ -63,7 +63,8 @@ LABELS = {
            "reason": "Reason", "method": "Correction method", "corrected_period": "Corrected period", "operation_date": "Transaction date",
            "tax_point": "Tax point date", "delivery_date": "Delivery date", "place": "Place of issue", "period": "Period", "order": "Order",
            "sales_order": "Sales order", "contract": "Contract", "project": "Project", "delivery_note": "Delivery note", "receipt": "Receipt",
-           "tender": "Tender", "object": "Invoiced object", "cost_centre": "Accounting reference", "creditor": "Creditor identifier", "file": "File",
+           "tender": "Tender", "object": "Invoiced object", "cost_centre": "Accounting reference", "creditor": "Creditor identifier", "agreement": "Agreement",
+           "stamp": "Stamp duty", "regime": "Tax scheme", "file": "File",
            "related": "Related invoice", "rate_eur": "Exchange rate", "code": "Ref.", "buyer_code": "Customer ref.", "standard_code": "Code",
            "class_code": "Classification", "origin": "Origin", "order_line": "Order line", "gross": "Price {price}, less {discount} discount",
            "per": "per {n}", "allowance": "Discount", "charge": "Surcharge", "of": "of", "delivery": "Delivery", "payee": "Payee",
@@ -238,13 +239,19 @@ class _Page:
             return t[key], self.country(values[0])
         if key == "rate":
             return t["rate_eur"], number(values[0], lang)
-        return t[key], day(values[0], lang)
+        if key == "stamp":
+            return t[key], self.cash(values[0])
+        if key == "regime":
+            return t[key], codigos.name(codigos.REGIMES, values[0], lang)
+        # Un valor, o varios con su fecha: («123», «2026-09-01», «124», «»).
+        dates = [*values[1::2], ""]
+        return t[key], ", ".join(day(v, lang) + (f" ({day(when, lang)})" if when else "") for v, when in zip(values[::2], dates))
 
     def adjustment(self, fact: tuple[str, ...]) -> str:
         """«Cliente fiel (10 % de 1.200,00 €)»."""
         key, reason, rate, base, _amount = fact
         how = _percent(rate, self.lang) + (f" {self.t['of']} {self.cash(base)}" if base and rate else "")
-        return (reason or self.t[key]) + (f" ({how})" if how else "")
+        return (codigos.name(codigos.FUNDS, reason, self.lang) or self.t[key]) + (f" ({how})" if how else "")
 
     def party(self, p: Party, label: str, extra: str = "") -> str:
         t, e = self.t, self.e
@@ -323,7 +330,7 @@ class _Page:
                  "withheld_total": self.signed(("allowance", "", "", "", d.withheld_total)), "prepaid": self.signed(("allowance", "", "", "", d.prepaid))}
         rows = [(t["lines_total"], subtotal), (t["allowances"], minus["allowances"]), (t["charges"], d.charges if subtotal else ""), (t["net"], d.net),
                 (t["tax"], d.tax), (t["withheld_total"], minus["withheld_total"]), (t["total"], d.total), (t["prepaid"], minus["prepaid"])]
-        rows += [(t[k], self.signed(("allowance", "", "", "", v)) if k in ("guarantee", "in_kind") else v) for k, v in d.extra_totals]
+        rows += [(t[k], self.signed(("allowance", "", "", "", v)) if k in ("guarantee", "in_kind", "withheld_total") else v) for k, v in d.extra_totals]
         shown = [(k, v) for k, v in rows if v and number(v, "en").strip("-0.,") or k in (t["net"], t["tax"], t["total"]) and v]
         out = "".join(f"<tr><th>{self.e(k)}</th><td class=\"r\">{self.e(self.cash(v))}</td></tr>" for k, v in shown)
         if d.payable:

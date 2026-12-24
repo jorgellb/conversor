@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import asyncio
 import base64
-
+import re
 import sys
 from pathlib import Path
 
 import pytest
+import respx
+from httpx import Response
 
 from core.errors import ToolError
 
@@ -123,6 +125,104 @@ def test_enveloped_xml_without_its_signature(make_ctx, arch, tmp_path):
     out = run("xsig-a-pdf", make_ctx("xsig-a-pdf", [_write(tmp_path, "factura.xml", signed)]))
     data = Path(out[0]["path"]).read_bytes()
     assert out[0]["name"] == "factura.xml" and b"<Importe>100.00</Importe>" in data and b"Signature" not in data
+
+
+# --- Lo que llega de verdad -------------------------------------------------------------------------------------------
+
+
+def _facturae() -> bytes:
+    import facturas
+
+    return facturas.facturae()
+
+
+@respx.mock
+def test_signed_invoice_also_comes_as_a_readable_pdf(make_ctx, arch, tmp_path):
+    """Casi todos los .xsig que recibe una empresa son facturas Facturae: «XSIG a PDF» daba un XML."""
+    from core.settings import get_settings
+
+    sent = respx.post(f"{get_settings().GOTENBERG_URL.rstrip('/')}/forms/chromium/convert/html").mock(return_value=Response(200, content=_blank()))
+    src = _write(tmp_path, "F-2026-1.xsig", _signed_xml(arch, _facturae()))
+    out = run("xsig-a-pdf", make_ctx("xsig-a-pdf", [src]))
+    assert [o["name"] for o in out] == ["F-2026-1.pdf", "F-2026-1.xml", "xsig-a-pdf.zip"]
+    assert "Facturae 3.2.2" in out[0]["note"] and "no es un PDF" not in out[0]["note"]
+    assert "Cliente" in sent.calls[0].request.content.decode("utf-8", "replace") and b"<ds:Signature" not in Path(out[1]["path"]).read_bytes()
+
+
+@respx.mock
+def test_signed_invoice_without_the_print_service_is_still_extracted(make_ctx, arch, tmp_path):
+    from core.settings import get_settings
+
+    respx.post(f"{get_settings().GOTENBERG_URL.rstrip('/')}/forms/chromium/convert/html").mock(return_value=Response(503))
+    out = run("p7m-a-pdf", make_ctx("p7m-a-pdf", [_write(tmp_path, "factura.xml.p7m", _cms(arch, _facturae()))]))
+    assert [o["name"] for o in out] == ["factura.xml"] and "se entrega tal cual" in out[0]["note"]
+
+
+@respx.mock
+def test_italian_signed_invoice_comes_with_its_attachments(make_ctx, arch, tmp_path):
+    """El .xml.p7m del Sistema di Interscambio, con la «copia di cortesia» que suele llevar dentro."""
+    import facturas
+
+    from core.settings import get_settings
+
+    respx.post(f"{get_settings().GOTENBERG_URL.rstrip('/')}/forms/chromium/convert/html").mock(return_value=Response(200, content=_blank()))
+    out = run("p7m-a-pdf", make_ctx("p7m-a-pdf", [_write(tmp_path, "IT01234567890_00001.xml.p7m", _cms(arch, facturas.fatturapa()))]))
+    assert [o["name"] for o in out] == ["IT01234567890_00001.pdf", "IT01234567890_00001.xml", "copia di cortesia.pdf", "p7m-a-pdf.zip"]
+    assert "FatturaPA FPR12" in out[0]["note"]
+
+
+def _mail(pdf: bytes, copies: int = 1) -> bytes:
+    from email.message import EmailMessage
+
+    msg = EmailMessage()
+    msg.set_content("Te adjunto el contrato, José.")
+    msg.add_alternative("<p>Te adjunto el contrato, José.</p>", subtype="html")
+    for _ in range(copies):
+        msg.add_attachment(pdf, maintype="application", subtype="pdf", filename="contrato año 2026.pdf")
+    return msg.as_bytes()
+
+
+def test_signed_email_gives_its_text_and_attachments(make_ctx, arch, tmp_path):
+    """El «smime.p7m» de Outlook: salía un .txt con el PDF dentro, en Base64."""
+    pdf = _blank()
+    out = run("p7m-a-pdf", make_ctx("p7m-a-pdf", [_write(tmp_path, "smime.p7m", _cms(arch, _mail(pdf, 2)))]))
+    assert [o["name"] for o in out] == ["contrato año 2026.pdf", "contrato año 2026-2.pdf", "mensaje.txt", "p7m-a-pdf.zip"]
+    assert Path(out[0]["path"]).read_bytes() == Path(out[1]["path"]).read_bytes() == pdf
+    assert "José" in Path(out[2]["path"]).read_text("utf-8-sig") and "2 adjuntos" in out[0]["note"]
+
+
+def test_p7m_with_the_headers_of_the_email(make_ctx, arch, tmp_path):
+    pdf = _blank()
+    raw = (b'MIME-Version: 1.0\r\nContent-Type: application/x-pkcs7-mime; smime-type=signed-data; name="smime.p7m"\r\n'
+           b"Content-Transfer-Encoding: base64\r\n\r\n" + base64.encodebytes(_cms(arch, pdf)))
+    out = run("p7m-a-pdf", make_ctx("p7m-a-pdf", [_write(tmp_path, "acta.pdf.p7m", raw)]))
+    assert out[0]["name"] == "acta.pdf" and Path(out[0]["path"]).read_bytes() == pdf
+
+
+def test_encrypted_or_certificates_only_say_what_they_are(make_ctx, arch, tmp_path):
+    from asn1crypto import cms
+
+    only = cms.ContentInfo({"content_type": "signed_data", "content": cms.SignedData({
+        "version": "v1", "digest_algorithms": [], "encap_content_info": {"content_type": "data"},
+        "certificates": [arch.get_cert("signer1")], "signer_infos": []})}).dump()
+    locked = cms.ContentInfo({"content_type": "encrypted_data", "content": cms.EncryptedData({
+        "version": "v0", "encrypted_content_info": {"content_type": "data", "content_encryption_algorithm": {"algorithm": "aes256_cbc", "parameters": bytes(16)},
+                                                    "encrypted_content": bytes(32)}})}).dump()
+    for name, data, detail in (("certs.p7m", only, "cms_only_certificates"), ("cifrado.p7m", locked, "cms_encrypted")):
+        with pytest.raises(ToolError) as err:
+            run("p7m-a-pdf", make_ctx("p7m-a-pdf", [_write(tmp_path, name, data)]))
+        assert err.value.detail == detail
+
+
+def test_the_note_says_when_it_was_signed(make_ctx, arch, tmp_path):
+    import datetime as dt
+
+    from tools.utils.firmados import _day
+
+    signed = _signed_xml(arch, b"<Factura><Importe>100.00</Importe></Factura>")
+    out = run("xsig-a-pdf", make_ctx("xsig-a-pdf", [_write(tmp_path, "factura.xml", signed)]))
+    assert re.search(r"Firmado por [^(]+ \(\d\d/\d\d/\d{4}\)\.", out[0]["note"])
+    assert _day(dt.datetime(2026, 7, 1, 22, 30, tzinfo=dt.timezone.utc), "es") == "02/07/2026"  # ya era el día 2 aquí
 
 
 # --- Verificar ---------------------------------------------------------------------------------------------------------

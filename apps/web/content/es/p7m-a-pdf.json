@@ -4,7 +4,7 @@
   "intro": [
     "P7M a PDF abre archivos .p7m, documentos firmados digitalmente con el formato PKCS#7 o CAdES, y te da el documento original que contienen. Es el formato de muchas notificaciones de la administración, facturas firmadas, escrituras y documentos de colegios profesionales, sobre todo en Italia, donde la factura electrónica y los contratos se intercambian como .pdf.p7m.",
     "Leemos la firma en binario (DER), en PEM o en Base64 y sacamos el contenido tal cual, idéntico byte a byte al que se firmó. Si el archivo se firmó varias veces, una firma dentro de otra (archivo.pdf.p7m.p7m), desenvolvemos todas las capas hasta llegar al documento.",
-    "El nombre del resultado sale del propio archivo: factura.pdf.p7m se convierte en factura.pdf. Si dentro hay un XML, un Word u otro formato, lo entregamos con su extensión y te indicamos que no es un PDF, para que lo abras con su programa o lo conviertas con otra herramienta de la web.",
+    "El nombre del resultado sale del propio archivo: factura.pdf.p7m se convierte en factura.pdf. Si dentro hay una factura electrónica (Facturae, UBL, CII o la FatturaPA italiana), sale en PDF para leerla, con el XML firmado y los anexos que traiga. Si hay un Word u otro formato, lo entregamos con su extensión y te indicamos que no es un PDF, para que lo abras con su programa o lo conviertas con otra herramienta de la web.",
     "Aquí no se comprueba la firma. Si quieres saber si es válida, si el documento ha cambiado desde que se firmó y si el certificado es de un prestador de confianza de la lista de la UE, sube el mismo .p7m a Verificar firma."
   ],
   "steps": [
@@ -23,7 +23,11 @@
     },
     {
       "q": "¿Sirve para facturas electrónicas italianas?",
-      "a": "Sí: de un .xml.p7m del SdI sale el XML de la factura, que puedes ver en PDF con Factura electrónica a PDF."
+      "a": "Sí: de un .xml.p7m del SdI salen la factura en PDF para leerla, en español o en inglés, el XML que se firmó y los anexos que lleve dentro, como la «copia di cortesia». Guarda también el .p7m: es el que tiene validez."
+    },
+    {
+      "q": "Me ha llegado un correo con un archivo smime.p7m, ¿qué es?",
+      "a": "Es un correo firmado que tu programa no ha sabido abrir. Súbelo aquí y descargarás el texto del mensaje y sus archivos adjuntos. Si además está cifrado, solo lo puede abrir quien lo recibió, con su certificado, desde su programa de correo."
     }
   ]
 }

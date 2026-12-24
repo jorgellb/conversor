@@ -282,6 +282,41 @@ def generate(out: Path) -> dict[str, Path]:
     return files
 
 
+FATTURAPA = """<p:FatturaElettronica versione="FPR12" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ><FatturaElettronicaHeader>
+<DatiTrasmissione><IdTrasmittente><IdPaese>IT</IdPaese><IdCodice>01234567890</IdCodice></IdTrasmittente><ProgressivoInvio>00001</ProgressivoInvio><FormatoTrasmissione>FPR12</FormatoTrasmissione><CodiceDestinatario>ABC1234</CodiceDestinatario><ContattiTrasmittente/></DatiTrasmissione>
+<CedentePrestatore>
+<DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>01234567890</IdCodice></IdFiscaleIVA><Anagrafica><Denominazione>ALPHA SRL</Denominazione></Anagrafica><RegimeFiscale>RF19</RegimeFiscale></DatiAnagrafici><Sede><Indirizzo>VIALE ROMA 543</Indirizzo><CAP>07100</CAP><Comune>SASSARI</Comune><Provincia>SS</Provincia><Nazione>IT</Nazione></Sede></CedentePrestatore>
+<CessionarioCommittente>
+<DatiAnagrafici><CodiceFiscale>09876543210</CodiceFiscale><Anagrafica><Denominazione>DITTA BETA</Denominazione></Anagrafica></DatiAnagrafici><Sede><Indirizzo>VIA TORINO 38-B</Indirizzo><CAP>00145</CAP><Comune>ROMA</Comune><Provincia>RM</Provincia><Nazione>IT</Nazione></Sede></CessionarioCommittente></FatturaElettronicaHeader>
+<FatturaElettronicaBody>
+<DatiGenerali>
+<DatiGeneraliDocumento><TipoDocumento>{kind}</TipoDocumento><Divisa>EUR</Divisa><Data>2014-12-18</Data><Numero>123</Numero>
+<DatiRitenuta><TipoRitenuta>RT01</TipoRitenuta><ImportoRitenuta>200.00</ImportoRitenuta><AliquotaRitenuta>20.00</AliquotaRitenuta><CausalePagamento>A</CausalePagamento></DatiRitenuta>
+<DatiBollo><BolloVirtuale>SI</BolloVirtuale><ImportoBollo>2.00</ImportoBollo></DatiBollo>
+<DatiCassaPrevidenziale><TipoCassa>TC04</TipoCassa><AlCassa>4.00</AlCassa><ImportoContributoCassa>40.00</ImportoContributoCassa><ImponibileCassa>1000.00</ImponibileCassa><AliquotaIVA>22.00</AliquotaIVA></DatiCassaPrevidenziale><ImportoTotaleDocumento>1318.80</ImportoTotaleDocumento><Causale>Lavori di novembre</Causale></DatiGeneraliDocumento>
+<DatiOrdineAcquisto><RiferimentoNumeroLinea>1</RiferimentoNumeroLinea><IdDocumento>66685</IdDocumento><NumItem>1</NumItem></DatiOrdineAcquisto>
+<DatiConvenzione><IdDocumento>C-9</IdDocumento><Data>2026-01-31</Data></DatiConvenzione>
+<DatiContratto><RiferimentoNumeroLinea>1</RiferimentoNumeroLinea><IdDocumento>123</IdDocumento><Data>2012-09-01</Data><NumItem>5</NumItem><CodiceCUP>123abc</CodiceCUP><CodiceCIG>456def</CodiceCIG></DatiContratto>
+<DatiTrasporto>
+<DatiAnagraficiVettore><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>24681012141</IdCodice></IdFiscaleIVA><Anagrafica><Denominazione>Trasporto spa</Denominazione></Anagrafica></DatiAnagraficiVettore><DataOraConsegna>2012-10-22T16:46:12.000+02:00</DataOraConsegna></DatiTrasporto></DatiGenerali>
+<DatiBeniServizi>
+<DettaglioLinee><NumeroLinea>1</NumeroLinea><CodiceArticolo><CodiceTipo>INTERNO</CodiceTipo><CodiceValore>PRG-01</CodiceValore></CodiceArticolo><Descrizione>Progetto strutturale</Descrizione><Quantita>10.00000000</Quantita><UnitaMisura>ORE</UnitaMisura><DataInizioPeriodo>2026-11-01</DataInizioPeriodo><DataFinePeriodo>2026-11-30</DataFinePeriodo><PrezzoUnitario>110.00000000</PrezzoUnitario><ScontoMaggiorazione><Tipo>SC</Tipo><Importo>10.00</Importo></ScontoMaggiorazione><PrezzoTotale>1000.00</PrezzoTotale><AliquotaIVA>22.00</AliquotaIVA><Ritenuta>SI</Ritenuta></DettaglioLinee>
+<DettaglioLinee><NumeroLinea>2</NumeroLinea><Descrizione>Rimborso spese anticipate</Descrizione><PrezzoUnitario>50.00</PrezzoUnitario><PrezzoTotale>50.00</PrezzoTotale><AliquotaIVA>0.00</AliquotaIVA><Natura>N1</Natura></DettaglioLinee>
+<DatiRiepilogo><AliquotaIVA>22.00</AliquotaIVA><ImponibileImporto>1040.00</ImponibileImporto><Imposta>228.80</Imposta><EsigibilitaIVA>I</EsigibilitaIVA></DatiRiepilogo>
+<DatiRiepilogo><AliquotaIVA>0.00</AliquotaIVA><Natura>N1</Natura><ImponibileImporto>50.00</ImponibileImporto><Imposta>0.00</Imposta><RiferimentoNormativo>Escluso art. 15 DPR 633/72</RiferimentoNormativo></DatiRiepilogo></DatiBeniServizi>
+<DatiPagamento><CondizioniPagamento>TP02</CondizioniPagamento>
+<DettaglioPagamento><Beneficiario>ALPHA SRL</Beneficiario><ModalitaPagamento>MP05</ModalitaPagamento><DataScadenzaPagamento>2026-12-31</DataScadenzaPagamento><ImportoPagamento>1118.80</ImportoPagamento><IBAN>IT60X0542811101000000123456</IBAN></DettaglioPagamento></DatiPagamento>
+<Allegati><NomeAttachment>copia di cortesia.pdf</NomeAttachment><FormatoAttachment>PDF</FormatoAttachment><DescrizioneAttachment>Copia di cortesia</DescrizioneAttachment><Attachment>JVBERi0xLjQgeA==</Attachment></Allegati></FatturaElettronicaBody></p:FatturaElettronica>
+"""
+
+
+def fatturapa(kind: str = "TD06", bodies: int = 1) -> bytes:
+    """Minuta de honorarios italiana (FatturaPA 1.2): retención, caja de previsión, timbre, un suplido sin IVA y un anexo."""
+    text = FATTURAPA.replace("{kind}", kind)
+    start, end = text.index("<FatturaElettronicaBody>"), text.index("</FatturaElettronicaBody>") + len("</FatturaElettronicaBody>")
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n' + text[:start] + text[start:end] * bodies + text[end:]).encode()
+
+
 if __name__ == "__main__":
     import sys
 

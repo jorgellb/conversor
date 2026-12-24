@@ -4,7 +4,7 @@
   "intro": [
     "CSIG a PDF saca el documento original de un archivo .csig, el formato en que AutoFirma, la aplicación de firma del Gobierno de España, guarda las firmas CAdES. Cuando alguien firma un PDF con AutoFirma o con Cl@ve Firma y te envía el resultado, recibes un archivo como contrato.pdf.csig que el lector de PDF no sabe abrir; aquí lo conviertes de nuevo en contrato.pdf.",
     "El documento que sale es exactamente el que se firmó, byte a byte: no se vuelve a generar ni a comprimir, así que puedes comprobar su huella con la del original. Si se firmó más de una vez, unas firmas dentro de otras, las desenvolvemos todas hasta llegar al documento, y la nota del resultado dice quiénes firmaron y cuántas capas había.",
-    "Aceptamos las firmas en binario (DER), en PEM y en Base64. Si dentro no hay un PDF sino otro documento, como un Word, una hoja de cálculo o una imagen, lo entregamos tal cual con su extensión y te avisamos, para que puedas convertirlo después con otra herramienta.",
+    "Aceptamos las firmas en binario (DER), en PEM y en Base64. Si dentro no hay un PDF sino otro documento, como un Word, una hoja de cálculo o una imagen, lo entregamos tal cual con su extensión y te avisamos, para que puedas convertirlo después con otra herramienta. Si es una factura electrónica, sale también en PDF para leerla.",
     "Esta herramienta solo extrae: no comprueba si la firma es válida ni quién es el firmante de verdad. Para eso está Verificar firma, que revisa la integridad, la cadena del certificado y la lista de confianza de la UE. Una firma separada (.p7s sin el documento dentro) no se puede extraer, porque el documento va aparte."
   ],
   "steps": [
@@ -19,7 +19,7 @@
     },
     {
       "q": "¿Puedo saber quién lo firmó?",
-      "a": "La nota muestra el nombre del certificado de cada firmante. Para saber si es una firma válida y de confianza, usa Verificar firma con el .csig."
+      "a": "La nota muestra el nombre del certificado de cada firmante y el día en que firmó, según la propia firma. Para saber si es una firma válida y de confianza, usa Verificar firma con el .csig."
     },
     {
       "q": "¿Y si es un .p7m?",

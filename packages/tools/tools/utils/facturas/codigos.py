@@ -29,6 +29,20 @@ DOCUMENTS = {
     "875": ("Factura parcial de obra", "Partial construction invoice"),
     "876": ("Factura parcial final de obra", "Partial final construction invoice"),
     "877": ("Factura final de obra", "Final construction invoice"),
+    # FatturaPA (TipoDocumento)
+    "TD02": ("Factura de anticipo", "Prepayment invoice"), "TD03": ("Anticipo de honorarios", "Prepayment on professional fees"),
+    "TD04": ("Abono", "Credit note"), "TD05": ("Nota de cargo", "Debit note"), "TD06": ("Minuta de honorarios", "Professional fee invoice"),
+    "TD16": ("Integración de factura con inversión del sujeto pasivo", "Reverse charge supplement"),
+    "TD17": ("Autofactura de servicios del extranjero", "Self-billed invoice for services from abroad"),
+    "TD18": ("Integración de compra intracomunitaria", "Intra-Community purchase supplement"),
+    "TD19": ("Autofactura de compra de bienes (art. 17.2)", "Self-billed invoice for goods (art. 17.2)"),
+    "TD20": ("Autofactura de regularización", "Self-billed regularisation invoice"),
+    "TD21": ("Autofactura por exceso de plafond", "Self-billed invoice for exceeding the plafond"),
+    "TD22": ("Extracción de depósito IVA", "Withdrawal from a VAT warehouse"),
+    "TD23": ("Extracción de depósito IVA con pago del IVA", "Withdrawal from a VAT warehouse with VAT payment"),
+    "TD24": ("Factura diferida", "Deferred invoice"), "TD25": ("Factura diferida (venta en cadena)", "Deferred invoice (chain sale)"),
+    "TD26": ("Venta de bienes amortizables", "Sale of depreciable assets"), "TD27": ("Factura de autoconsumo o cesión gratuita", "Invoice for own use or free supply"),
+    "TD28": ("Compra a San Marino con IVA", "Purchase from San Marino with VAT"),
 }
 
 # Categoría del impuesto (UNTDID 5305): el nombre y si lleva detrás el porcentaje.
@@ -39,6 +53,37 @@ CATEGORIES = {
     "M": ("IPSI", "IPSI"), "B": ("IVA con pago dividido", "VAT, split payment"),
 }
 RATED = {"S", "L", "M", "B"}
+# FatturaPA: la naturaleza de lo que no lleva IVA y las retenciones, que sí llevan porcentaje.
+_WITHHELD = {
+    "RT01": ("Retención de IRPF (personas físicas)", "Withholding tax (individuals)"),
+    "RT02": ("Retención (personas jurídicas)", "Withholding tax (companies)"), "RT03": ("Cotización INPS", "INPS contribution"),
+    "RT04": ("Cotización ENASARCO", "ENASARCO contribution"), "RT05": ("Cotización ENPAM", "ENPAM contribution"),
+    "RT06": ("Otra cotización de previsión", "Other pension contribution"),
+}
+CATEGORIES |= {
+    "N1": ("Excluida de IVA (art. 15)", "Excluded from VAT (art. 15)"), "N2": ("No sujeta a IVA", "Not subject to VAT"),
+    "N3": ("No imponible", "Non-taxable"), "N4": ("Exenta de IVA", "Exempt from VAT"), "N5": ("Régimen del margen", "Margin scheme"),
+    "N6": ("Inversión del sujeto pasivo", "Reverse charge"), "N7": ("IVA pagado en otro país de la UE", "VAT paid in another EU country"),
+    **_WITHHELD,
+}
+RATED |= set(_WITHHELD)
+# Régimen fiscal del emisor (FatturaPA, RegimeFiscale); el ordinario, RF01, no se dice.
+REGIMES = {
+    "RF02": ("Contribuyentes mínimos", "Minimum taxpayers"), "RF04": ("Agricultura y pesca", "Agriculture and fishing"),
+    "RF05": ("Venta de sal y tabaco", "Sale of salt and tobacco"), "RF06": ("Comercio de cerillas", "Trade in matches"), "RF07": ("Editorial", "Publishing"),
+    "RF08": ("Telefonía pública", "Public telephone services"), "RF09": ("Reventa de billetes de transporte y aparcamiento", "Resale of transport and parking tickets"),
+    "RF10": ("Espectáculos y juegos", "Entertainment and gaming"), "RF11": ("Agencias de viajes", "Travel agencies"), "RF12": ("Agroturismo", "Farm holidays"),
+    "RF13": ("Ventas a domicilio", "Door-to-door sales"), "RF14": ("Bienes usados, arte y antigüedades", "Second-hand goods, art and antiques"),
+    "RF15": ("Subastas de arte y antigüedades", "Auctions of art and antiques"), "RF16": ("IVA de caja con la Administración", "Cash VAT with public bodies"),
+    "RF17": ("IVA de caja", "Cash VAT"), "RF18": ("Otro", "Other"), "RF19": ("Forfettario (tanto alzado)", "Forfettario (flat rate)"),
+    "RF20": ("Franquicia de IVA de la UE", "EU VAT exemption scheme"),
+}
+# Cajas de previsión de las profesiones colegiadas (FatturaPA, TipoCassa): por el nombre con el que se las conoce.
+FUNDS = {code: (f"Caja de previsión: {short}", f"Pension fund: {short}") for code, short in {
+    "TC01": "Cassa Forense", "TC02": "CNPADC", "TC03": "Cassa Geometri", "TC04": "Inarcassa", "TC05": "Cassa del Notariato", "TC06": "CNPR",
+    "TC07": "ENASARCO", "TC08": "ENPACL", "TC09": "ENPAM", "TC10": "ENPAF", "TC11": "ENPAV", "TC12": "ENPAIA", "TC13": "Fondo spedizionieri",
+    "TC14": "INPGI", "TC15": "ONAOSI", "TC16": "CASAGIT", "TC17": "EPPI", "TC18": "EPAP", "TC19": "ENPAB", "TC20": "ENPAPI", "TC21": "ENPAP",
+    "TC22": "INPS"}.items()}
 
 # Impuestos de Facturae (TaxTypeCodeType).
 TAXES = {
@@ -65,6 +110,17 @@ PAYMENTS = {
     "57": ("Orden permanente", "Standing agreement"), "58": ("Transferencia SEPA", "SEPA credit transfer"),
     "59": ("Adeudo directo SEPA", "SEPA direct debit"), "60": ("Pagaré", "Promissory note"), "68": ("Pago en línea", "Online payment service"),
     "97": ("Compensación", "Clearing between partners"), "ZZZ": ("Acordada entre las partes", "Agreed between the parties"),
+    # FatturaPA (ModalitaPagamento)
+    "MP01": ("Efectivo", "Cash"), "MP02": ("Cheque", "Cheque"), "MP03": ("Cheque bancario", "Banker's draft"),
+    "MP04": ("Efectivo en Tesorería", "Cash at the Treasury"), "MP05": ("Transferencia", "Credit transfer"), "MP06": ("Pagaré", "Promissory note"),
+    "MP07": ("Recibo bancario", "Bank payment slip"), "MP08": ("Tarjeta", "Card"), "MP09": ("Domiciliación (RID)", "Direct debit (RID)"),
+    "MP10": ("Domiciliación (RID utenze)", "Direct debit (RID utenze)"), "MP11": ("Domiciliación (RID veloce)", "Direct debit (RID veloce)"),
+    "MP12": ("Recibo bancario (RiBa)", "Bank receipt (RiBa)"), "MP13": ("Recibo bancario (MAV)", "Bank payment slip (MAV)"),
+    "MP14": ("Carta de pago de Hacienda", "Tax office receipt"), "MP15": ("Traspaso a cuenta de contabilidad especial", "Transfer to a special accounting account"),
+    "MP16": ("Domiciliación bancaria", "Direct debit"), "MP17": ("Domiciliación postal", "Postal direct debit"),
+    "MP18": ("Recibo de cuenta postal", "Postal payment slip"), "MP19": ("Adeudo directo SEPA", "SEPA direct debit"),
+    "MP20": ("Adeudo directo SEPA CORE", "SEPA direct debit CORE"), "MP21": ("Adeudo directo SEPA B2B", "SEPA direct debit B2B"),
+    "MP22": ("Retenido de importes ya cobrados", "Withheld from sums already collected"), "MP23": ("PagoPA", "PagoPA"),
 }
 PAYMENTS_FACTURAE = {
     "01": ("Al contado", "Cash"), "02": ("Recibo domiciliado", "Direct debit"), "03": ("Recibo", "Receipt"), "04": ("Transferencia", "Credit transfer"),

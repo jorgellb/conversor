@@ -581,6 +581,10 @@ def details_of(root, inv) -> list[Detail]:
         return [_ubl(root)]
     if inv.syntax == "cii":
         return [_cii(root)]
+    if inv.syntax == "fatturapa":
+        from tools.utils.facturas import fatturapa
+
+        return fatturapa.details(root)
     spec = f"Facturae {lectura.facturae_version(root).replace('_', '.')}"
     invoices = _kids(_p(root, "Invoices"), "Invoice")
     out, left = [], MAX_LINES

@@ -276,7 +276,10 @@ def facturae_attachments(invoice) -> list[tuple[str, str, bytes]]:
 
 def read_invoice(data: bytes):
     """(árbol, datos) de una factura; `UNSUPPORTED_FORMAT` `not_invoice` si el XML no es de una sintaxis conocida."""
-    root = parse_xml(data)
+    return invoice_of(parse_xml(data))
+
+
+def invoice_of(root):
     ns = root.tag[1:].split("}", 1)[0] if root.tag.startswith("{") else ""
     if ns in (UBL_INVOICE, UBL_CREDIT):
         return root, _ubl(root)
