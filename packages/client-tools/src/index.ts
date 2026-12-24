@@ -40,6 +40,7 @@ export { parsePageRanges, isValidRangeSyntax } from "./ranges";
 export { organizedOrder } from "./pages";
 export { formatNumber, tilePositions } from "./stamp";
 export { targetSize, wasmEncoding } from "./imagetools";
+export { EngineBrokenError, svgEngineBroken } from "./wasmcodecs";
 export { applyEdits, inspectForm, newPageSize, readMetadata, wrapText } from "./edit";
 export {
   computeTotals,

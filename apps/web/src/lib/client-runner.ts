@@ -3,6 +3,7 @@
 import type { InFile, ToolResult } from "@conversor/client-tools";
 
 import { LIVE_PREVIEW } from "./live-preview";
+import { paintSvg, type PaintJob } from "./paint-svg";
 
 let worker: Worker | null = null;
 let seq = 0;
@@ -12,6 +13,14 @@ function getWorker(): Worker {
     const next = new Worker(new URL("../workers/client-tool.worker.ts", import.meta.url), { type: "module" });
     // Si no llega a cargar (sin red), la siguiente vez se crea otro.
     next.addEventListener("error", () => dropWorker(next), { once: true });
+    // Los SVG los pinta la página, que tiene `<img>` y las letras del equipo (D-411). Sin `id`: no es la respuesta de una tarea.
+    next.addEventListener("message", (event: MessageEvent) => {
+      const { type, key, ...job } = event.data as { type?: string; key: number } & PaintJob;
+      if (type !== "paint") return;
+      void paintSvg(job).then((bitmap) =>
+        next.postMessage({ painted: key, bitmap }, bitmap ? [bitmap as Transferable] : []),
+      );
+    });
     worker = next;
   }
   return worker;
@@ -85,13 +94,22 @@ export async function runInBrowser(
         result?: ToolResult;
         code?: string;
         detail?: string;
+        fatal?: boolean;
+        again?: boolean;
       };
       if (msg.id !== id) return;
       if (msg.type === "progress") onProgress(msg.fraction ?? 0);
       else {
         pending.delete(stop);
+        // El motor de reserva de los SVG no se recupera de un fallo interno: la siguiente tarea, en otro worker. Este se termina
+        // si nadie más espera su respuesta (la vista previa y la tarea van a la vez).
+        if (msg.fatal) {
+          if (worker === w) worker = null;
+          if (!pending.size) w.terminate();
+        }
         w.removeEventListener("message", onMessage);
         if (msg.type === "done" && msg.result) resolve(msg.result);
+        else if (msg.again) resolve(runInBrowser(slug, files, options, onProgress, passwords, locale));
         else reject(new ClientToolError(msg.code ?? "INTERNAL", msg.detail ?? ""));
       }
     };

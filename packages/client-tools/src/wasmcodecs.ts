@@ -32,6 +32,24 @@ type Factory = (opts: object) => Promise<unknown>;
 
 const ready = new Map<string, Promise<unknown>>();
 
+let resvgBroken = false;
+/** Un fallo interno de resvg lo deja inservible y su JavaScript no se puede volver a iniciar: hay que cambiar de worker. */
+export const svgEngineBroken = () => resvgBroken;
+
+/** Lo ha roto otra tarea del mismo worker (la vista previa va a la vez que la conversión): esta se repite en uno nuevo. */
+export class EngineBrokenError extends ToolError {
+  constructor() {
+    super("INTERNAL", "SVG: resvg");
+  }
+}
+
+/** Si el fallo ha dejado a resvg a medias: un `unreachable` de Rust o la pila agotada (InternalError en Firefox). */
+function breaksEngine(err: unknown): boolean {
+  resvgBroken ||=
+    err instanceof WebAssembly.RuntimeError || /call stack|too much recursion/i.test(String((err as Error)?.message));
+  return resvgBroken;
+}
+
 /**
  * Llama al codificador y, si aborta (ExitStatus de Emscripten o sin memoria), descarta el módulo para que la
  * siguiente llamada lo instancie de nuevo: un módulo abortado no vuelve a funcionar.
@@ -293,6 +311,7 @@ export async function renderSvg(
   fit: SvgFit,
   o: SvgRenderOptions = {},
 ): Promise<SvgRender> {
+  if (resvgBroken) throw new EngineBrokenError();
   const mod = await once("resvg", async () => {
     const [lib, wasm] = await Promise.all([import("@resvg/resvg-wasm"), load("resvg")]);
     await lib.initWasm(wasm);
@@ -311,6 +330,7 @@ export async function renderSvg(
         imageRendering: 0,
       });
     } catch (err) {
+      breaksEngine(err);
       throw new ToolError("CORRUPT_FILE", `SVG: ${String((err as Error)?.message ?? err)}`);
     }
   };
@@ -339,7 +359,10 @@ export async function renderSvg(
     } finally {
       image.free();
     }
+  } catch (err) {
+    // Sin memoria no es un dibujo dañado: ese error sigue tal cual.
+    throw breaksEngine(err) ? new ToolError("CORRUPT_FILE", "SVG: resvg") : err;
   } finally {
-    resvg.free();
+    if (!resvgBroken) resvg.free();
   }
 }

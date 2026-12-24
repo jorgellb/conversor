@@ -1,6 +1,6 @@
 // mermaid-a-svg y mermaid-a-png (7.13, F6-N, D-231): Mermaid dibuja el diagrama en la página, porque mide el texto con el
-// DOM. «strict» sanea las etiquetas (DOMPurify) y quita los clics; las etiquetas van como texto SVG (sin HTML) para que
-// resvg las pinte igual en el PNG; y el texto se mide con la misma Noto Sans que usa resvg, cargada desde /fonts.
+// DOM. «strict» sanea las etiquetas (DOMPurify) y quita los clics; las etiquetas van como texto SVG (sin HTML), que
+// abre cualquier programa; y el texto se mide con la misma Noto Sans con la que se pinta el PNG (D-411), cargada desde /fonts.
 import type { Mermaid } from "mermaid";
 
 export const MAX_CODE = 100_000;

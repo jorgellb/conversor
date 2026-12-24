@@ -1,9 +1,9 @@
 // mermaid-a-svg y mermaid-a-png (7.13, F6-N, D-231). Mermaid necesita DOM para medir el texto: el diagrama se dibuja en la
 // página (con securityLevel «strict», que sanea las etiquetas con DOMPurify y quita los clics) y aquí llega su SVG. Se deja
-// autónomo (tamaño en píxeles, fondo y sin estilos de la página) y, para PNG, se pinta con resvg y las fuentes Noto.
+// autónomo (tamaño en píxeles, fondo y sin estilos de la página) y, para PNG, lo pinta el navegador (D-411).
 import { ToolError, type InFile, type OutFile, type ToolResult } from "./common";
-import { svgFonts, type ImageEnv } from "./imageconvert";
-import { renderSvg } from "./wasmcodecs";
+import { paintSvg, toBase64, type ImageEnv } from "./imageconvert";
+import type { FontStyle } from "./pdfutil";
 
 export interface MermaidOptions {
   tema?: "default" | "neutral" | "dark" | "forest" | "base";
@@ -68,6 +68,22 @@ export function standaloneSvg(svg: string, background: string | undefined): stri
   return out;
 }
 
+const FACES: [FontStyle, string][] = [
+  ["regular", "font-weight:400"],
+  ["bold", "font-weight:700"],
+  ["italic", "font-weight:400;font-style:italic"],
+];
+
+/** Las Noto Sans de la web como `@font-face` incrustadas: una imagen SVG no puede usar las que ha cargado la página. */
+async function notoCss(env: ImageEnv): Promise<string> {
+  if (!env.fonts || !env.codec?.paintSvg) return "";
+  const rules = FACES.map(async ([style, css]) => {
+    const font = await env.fonts!("sans", style);
+    return font && `@font-face{font-family:"Noto Sans";${css};src:url(data:font/ttf;base64,${toBase64(font)})}`;
+  });
+  return (await Promise.all(rules)).filter(Boolean).join("");
+}
+
 export async function exportarMermaid(
   files: InFile[],
   o: MermaidOptions,
@@ -95,8 +111,8 @@ export async function exportarMermaid(
     env.progress?.(1);
     return { outputs: [out], notes };
   }
-  const wasm = env.wasm;
-  if (!wasm) throw new ToolError("INTERNAL", "Falta el WebAssembly");
+  const codec = env.codec;
+  if (!codec) throw new ToolError("INTERNAL", "Falta el códec");
   const box = viewBoxSize(svg);
   let scale = [1, 2, 3, 4].includes(Number(o.escala)) ? Number(o.escala) : 2;
   const fit = Math.floor(Math.sqrt(MAX_PIXELS / (box.width * box.height)) * 100) / 100;
@@ -105,14 +121,18 @@ export async function exportarMermaid(
     scale = fit;
     notes.push(t.reduced(scale));
   }
-  if (/<foreignObject\b/i.test(svg)) notes.push(t.html);
-  const bytes = new TextEncoder().encode(svg);
-  const rendered = await renderSvg(
-    wasm,
-    bytes,
+  // La página ha medido el texto con Noto Sans: el dibujo la lleva dentro, y lo que ella no trae sale con las del equipo.
+  const img = await paintSvg(
+    env,
+    { name: `${base}.svg`, bytes: new TextEncoder().encode(svg) },
     { mode: "zoom", value: scale },
-    { fonts: await svgFonts(env, bytes), maxPixels: MAX_PIXELS },
+    { maxPixels: MAX_PIXELS, css: await notoCss(env), onFallback: (html) => html && notes.push(t.html) },
   );
-  env.progress?.(1);
-  return { outputs: [{ name: `${base}.png`, bytes: rendered.png, mime: "image/png" }], notes };
+  try {
+    const bytes = await codec.encode(img, { width: img.width, height: img.height, format: "png", quality: 1 });
+    env.progress?.(1);
+    return { outputs: [{ name: `${base}.png`, bytes, mime: "image/png" }], notes };
+  } finally {
+    codec.close?.(img);
+  }
 }

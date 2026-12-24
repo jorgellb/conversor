@@ -22,7 +22,7 @@ PostgreSQL (pgvector) · Valkey · volumen filestore (/srv/files, con requests/ 
 ## Dónde se procesa (5.1)
 
 - **Navegador**: `packages/client-tools` dentro de `apps/web/src/workers/client-tool.worker.ts`. PDFium renderiza;
-  `@cantoo/pdf-lib` edita; el lienzo decodifica y codifica JPG y PNG; jSquash (AVIF y WebP), resvg (SVG), UTIF (TIFF),
+  `@cantoo/pdf-lib` edita; el lienzo decodifica y codifica JPG y PNG; jSquash (AVIF y WebP), resvg (SVG, de reserva: los pinta la página con `<img>`, D-411), UTIF (TIFF),
   gifenc y los codificadores propios de BMP, TIFF e ICO hacen el resto de imágenes (D-79); zxing-cpp lee los códigos QR.
   generar-codigo-qr compone el SVG en la página con qr-code-styling y el worker lo pinta, lo comprueba y lo pasa a PDF
   vectorial (D-88). crear-collage edita con Konva en la página y el worker compone cada página en SVG para el PDF (fotos

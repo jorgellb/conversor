@@ -8718,7 +8718,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "svg-a-png (A.10): resvg en el navegador, sin cargar recursos externos.",
+        "description": "svg-a-png (A.10): lo pinta el navegador (resvg de reserva), sin cargar recursos externos.",
         "properties": {
           "tamano": {
             "default": "original",

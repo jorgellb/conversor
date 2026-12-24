@@ -71,8 +71,8 @@ Tipo real por bytes (`core/filetype.py`), nombres saneados, `lstat` antes de reg
 descargas y ZIP, contraseñas nunca en base de datos, logs ni argumentos en claro de Celery. EPUB y FB2 con `file:`, rutas
 absolutas, `..` fuera del libro o entidades XML se rechazan antes de Calibre (D-53); SVG y FB2 se leen con defusedxml;
 el HTML de los correos se sanea con nh3 y lo imprime `gotenberg` sin red (D-51); los cómics pasan por los límites de
-las bombas de compresión y no se extrae nada con `..` ni rutas absolutas. En el navegador, los SVG los pinta resvg sin
-red, sin fuentes del sistema y sin cargar imágenes externas (D-82), y cada imagen decodificada tiene un límite de 50 MP
+las bombas de compresión y no se extrae nada con `..` ni rutas absolutas. En el navegador, los SVG los pinta la página
+como `<img>`, donde no ejecutan scripts ni descargan nada, y sin las imágenes que enlazan; de reserva, resvg (D-411), y cada imagen decodificada tiene un límite de 50 MP
 (D-79). zxing-cpp se carga desde el propio origen, nunca desde su CDN, y leer-codigo-qr muestra los enlaces sin abrirlos
 (D-92). En el servidor, LibRaw revela los RAW en un proceso aparte con límites de memoria y tiempo (D-97) y el modelo de
 rembg viene en la imagen, fijado por SHA-256, sin descargas en ejecución (D-96). En 3D: recuento de triángulos antes de cargar (API y

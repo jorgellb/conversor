@@ -1,5 +1,7 @@
 // Tipo real de una imagen por sus primeros bytes (nunca por la extensión) y si está animada.
 
+import { isSvgText, svgText } from "./svgpintar";
+
 export type SniffedImage = "jpg" | "png" | "gif" | "webp" | "bmp" | "tiff" | "ico" | "avif" | "svg";
 
 export const IMAGE_MIME: Record<SniffedImage, string> = {
@@ -36,13 +38,9 @@ export function sniffImage(b: Uint8Array): SniffedImage | null {
     if (/avif|avis/.test(brands)) return "avif";
     return null;
   }
-  // SVG: texto (con BOM o sin él) que contiene un elemento <svg en las primeras líneas.
-  const head = new TextDecoder("utf-8", { fatal: false }).decode(b.subarray(0, 4096)).replace(/^﻿/, "").trimStart();
-  if (
-    (head.startsWith("<") && /<svg[\s>]/i.test(head)) ||
-    /^<\?xml[^>]*>\s*(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(head)
-  )
-    return "svg";
+  // SVG: texto cuya raíz es <svg>, tras los comentarios y el DOCTYPE que pueda llevar (Illustrator mete varios KB de entidades).
+  const head = svgText(b.subarray(0, 65_536));
+  if (isSvgText(head) || (head.trimStart().startsWith("<") && /<svg[\s>]/i.test(head.slice(0, 4096)))) return "svg";
   return null;
 }
 

@@ -47,6 +47,11 @@ export interface ImageCodec {
   rgba?(img: Decoded, target: DrawTarget): Promise<Rgba>;
   /** Envuelve píxeles decodificados fuera del navegador (TIFF, SVG, o AVIF y WebP en WebAssembly). */
   fromRgba?(pixels: Rgba): Promise<Decoded>;
+  /**
+   * Un SVG pintado por el navegador al tamaño justo, con las letras del equipo (D-411); `null` si no puede (dibujo que no abre,
+   * lienzo demasiado grande, HTML dentro en Safari). `paintSvg` no existe fuera de la web: entonces lo pinta resvg.
+   */
+  paintSvg?(svg: string, width: number, height: number, background?: string): Promise<Decoded | null>;
   close?(img: Decoded): void;
 }
 

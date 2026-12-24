@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 // Web Worker de las herramientas de navegador (8.3): PDFium, lienzo y pdf-lib fuera del hilo principal.
 import {
+  EngineBrokenError,
   ToolError,
   checkInputs,
   createPdfiumRenderer,
@@ -11,6 +12,7 @@ import {
   readBookmarks,
   readMetadata,
   runClientTool,
+  svgEngineBroken,
   unlockInputs,
   type ClientEnv,
   type Decoded,
@@ -161,6 +163,10 @@ function drawTo(img: Decoded, t: DrawTarget): OffscreenCanvas {
   return canvas;
 }
 
+/** Dibujos que está pintando la página (lib/paint-svg.ts), a la espera de su mapa de bits. */
+const painting = new Map<number, (bitmap: ImageBitmap | null) => void>();
+let paintSeq = 0;
+
 const codec: ImageCodec = {
   async decode(file: InFile, options?: { raw?: boolean }): Promise<Decoded> {
     try {
@@ -186,6 +192,14 @@ const codec: ImageCodec = {
   async fromRgba(px) {
     const bitmap = await createImageBitmap(new ImageData(new Uint8ClampedArray(px.data), px.width, px.height));
     return { width: bitmap.width, height: bitmap.height, source: bitmap };
+  },
+  async paintSvg(svg, width, height, background) {
+    const key = ++paintSeq;
+    const bitmap = await new Promise<ImageBitmap | null>((resolve) => {
+      painting.set(key, resolve);
+      self.postMessage({ type: "paint", key, svg, width, height, background });
+    });
+    return bitmap && { width: bitmap.width, height: bitmap.height, source: bitmap };
   },
   close(img) {
     (img.source as ImageBitmap).close();
@@ -331,7 +345,12 @@ async function viewerRequest(
   return true;
 }
 
-self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
+self.onmessage = async (event: MessageEvent<WorkerRequest | { painted: number; bitmap: ImageBitmap | null }>) => {
+  if ("painted" in event.data) {
+    painting.get(event.data.painted)?.(event.data.bitmap);
+    painting.delete(event.data.painted);
+    return;
+  }
   const { id, slug, files, options, passwords, renderMaxPixels, locale } = event.data;
   currentId = id;
   if (slug.startsWith("__")) {
@@ -422,6 +441,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     const transfer = [...new Set(result.outputs.map((o) => o.bytes.buffer as ArrayBuffer))];
     self.postMessage({ id, type: "done", result }, transfer);
   } catch (err) {
-    self.postMessage({ id, type: "error", ...failure(err) });
+    const again = err instanceof EngineBrokenError;
+    self.postMessage({ id, type: "error", ...failure(err), fatal: svgEngineBroken(), again });
   }
 };

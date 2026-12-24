@@ -7,7 +7,7 @@ import UTIF from "utif2";
 import { GIF_ANIM, JPEG_GPS, PNG_GPS, TIFF_2P } from "../../packages/client-tools/test/images-f5.fixture";
 import { downloadFrom } from "./descargar";
 
-// Imágenes de F5 (7.11 y A.10) en Chromium: jSquash, resvg y los codificadores propios dentro del Web Worker.
+// Imágenes de F5 (7.11 y A.10): jSquash, el SVG pintado por el navegador y los codificadores propios dentro del Web Worker.
 const b64 = (s: string) => Buffer.from(s, "base64");
 const latin1 = (b: Uint8Array) => Buffer.from(b).toString("latin1");
 
@@ -135,7 +135,7 @@ test("tiff-a-jpg con un TIFF de imprenta en CMYK: sus colores, en el navegador d
   expect(Math.min(...white), `${white}`).toBeGreaterThan(245);
 });
 
-test("svg-a-png al doble con texto (fuentes Noto) y svg-a-jpg con ancho personalizado", async ({ page }) => {
+test("svg-a-png al doble con texto y svg-a-jpg con ancho personalizado", async ({ page }) => {
   const svg = Buffer.from(
     '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><text x="4" y="28" font-size="24" font-family="Helvetica">Año</text></svg>',
   );
@@ -168,6 +168,99 @@ test("svg-a-png al doble con texto (fuentes Noto) y svg-a-jpg con ancho personal
   await page.getByLabel("Ancho (px, se mantiene la proporción)").fill("600");
   await run(page);
   expect(await decodedSize(page, await download(page, /rotulo\.jpg/), "image/jpeg")).toEqual([600, 200]);
+});
+
+/** Los píxeles RGBA de la imagen. */
+async function pixelsOf(page: Page, bytes: Buffer): Promise<{ width: number; at(x: number, y: number): number[] }> {
+  const { width, data } = await page.evaluate(async (b) => {
+    const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))]));
+    const c = new OffscreenCanvas(bmp.width, bmp.height).getContext("2d")!;
+    c.drawImage(bmp, 0, 0);
+    return { width: bmp.width, data: Array.from(c.getImageData(0, 0, bmp.width, bmp.height).data) };
+  }, bytes.toString("base64"));
+  return { width, at: (x, y) => data.slice((y * width + x) * 4, (y * width + x) * 4 + 4) };
+}
+
+test("svg-a-png: lo pinta el navegador, con chino, emojis, HTML dentro y SVG copiados de una página (D-411)", async ({
+  page,
+}) => {
+  const outside: string[] = [];
+  page.on("request", (r) => /ejemplo\.invalid/.test(r.url()) && outside.push(r.url()));
+  const NS = 'xmlns="http://www.w3.org/2000/svg"';
+  const drawings: Record<string, string> = {
+    chino: `<svg ${NS} width="100" height="50" font-size="40" font-family="Arial"><text x="5" y="40">永</text><text x="55" y="40">龍</text></svg>`,
+    emoji: `<svg ${NS} width="50" height="50" font-size="40"><text y="40">😀</text></svg>`,
+    copiado:
+      '<svg viewBox="0 0 50 50"><title>A&nbsp;B & C</title><rect id="r" width="50" height="50" fill="#008000"/></svg>',
+    html: `<svg ${NS} width="50" height="50"><foreignObject width="50" height="50"><div xmlns="http://www.w3.org/1999/xhtml" style="width:50px;height:50px;background:#0000ff"></div></foreignObject></svg>`,
+    animado: `<svg ${NS} width="50" height="50"><style>@keyframes f{to{opacity:1}}.a{opacity:0;animation:f 1s 1s forwards}</style><rect class="a" width="50" height="50" fill="#008000"/></svg>`,
+    smil: `<svg ${NS} width="50" height="50"><rect width="50" height="50" fill="#008000" opacity="0"><animate attributeName="opacity" to="1" begin="1s" dur="2s" fill="freeze"/></rect></svg>`,
+    enlazado: `<svg ${NS} width="50" height="50"><rect width="50" height="50" fill="red"/><image href="https://ejemplo.invalid/x.png" width="50" height="50"/></svg>`,
+  };
+  await page.goto("/es/svg-a-png");
+  await page.locator('input[type="file"]').setInputFiles(
+    Object.entries(drawings).map(([name, svg]) => ({
+      name: `${name}.svg`,
+      mimeType: "image/svg+xml",
+      buffer: Buffer.from(svg),
+    })),
+  );
+  await run(page);
+  const result = async (name: string) => pixelsOf(page, await download(page, new RegExp(`${name}\\.png`)));
+
+  // Con una letra que no los trae, los dos caracteres salían como el mismo cuadradito.
+  const chinese = await result("chino");
+  let different = 0;
+  for (let y = 0; y < 50; y += 1)
+    for (let x = 0; x < 50; x += 1) if (Math.abs(chinese.at(x, y)[3] - chinese.at(x + 50, y)[3]) > 100) different += 1;
+  expect(different).toBeGreaterThan(80);
+
+  const emoji = await result("emoji");
+  let coloured = 0;
+  for (let y = 0; y < 50; y += 1)
+    for (let x = 0; x < 50; x += 1) {
+      const [r, , b, a] = emoji.at(x, y);
+      if (a > 200 && r - b > 80) coloured += 1;
+    }
+  expect(coloured).toBeGreaterThan(300);
+
+  // Los dos últimos entran con una animación: salen como quedan al acabar, no vacíos.
+  for (const name of ["copiado", "animado", "smil"])
+    expect((await result(name)).at(25, 25), name).toEqual([0, 128, 0, 255]);
+  const notes = page.getByRole("region", { name: "Resultado" });
+  expect((await result("html")).at(25, 25)).toEqual([0, 0, 255, 255]);
+  expect((await result("enlazado")).at(25, 25)).toEqual([255, 0, 0, 255]);
+  await expect(notes).toContainText("enlazado.svg: enlaza imágenes externas");
+  expect(outside).toEqual([]);
+});
+
+test("svg-a-png: un SVG roto dice cuál es, y si rompe el motor de reserva el siguiente se convierte (D-411)", async ({
+  page,
+}) => {
+  await page.goto("/es/svg-a-png");
+  const send = (name: string, text: string) =>
+    page.locator('input[type="file"]').setInputFiles({ name, mimeType: "image/svg+xml", buffer: Buffer.from(text) });
+  const start = page.getByRole("button", { name: "Empezar", exact: true });
+  const fails = async (name: string) => {
+    await start.click();
+    await expect(page.getByRole("alert").filter({ hasText: name })).toBeVisible({ timeout: 60_000 });
+  };
+  const NS = 'xmlns="http://www.w3.org/2000/svg"';
+  await send("roto.svg", `<svg ${NS} width="10" height="10"><rect width="5"</svg>`);
+  await fails("roto.svg");
+  // Sin medidas ni viewBox lo tiene que pintar resvg, y un motivo que se rellena consigo mismo lo tumba por dentro.
+  const loop = `<svg ${NS}><g fill="url(#p)"><pattern id="p" patternUnits="userSpaceOnUse" width="40" height="40"><rect width="20" height="20"/></pattern><rect x="20" y="20" width="160" height="160"/></g></svg>`;
+  await page.reload();
+  await send("bucle.svg", loop);
+  await fails("bucle.svg");
+  // Sin recargar la página: el siguiente ya va a otro worker.
+  await page
+    .getByRole("button", { name: /^Quitar/ })
+    .first()
+    .click();
+  await send("bien.svg", `<svg ${NS}><rect width="60" height="60" fill="#008000"/></svg>`);
+  await run(page);
+  expect((await pixelsOf(page, await download(page, /bien\.png/))).at(20, 20)).toEqual([0, 128, 0, 255]);
 });
 
 test("crear-favicon desde SVG: código HTML para copiar y ZIP con todo", async ({ page }) => {

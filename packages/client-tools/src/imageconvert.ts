@@ -21,6 +21,7 @@ import type { FontKind, FontLoader, FontStyle } from "./pdfutil";
 import { checkImagePixels } from "./inputs";
 import { MAX_PIXELS, checkPixels, type Rgba } from "./rasters";
 import { IMAGE_MIME, isAnimated, sniffImage, type SniffedImage } from "./sniff";
+import { dropLinkedImages, finishAnimations, repairSvg, sizedSvg, svgSize, svgText, type SvgSize } from "./svgpintar";
 import { decodeWasm, encodeAvif, encodeWebp, renderSvg, svgHasText, type SvgFit, type WasmLoader } from "./wasmcodecs";
 
 export type OutFormat = "jpg" | "png" | "webp" | "avif" | "gif" | "bmp" | "tiff" | "ico";
@@ -52,6 +53,8 @@ const TEXTS = {
     animated: (f: string) => `${f}: era una animación; se ha convertido solo el primer fotograma.`,
     firstPage: (f: string, n: number) => `${f}: el TIFF tiene ${n} páginas; se ha convertido la primera.`,
     externalImages: (f: string) => `${f}: enlaza imágenes externas, que no se cargan (solo se pintan las incrustadas).`,
+    otherFonts: (f: string) =>
+      `${f}: tu navegador no ha podido pintarlo y se ha usado un motor de reserva; los textos pueden salir con otra letra o faltar.`,
     notSquare: (f: string, crop: boolean) =>
       crop
         ? `${f}: no era cuadrada; se ha recortado al centro.`
@@ -77,6 +80,8 @@ const TEXTS = {
     firstPage: (f: string, n: number) => `${f}: the TIFF has ${n} pages; the first one was converted.`,
     externalImages: (f: string) =>
       `${f}: it links external images, which are not loaded (only embedded ones are drawn).`,
+    otherFonts: (f: string) =>
+      `${f}: your browser could not draw it, so a fallback engine was used; text may appear in another typeface or be missing.`,
     notSquare: (f: string, crop: boolean) =>
       crop
         ? `${f}: it was not square; it was cropped to the centre.`
@@ -134,8 +139,65 @@ export async function svgFonts(env: ImageEnv, svg: Uint8Array): Promise<Uint8Arr
   return [...new Set(loaded.filter((f): f is Uint8Array => Boolean(f)))];
 }
 
-function linksExternalImages(svg: Uint8Array): boolean {
-  return /<(?:[\w-]+:)?image\b[^>]*\bhref\s*=\s*["'](?!data:|#)[^"']/i.test(new TextDecoder().decode(svg));
+function linksExternalImages(svg: string): boolean {
+  return /<(?:[\w-]+:)?image\b[^>]*\bhref\s*=\s*["'](?!data:|#)[^"']/i.test(svg);
+}
+
+function fitted(size: SvgSize, fit: SvgFit): SvgSize {
+  const scale =
+    fit.mode === "zoom"
+      ? fit.value
+      : fit.mode === "width"
+        ? fit.value / size.width
+        : fit.mode === "longest"
+          ? fit.value / Math.max(size.width, size.height)
+          : 1;
+  return {
+    width: Math.max(1, Math.round(size.width * scale)),
+    height: Math.max(1, Math.round(size.height * scale)),
+  };
+}
+
+export interface PaintOptions {
+  background?: string;
+  maxPixels?: number;
+  /** CSS que va dentro del dibujo (las letras de un diagrama de Mermaid). */
+  css?: string;
+  /** El navegador no ha podido y el dibujo tiene texto: sale con otra letra, y el HTML incrustado se pierde. */
+  onFallback?: (html: boolean) => void;
+}
+
+/**
+ * Un SVG como imagen (D-411). Lo pinta el navegador, que es como lo ve la persona al abrirlo: con sus letras (también chino, árabe
+ * o emojis) y todo el CSS. Si no puede, resvg con las Noto, que es igual en todas partes pero solo trae letras latinas, griegas y
+ * cirílicas.
+ */
+export async function paintSvg(env: ImageEnv, file: InFile, fit: SvgFit, o: PaintOptions = {}): Promise<Decoded> {
+  const codec = need(env.codec, "códec");
+  const source = repairSvg(svgText(file.bytes));
+  const size = svgSize(source);
+  if (codec.paintSvg && size) {
+    const { width, height } = fitted(size, fit);
+    checkPixels(width, height, o.maxPixels);
+    const still = finishAnimations(dropLinkedImages(source));
+    const drawing = sizedSvg(still.svg, size, width, height, (o.css ?? "") + still.css);
+    const img = await codec.paintSvg(drawing, width, height, o.background);
+    if (img) return img;
+  }
+  const plain = new TextEncoder().encode(source);
+  const html = /<(?:[\w-]+:)?foreignObject\b/i.test(source);
+  if (html || (codec.paintSvg && svgHasText(plain))) o.onFallback?.(html);
+  const fonts = await svgFonts(env, plain);
+  try {
+    const engine = { background: o.background, fonts, maxPixels: o.maxPixels };
+    const rendered = await renderSvg(need(env.wasm, "WebAssembly"), plain, fit, engine);
+    return await need(codec.fromRgba, "fromRgba")(rendered.pixels);
+  } catch (err) {
+    // Entre varios dibujos, cuál es el que no se puede abrir.
+    if (err instanceof ToolError && err.code === "CORRUPT_FILE")
+      throw new ToolError("CORRUPT_FILE", `file_damaged:${file.name}`);
+    throw err;
+  }
 }
 
 interface FrameOptions {
@@ -149,7 +211,7 @@ interface FrameOptions {
 /**
  * Decodifica la imagen (o cada página de un TIFF) y llama a `fn` con ella; la cierra después.
  * Tipo real por los bytes: JPEG, PNG, GIF, BMP e ICO con el navegador; AVIF y WebP también con jSquash si el
- * navegador no puede; TIFF con `tiff.ts`; SVG con resvg.
+ * navegador no puede; TIFF con `tiff.ts`; SVG con `paintSvg`.
  */
 export async function withFrames(
   file: InFile,
@@ -181,13 +243,13 @@ export async function withFrames(
     return kind;
   }
   if (kind === "svg") {
-    const rendered = await renderSvg(need(env.wasm, "WebAssembly"), file.bytes, o.svgFit ?? { mode: "original" }, {
+    const img = await paintSvg(env, file, o.svgFit ?? { mode: "original" }, {
       background: o.svgBackground,
-      fonts: await svgFonts(env, file.bytes),
       maxPixels: o.maxPixels,
+      onFallback: () => notes.push(t.otherFonts(file.name)),
     });
-    if (linksExternalImages(file.bytes)) notes.push(t.externalImages(file.name));
-    await run(await need(codec.fromRgba, "fromRgba")(rendered.pixels), 0, 1);
+    if (linksExternalImages(svgText(file.bytes))) notes.push(t.externalImages(file.name));
+    await run(img, 0, 1);
     return kind;
   }
   if (isAnimated(file.bytes, kind)) notes.push(t.animated(file.name));
@@ -395,30 +457,21 @@ export async function svgAImagen(
   const outputs: OutFile[] = [];
   const notes: string[] = [];
   const t = texts(env);
-  const wasm = need(env.wasm, "WebAssembly");
+  const codec = need(env.codec, "códec");
   for (const [i, file] of files.entries()) {
     if (sniffed(file) !== "svg") throw new ToolError("UNSUPPORTED_FORMAT", file.name);
     const background = format === "jpg" ? (o.fondo ?? "#FFFFFF") : undefined;
-    const rendered = await renderSvg(wasm, file.bytes, svgFit(o), {
+    const img = await paintSvg(env, file, svgFit(o), {
       background,
-      fonts: await svgFonts(env, file.bytes),
+      onFallback: () => notes.push(t.otherFonts(file.name)),
     });
-    if (linksExternalImages(file.bytes)) notes.push(t.externalImages(file.name));
-    let bytes = rendered.png;
-    if (format === "jpg") {
-      const codec = need(env.codec, "códec");
-      const img = await need(codec.fromRgba, "fromRgba")(rendered.pixels);
-      try {
-        bytes = await codec.encode(img, {
-          width: img.width,
-          height: img.height,
-          format: "jpg",
-          quality: (o.calidad ?? 90) / 100,
-          background,
-        });
-      } finally {
-        codec.close?.(img);
-      }
+    if (linksExternalImages(svgText(file.bytes))) notes.push(t.externalImages(file.name));
+    let bytes: Uint8Array;
+    try {
+      const quality = format === "jpg" ? (o.calidad ?? 90) / 100 : 1;
+      bytes = await codec.encode(img, { width: img.width, height: img.height, format, quality, background });
+    } finally {
+      codec.close?.(img);
     }
     outputs.push({ name: derivedName(file.name, "", format), bytes, mime: OUT_MIME[format] });
     env.progress?.((i + 1) / files.length);

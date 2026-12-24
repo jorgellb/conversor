@@ -20,7 +20,7 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | `diff-match-patch` 1.0.5 (y `@types/diff-match-patch` 1.0.36, MIT, solo desarrollo) | Apache-2.0 | comparar-pdf en el navegador; versiones exactas (D-140) |
 | OpenCV.js (`@techstark/opencv-js`) | Apache-2.0 | escaner-pdf en el navegador (servido desde `public/opencv/`) |
 | `@jsquash/avif` y `@jsquash/webp` (códecs de Squoosh en WebAssembly) | Apache-2.0; dentro, libavif y libaom BSD-2-Clause y libwebp BSD-3-Clause | AVIF y WebP en el navegador (servidos desde `public/codecs/`) |
-| `@resvg/resvg-wasm` | MPL-2.0 (sin modificar) | svg-a-png, svg-a-jpg y crear-favicon |
+| `@resvg/resvg-wasm` | MPL-2.0 (sin modificar) | QR, collage y tarjetas; de reserva en svg-a-png, svg-a-jpg, convertir-imagen, crear-favicon y mermaid-a-png |
 | `utif2` con `pako` | MIT; MIT y Zlib | TIFF en el navegador |
 | `gifenc` | MIT | GIF en el navegador |
 | `wasm-feature-detect` | Apache-2.0 | Elegir el códec WebP con SIMD |

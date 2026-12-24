@@ -513,7 +513,7 @@ SVG_SIZES = {"original": ("Tamaño original", "Original size"), "2x": ("2×", "2
 
 
 class SvgAPngOptions(BaseModel):
-    """svg-a-png (A.10): resvg en el navegador, sin cargar recursos externos."""
+    """svg-a-png (A.10): lo pinta el navegador (resvg de reserva), sin cargar recursos externos."""
 
     tamano: Literal["original", "2x", "3x", "4x", "ancho"] = opt("original", "Tamaño", "Size", labels=SVG_SIZES)
     ancho: int = opt(1000, "Ancho (px, se mantiene la proporción)", "Width (px, keeps the aspect ratio)", ge=1, le=16384,
