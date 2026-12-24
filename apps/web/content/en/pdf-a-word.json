@@ -23,6 +23,10 @@
     {
       "q": "What about images and charts?",
       "a": "Both editable modes insert the original's figures as images; “Editable, with images at double resolution” does so with twice the detail, which suits charts and diagrams. If each figure must stay in its exact place on the page, choose Faithful layout."
+    },
+    {
+      "q": "What if the PDF is a slide deck?",
+      "a": "In the editable modes, each slide starts on its own page with its background, and columns, coloured cards and figures stay side by side. The text is edited like in any Word document. Loose arrows, lines and shadows are not copied. If you want the slides back, use PDF to PowerPoint."
     }
   ]
 }

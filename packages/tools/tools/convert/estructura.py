@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 import re
 import statistics
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,11 +26,24 @@ from tools.convert.letras import Line, PdfText, Word, matched
 log = logging.getLogger("worker")
 
 GUTTER = 8.0  # hueco mínimo entre dos columnas, en puntos
+PAPERS = ((841.9, 595.3), (792.0, 612.0), (1190.6, 841.9), (1008.0, 612.0), (1224.0, 792.0))  # A4, carta, A3, oficio y tabloide, apaisados
 ONE_LINE = 20.0  # un bloque más bajo es de una línea
 END = re.compile(r"[.:;!?…»”)]$")
 CAPTION = re.compile(r"(?:figura|fig\.|gráfic[oa]|ilustración|imagen|tabla|cuadro|figure|table|chart)\s+\d+(?:[.:)\s-]|$)", re.I)
 OPENING = "¿¡«“\"'([{"
 SHORT_WORDS = frozenset("a al con de del e el en es la las lo los no o por que se sin su un una y and as at by for in is it of on or the to".split())
+
+
+def is_deck(doc, letters: PdfText) -> bool:
+    """Si es una presentación: páginas apaisadas con proporción de pantalla y letra grande. Un informe apaisado no lo es."""
+    sizes = Counter((round(p.size.width), round(p.size.height)) for p in doc.pages.values())
+    if not sizes:
+        return False
+    (width, height), count = sizes.most_common(1)[0]
+    if count < 0.8 * sizes.total() or not 1.2 < width / max(1, height) < 2.4:
+        return False
+    paper = any(abs(width - w) < 6 and abs(height - h) < 6 for w, h in PAPERS)
+    return letters.common()[1] >= (0.026 if paper else 0.022) * height
 
 
 @dataclass(frozen=True, slots=True)
@@ -484,11 +498,29 @@ def drop_noise(doc, letters: PdfText, noise: dict[int, list[Word]]) -> None:
         doc.delete_items(node_items=gone)
 
 
+def _plain(letters: PdfText, page_no: int, box: tuple[float, float, float, float]) -> bool:
+    """Si ese recuadro tiene su propio fondo, de lado a lado, y nada más dibujado encima."""
+    import pypdfium2.raw as c
+
+    l, b, r, t = box
+    own = False
+    for item in letters.pdf[page_no - 1].get_objects(filter=[c.FPDF_PAGEOBJ_PATH, c.FPDF_PAGEOBJ_SHADING], max_depth=2):
+        x0, y0, x1, y1 = item.get_bounds()
+        width, height = min(r, x1) - max(l, x0), min(t, y1) - max(b, y0)
+        if width <= 2 or height <= 2:
+            continue
+        if width < 0.9 * (r - l):
+            return False
+        own = own or height > 0.3 * (t - b) and x1 - x0 < 1.3 * (r - l)
+    return own
+
+
 def open_boxes(doc, letters: PdfText) -> None:
     """Un recuadro de color con frases dentro (una ficha, un aviso) no es una figura: su texto sale al documento en vez de
     quedarse en una imagen. Un gráfico o un esquema, con sus rótulos cortos, sigue siendo una figura."""
     from docling_core.types.doc import DocItemLabel, SectionHeaderItem, TextItem
 
+    deck = is_deck(doc, letters)
     for picture in list(doc.pictures):
         if len(picture.prov) != 1 or not picture.children:
             continue
@@ -496,8 +528,13 @@ def open_boxes(doc, letters: PdfText) -> None:
         lines = letters.lines(page_no, (l, b, r, t))
         own = [c for x in lines for c in x.chars if not c.line]
         sentences = sum(len(x.chars) for x in lines if len(x.text.split()) >= 3)
-        if len(own) < 40 or len(own) < sum(len(x.chars) for x in lines) or sentences < 0.5 * len(own):
+        if not own or len(own) < sum(len(x.chars) for x in lines):
             continue
+        # En una presentación, también una ficha con una cifra y su nombre, si detrás no hay más dibujo que su color.
+        if len(own) < 40 or sentences < 0.5 * len(own):
+            read = sum(c.isalnum() for item, _ in doc.iterate_items(root=picture, traverse_pictures=True) for c in getattr(item, "text", ""))
+            if not deck or read < 0.9 * sum(c.text.isalnum() for c in own) or not _plain(letters, page_no, (l, b, r, t)):
+                continue
         photo = False
         for x0, y0, x1, y1 in letters.images(page_no):
             inside = max(0.0, min(r, x1) - max(l, x0)) * max(0.0, min(t, y1) - max(b, y0))

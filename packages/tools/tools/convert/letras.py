@@ -12,6 +12,7 @@ import statistics
 import unicodedata
 from bisect import bisect_left, bisect_right
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -98,7 +99,23 @@ def family_name(raw: str, flags: int) -> str:
     found = FAMILIES.get(key) or KNOWN_KEYS.get(key) or KNOWN_KEYS.get(key.removesuffix("mt"))
     if found:
         return found
-    return "Courier New" if flags & FIXED else "Times New Roman" if flags & SERIF else "Calibri"
+    # LibreOffice no marca si una letra es de remates o de ancho fijo: lo dice su nombre (Noto Serif, DejaVu Sans Mono).
+    fixed, serif = "mono" in key and "monotype" not in key, "serif" in key and "sans" not in key
+    return "Courier New" if flags & FIXED or fixed else "Times New Roman" if (flags & SERIF and "sans" not in key) or serif else "Calibri"
+
+
+def drawings(page, form=None, matrix=None, depth: int = 0) -> Iterator[tuple]:
+    """Lo que hay en la página, de abajo arriba, cada cosa con la matriz que la lleva a su sitio. Al reprocesar un PDF, la
+    página entera puede quedar dentro de un formulario: en los que tienen texto se mira dentro."""
+    import pypdfium2 as pdfium
+    import pypdfium2.raw as c
+
+    matrix = matrix or pdfium.PdfMatrix()
+    for item in page.get_objects(max_depth=1, form=form):
+        if item.type == c.FPDF_PAGEOBJ_FORM and depth < 4 and any(True for _ in page.get_objects(filter=[c.FPDF_PAGEOBJ_TEXT], form=item, max_depth=4)):
+            yield from drawings(page, item, item.get_matrix().multiply(matrix), depth + 1)
+        else:
+            yield item, matrix
 
 
 def _links(page) -> list[tuple[float, float, float, float, str]]:
@@ -281,15 +298,17 @@ class PdfText:
             out += self.lines(prov.page_no, (box.l, box.b, box.r, box.t))
         return out
 
-    def body(self) -> Look:
-        """La letra más usada del documento."""
+    def common(self) -> tuple[str, float]:
+        """Letra y tamaño más usados del documento; sin texto, nada."""
         count: Counter[tuple[str, float]] = Counter()
         for page_no in range(1, min(len(self.pdf), 40) + 1):
             count.update((c.look.family, c.look.size) for c in self.chars(page_no))
-        if not count:
-            return Look("Calibri", 11.0)
-        (family, size), _ = count.most_common(1)[0]
-        return Look(family or "Calibri", max(7.0, min(16.0, size)))
+        return count.most_common(1)[0][0] if count else ("", 0.0)
+
+    def body(self) -> Look:
+        """La letra del texto corriente."""
+        family, size = self.common()
+        return Look(family or "Calibri", max(7.0, min(16.0, size or 11.0)))
 
 
 def matched(text: str, lines: list[Line]) -> list[tuple[int, Char]] | None:

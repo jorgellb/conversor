@@ -7,13 +7,18 @@ El texto fluye: no es una copia de la posición de cada línea, que es lo que ha
 from __future__ import annotations
 
 import io
+import logging
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from billiard.exceptions import SoftTimeLimitExceeded
+
 from tools.base import xml_text
 from tools.convert.letras import Line, Look, PdfText, matched, runs
+
+log = logging.getLogger("worker")
 
 LEADERS = ".·…_"  # los puntos que llevan de un título del índice a su página
 PAGE_NUMBER = re.compile(r"(?<![^\W_])(?:\d{1,4}|[ivxlc]{1,6})$", re.I)
@@ -74,6 +79,19 @@ class Layout:
         if self.image is None or self.image[0] != page_no:
             self.image = (page_no, self.letters.pdf[page_no - 1].render(scale=1).to_pil().convert("RGB"))
         return self.image[1]
+
+    def _paper(self, page_no: int) -> int | None:
+        """El color de fondo de la página, si es liso y no es blanco: el que hay en casi todo su borde."""
+        image = self._page_image(page_no)
+        w, h = image.size
+        edge = [image.crop(box) for box in ((2, 2, w - 2, 4), (2, h - 4, w - 2, h - 2), (2, 2, 4, h - 2), (w - 4, 2, w - 2, h - 2))]
+        colors: Counter = Counter()
+        for part in edge:
+            colors.update(part.get_flattened_data())
+        if not colors:
+            return None
+        (red, green, blue), count = colors.most_common(1)[0]
+        return red << 16 | green << 8 | blue if count > 0.6 * colors.total() and min(red, green, blue) < 250 else None
 
     def _crop(self, page_no: int, box: tuple[float, float, float, float]):
         """Un trozo de la página, a la resolución pedida; `box` en puntos del PDF."""
@@ -148,6 +166,7 @@ class Writer(Layout):
 
         super().__init__(doc, letters, dpi)
         self.out = Document()
+        self.into = self.out  # dónde se escribe: el documento o una celda
         self.body = letters.body() if letters else Look("Calibri", 11.0)
         self.pages = self._geometry()
         self.section_size: tuple[int, int] | None = None
@@ -245,8 +264,19 @@ class Writer(Layout):
 
     # --- Texto ---
 
+    def _new_paragraph(self, style: str | None = None):
+        return self.into.add_paragraph(style=style)
+
+    def _gap(self, distance: float) -> float:
+        """Espacio que se deja entre dos bloques que en el PDF están a esa distancia."""
+        return max(0.0, min(30.0, distance))
+
+    def _backdrop(self, paragraph, item) -> bool:
+        """Pone al párrafo el color que tiene detrás; verdadero si es oscuro y el texto puede ir en claro."""
+        return False
+
     def paragraph(self, style: str | None = None):
-        paragraph = self.out.add_paragraph(style=style)
+        paragraph = self._new_paragraph(style)
         if self.break_next:
             paragraph.paragraph_format.page_break_before, self.break_next = True, False
         return paragraph
@@ -370,7 +400,7 @@ class Writer(Layout):
         paragraph = self.paragraph(style)
         gap = BLOCK_GAP
         if self.last is not None and self.last[0] == page_no and self.last[2] >= top - 2:
-            gap = max(0.0, min(30.0, self.last[2] - top - 0.25 * self.body.size))
+            gap = self._gap(self.last[2] - top - 0.25 * self.body.size)
         elif heading:
             gap = 12.0
         paragraph.paragraph_format.space_before, paragraph.paragraph_format.space_after = Pt(round(gap, 1)), Pt(0)
@@ -378,7 +408,7 @@ class Writer(Layout):
         if index:
             self.index_row(paragraph, *index, page)
             return
-        self.write(paragraph, text, lines, base)
+        self.write(paragraph, text, lines, base, self._backdrop(paragraph, item))
         if style is None or heading:
             self._place(paragraph, page, spans, max(1, len(lines)))
 
@@ -451,7 +481,7 @@ class Writer(Layout):
         if table is None:
             if self.break_next:
                 self.paragraph()
-            table = self.out.add_table(rows=data.num_rows, cols=data.num_cols)
+            table = self.into.add_table(rows=data.num_rows, cols=data.num_cols)
             table.style = "Table Grid"
             self._cell_margins(table)
         else:
@@ -462,8 +492,8 @@ class Writer(Layout):
         alignments = self._alignments(data, prov.page_no) if prov else {}
         if prov is not None:
             left, bottom, right, top = self._box(prov)
-            if self.last is not None and self.last[0] == prov.page_no and self.last[2] > top:
-                self.last[5].paragraph_format.space_after = Pt(round(min(30.0, self.last[2] - top), 1))
+            if self.last is not None and self.last[0] == prov.page_no and self.last[2] > top and self.last[5] is not None:
+                self.last[5].paragraph_format.space_after = Pt(round(self._gap(self.last[2] - top), 1))
             rows = list(table.rows)[first + skip:]
             for row in rows:
                 row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
@@ -521,7 +551,7 @@ class Writer(Layout):
             self._join_split_row(table, first + skip)
             paragraph = self.open_table[3]
         else:  # Word necesita un párrafo entre dos tablas, o las une.
-            paragraph = self.out.add_paragraph()
+            paragraph = self._new_paragraph()
             paragraph.paragraph_format.line_spacing = Pt(2)
         self.open_table = (prov.page_no if prov else 0, table, header, paragraph)
         self.last = (prov.page_no, right, self._box(prov)[1] - 6, 0.0, False, paragraph) if prov is not None else None
@@ -551,14 +581,14 @@ class Writer(Layout):
                 target._p.append(run._r)
             rows[at]._tr.getparent().remove(rows[at]._tr)
 
-    def _cell_margins(self, table) -> None:
+    def _cell_margins(self, table, points: float = 4.0) -> None:
         from docx.oxml import OxmlElement
         from docx.oxml.ns import qn
 
         margins = OxmlElement("w:tblCellMar")
         for side in ("left", "right"):
             margin = OxmlElement(f"w:{side}")
-            margin.set(qn("w:w"), "80")
+            margin.set(qn("w:w"), str(round(points * 20)))
             margin.set(qn("w:type"), "dxa")
             margins.append(margin)
         look = table._tbl.tblPr.find(qn("w:tblLook"))
@@ -582,44 +612,58 @@ class Writer(Layout):
 
     # --- Documento ---
 
-    def build(self, dst: Path) -> Path:
+    def item(self, item) -> None:
         from docling_core.types.doc import DocItemLabel, PictureItem, TableItem, TextItem
 
-        heading_base = Look(self.body.family, 0.0, True, False, -1)
+        if isinstance(item, TableItem):
+            self.table(item)
+        elif isinstance(item, PictureItem):
+            self.open_table = None
+            self.picture(item)
+        elif isinstance(item, TextItem):
+            text = xml_text(item.text).strip()
+            if not text or item.label in (DocItemLabel.PAGE_HEADER, DocItemLabel.PAGE_FOOTER):
+                return
+            self.open_table = None
+            if item.label in (DocItemLabel.TITLE, DocItemLabel.SECTION_HEADER):
+                numbered = NUMBERED.match(text)
+                level = 0 if item.label == DocItemLabel.TITLE else min(6, numbered.group(1).count(".") + 1) if numbered else 1
+                base = Look(self.body.family, 0.0, True, False, -1)
+                self.text(item, text, "Title" if level == 0 else f"Heading {level}", base, heading=True)
+            elif item.label == DocItemLabel.LIST_ITEM:
+                marker = xml_text(getattr(item, "marker", "") or "").strip()
+                if not getattr(item, "enumerated", False):
+                    self.text(item, text, "List Bullet", self.body)
+                else:
+                    # El número del original («3.», «b)»): la numeración de Word empezaría otra vez o seguiría de otra lista.
+                    self.text(item, f"{marker} {text}" if marker else text, "List Paragraph" if marker else "List Number", self.body)
+            else:
+                self.text(item, text, None, self.body)
+
+    def build(self, dst: Path) -> Path:
         for item, _ in self.doc.iterate_items():
             prov = getattr(item, "prov", None)
             if prov and prov[0].page_no in self.pages:
                 self.open_page(prov[0].page_no)
-            if isinstance(item, TableItem):
-                self.table(item)
-            elif isinstance(item, PictureItem):
-                self.open_table = None
-                self.picture(item)
-            elif isinstance(item, TextItem):
-                text = xml_text(item.text).strip()
-                if not text or item.label in (DocItemLabel.PAGE_HEADER, DocItemLabel.PAGE_FOOTER):
-                    continue
-                self.open_table = None
-                if item.label in (DocItemLabel.TITLE, DocItemLabel.SECTION_HEADER):
-                    numbered = NUMBERED.match(text)
-                    level = 0 if item.label == DocItemLabel.TITLE else min(6, numbered.group(1).count(".") + 1) if numbered else 1
-                    self.text(item, text, "Title" if level == 0 else f"Heading {level}", heading_base, heading=True)
-                elif item.label == DocItemLabel.LIST_ITEM:
-                    marker = xml_text(getattr(item, "marker", "") or "").strip()
-                    if not getattr(item, "enumerated", False):
-                        self.text(item, text, "List Bullet", self.body)
-                    else:
-                        # El número del original («3.», «b)»): la numeración de Word empezaría otra vez o seguiría de otra lista.
-                        self.text(item, f"{marker} {text}" if marker else text, "List Paragraph" if marker else "List Number", self.body)
-                else:
-                    self.text(item, text, None, self.body)
+            self.item(item)
         self.out.save(dst)
         return dst
 
 
-def docx_from_document(doc, dst: Path, src: Path | None = None, dpi: int = 150, words: dict | None = None) -> Path:
-    """`src`: el PDF del que sale el documento; sin él, solo la estructura. `words`: las palabras del OCR."""
+def docx_from_document(doc, dst: Path, src: Path | None = None, dpi: int = 150, words: dict | None = None, scenery: bool = True) -> Path:
+    """`src`: el PDF del que sale el documento; sin él, solo la estructura. `words`: las palabras del OCR. `scenery`: si las
+    diapositivas llevan su fondo pintado."""
     if src is None:
         return Writer(doc, None, dpi).build(dst)
+    from tools.convert.documento_diapositivas import SlideWriter
+    from tools.convert.estructura import is_deck
+
     with PdfText(src, words) as letters:
+        if is_deck(doc, letters):
+            try:
+                return SlideWriter(doc, letters, dpi, scenery).build(dst)
+            except SoftTimeLimitExceeded:
+                raise
+            except Exception:  # noqa: BLE001 - mejor escrita como un informe que sin escribir
+                log.warning("presentación escrita como un documento corriente", exc_info=True)
         return Writer(doc, letters, dpi).build(dst)

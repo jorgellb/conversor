@@ -28,6 +28,10 @@
     {
       "q": "¿Los escaneos funcionan en Fiel al diseño?",
       "a": "No reconoce texto en ese modo, porque importa el PDF tal cual. Con un escaneo, elige un modo editable con el OCR automático activado."
+    },
+    {
+      "q": "¿Y si el PDF es una presentación?",
+      "a": "En los modos editables, cada diapositiva empieza en su página y las columnas y las fichas de color siguen lado a lado. El fondo de la diapositiva no se copia: muchos programas que abren RTF no lo enseñan, y un texto blanco no se vería. Para conservar el fondo, usa PDF a Word."
     }
   ]
 }

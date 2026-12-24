@@ -28,6 +28,10 @@
     {
       "q": "Can I convert several PDFs at once?",
       "a": "Yes. You get one ODT per PDF plus a ZIP containing all of them, so you can download everything in one go."
+    },
+    {
+      "q": "What if the PDF is a slide deck?",
+      "a": "In the editable modes, each slide starts on its own page with its background, and columns, coloured cards and figures stay side by side. Loose arrows, lines and shadows are not copied. If you would rather get the slides back for LibreOffice Impress, use PDF to ODP."
     }
   ]
 }

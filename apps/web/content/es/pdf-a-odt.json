@@ -28,6 +28,10 @@
     {
       "q": "¿Puedo convertir varios PDF a la vez?",
       "a": "Sí. Recibes un ODT por cada PDF y, además, un ZIP con todos para descargarlos de una vez."
+    },
+    {
+      "q": "¿Y si el PDF es una presentación?",
+      "a": "En los modos editables, cada diapositiva empieza en su página, con su fondo, y las columnas, las fichas de color y las figuras siguen lado a lado. Las flechas, líneas y sombras sueltas no se copian. Si prefieres recuperar las diapositivas para LibreOffice Impress, usa PDF a ODP."
     }
   ]
 }

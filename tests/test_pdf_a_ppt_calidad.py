@@ -27,6 +27,10 @@ def boxes(slide) -> dict[str, object]:
     return {s.text_frame.text: s for s in slide.shapes if s.has_text_frame and s.text_frame.text}
 
 
+def slides_width(src: Path, doc: DoclingDocument) -> float:
+    return points(pptx.Presentation(pptx_from_document(doc, src, src.with_suffix(".pptx"))).slide_width)
+
+
 def points(value: int) -> float:
     return value / 12700
 
@@ -124,3 +128,25 @@ def test_slides_with_the_page_as_background(tmp_path):
     doc.add_text(DocItemLabel.TEXT, "Texto", prov=prov(60, 296, 110, 316))
     slide, = slides(doc, src, backgrounds=[buffer.getvalue()])
     assert [s.shape_type for s in slide.shapes][0] == 13 and len(slide.shapes) == 2
+
+
+def test_a_page_inside_a_form_keeps_its_shapes(tmp_path):
+    """Al reprocesar un PDF, la página puede quedar dentro de un formulario: se perdían las formas y el texto blanco no se veía."""
+    drawn = "0.6 0.16 0.24 rg 0 460 960 80 re f 0.12 0.4 0.63 rg 100 200 300 120 re f 1 1 1 rg"
+    src = make_pdf(tmp_path / "p.pdf", [[(400, 490, "Las aulas", "F2", 30)]], [(960, 540)], extra=drawn)
+    wrapped = tmp_path / "forma.pdf"
+    with pikepdf.open(src) as pdf, pikepdf.new() as out:
+        page = out.add_blank_page(page_size=(960, 540))
+        page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Fx=out.copy_foreign(pdf.pages[0].as_form_xobject())))
+        page.Contents = out.make_stream(b"q 0.5 0 0 0.5 240 270 cm /Fx Do Q")  # a la mitad, arriba y en el centro
+        out.save(wrapped)
+
+    def shapes(path: Path) -> list[tuple]:
+        doc = make_doc([(960, 540)])
+        doc.add_heading("Las aulas", prov=prov(400, 484, 540, 514) if path == src else prov(440, 512, 510, 527))
+        scale = 960 / slides_width(path, doc)
+        return [(str(x.fill.fore_color.rgb), *(round(v * scale) for v in (points(x.left), points(x.top), points(x.width), points(x.height))))
+                for x in slides(doc, path)[0].shapes if not x.has_text_frame or not x.text_frame.text]
+
+    assert shapes(src) == [("99293D", 0, 0, 960, 80), ("1F66A1", 100, 220, 300, 120)]
+    assert shapes(wrapped) == [("99293D", 240, 0, 480, 40), ("1F66A1", 290, 110, 150, 60)]

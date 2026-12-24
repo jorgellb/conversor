@@ -28,6 +28,10 @@
     {
       "q": "Do scans work in Faithful layout?",
       "a": "That mode does not recognise text, because it imports the PDF as it is. For a scan, choose an editable mode with automatic OCR switched on."
+    },
+    {
+      "q": "What if the PDF is a slide deck?",
+      "a": "In the editable modes, each slide starts on its own page, and columns and coloured cards stay side by side. The slide background is not copied: many programs that open RTF do not show it, and white text would be invisible. To keep the background, use PDF to Word."
     }
   ]
 }

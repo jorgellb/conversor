@@ -92,7 +92,8 @@ def run_text(ctx: ToolContext) -> list[dict]:
         else:
             src = straighten(src, ctx.work) if o.ocr_si_no_hay_texto else src
             doc, words = _document_with_words(ctx, src, pictures=False)
-            docx = docx_from_document(doc, ctx.work / f"documento-{n}.docx", src, 300 if o.modo == "editable_imagenes" else 150, words)
+            # En RTF, las diapositivas van sin su fondo: muchos programas no lo enseñan, y el texto blanco no se vería.
+            docx = docx_from_document(doc, ctx.work / f"documento-{n}.docx", src, 300 if o.modo == "editable_imagenes" else 150, words, target != "rtf")
             if has_headers(doc):
                 note = WORD_NOTES.get(ctx.locale, WORD_NOTES["es"])["headers"]
             produced = libreoffice(ctx, docx, LO_FILTER[target])

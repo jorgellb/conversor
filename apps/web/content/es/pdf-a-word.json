@@ -23,6 +23,10 @@
     {
       "q": "¿Y las imágenes y los gráficos?",
       "a": "Los dos modos editables insertan las figuras del original como imágenes; «Editable, con imágenes a doble resolución» lo hace con el doble de detalle, mejor para gráficas y esquemas. Si necesitas que cada figura quede en su sitio exacto de la página, elige Fiel al diseño."
+    },
+    {
+      "q": "¿Y si el PDF es una presentación?",
+      "a": "En los modos editables, cada diapositiva empieza en su página, con su fondo, y las columnas, las fichas de color y las figuras siguen lado a lado. El texto se corrige como en cualquier documento de Word. Las flechas, líneas y sombras sueltas no se copian. Si lo que quieres es recuperar las diapositivas, usa PDF a PowerPoint."
     }
   ]
 }

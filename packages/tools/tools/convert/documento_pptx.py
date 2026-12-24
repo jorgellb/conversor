@@ -20,7 +20,7 @@ from billiard.exceptions import SoftTimeLimitExceeded
 from core.errors import ErrorCode, ToolError
 from tools.base import xml_text
 from tools.convert.documento_docx import Layout
-from tools.convert.letras import Line, Look, PdfText, matched, runs
+from tools.convert.letras import Line, Look, PdfText, drawings, matched, runs
 
 EMU_PER_PT = 12700
 MAX_SIDE, MIN_SIDE = 4032.0, 72.0  # las medidas que admite PowerPoint: de una a 56 pulgadas
@@ -88,24 +88,11 @@ class Slides(Layout):
             if page_no - 1 < len(self.backgrounds):
                 self.slide.shapes.add_picture(io.BytesIO(self.backgrounds[page_no - 1]), *self._emu((0, 0, width, height)))
             return
-        color = self._paper()
+        color = self._paper(page_no)
         if color is not None:
             self.slide.background.fill.solid()
             self.slide.background.fill.fore_color.rgb = _rgb(color)
         self._objects([self._box(item.prov[0]) for item in items], color)
-
-    def _paper(self) -> int | None:
-        """El color de fondo de la página, si es liso y no es blanco: el que hay en casi todo su borde."""
-        image = self._page_image(self.page_no)
-        w, h = image.size
-        edge = [image.crop(box) for box in ((2, 2, w - 2, 4), (2, h - 4, w - 2, h - 2), (2, 2, 4, h - 2), (w - 4, 2, w - 2, h - 2))]
-        colors: Counter = Counter()
-        for part in edge:
-            colors.update(part.get_flattened_data())
-        if not colors:
-            return None
-        (red, green, blue), count = colors.most_common(1)[0]
-        return red << 16 | green << 8 | blue if count > 0.6 * colors.total() and min(red, green, blue) < 250 else None
 
     def _objects(self, covered: list[Rect], paper: int | None) -> None:
         """Recuadros, líneas e imágenes que no están en ninguna tabla ni figura de Docling, en el orden de la página."""
@@ -113,15 +100,14 @@ class Slides(Layout):
         width, height = self.sizes[self.page_no]
         scanned = self.letters.scanned(self.page_no)
         shapes = images = first = 0
-        objects = [x for x in islice(page.get_objects(max_depth=1), MAX_OBJECTS) if x.type in (PATH, IMAGE)]
-        for i, item in enumerate(objects):  # lo que tapa un fondo de página entera no se ve; y si es el papel, ya está
-            fill = self._fills(item)[0] if item.type == PATH and _inside((0, 0, width, height), item.get_bounds()) > 0.95 else None
+        objects = [(x, matrix, matrix.on_rect(*x.get_bounds())) for x, matrix in islice(drawings(page), MAX_OBJECTS) if x.type in (PATH, IMAGE)]
+        for i, (item, _, bounds) in enumerate(objects):  # lo que tapa un fondo de página entera no se ve; y si es el papel, ya está
+            fill = self._fills(item)[0] if item.type == PATH and _inside((0, 0, width, height), bounds) > 0.95 else None
             if fill and fill[1] == 255:
                 first = i + (fill[0] == (0xFFFFFF if paper is None else paper))
-        for item in objects[first:]:
+        for item, matrix, (l, b, r, t) in objects[first:]:
             if shapes >= MAX_SHAPES or images >= MAX_IMAGES:
                 continue
-            l, b, r, t = item.get_bounds()
             box = (max(0.0, l), max(0.0, b), min(width, r), min(height, t))
             if box[2] - box[0] < 0.1 and box[3] - box[1] < 0.1 or max(r - l, t - b) < 3 or any(_inside(box, c) > 0.7 for c in covered):
                 continue
@@ -130,7 +116,7 @@ class Slides(Layout):
                     continue  # el escaneo: su texto ya va reconocido
                 images += self._image(item, (l, b, r, t))
             else:
-                shapes += self._shape(item, (l, b, r, t))
+                shapes += self._shape(item, (l, b, r, t), item.get_matrix().multiply(matrix))
 
     def _image(self, item, box: Rect) -> bool:
         try:
@@ -164,13 +150,13 @@ class Slides(Layout):
         return (_color(c.FPDFPageObj_GetFillColor, item.raw) if mode.value else None,
                 _color(c.FPDFPageObj_GetStrokeColor, item.raw) if stroke.value else None)
 
-    def _shape(self, item, box: Rect) -> bool:
+    def _shape(self, item, box: Rect, matrix) -> bool:
         """Un trazado del PDF como forma libre, con su relleno y su línea."""
         import pypdfium2.raw as c
         from pptx.util import Pt
 
         fill, line = self._fills(item)
-        path = _path(item, box, self.scale) if (fill or line) and 2 <= c.FPDFPath_CountSegments(item.raw) <= MAX_POINTS else None
+        path = _path(item, box, self.scale, matrix) if (fill or line) and 2 <= c.FPDFPath_CountSegments(item.raw) <= MAX_POINTS else None
         if path is None:
             return False
         shape = self.slide.shapes.add_shape(1, *self._emu(box))
@@ -190,7 +176,6 @@ class Slides(Layout):
         else:
             thick = ctypes.c_float()
             c.FPDFPageObj_GetStrokeWidth(item.raw, ctypes.byref(thick))
-            matrix = item.get_matrix()
             shape.line.color.rgb = _rgb(line[0])
             shape.line.width = Pt(round(max(0.25, thick.value * (abs(matrix.a * matrix.d - matrix.b * matrix.c) ** 0.5) * self.scale), 2))
         return True
@@ -464,13 +449,13 @@ def _transparency(properties, alpha: int) -> None:
             return
 
 
-def _path(item, box: Rect, scale: float):
+def _path(item, box: Rect, scale: float, matrix):
     """La geometría de una forma libre con los segmentos de un trazado del PDF."""
     import pypdfium2.raw as c
     from pptx.oxml import parse_xml
     from pptx.oxml.ns import nsdecls
 
-    matrix, (l, b, r, t) = item.get_matrix(), box
+    l, b, r, t = box
     x, y = ctypes.c_float(), ctypes.c_float()
     width, height = max(1, int((r - l) * scale * EMU_PER_PT)), max(1, int((t - b) * scale * EMU_PER_PT))
     out, curve = [], []
