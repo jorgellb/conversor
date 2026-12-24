@@ -95,7 +95,13 @@ def load_signed_data(raw: bytes):
         if kind != "signed_data":
             raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "cms_not_signed")
         signed = info["content"]
-        signed.native  # noqa: B018 - fuerza la lectura completa: un DER roto falla aquí y no más tarde
+        # Fuerza la lectura de lo que se usa: un DER roto falla aquí y no más tarde. No la de todos los atributos: Outlook
+        # añade uno suyo (1.3.6.1.4.1.311.16.4) que asn1crypto no entiende, y sus correos firmados parecían dañados (D-416).
+        signed["encap_content_info"]["content"].native  # noqa: B018
+        for choice in signed["certificates"] or []:
+            choice.chosen.native  # noqa: B018
+        for si in signed["signer_infos"]:
+            (si["sid"].native, si["signature"].native, si["digest_algorithm"].native)
         return signed
     except ToolError:
         raise

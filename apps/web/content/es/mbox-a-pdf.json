@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "MBOX a PDF convierte un buzón MBOX, de Thunderbird, de una exportación de Gmail con Google Takeout o de Apple Mail, en un único PDF con todos sus mensajes. Es la forma de archivar una correspondencia, entregarla como prueba, imprimirla o guardarla en un formato que se podrá abrir dentro de muchos años.",
-    "Cada mensaje empieza en una página nueva con sus cabeceras (de, para, copia, fecha y asunto) y su cuerpo, con el HTML saneado y las imágenes incrustadas en el propio correo. Las imágenes remotas no se descargan, por seguridad y privacidad. El PDF tiene un marcador por mensaje, con su asunto, para saltar de uno a otro desde el panel lateral del lector.",
+    "Cada mensaje empieza en una página nueva con sus cabeceras (de, para, copia, fecha y asunto) y su cuerpo, con sus columnas, colores e imágenes incrustadas, limpio de elementos peligrosos. Las imágenes remotas no se descargan, por seguridad y privacidad. El PDF tiene un marcador por mensaje, con su asunto, para saltar de uno a otro desde el panel lateral del lector.",
     "Por defecto, los mensajes se ordenan por fecha, del más antiguo al más reciente; también puedes dejarlos en el orden del buzón. Si activas los adjuntos, los que se pueden convertir (PDF, documentos de Office, imágenes…) se añaden tras su mensaje. El PDF incluye hasta 200 mensajes; para buzones más grandes, sepáralos con MBOX a EML.",
     "La conversión usa la misma maquetación que EML a PDF y se hace en nuestro servidor, sin acceso a internet. Los correos nunca se envían a servicios de inteligencia artificial y se borran al caducar."
   ],

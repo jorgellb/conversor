@@ -127,9 +127,7 @@ def to_pdf(ctx: ToolContext, msgs, stem: str) -> tuple[Path, list[str]]:
     """Cada mensaje como en eml-a-pdf (cabeceras, cuerpo e imágenes incrustadas), ordenados por fecha, en un PDF con un
     marcador por mensaje; los adjuntos solo si se piden."""
     from tools.media import correo
-    from tools.office import gotenberg
     from tools.paginas import join
-    from tools.office.anyto import to_pdf as office_to_pdf
 
     t, o = _t(ctx), ctx.options
     labels = correo.LABELS.get(ctx.locale, correo.LABELS["es"])
@@ -139,7 +137,7 @@ def to_pdf(ctx: ToolContext, msgs, stem: str) -> tuple[Path, list[str]]:
     if len(ordered) > MAX_PDF_MESSAGES:
         notes.append(t["cut"].format(n=MAX_PDF_MESSAGES, total=len(ordered)))
         ordered = ordered[:MAX_PDF_MESSAGES]
-    parts, bad = [], 0
+    parts, bad, remote = [], 0, 0
     for n, (box, key) in enumerate(ordered):
         ctx.report(n / len(ordered), None)
         data = box.read(key)
@@ -150,31 +148,15 @@ def to_pdf(ctx: ToolContext, msgs, stem: str) -> tuple[Path, list[str]]:
         except ToolError:
             bad += 1
             continue
-        cited = {c.strip("<>") for c in re.findall(r"cid:([^\"'\s>)]+)", mail.html or "", flags=re.IGNORECASE)}
-        attachments = [a for a in mail.attachments if not (a.cid and a.cid in cited)][: correo.MAX_ATTACHMENTS]
-        files = correo.render(mail, labels, [a.name for a in attachments])
-        page = ctx.work / f"mensaje-{n}.pdf"
-        page.write_bytes(gotenberg.chromium_html_files(ctx.settings.GOTENBERG_URL, files,
-                                                       gotenberg.page_fields(o.papel, "vertical", 15, True, False, "print")))
-        parts.append((mail.subject or labels["message"], page))
-        if o.adjuntos:
-            for k, att in enumerate(attachments):
-                folder = ctx.work / f"adj-{n}-{k}"
-                folder.mkdir(parents=True, exist_ok=True)
-                src = folder / (re.sub(r"[^A-Za-z0-9._-]+", "_", att.name).strip("._") or "adjunto")
-                src.write_bytes(att.data)
-                try:
-                    pdf = office_to_pdf(ctx, src, att.name, f"{n}-{k}")
-                except ToolError as exc:
-                    if exc.transient:
-                        raise
-                    pdf = None
-                if pdf is not None:
-                    parts.append((f"  {att.name}", pdf))
+        found, _, missing = correo.to_parts(ctx, mail, labels, n, o.adjuntos, "  ")
+        parts.extend(found)
+        remote += missing
     if not parts:
         raise ToolError(ErrorCode.CORRUPT_FILE, "mail_empty")
     if bad:
         notes.append(t["bad"].format(n=bad))
+    if remote:
+        notes.append(correo.remote_note(labels, remote))
     dst = ctx.work / f"{sanitize_filename(stem, 'buzon')}.pdf"
     join(parts, dst, ctx.plan.pdf_pages)
     return dst, notes

@@ -59,6 +59,10 @@ media = [
   "olefile==0.47",
   "compressed-rtf==1.0.7",
   "nh3==0.3.8",
+  # Correos (D-416): tinycss2 (BSD) limpia los estilos del mensaje y asn1crypto (MIT, la versión de `utils`) abre los
+  # firmados con S/MIME.
+  "tinycss2==1.5.1",
+  "asn1crypto==1.5.1",
   # Los CSV adjuntos a un correo se pasan a hoja antes de LibreOffice, como los sueltos (D-379).
   "openpyxl==3.1.5",
   # F5, lote C: RAW (LibRaw en rawpy, sin los demosaicos GPL), PSD, vectorizar y quitar fondo (rembg con su modelo

@@ -198,6 +198,7 @@ svgelements==1.9.6
 sympy==1.14.0
 tabulate==0.10.0
 tifffile==2026.12.12
+tinycss2==1.5.1
 tokenizers==0.23.3
 tomlkit==0.15.3
 torch==2.16.0
@@ -227,6 +228,7 @@ vine==5.1.0
 vobject==0.9.13
 vtracer==1.0.0
 wcwidth==0.9.6
+webencodings==0.6.1
 websockets==17.4
 werkzeug==3.1.9
 xlsxwriter==3.3.7

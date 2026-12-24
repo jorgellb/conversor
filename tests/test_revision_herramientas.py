@@ -288,8 +288,8 @@ def test_mail_keeps_every_text_and_its_accents():
              b"Content-Type: text/plain; charset=utf-8\r\n\r\nSegunda parte\r\n--b\r\nContent-Type: message/rfc822\r\n\r\n"
              b"Subject: Reenviado\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nCuerpo reenviado\r\n--b--\r\n")
     mail = parse_eml(apple)
-    for text in ("Año uno", "Segunda parte", "Reenviado", "Cuerpo reenviado"):
-        assert text in mail.html
+    assert "Año uno" in mail.html and "Segunda parte" in mail.html
+    assert [(m.subject, m.text) for m in mail.nested] == [("Reenviado", "Cuerpo reenviado")]  # con su propia cabecera (D-416)
     assert [a.name for a in mail.attachments] == ["a.png"]
 
 

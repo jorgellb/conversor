@@ -140,6 +140,8 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | olefile | BSD-2-Clause | msg-a-pdf |
 | compressed-rtf | MIT | Cuerpo RTF de msg-a-pdf |
 | nh3 | MIT | Saneado del HTML de los correos |
+| tinycss2 y webencodings | BSD-3-Clause | Saneado de los estilos de los correos (D-416) |
+| asn1crypto 1.5.1 en el extra `media` | MIT | Correos firmados con S/MIME (D-416) |
 | veraPDF | MPL-2.0 o GPL-3.0 (doble licencia) | Programa externo en `workerocr`: pdf-a-pdfa y validar-pdfa |
 | OpenJDK 17 (paquete de Debian) | GPL-2.0 con excepción de enlace (Classpath) | Para ejecutar veraPDF |
 | poppler-utils (`pdftocairo`) | GPL-2.0/GPL-3.0 | Programa externo en `workerpdf`: pdf-a-svg |
