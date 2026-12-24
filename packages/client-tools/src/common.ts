@@ -1,6 +1,20 @@
 // Tipos y utilidades compartidas por las herramientas de navegador (A.0).
 import { zipSync, type Zippable } from "fflate";
-import { EncryptedPDFError, PDFDict, PDFDocument, PDFInvalidObject, PDFName, rgb, type RGB } from "@cantoo/pdf-lib";
+import {
+  EncryptedPDFError,
+  PDFArray,
+  PDFBool,
+  PDFDict,
+  PDFDocument,
+  PDFInvalidObject,
+  PDFName,
+  PDFNumber,
+  PDFRef,
+  PDFStream,
+  rgb,
+  type PDFObject,
+  type RGB,
+} from "@cantoo/pdf-lib";
 
 export interface InFile {
   name: string;
@@ -126,9 +140,25 @@ function dropStaleXrefStreams(doc: PDFDocument): void {
  * árbol de páginas apunta a objetos que no están) y después unir-pdf fallaba con «Algo ha fallado» y girar-pdf devolvía
  * un PDF vacío. El detalle lleva el nombre: con varios archivos, dice cuál.
  */
-function withPages(doc: PDFDocument, file: InFile): PDFDocument {
+/**
+ * Formulario XFA dinámico (D-410): sus páginas las compone Adobe Reader al abrirlo; dentro del PDF solo hay una que dice
+ * «Please wait…», y es la que se convertía. La misma regla está en `tools/entradas.py` y en `openPdfFile`.
+ */
+function isDynamicXfa(doc: PDFDocument): boolean {
+  if (doc.catalog.lookup(PDFName.of("NeedsRendering")) !== PDFBool.True || doc.getPageCount() !== 1) return false;
+  return (doc.getPage(0).node.Annots()?.size() ?? 0) <= 1;
+}
+
+function withPages(doc: PDFDocument, file: InFile, opts: LoadOptions): PDFDocument {
   if (!doc.getPageCount()) throw new ToolError("CORRUPT_FILE", `pdf_no_pages:${file.name}`);
+  if (!opts.dynamicXfa && isDynamicXfa(doc)) throw new ToolError("UNSUPPORTED_FORMAT", `xfa_dynamic:${file.name}`);
   return doc;
+}
+
+export interface LoadOptions {
+  preserveXFA?: boolean;
+  /** Para lo que no mira las páginas (los metadatos): abrir también un XFA dinámico. */
+  dynamicXfa?: boolean;
 }
 
 /** Si los bytes llevan ese texto (ASCII) tal cual, y cuántas veces como mucho interesa contar. */
@@ -159,11 +189,7 @@ export function isSigned(bytes: Uint8Array): boolean {
   return countText(bytes, "/ByteRange") > countText(bytes, "/UR3");
 }
 
-export async function loadPdf(
-  file: InFile,
-  password?: string,
-  opts: { preserveXFA?: boolean } = {},
-): Promise<PDFDocument> {
+export async function loadPdf(file: InFile, password?: string, opts: LoadOptions = {}): Promise<PDFDocument> {
   let doc: PDFDocument;
   try {
     doc = await PDFDocument.load(file.bytes, { password, updateMetadata: false, preserveXFA: opts.preserveXFA });
@@ -183,7 +209,7 @@ export async function loadPdf(
           preserveXFA: opts.preserveXFA,
         });
         dropStaleXrefStreams(opened);
-        return withPages(opened, file);
+        return withPages(opened, file, opts);
       } catch (inner) {
         if (inner instanceof ToolError) throw inner;
         throw new ToolError("PASSWORD_REQUIRED", file.name);
@@ -194,11 +220,77 @@ export async function loadPdf(
     }
     throw new ToolError("CORRUPT_FILE", `pdf_damaged:${file.name}`);
   }
-  return withPages(doc, file);
+  return withPages(doc, file, opts);
 }
 
+/**
+ * Quita el permiso de Adobe que activa funciones de Reader (/UR3, D-410): va firmado sobre el archivo original, así que
+ * tras cualquier cambio Adobe Reader avisa de que «se ha modificado» y bloquea los campos. Lo llevan muchos impresos
+ * oficiales. No es la firma de nadie.
+ */
+export function dropUsageRights(doc: PDFDocument): void {
+  const perms = doc.catalog.lookupMaybe(PDFName.of("Perms"), PDFDict);
+  const keys = ["UR3", "UR"].map((k) => PDFName.of(k)).filter((k) => perms?.has(k));
+  if (!perms || !keys.length) return;
+  for (const key of keys) perms.delete(key);
+  if (!perms.keys().length) doc.catalog.delete(PDFName.of("Perms"));
+  // El aviso de «solo se puede añadir al final» venía de ese permiso: sin firmas no tiene sentido.
+  if (perms.keys().length) return;
+  const form = doc.catalog.lookupMaybe(PDFName.of("AcroForm"), PDFDict);
+  const flags = form?.lookup(PDFName.of("SigFlags"));
+  if (flags instanceof PDFNumber && (flags.asNumber() & 1) === 0) form!.delete(PDFName.of("SigFlags"));
+}
+
+/**
+ * Borra los objetos a los que ya no llega nada desde el catálogo: una página quitada, el contenido sustituido o los campos
+ * escondidos de un formulario aplanado seguirían dentro del archivo aunque no se vean.
+ */
+export function pruneUnreachable(doc: PDFDocument): number {
+  const ctx = doc.context;
+  const seen = new Set<string>();
+  const stack: (PDFObject | undefined)[] = [
+    ctx.trailerInfo.Root,
+    ctx.trailerInfo.Info,
+    ctx.trailerInfo.Encrypt,
+    ctx.trailerInfo.ID,
+  ];
+  while (stack.length) {
+    const obj = stack.pop();
+    if (!obj) continue;
+    if (obj instanceof PDFRef) {
+      if (seen.has(obj.tag)) continue;
+      seen.add(obj.tag);
+      stack.push(ctx.lookup(obj));
+    } else if (obj instanceof PDFDict) {
+      for (const [, value] of obj.entries()) stack.push(value);
+    } else if (obj instanceof PDFArray) {
+      for (const item of obj.asArray()) stack.push(item);
+    } else if (obj instanceof PDFStream) {
+      stack.push(obj.dict);
+    } else if (obj instanceof PDFInvalidObject) {
+      // Un objeto que la biblioteca no ha entendido se copia tal cual: lo que cite no se puede quitar.
+      const raw = new Uint8Array(obj.sizeInBytes());
+      obj.copyBytesInto(raw, 0);
+      for (const m of new TextDecoder("latin1").decode(raw).matchAll(/(\d+)\s+(\d+)\s+R\b/g))
+        stack.push(PDFRef.of(Number(m[1]), Number(m[2])));
+    }
+  }
+  let removed = 0;
+  for (const [ref] of ctx.enumerateIndirectObjects()) {
+    if (!seen.has(ref.tag)) {
+      ctx.delete(ref);
+      removed += 1;
+    }
+  }
+  return removed;
+}
+
+/** Guarda el PDF sin restos de lo que se ha quitado y sin tocar los campos que nadie ha cambiado. */
 export async function savePdf(doc: PDFDocument): Promise<Uint8Array> {
-  return doc.save({ useObjectStreams: true });
+  dropUsageRights(doc);
+  await doc.flush(); // las letras y las imágenes incrustadas no existen como objetos hasta aquí
+  pruneUnreachable(doc);
+  return doc.save({ useObjectStreams: true, updateFieldAppearances: false });
 }
 
 export function pdfOut(name: string, bytes: Uint8Array, note?: string): OutFile {

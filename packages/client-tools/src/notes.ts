@@ -23,7 +23,8 @@ export const NOTES = {
         ? `«${files[0]}» lleva una firma digital y, al cambiarlo, la firma deja de ser válida: guarda también el original firmado.`
         : `Estos archivos llevan una firma digital y, al cambiarlos, deja de ser válida: ${files.join(", ")}. Guarda también los originales firmados.`,
     watermarkNotFlattened: "No se ha podido aplanar en este navegador; la marca de agua se ha añadido sin aplanar.",
-    xfaRemoved: "El formulario tenía una capa XFA, que no es compatible: se han rellenado sus campos AcroForm.",
+    xfaRemoved:
+      "Se ha quitado la capa antigua de Adobe (XFA) del formulario: así tus datos se ven igual en todos los lectores.",
     xfaRemovedDesign: "El PDF tenía una capa XFA, que no es compatible: se ha quitado y los campos son AcroForm.",
     unknownFields: (names: string[]) => `Campos que no existen en el PDF: ${names.join(", ")}`,
     notFlattened: "Algunos campos no se han podido aplanar y siguen siendo editables.",
@@ -66,7 +67,7 @@ export const NOTES = {
         ? `“${files[0]}” carries a digital signature, and changing it makes that signature invalid: keep the signed original too.`
         : `These files carry a digital signature, and changing them makes it invalid: ${files.join(", ")}. Keep the signed originals too.`,
     watermarkNotFlattened: "This browser could not flatten the file; the watermark was added without flattening.",
-    xfaRemoved: "The form had an XFA layer, which is not supported: its AcroForm fields were filled in.",
+    xfaRemoved: "The old Adobe layer (XFA) was removed from the form, so your data looks the same in every reader.",
     xfaRemovedDesign: "The PDF had an XFA layer, which is not supported: it was removed and the fields are AcroForm.",
     unknownFields: (names: string[]) => `Fields that do not exist in the PDF: ${names.join(", ")}`,
     notFlattened: "Some fields could not be flattened and are still editable.",

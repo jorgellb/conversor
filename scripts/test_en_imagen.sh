@@ -24,6 +24,8 @@ python3 -m pip install --quiet --target "$work/deps" --no-deps --only-binary=:al
   -r <(grep -E "^($(tr ' ' '|' <<< "$libs"))==" infra/constraints.txt)
 if [ -n "${MUESTRAS_DIR:-}" ]; then samples=$MUESTRAS_DIR; else
   samples=$work/muestras; mkdir "$samples"; "${PYTHON:-python3}" scripts/fixtures/generate.py "$samples" >/dev/null
+  # La letra viaja con las muestras, como en el CI (images.yml): pocas imágenes la llevan.
+  if [ -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ]; then cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf "$samples/"; fi
 fi
 chmod -R a+rX "$work" "$samples"
 # Sin argumentos, los archivos que ejecutan herramientas: los de la API, la cuenta o el cobro no dependen de la imagen.

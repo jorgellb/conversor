@@ -4,7 +4,7 @@
   "intro": [
     "Flatten PDF turns whatever can still be changed in a PDF into fixed content: form fields and annotations such as notes, highlights, stamps or drawings. The result looks exactly the same, but nobody can change the values typed in or delete or move the comments with an ordinary reader any more. Everything is processed in your browser.",
     "It helps when you hand in a completed form and do not want it altered along the way, when a reader shows the fields empty or differently from how you see them, or when you send a document with comments to print and they must come out on paper. It also helps with programs that ignore annotations when they open or combine PDFs.",
-    "There is a single option: what to flatten. “Forms” fixes the content of the fields and removes the form; “Annotations” paints each visible comment onto the page as it is displayed and removes it from the list of annotations; “Both” does the two. Links are kept and still work, hidden annotations are not painted, and the pop-up windows of notes disappear because there is nothing left for them to open from.",
+    "There is a single option: what to flatten. “Forms” fixes the content of the fields and removes the form; “Annotations” paints each visible comment onto the page as it is displayed and removes it from the list of annotations; “Both” does the two. Links are kept and still work. Whatever the document hides, whether fields or annotations, is neither painted nor left inside the file, and the pop-up windows of notes disappear because there is nothing left for them to open from.",
     "You can flatten several files at once and download them separately or in a ZIP. If a file has no annotations to flatten, the result tells you so."
   ],
   "faq": [

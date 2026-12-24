@@ -26,7 +26,17 @@ import {
   type PDFPage,
 } from "@cantoo/pdf-lib";
 
-import { ToolError, derivedName, hexColor, loadPdf, pdfOut, savePdf, type InFile, type ToolResult } from "./common";
+import {
+  ToolError,
+  derivedName,
+  hexColor,
+  loadPdf,
+  pdfOut,
+  pruneUnreachable,
+  savePdf,
+  type InFile,
+  type ToolResult,
+} from "./common";
 import { displayedSize, toUser, viewMatrix } from "./edit";
 import { notesFor, type Locale } from "./notes";
 import { embedFont, encodable, type FontLoader } from "./pdfutil";
@@ -269,44 +279,6 @@ function stripAttachments(doc: PDFDocument): number {
 function removeMetadata(doc: PDFDocument) {
   doc.catalog.delete(PDFName.of("Metadata"));
   doc.context.trailerInfo.Info = undefined;
-}
-
-/**
- * Borra los objetos a los que ya no llega nada desde el catálogo: los flujos de contenido y las imágenes sustituidos
- * seguirían dentro del archivo (con el texto tapado) aunque ninguna página los use.
- */
-export function pruneUnreachable(doc: PDFDocument): number {
-  const ctx = doc.context;
-  const seen = new Set<string>();
-  const stack: (PDFObject | undefined)[] = [
-    ctx.trailerInfo.Root,
-    ctx.trailerInfo.Info,
-    ctx.trailerInfo.Encrypt,
-    ctx.trailerInfo.ID,
-  ];
-  while (stack.length) {
-    const obj = stack.pop();
-    if (!obj) continue;
-    if (obj instanceof PDFRef) {
-      if (seen.has(obj.tag)) continue;
-      seen.add(obj.tag);
-      stack.push(ctx.lookup(obj));
-    } else if (obj instanceof PDFDict) {
-      for (const [, value] of obj.entries()) stack.push(value);
-    } else if (obj instanceof PDFArray) {
-      stack.push(...obj.asArray());
-    } else if (obj instanceof PDFStream) {
-      stack.push(obj.dict);
-    }
-  }
-  let removed = 0;
-  for (const [ref] of ctx.enumerateIndirectObjects()) {
-    if (!seen.has(ref.tag)) {
-      ctx.delete(ref);
-      removed += 1;
-    }
-  }
-  return removed;
 }
 
 type Box4 = [number, number, number, number];

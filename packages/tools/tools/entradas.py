@@ -52,20 +52,36 @@ def ole2_truncated(path: Path) -> bool:
         return (highest + 1) * sector + 1 > size
 
 
-def pdf_pages(path: Path) -> int | None:
-    """Páginas del PDF, o None si no se puede saber sin contraseña o sin repararlo (lo decide la herramienta)."""
+# Lo que trabaja con el archivo y no con sus páginas: ahí un formulario XFA dinámico sale tan entero como entró.
+KEEPS_XFA = {
+    "proteger-pdf", "desbloquear-pdf", "reparar-pdf", "metadatos-pdf", "eliminar-metadatos-pdf", "compartir-pdf", "firmar-pdf",
+    "verificar-firmas-pdf", "verificar-firma", "validar-pdfa", "preferencias-visor-pdf", "optimizar-pdf-web",
+}
+
+
+def _dynamic_xfa(pdf) -> bool:
+    """Formulario XFA dinámico (D-410): sus páginas las compone Adobe Reader al abrirlo; dentro del PDF solo hay una que
+    dice «Please wait…», y es la que se convertía. La misma regla está en `client-tools/src/common.ts`."""
+    if len(pdf.pages) != 1 or pdf.Root.get("/NeedsRendering") is not True:
+        return False
+    return len(pdf.pages[0].get("/Annots", [])) <= 1
+
+
+def pdf_pages(path: Path) -> tuple[int | None, bool]:
+    """Páginas del PDF, o None si no se puede saber sin contraseña o sin repararlo (lo decide la herramienta), y si es un
+    formulario XFA dinámico."""
     import pikepdf
 
     try:
         with pikepdf.open(path) as pdf:
-            return len(pdf.pages)
-    except (pikepdf.PasswordError, pikepdf.PdfError, RuntimeError, ValueError):
-        return None
+            return len(pdf.pages), _dynamic_xfa(pdf)
+    except (pikepdf.PasswordError, pikepdf.PdfError, RuntimeError, ValueError, TypeError, AttributeError):
+        return None, False
 
 
-def check_input(path: Path, name: str, ext: str, repair: bool = False) -> None:
-    """Lanza `ToolError` con el nombre del archivo si está vacío, cortado o sin páginas. Con `repair`, un PDF sin páginas sigue
-    adelante: recuperarlas es el trabajo de reparar-pdf."""
+def check_input(path: Path, name: str, ext: str, repair: bool = False, keeps_xfa: bool = False) -> None:
+    """Lanza `ToolError` con el nombre del archivo si está vacío, cortado, sin páginas o con las de un XFA dinámico. Con
+    `repair`, un PDF sin páginas sigue adelante: recuperarlas es el trabajo de reparar-pdf."""
     ext = (ext or Path(name).suffix.lstrip(".")).lower()
     if path.stat().st_size == 0:
         raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("file_empty", name))
@@ -76,9 +92,11 @@ def check_input(path: Path, name: str, ext: str, repair: bool = False) -> None:
         if ole2_truncated(path):
             raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("file_damaged", name))
     elif ext == "pdf":
-        pages = pdf_pages(path)
+        pages, dynamic = pdf_pages(path)
         if pages == 0 and not repair:
             raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("pdf_no_pages", name))
+        if dynamic and not keeps_xfa:
+            raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, file_detail("xfa_dynamic", name))
         if pages is None:
             from tools.pdf.common import foreign_lock
 
@@ -88,7 +106,7 @@ def check_input(path: Path, name: str, ext: str, repair: bool = False) -> None:
 
 def check_inputs(ctx) -> None:
     for inp in ctx.inputs:
-        check_input(inp.path, inp.name, inp.ext, repair=ctx.tool == "reparar-pdf")
+        check_input(inp.path, inp.name, inp.ext, repair=ctx.tool == "reparar-pdf", keeps_xfa=ctx.tool in KEEPS_XFA)
 
 
 def named_damage(code: str, detail: str | None, inputs, path: Path | None = None) -> str | None:

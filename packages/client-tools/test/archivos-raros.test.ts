@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { PDFDocument } from "@cantoo/pdf-lib";
+import { PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { checkImagePixels, checkInputs, guardCodec } from "../src/inputs";
@@ -13,6 +13,7 @@ import { openPdfFile } from "../src/render";
 import { imageSize } from "../src/sniff";
 import { makePdf } from "./helpers";
 import { JPEG_40x20, PNG_30x30, WEBP_EXIF, b64 } from "./images.fixture";
+import { nodeRenderer } from "./pdfium-node";
 import type { ImageCodec } from "../src/imagetools";
 
 type Tool = { slug_es: string; options_schema: { properties: Record<string, { default?: unknown }> } };
@@ -288,6 +289,19 @@ describe("PDFium: nombre en el error y PDF sin páginas", () => {
       detail: "pdf_no_pages:a.pdf",
     });
     expect(closed).toEqual(["cerrado"]);
+  });
+
+  it("un formulario XFA dinámico no se convierte en la imagen de «Please wait…» (D-410)", async () => {
+    const pdf = await PDFDocument.create();
+    pdf.addPage();
+    pdf.catalog.set(PDFName.of("NeedsRendering"), pdf.context.obj(true));
+    const xfa = pdf.context.register(pdf.context.flateStream("<template/>"));
+    const fields: string[] = [];
+    pdf.catalog.set(PDFName.of("AcroForm"), pdf.context.obj({ Fields: fields, XFA: xfa }));
+    const file = { name: "visado.pdf", bytes: await pdf.save({ updateFieldAppearances: false }) };
+    const expected = { code: "UNSUPPORTED_FORMAT", detail: "xfa_dynamic:visado.pdf" };
+    expect(await failure(async () => openPdfFile(nodeRenderer, file))).toEqual(expected);
+    expect(await failure(() => runClientTool("girar-pdf", [file], { angulo: "90", paginas: "" }))).toEqual(expected);
   });
 
   it("«una sola imagen» con 600 páginas se rechaza antes de renderizarlas (eran unos 2 GB en memoria)", async () => {

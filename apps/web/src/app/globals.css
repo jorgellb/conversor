@@ -4312,3 +4312,51 @@ progress:indeterminate::-moz-progress-bar {
     border-radius: 0 0 1rem 1rem;
   }
 }
+
+/* Campos de un formulario PDF sobre su hoja (D-410). La hoja es papel blanco también en modo oscuro. */
+.campo-pdf {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1px;
+  background-color: #e6eefb;
+  box-shadow: inset 0 0 0 1px rgb(29 95 208 / 0.45);
+  color: #10192b;
+  font-family: Arial, "Liberation Sans", Helvetica, sans-serif;
+  line-height: 1.15;
+  resize: none;
+  white-space: pre;
+}
+textarea.campo-pdf { white-space: pre-wrap; overflow: auto; }
+.campo-pdf::placeholder { color: #5b6b86; }
+.campo-pdf:hover { background-color: #d6e4fa; }
+.campo-pdf:focus {
+  z-index: 1;
+  outline: 2px solid #1d5fd0;
+  background-color: #fff;
+}
+.campo-pdf:required { box-shadow: inset 0 0 0 1px #b4430c; }
+.campo-pdf:read-only:not(select, button, [type="checkbox"], [type="radio"]) {
+  background-color: #eef0f3;
+  box-shadow: none;
+}
+select.campo-pdf { appearance: none; }
+.campo-pdf[data-peine] {
+  background-image: linear-gradient(90deg, rgb(29 95 208 / 0.45) 1px, transparent 1px);
+  font-family: ui-monospace, "Liberation Mono", "Courier New", monospace;
+}
+.campo-pdf[type="checkbox"], .campo-pdf[type="radio"] { appearance: none; cursor: pointer; }
+.campo-pdf:is([type="checkbox"], [type="radio"]):checked::before {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  background: #10192b;
+  clip-path: polygon(12% 0, 50% 38%, 88% 0, 100% 12%, 62% 50%, 100% 88%, 88% 100%, 50% 62%, 12% 100%, 0 88%, 38% 50%, 0 12%);
+}
+@media (forced-colors: active) {
+  .campo-pdf { border: 1px solid ButtonBorder; }
+  .campo-pdf:is([type="checkbox"], [type="radio"]):checked::before { background: CanvasText; forced-color-adjust: none; }
+}

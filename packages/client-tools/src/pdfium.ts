@@ -122,6 +122,7 @@ export interface PdfiumRenderer extends PdfRenderer {
 
 const FPDF_ANNOT = 0x01;
 const FPDF_REVERSE_BYTE_ORDER = 0x10;
+const FORMTYPE_XFA_FULL = 2; // fpdf_formfill.h: XFA con /NeedsRendering
 const FPDF_ERR_PASSWORD = 4;
 const DEVICE_SCALE = 4;
 
@@ -171,6 +172,10 @@ export function createPdfiumRenderer(load: () => Promise<PdfiumModule>): PdfiumR
       };
       return {
         pageCount: m.FPDF_GetPageCount(doc),
+        dynamicXfa:
+          m.FPDF_GetFormType(doc) === FORMTYPE_XFA_FULL &&
+          m.FPDF_GetPageCount(doc) === 1 &&
+          withPage(0, (page) => m.FPDFPage_GetAnnotCount(page)) <= 1,
         pageSize: (index) =>
           withPage(index, (page) => ({ width: m.FPDF_GetPageWidthF(page), height: m.FPDF_GetPageHeightF(page) })),
         async render(index, scale): Promise<Raster> {

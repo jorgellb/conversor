@@ -2,10 +2,10 @@
   "complete": true,
   "reviewed": false,
   "intro": [
-    "Rellenar formulario PDF sirve para completar solicitudes, inscripciones y documentos oficiales sin imprimirlos. Al abrir el archivo, la herramienta localiza los campos rellenables y los muestra en un panel junto a cada página: cuadros de texto, casillas, botones de opción y listas desplegables, con sus valores actuales.",
-    "Escribe tus datos con tildes y eñes sin miedo: el texto de los campos se dibuja con una fuente que incluye esos caracteres. Si el documento no tiene campos, puedes escribir encima igualmente y colocar marcas de verificación o de cruz, la fecha de hoy y una imagen de tu firma, dibujada con el ratón o el dedo, escrita con tu nombre o subida desde una foto.",
+    "Rellenar formulario PDF sirve para completar solicitudes, inscripciones y documentos oficiales sin imprimirlos. Al abrir el archivo, los campos aparecen en azul en su sitio de la hoja y se escribe directamente en ellos: cuadros de texto, casillas, botones de opción y listas desplegables. Con el tabulador pasas al siguiente. En el móvil, donde un campo mediría unos milímetros, los tienes en una lista debajo de cada página, y al tocar uno en la hoja vas a su cuadro.",
+    "Cada campo se comporta como lo pensó quien hizo el formulario: las casillas de un dígito reparten los números, los importes toman su formato y las sumas que lleva el propio impreso se calculan mientras escribes. Puedes usar tildes, eñes y otros alfabetos. Si el documento no tiene campos, escribe encima igualmente y coloca marcas de verificación o de cruz, la fecha de hoy y una imagen de tu firma, dibujada con el ratón o el dedo, escrita con tu nombre o subida desde una foto.",
     "Al guardar eliges entre dejar el formulario editable, para que otra persona pueda revisarlo o completarlo después, o aplanado, que convierte los campos en contenido fijo y evita cambios posteriores. El proceso es local: los datos personales que escribes no viajan a ningún servidor.",
-    "Algunos formularios antiguos usan la tecnología XFA, que la mayoría de lectores ya no admite. En ese caso te avisamos, rellenamos su versión AcroForm cuando existe y retiramos la capa XFA para que el resultado se vea igual en todas partes."
+    "Algunos impresos oficiales llevan además una capa antigua de Adobe, llamada XFA, que casi ningún lector muestra ya. Rellenamos su versión normal y quitamos esa capa, para que tus datos se vean igual en todas partes. Los que solo existen en XFA, como ciertos formularios de visado que muestran «Please wait…», no se pueden abrir fuera de Adobe Reader, y te lo decimos al subirlos."
   ],
   "faq": [
     {
@@ -19,6 +19,10 @@
     {
       "q": "El formulario no tiene campos, ¿qué hago?",
       "a": "Usa las herramientas de texto, marcas, fecha y firma para escribir directamente sobre la página donde corresponda."
+    },
+    {
+      "q": "¿Por qué no puedo escribir en un total?",
+      "a": "Porque lo calcula el formulario. Rellena los importes de los que depende y verás cambiar el total al momento. Solo se hacen las sumas y operaciones que reconocemos: si un cálculo usa un programa propio del impreso, no se ejecuta y puedes escribir tú el resultado."
     }
   ]
 }

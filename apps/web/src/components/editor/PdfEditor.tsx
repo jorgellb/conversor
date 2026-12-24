@@ -1,9 +1,10 @@
 "use client";
 
-import type { FormFieldInfo, FormInfo } from "@conversor/client-tools";
+import type { FieldValues, FormFieldInfo, FormInfo } from "@conversor/client-tools";
+import { computeFields } from "@conversor/client-tools/fieldvalues";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-client";
 import { canvasKeyAction, handleZone, roundBox, type CanvasAction } from "@/lib/canvas-keys";
@@ -56,12 +57,12 @@ import {
   type Style,
   type Tool,
 } from "./model";
+import { canTypeOnPage, fieldId, FormLayer, FormList, isFillable, type SetField } from "./FormLayer";
 import { fontCss, ObjectView, SelectionView } from "./ObjectView";
 import { SignatureDialog, type PreparedImage } from "./SignatureDialog";
 import { SignPanel, signDigitally, type DigitalOptions } from "./SignPanel";
 import { FileSources } from "../extras/FileSources";
 
-type Values = Record<string, string | boolean | string[]>;
 type Status =
   | { kind: "empty" }
   | { kind: "loading"; progress: number }
@@ -164,7 +165,7 @@ function svgPoint(e: React.PointerEvent<SVGSVGElement> | React.MouseEvent<SVGSVG
   return [p.x, p.y];
 }
 
-function initialValues(fields: FormFieldInfo[]): Values {
+function initialValues(fields: FormFieldInfo[]): FieldValues {
   return Object.fromEntries(
     fields
       .filter((f) => ["text", "checkbox", "radio", "dropdown", "optionlist"].includes(f.type))
@@ -191,7 +192,7 @@ export function PdfEditor({
   const [pages, setPages] = useState<EditorPage[]>([]);
   const [history, setHistory] = useState<EditorPage[][]>([]);
   const [form, setForm] = useState<FormInfo | null>(null);
-  const [values, setValues] = useState<Values>({});
+  const [values, setValues] = useState<FieldValues>({});
   const [tool, setTool] = useState<Tool>("select");
   const [style, setStyle] = useState<Style>({
     color: "#000000",
@@ -275,6 +276,46 @@ export function PdfEditor({
   const zoneOf = (page: EditorPage) => {
     const W = shownSize(page).width;
     return handleZone(area.width ? W / Math.min(PAGE_MAX_WIDTH, area.width) : 1, coarse);
+  };
+
+  // rellenar-pdf y editar-pdf (D-410): se escribe en la hoja si los campos caben en la pantalla; si no, en la lista.
+  const filling = form && (mode === "editar" || mode === "rellenar") ? form : null;
+  const onPage = (page: EditorPage) => canTypeOnPage(Math.min(PAGE_MAX_WIDTH, area.width), shownSize(page).width);
+  /** Campos que no se pueden escribir sobre la hoja, por la página bajo la que se listan (-1: sin sitio en ninguna). */
+  const listed = new Map<number, FormFieldInfo[]>();
+  for (const f of filling?.fields.filter(isFillable) ?? []) {
+    const at = pages.flatMap((p, i) =>
+      p.source !== null && (f.places.length ? f.places.some((x) => x.page === p.source) : f.page === p.source)
+        ? [i]
+        : [],
+    );
+    if (!at.length && f.page !== null) continue; // su página se ha borrado
+    if (f.places.length && at.some((i) => pages[i].rotate === 0 && onPage(pages[i]))) continue;
+    const under = at[0] ?? -1;
+    listed.set(under, [...(listed.get(under) ?? []), f]);
+  }
+  const fieldList = (under: number) =>
+    listed.has(under) && (
+      <section
+        className="mt-3 flex w-full max-w-[900px] flex-col gap-3"
+        aria-label={under < 0 ? t("formFields") : t("formFieldsPage", { n: under + 1 })}
+      >
+        <h2 className="font-semibold">{under < 0 ? t("formFields") : t("formFieldsPage", { n: under + 1 })}</h2>
+        <FormList fields={listed.get(under)!} values={values} onChange={setField} />
+      </section>
+    );
+  const setField = useCallback<SetField>(
+    (name, value) =>
+      setValues((before) => {
+        const next = { ...before, [name]: value };
+        return form?.order?.length ? { ...next, ...computeFields(form, next) } : next;
+      }),
+    [form],
+  );
+  const pickField = (name: string) => {
+    const input = document.getElementById(fieldId(name));
+    input?.scrollIntoView({ block: "center" });
+    input?.focus({ preventScroll: true });
   };
 
   const open = useCallback(async (f: File, pw: Record<string, string> = {}) => {
@@ -1525,6 +1566,17 @@ export function PdfEditor({
         </p>
       )}
 
+      {/* Qué hacer con el formulario, antes de la hoja: al final no lo veía nadie. */}
+      {filling && (
+        <div className="muted flex flex-col gap-1 text-sm">
+          {filling.fields.some(isFillable) ? (
+            <p>{t(listed.size ? "formHintList" : "formHint", { count: filling.fields.filter(isFillable).length })}</p>
+          ) : (
+            mode === "rellenar" && <p>{t("noFields")}</p>
+          )}
+          {filling.xfa && <p>{t("xfaWarning")}</p>}
+        </div>
+      )}
       <div className="flex flex-col gap-4 lg:flex-row">
         {mode === "editar" && (
           <aside className="flex flex-row gap-2 overflow-x-auto lg:w-40 lg:flex-col" aria-label={t("pages")}>
@@ -1713,112 +1765,6 @@ export function PdfEditor({
           </aside>
         )}
 
-        {form && (mode === "editar" || mode === "rellenar") && (form.fields.length > 0 || form.xfa) && (
-          <aside
-            className={`flex flex-col gap-3 lg:order-last lg:w-72 ${STICKY_PANEL_LG}`}
-            aria-label={t("formFields")}
-          >
-            <h2 className="font-semibold">{t("formFields")}</h2>
-            {form.xfa && (
-              <p role="alert" className="card p-2 text-sm">
-                {t("xfaWarning")}
-              </p>
-            )}
-            {form.fields.map((f) => {
-              const id = `campo-${f.name}`;
-              const label = (
-                <span className="text-sm">
-                  {f.name}
-                  {f.page !== null ? ` · ${t("page", { n: f.page + 1 })}` : ""}
-                </span>
-              );
-              if (f.readOnly || !["text", "checkbox", "radio", "dropdown", "optionlist"].includes(f.type)) return null;
-              if (f.type === "checkbox") {
-                return (
-                  <label key={f.name} className="flex items-center gap-2">
-                    <input
-                      id={id}
-                      type="checkbox"
-                      checked={Boolean(values[f.name])}
-                      onChange={(e) => setValues({ ...values, [f.name]: e.target.checked })}
-                    />
-                    {label}
-                  </label>
-                );
-              }
-              if (f.type === "radio") {
-                return (
-                  <fieldset key={f.name} className="flex flex-col gap-1">
-                    <legend>{label}</legend>
-                    {f.options?.map((opt) => (
-                      <label key={opt} className="flex items-center gap-2 text-sm">
-                        <input
-                          type="radio"
-                          name={id}
-                          checked={values[f.name] === opt}
-                          onChange={() => setValues({ ...values, [f.name]: opt })}
-                        />
-                        {opt}
-                      </label>
-                    ))}
-                  </fieldset>
-                );
-              }
-              if (f.type === "dropdown" || f.type === "optionlist") {
-                const multiple = f.type === "optionlist";
-                return (
-                  <label key={f.name} className="flex flex-col gap-1">
-                    {label}
-                    <select
-                      id={id}
-                      className="field"
-                      multiple={multiple}
-                      value={multiple ? ((values[f.name] as string[]) ?? []) : String(values[f.name] ?? "")}
-                      onChange={(e) =>
-                        setValues({
-                          ...values,
-                          [f.name]: multiple
-                            ? Array.from(e.target.selectedOptions).map((o) => o.value)
-                            : e.target.value,
-                        })
-                      }
-                    >
-                      {!multiple && <option value="">—</option>}
-                      {f.options?.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                );
-              }
-              return (
-                <label key={f.name} className="flex flex-col gap-1">
-                  {label}
-                  {f.multiline ? (
-                    <textarea
-                      id={id}
-                      className="field"
-                      rows={3}
-                      maxLength={f.maxLength}
-                      value={String(values[f.name] ?? "")}
-                      onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-                    />
-                  ) : (
-                    <input
-                      id={id}
-                      className="field"
-                      maxLength={f.maxLength}
-                      value={String(values[f.name] ?? "")}
-                      onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-                    />
-                  )}
-                </label>
-              );
-            })}
-          </aside>
-        )}
         {mode === "firmar" && (
           <SignPanel
             form={form}
@@ -1834,183 +1780,208 @@ export function PdfEditor({
             const { width: W, height: H } = shownSize(page);
             const zone = zoneOf(page);
             const sideways = page.rotate === 90 || page.rotate === 270;
+            // Los campos que se rellenan van en su capa; aquí, los demás sitios que conviene ver (dónde se firma).
             const fields =
               form && page.source !== null && page.rotate === 0
-                ? form.fields.filter((f) => f.page === page.source && f.rect)
+                ? form.fields.filter(
+                    (f) => f.page === page.source && f.rect && !f.hidden && (!filling || f.type === "signature"),
+                  )
                 : [];
+            const layer = filling && page.source !== null && page.rotate === 0;
             return (
-              <div
-                key={page.key}
-                id={`pagina-${page.key}`}
-                className="relative w-full max-w-[900px] overflow-hidden bg-white shadow"
-                style={{ aspectRatio: `${W} / ${H}` }}
-                role="group"
-                aria-label={t("page", { n: i + 1 })}
-                // Recibe el foco al borrar con el teclado el último objeto de la página.
-                tabIndex={-1}
-              >
-                {page.image && (
-                  <img
-                    src={page.image}
-                    alt=""
-                    draggable={false}
-                    className="pointer-events-none absolute select-none"
-                    style={{
-                      left: "50%",
-                      top: "50%",
-                      width: `${((sideways ? page.baseWidth : W) / W) * 100}%`,
-                      height: `${((sideways ? page.baseHeight : H) / H) * 100}%`,
-                      transform: `translate(-50%, -50%) rotate(${page.rotate}deg)`,
-                    }}
-                  />
-                )}
-                {/* Con «Seleccionar y mover», el dedo desplaza la página fuera de los objetos (useCanvasArea); al
-                    dibujar, no. */}
-                <svg
-                  data-lienzo
-                  viewBox={`0 0 ${W} ${H}`}
-                  className={`absolute inset-0 h-full w-full ${tool === "select" ? "touch-manipulation" : "touch-none"}`}
-                  style={{ cursor: tool === "select" ? "default" : "crosshair" }}
-                  onPointerDown={onPointerDown(i)}
-                  onPointerMove={onPointerMove(i)}
-                  onPointerUp={onPointerUp(i)}
-                  // El navegador cancela el puntero si el gesto pasa a desplazar la página: se cierra el arrastre.
-                  onPointerCancel={() => {
-                    clearOnUp.current = false;
-                    onPointerUp(i)();
-                  }}
-                  onDoubleClick={(e) => {
-                    if (tool === "polygon") {
-                      finishPolygon();
-                      return;
-                    }
-                    const id = (e.target as Element).closest("[data-id]")?.getAttribute("data-id");
-                    const obj = page.objects.find((o) => o.id === id);
-                    if (obj && (obj.type === "text" || obj.type === "note")) {
-                      setSelected({ page: i, id: obj.id });
-                      setEditing(obj.id);
-                    }
-                  }}
+              <Fragment key={page.key}>
+                <div
+                  id={`pagina-${page.key}`}
+                  className="relative w-full max-w-[900px] overflow-hidden bg-white shadow"
+                  style={{ aspectRatio: `${W} / ${H}`, containerType: layer ? "inline-size" : undefined }}
+                  role="group"
+                  aria-label={t("page", { n: i + 1 })}
+                  // Recibe el foco al borrar con el teclado el último objeto de la página.
+                  tabIndex={-1}
                 >
-                  {fields.map((f) => (
-                    <rect
-                      key={f.name}
-                      x={f.rect!.x}
-                      y={f.rect!.y}
-                      width={f.rect!.width}
-                      height={f.rect!.height}
-                      fill="rgba(0,110,255,0.10)"
-                      stroke="rgba(0,90,220,0.6)"
-                      strokeDasharray="3 2"
-                      pointerEvents="none"
-                    />
-                  ))}
-                  {/* Cada objeto se elige con Tab (al recibir el foco) y se mueve, cambia de tamaño o se borra con el
-                      teclado (lib/canvas-keys), como los campos del diseñador de formularios. */}
-                  {page.objects.map((obj) => (
-                    <g
-                      key={obj.id}
-                      data-obj={obj.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={objectLabel(obj, i)}
-                      aria-pressed={selected?.page === i && selected.id === obj.id}
-                      onFocus={() => {
-                        setCurrent(i);
-                        if (selected?.page !== i || selected.id !== obj.id) setSelected({ page: i, id: obj.id });
+                  {page.image && (
+                    <img
+                      src={page.image}
+                      alt=""
+                      draggable={false}
+                      className="pointer-events-none absolute select-none"
+                      style={{
+                        left: "50%",
+                        top: "50%",
+                        width: `${((sideways ? page.baseWidth : W) / W) * 100}%`,
+                        height: `${((sideways ? page.baseHeight : H) / H) * 100}%`,
+                        transform: `translate(-50%, -50%) rotate(${page.rotate}deg)`,
                       }}
-                      onKeyDown={(e) => {
-                        if (editing === obj.id) return;
-                        const action = canvasKeyAction(e, {
-                          resizable: canResize(obj),
-                          editable: obj.type === "text" || obj.type === "note",
-                        });
-                        if (!action) return;
-                        e.preventDefault();
-                        applyKey(i, obj.id, action, true);
-                      }}
-                    >
-                      <ObjectView obj={obj} editing={editing === obj.id} redaction={mode === "redactar"} />
-                    </g>
-                  ))}
-                  {selected?.page === i && selectedObj && !editing && <SelectionView obj={selectedObj} zone={zone} />}
-                  {/* El primer vértice del polígono en curso: pulsarlo lo cierra. */}
-                  {polygon?.page === i && draftPolygon?.type === "polygon" && (
-                    <circle
-                      cx={draftPolygon.points[0][0]}
-                      cy={draftPolygon.points[0][1]}
-                      r={zone / 4}
-                      fill={polygonVertexCount >= 3 ? "#c9620a" : "#fff"}
-                      stroke="#c9620a"
-                      strokeWidth={zone / 16}
-                      pointerEvents="none"
                     />
                   )}
-                  {page.objects
-                    .filter((o) => o.id === editing)
-                    .map((obj) => {
-                      const isNote = obj.type === "note";
-                      const width = isNote ? 200 : obj.type === "text" ? obj.width : 200;
-                      const height = isNote ? 90 : obj.type === "text" ? textHeight(obj) + 24 : 60;
-                      const value = obj.type === "text" || obj.type === "note" ? obj.text : "";
-                      return (
-                        <foreignObject
-                          key={obj.id}
-                          x={obj.type === "note" ? obj.x + 24 : bbox(obj).x}
-                          y={bbox(obj).y}
-                          width={width}
-                          height={height}
-                        >
-                          {/* Se crea al pulsar en la página para escribir en ella: el foco va al cuadro. */}
-                          <textarea
-                            // oxlint-disable-next-line jsx-a11y/no-autofocus
-                            autoFocus
-                            aria-label={isNote ? t("tool_note") : t("tool_text")}
-                            value={value}
-                            placeholder={isNote ? t("notePlaceholder") : t("textPlaceholder")}
-                            style={
-                              obj.type === "text"
-                                ? {
-                                    ...fontCss(obj),
-                                    width: "100%",
-                                    height: "100%",
-                                    background: "rgba(255,255,255,0.85)",
-                                    border: "1px dashed #c9620a",
-                                    resize: "none",
-                                    padding: 0,
-                                  }
-                                : {
-                                    width: "100%",
-                                    height: "100%",
-                                    fontSize: "11px",
-                                    background: "#FFF8D6",
-                                    border: "1px solid #8a6d00",
-                                  }
-                            }
-                            onChange={(e) =>
-                              setObjects(
-                                i,
-                                (objs) =>
-                                  objs.map((o) =>
-                                    o.id === obj.id && (o.type === "text" || o.type === "note")
-                                      ? { ...o, text: e.target.value }
-                                      : o,
-                                  ),
-                                false,
-                              )
-                            }
-                            onBlur={() => {
-                              setEditing(null);
-                              if (!value.trim()) setObjects(i, (objs) => objs.filter((o) => o.id !== obj.id), false);
-                            }}
-                          />
-                        </foreignObject>
-                      );
-                    })}
-                </svg>
-              </div>
+                  {layer && (
+                    // Debajo de lo que se dibuja encima (una firma, una marca), que así se puede seguir moviendo. Pulsar en un
+                    // hueco de la hoja quita la selección, como en el lienzo.
+                    <div className="absolute inset-0" onPointerDown={() => setSelected(null)}>
+                      <FormLayer
+                        source={page.source!}
+                        width={W}
+                        height={H}
+                        fields={filling.fields}
+                        values={values}
+                        live={onPage(page)}
+                        onChange={setField}
+                        onPick={pickField}
+                      />
+                    </div>
+                  )}
+                  {/* Con «Seleccionar y mover», el dedo desplaza la página fuera de los objetos (useCanvasArea); al
+                    dibujar, no. */}
+                  <svg
+                    data-lienzo
+                    viewBox={`0 0 ${W} ${H}`}
+                    className={`absolute inset-0 h-full w-full ${tool === "select" ? "touch-manipulation" : "touch-none"} ${
+                      layer && tool === "select" ? "pointer-events-none [&>*]:pointer-events-auto" : ""
+                    }`}
+                    style={{ cursor: tool === "select" ? "default" : "crosshair" }}
+                    onPointerDown={onPointerDown(i)}
+                    onPointerMove={onPointerMove(i)}
+                    onPointerUp={onPointerUp(i)}
+                    // El navegador cancela el puntero si el gesto pasa a desplazar la página: se cierra el arrastre.
+                    onPointerCancel={() => {
+                      clearOnUp.current = false;
+                      onPointerUp(i)();
+                    }}
+                    onDoubleClick={(e) => {
+                      if (tool === "polygon") {
+                        finishPolygon();
+                        return;
+                      }
+                      const id = (e.target as Element).closest("[data-id]")?.getAttribute("data-id");
+                      const obj = page.objects.find((o) => o.id === id);
+                      if (obj && (obj.type === "text" || obj.type === "note")) {
+                        setSelected({ page: i, id: obj.id });
+                        setEditing(obj.id);
+                      }
+                    }}
+                  >
+                    {fields.map((f) => (
+                      <rect
+                        key={f.name}
+                        x={f.rect!.x}
+                        y={f.rect!.y}
+                        width={f.rect!.width}
+                        height={f.rect!.height}
+                        fill="rgba(0,110,255,0.10)"
+                        stroke="rgba(0,90,220,0.6)"
+                        strokeDasharray="3 2"
+                        pointerEvents="none"
+                      />
+                    ))}
+                    {/* Cada objeto se elige con Tab (al recibir el foco) y se mueve, cambia de tamaño o se borra con el
+                      teclado (lib/canvas-keys), como los campos del diseñador de formularios. */}
+                    {page.objects.map((obj) => (
+                      <g
+                        key={obj.id}
+                        data-obj={obj.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={objectLabel(obj, i)}
+                        aria-pressed={selected?.page === i && selected.id === obj.id}
+                        onFocus={() => {
+                          setCurrent(i);
+                          if (selected?.page !== i || selected.id !== obj.id) setSelected({ page: i, id: obj.id });
+                        }}
+                        onKeyDown={(e) => {
+                          if (editing === obj.id) return;
+                          const action = canvasKeyAction(e, {
+                            resizable: canResize(obj),
+                            editable: obj.type === "text" || obj.type === "note",
+                          });
+                          if (!action) return;
+                          e.preventDefault();
+                          applyKey(i, obj.id, action, true);
+                        }}
+                      >
+                        <ObjectView obj={obj} editing={editing === obj.id} redaction={mode === "redactar"} />
+                      </g>
+                    ))}
+                    {selected?.page === i && selectedObj && !editing && <SelectionView obj={selectedObj} zone={zone} />}
+                    {/* El primer vértice del polígono en curso: pulsarlo lo cierra. */}
+                    {polygon?.page === i && draftPolygon?.type === "polygon" && (
+                      <circle
+                        cx={draftPolygon.points[0][0]}
+                        cy={draftPolygon.points[0][1]}
+                        r={zone / 4}
+                        fill={polygonVertexCount >= 3 ? "#c9620a" : "#fff"}
+                        stroke="#c9620a"
+                        strokeWidth={zone / 16}
+                        pointerEvents="none"
+                      />
+                    )}
+                    {page.objects
+                      .filter((o) => o.id === editing)
+                      .map((obj) => {
+                        const isNote = obj.type === "note";
+                        const width = isNote ? 200 : obj.type === "text" ? obj.width : 200;
+                        const height = isNote ? 90 : obj.type === "text" ? textHeight(obj) + 24 : 60;
+                        const value = obj.type === "text" || obj.type === "note" ? obj.text : "";
+                        return (
+                          <foreignObject
+                            key={obj.id}
+                            x={obj.type === "note" ? obj.x + 24 : bbox(obj).x}
+                            y={bbox(obj).y}
+                            width={width}
+                            height={height}
+                          >
+                            {/* Se crea al pulsar en la página para escribir en ella: el foco va al cuadro. */}
+                            <textarea
+                              // oxlint-disable-next-line jsx-a11y/no-autofocus
+                              autoFocus
+                              aria-label={isNote ? t("tool_note") : t("tool_text")}
+                              value={value}
+                              placeholder={isNote ? t("notePlaceholder") : t("textPlaceholder")}
+                              style={
+                                obj.type === "text"
+                                  ? {
+                                      ...fontCss(obj),
+                                      width: "100%",
+                                      height: "100%",
+                                      background: "rgba(255,255,255,0.85)",
+                                      border: "1px dashed #c9620a",
+                                      resize: "none",
+                                      padding: 0,
+                                    }
+                                  : {
+                                      width: "100%",
+                                      height: "100%",
+                                      fontSize: "11px",
+                                      background: "#FFF8D6",
+                                      border: "1px solid #8a6d00",
+                                    }
+                              }
+                              onChange={(e) =>
+                                setObjects(
+                                  i,
+                                  (objs) =>
+                                    objs.map((o) =>
+                                      o.id === obj.id && (o.type === "text" || o.type === "note")
+                                        ? { ...o, text: e.target.value }
+                                        : o,
+                                    ),
+                                  false,
+                                )
+                              }
+                              onBlur={() => {
+                                setEditing(null);
+                                if (!value.trim()) setObjects(i, (objs) => objs.filter((o) => o.id !== obj.id), false);
+                              }}
+                            />
+                          </foreignObject>
+                        );
+                      })}
+                  </svg>
+                </div>
+                {fieldList(i)}
+              </Fragment>
             );
           })}
+          {fieldList(-1)}
           {mode === "editar" && (
             <button type="button" className="btn-secondary btn" onClick={() => pageOp(pages.length - 1, "blank")}>
               {t("addBlank")}
@@ -2087,9 +2058,6 @@ export function PdfEditor({
           </aside>
         )}
       </div>
-      {mode === "rellenar" && form && !form.fields.length && !form.xfa && (
-        <p className="muted text-sm">{t("noFields")}</p>
-      )}
 
       <div className="flex flex-wrap items-center gap-3">
         {mode === "anotar" && (

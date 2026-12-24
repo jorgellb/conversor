@@ -3,6 +3,7 @@ extensión, sin páginas, enormes o con nombres raros. La persona ve qué le pas
 un «convertido» vacío ni una conversión de basura."""
 from __future__ import annotations
 
+import json
 import mailbox
 import shutil
 import struct
@@ -325,3 +326,56 @@ def test_pdf_fixture_cut_keeps_header(fixtures_dir, tmp_path):
     cut = tmp_path / "c.pdf"
     cut.write_bytes(_cut((fixtures_dir / "texto.pdf").read_bytes()))
     assert detect(cut, ".pdf").ext == "pdf"
+
+
+def _dynamic_xfa(path):
+    """Como los formularios de Adobe LiveCycle: una sola página («Please wait…») y el formulario entero en el XFA."""
+    pdf = pikepdf.new()
+    pdf.add_blank_page(page_size=(595, 842))
+    pdf.Root.NeedsRendering = True
+    pdf.Root.AcroForm = pikepdf.Dictionary(Fields=pikepdf.Array(), XFA=pdf.make_stream(b"<template/>"))
+    pdf.save(path)
+    return path
+
+
+def test_dynamic_xfa_is_refused_by_name(tmp_path):
+    """Se convertía la página «Please wait…» y salía un Word con esa frase (D-410)."""
+    form = _dynamic_xfa(tmp_path / "visado.pdf")
+    err = _err(lambda: check_input(form, "visado.pdf", "pdf"))
+    assert (err.code, err.detail) == ("UNSUPPORTED_FORMAT", "xfa_dynamic:visado.pdf")
+    check_input(form, "visado.pdf", "pdf", keeps_xfa=True)  # protegerlo o quitarle los metadatos no mira las páginas
+    with pikepdf.open(form, allow_overwriting_input=True) as pdf:  # el mismo aviso, con campos normales en la hoja
+        pdf.pages[0].Annots = pikepdf.Array([pikepdf.Dictionary(Subtype=pikepdf.Name.Widget) for _ in range(3)])
+        pdf.save(form)
+    check_input(form, "visado.pdf", "pdf")
+
+
+
+
+def test_every_tool_that_keeps_xfa_exists():
+    from tools.entradas import KEEPS_XFA
+
+    registry = json.loads((Path(__file__).parents[1] / "packages/registry/registry.json").read_text())
+    assert KEEPS_XFA <= {t["slug_es"] for t in registry["tools"]}
+
+
+def test_stale_adobe_permission_is_dropped(tmp_path):
+    """Muchos impresos oficiales llevan un permiso firmado por Adobe que caduca al cambiarlos: Reader avisaba y bloqueaba los
+    campos. La firma de una persona no se toca (D-410)."""
+    from tools.pdf.common import is_signed, open_pdf
+
+    def make(name, flags, **perms):
+        pdf = pikepdf.new()
+        pdf.add_blank_page()
+        sig = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Sig, ByteRange=pikepdf.Array([0, 1, 2, 3])))
+        pdf.Root.Perms = pikepdf.Dictionary({f"/{k}": sig for k in perms})
+        pdf.Root.AcroForm = pikepdf.Dictionary(Fields=pikepdf.Array(), SigFlags=flags)
+        pdf.save(tmp_path / name)
+        with open_pdf(tmp_path / name, None) as again:
+            again.save(tmp_path / f"out-{name}")
+        return pikepdf.open(tmp_path / f"out-{name}"), tmp_path / f"out-{name}"
+
+    pdf, path = make("impreso.pdf", 2, UR3=1)
+    assert "/Perms" not in pdf.Root and "/SigFlags" not in pdf.Root.AcroForm and not is_signed(path)
+    pdf, path = make("certificado.pdf", 3, UR3=1, DocMDP=1)
+    assert list(pdf.Root.Perms.keys()) == ["/DocMDP"] and pdf.Root.AcroForm.SigFlags == 3 and is_signed(path)

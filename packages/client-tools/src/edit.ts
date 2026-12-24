@@ -2,18 +2,11 @@
 // Las coordenadas de los objetos están en puntos de la página tal como se ve (con su giro final), con el origen
 // arriba a la izquierda, igual que en el editor. Se dibujan con una matriz que lleva ese espacio al de la página.
 import {
-  PDFCheckBox,
   PDFDocument,
-  PDFDropdown,
   PDFHexString,
   PDFName,
   PDFNumber,
-  PDFOptionList,
-  PDFRadioGroup,
   PDFRef,
-  PDFSignature,
-  PDFTextField,
-  PDFButton,
   concatTransformationMatrix,
   degrees,
   popGraphicsState,
@@ -39,6 +32,8 @@ import {
 import { embedFont, encodable, type FontKind, type FontLoader, type FontStyle } from "./pdfutil";
 import { notesFor, type Locale } from "./notes";
 import { embedPhoto } from "./incrustar";
+import { fillFields, flattenFields, readFields } from "./fields";
+import type { FieldValues, FormInfo } from "./fieldvalues";
 
 type Color = string;
 
@@ -122,7 +117,7 @@ export interface PageEdit {
 export interface EditModel {
   /** Orden final de las páginas. Sin él se conservan las originales. */
   pages?: PageEdit[];
-  fields?: Record<string, string | boolean | string[]>;
+  fields?: FieldValues;
   /** Guardar aplanado: los campos de formulario pasan a ser contenido fijo. */
   flatten?: boolean;
 }
@@ -136,33 +131,6 @@ export interface EditarOptions {
 export interface RellenarOptions {
   guardar: "editable" | "aplanado";
   model?: EditModel;
-}
-
-export type FieldType = "text" | "checkbox" | "radio" | "dropdown" | "optionlist" | "button" | "signature" | "unknown";
-
-export interface FormFieldInfo {
-  name: string;
-  type: FieldType;
-  value: string | boolean | string[];
-  options?: string[];
-  multiline?: boolean;
-  maxLength?: number;
-  readOnly: boolean;
-  /** Página (desde 0) del primer widget, si se conoce. */
-  page: number | null;
-  /** Posición del primer widget en la página vista, origen arriba a la izquierda. */
-  rect?: { x: number; y: number; width: number; height: number };
-  /** Número de widgets (un campo puede aparecer en varias páginas o sitios). */
-  widgets?: number;
-  /** Campo de firma ya firmado (tiene /V). */
-  signed?: boolean;
-}
-
-export interface FormInfo {
-  xfa: boolean;
-  fields: FormFieldInfo[];
-  /** El PDF tiene alguna firma digital: cualquier cambio que no sea incremental la invalida. */
-  signed?: boolean;
 }
 
 /** Tamaño de página nueva en puntos a partir del papel y la orientación (A.0). */
@@ -480,142 +448,9 @@ export async function drawObjectsOnPage(
   await drawObjects(doc, page, objects, loader, new Map());
 }
 
-function fieldType(field: unknown): FieldType {
-  if (field instanceof PDFTextField) return "text";
-  if (field instanceof PDFCheckBox) return "checkbox";
-  if (field instanceof PDFRadioGroup) return "radio";
-  if (field instanceof PDFDropdown) return "dropdown";
-  if (field instanceof PDFOptionList) return "optionlist";
-  if (field instanceof PDFButton) return "button";
-  if (field instanceof PDFSignature) return "signature";
-  return "unknown";
-}
-
-function fillFields(doc: PDFDocument, values: Record<string, string | boolean | string[]>): string[] {
-  const form = doc.getForm();
-  const unknown: string[] = [];
-  const byName = new Map(form.getFields().map((f) => [f.getName(), f]));
-  for (const [name, value] of Object.entries(values)) {
-    const field = byName.get(name);
-    if (!field) {
-      unknown.push(name);
-      continue;
-    }
-    if (field.isReadOnly()) continue;
-    if (field instanceof PDFTextField) {
-      let text = Array.isArray(value) ? value.join(", ") : typeof value === "boolean" ? (value ? "X" : "") : value;
-      const max = field.getMaxLength();
-      if (max !== undefined) text = text.slice(0, max);
-      field.setText(text);
-    } else if (field instanceof PDFCheckBox) {
-      if (value === true || value === "true" || value === "on") field.check();
-      else field.uncheck();
-    } else if (field instanceof PDFRadioGroup) {
-      if (typeof value === "string" && field.getOptions().includes(value)) field.select(value);
-    } else if (field instanceof PDFDropdown) {
-      const list = Array.isArray(value) ? value : [String(value)];
-      const allowed = field.isEditable() ? list : list.filter((v) => field.getOptions().includes(v));
-      if (allowed.length) field.select(allowed[0]);
-      else field.clear();
-    } else if (field instanceof PDFOptionList) {
-      const list = (Array.isArray(value) ? value : [String(value)]).filter((v) => field.getOptions().includes(v));
-      if (list.length) field.select(list);
-      else field.clear();
-    }
-  }
-  return unknown;
-}
-
-/** Campos AcroForm del PDF con su valor, página y posición (para el formulario de rellenar-pdf). */
+/** Campos del PDF con su etiqueta, su valor y sus sitios en la página (para rellenar-pdf, editar-pdf y las firmas). */
 export async function inspectForm(file: InFile, password?: string): Promise<FormInfo> {
-  const doc = await loadPdf(file, password, { preserveXFA: true });
-  const form = doc.getForm();
-  const xfa = form.hasXFA();
-  const pages = doc.getPages();
-  const pageIndex = new Map(pages.map((p, i) => [p.ref.toString(), i]));
-  const fields: FormFieldInfo[] = form.getFields().map((field) => {
-    const type = fieldType(field);
-    let value: string | boolean | string[] = "";
-    let options: string[] | undefined;
-    if (field instanceof PDFTextField) value = field.getText() ?? "";
-    else if (field instanceof PDFCheckBox) value = field.isChecked();
-    else if (field instanceof PDFRadioGroup) {
-      value = field.getSelected() ?? "";
-      options = field.getOptions();
-    } else if (field instanceof PDFDropdown) {
-      value = field.getSelected()[0] ?? "";
-      options = field.getOptions();
-    } else if (field instanceof PDFOptionList) {
-      value = field.getSelected();
-      options = field.getOptions();
-    }
-    const widget = field.acroField.getWidgets()[0];
-    let page: number | null = null;
-    let rect: FormFieldInfo["rect"];
-    if (widget) {
-      const ref = widget.P();
-      if (ref instanceof PDFRef) page = pageIndex.get(ref.toString()) ?? null;
-      if (page === null) {
-        page = pages.findIndex((p) => {
-          const annots = p.node.Annots();
-          if (!annots) return false;
-          for (let i = 0; i < annots.size(); i += 1) if (annots.lookup(i) === widget.dict) return true;
-          return false;
-        });
-        if (page < 0) page = null;
-      }
-      if (page !== null) {
-        const r = widget.getRectangle();
-        const p = pages[page];
-        const box = p.getCropBox();
-        const rot = normRotation(p.getRotation().angle);
-        const { height: DH } = displayedSize(p);
-        // Esquinas del widget en la página vista (origen arriba a la izquierda).
-        const corners = [
-          [r.x, r.y],
-          [r.x + r.width, r.y + r.height],
-        ].map(([ux, uy]) => {
-          const lx = ux - box.x;
-          const ly = uy - box.y;
-          const [dx, dy] =
-            rot === 90
-              ? [ly, box.width - lx]
-              : rot === 180
-                ? [box.width - lx, box.height - ly]
-                : rot === 270
-                  ? [box.height - ly, lx]
-                  : [lx, ly];
-          return [dx, DH - dy];
-        });
-        const xs = corners.map((c) => c[0]);
-        const ys = corners.map((c) => c[1]);
-        rect = {
-          x: Math.min(...xs),
-          y: Math.min(...ys),
-          width: Math.abs(xs[1] - xs[0]),
-          height: Math.abs(ys[1] - ys[0]),
-        };
-      }
-    }
-    return {
-      name: field.getName(),
-      type,
-      value,
-      options,
-      multiline: field instanceof PDFTextField ? field.isMultiline() : undefined,
-      maxLength: field instanceof PDFTextField ? field.getMaxLength() : undefined,
-      readOnly: field.isReadOnly(),
-      page,
-      rect,
-      widgets: field.acroField.getWidgets().length,
-      signed: field instanceof PDFSignature ? field.acroField.dict.has(PDFName.of("V")) : undefined,
-    };
-  });
-  fields.sort(
-    (a, b) =>
-      (a.page ?? 1e9) - (b.page ?? 1e9) || (a.rect?.y ?? 0) - (b.rect?.y ?? 0) || (a.rect?.x ?? 0) - (b.rect?.x ?? 0),
-  );
-  return { xfa, fields, signed: fields.some((f) => f.signed) };
+  return readFields(await loadPdf(file, password, { preserveXFA: true }));
 }
 
 /**
@@ -658,24 +493,18 @@ export async function applyEdits(
   const original = doc.getPages();
   const fonts = new Map<string, PDFFont>();
 
-  if (model.fields && Object.keys(model.fields).length) {
+  const values = model.fields ?? {};
+  if (Object.keys(values).length || model.flatten) {
     const form = doc.getForm();
     if (form.hasXFA()) {
-      // Sin XFA, los lectores muestran los valores de AcroForm que acabamos de escribir.
+      // Sin XFA, los lectores muestran los valores normales, que son los que se escriben.
       form.deleteXFA();
       notes.push(notesFor(locale).xfaRemoved);
     }
-    const unknown = fillFields(doc, model.fields);
-    if (unknown.length) notes.push(notesFor(locale).unknownFields(unknown));
     const font = await embedFont(doc, "sans", loader);
-    form.updateFieldAppearances(font);
-  }
-  if (model.flatten) {
-    try {
-      doc.getForm().flatten();
-    } catch {
-      notes.push(notesFor(locale).notFlattened);
-    }
+    const unknown = fillFields(doc, values, font, model.flatten);
+    if (unknown.length) notes.push(notesFor(locale).unknownFields(unknown));
+    if (model.flatten) flattenFields(doc, font);
   }
 
   const specs = model.pages ?? original.map((_, i) => ({ source: i }) as PageEdit);
@@ -775,7 +604,7 @@ const utc = (d: Date | undefined) =>
 
 /** Metadatos del diccionario Info y si hay XMP (metadatos-pdf y eliminar-metadatos-pdf los muestran antes de procesar). */
 export async function readMetadata(file: InFile, password?: string): Promise<PdfMetadata> {
-  const doc = await loadPdf(file, password);
+  const doc = await loadPdf(file, password, { dynamicXfa: true });
   return {
     title: doc.getTitle() ?? "",
     author: doc.getAuthor() ?? "",

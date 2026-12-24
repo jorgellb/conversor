@@ -2,10 +2,10 @@
   "complete": true,
   "reviewed": false,
   "intro": [
-    "Fill PDF form helps you complete applications, registrations and official paperwork without printing them. When you open the file, the tool finds the fillable fields and lists them in a panel next to each page: text boxes, checkboxes, radio buttons and drop-down lists, with their current values.",
-    "Type your details with accents and special characters without worry: field text is drawn with a font that includes them. If the document has no fields, you can still write on top and place ticks or crosses, today's date and an image of your signature, drawn with the mouse or a finger, typed from your name or uploaded from a photo.",
+    "Fill PDF form helps you complete applications, registrations and official paperwork without printing them. When you open the file, the fields appear in blue where they belong on the page and you type straight into them: text boxes, checkboxes, radio buttons and drop-down lists. Press Tab to move to the next one. On a phone, where a field would be a few millimetres wide, they are listed below each page, and tapping one on the page takes you to its box.",
+    "Each field behaves the way the author of the form intended: one-digit boxes space the numbers out, amounts take their format and the sums built into the form are worked out as you type. Accents, special characters and other alphabets are fine. If the document has no fields, you can still write on top and place ticks or crosses, today's date and an image of your signature, drawn with the mouse or a finger, typed from your name or uploaded from a photo.",
     "When saving you choose between keeping the form editable, so someone else can review or finish it later, or flattened, which turns the fields into fixed content and prevents later changes. Processing is local: the personal details you type never travel to any server.",
-    "Some older forms use XFA technology, which most readers no longer support. In that case we warn you, fill in its AcroForm version when there is one and remove the XFA layer so the result looks the same everywhere."
+    "Some official forms also carry an old Adobe layer, called XFA, that almost no reader shows any more. We fill in the normal version and remove that layer, so your details look the same everywhere. Forms that exist only in XFA, such as certain visa applications that display “Please wait…”, cannot be opened outside Adobe Reader, and we tell you so when you upload them."
   ],
   "faq": [
     {
@@ -19,6 +19,10 @@
     {
       "q": "The form has no fields. What can I do?",
       "a": "Use the text, tick, date and signature tools to write directly on the page where each answer goes."
+    },
+    {
+      "q": "Why can't I type in a total?",
+      "a": "Because the form works it out. Fill in the amounts it depends on and you will see the total change straight away. Only the sums and operations we recognise are done: if a calculation relies on the form's own program, it is not run and you can type the result yourself."
     }
   ]
 }

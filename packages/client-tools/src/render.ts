@@ -33,6 +33,8 @@ export interface Raster {
 
 export interface RenderDoc {
   pageCount: number;
+  /** Formulario XFA dinámico: su única página dice «Please wait…» (D-410). */
+  dynamicXfa?: boolean;
   /** Tamaño en puntos tal y como se ve la página. */
   pageSize(index: number): { width: number; height: number };
   render(index: number, scale: number): Promise<Raster>;
@@ -68,6 +70,10 @@ export async function openPdfFile<D extends RenderDoc>(
   if (!doc.pageCount) {
     doc.close();
     throw new ToolError("CORRUPT_FILE", `pdf_no_pages:${file.name}`);
+  }
+  if (doc.dynamicXfa) {
+    doc.close();
+    throw new ToolError("UNSUPPORTED_FORMAT", `xfa_dynamic:${file.name}`);
   }
   return doc;
 }

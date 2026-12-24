@@ -110,22 +110,117 @@ test("editar-pdf: borrar, girar e insertar páginas", async ({ page }) => {
   expect(text[2].trim()).toBe("");
 });
 
-test("rellenar-pdf: campos con tildes, casilla y desplegable", async ({ page }) => {
+test("rellenar-pdf: se escribe sobre la hoja, con tildes, casilla y desplegable (D-410)", async ({ page }) => {
   await page.goto("/es/rellenar-pdf");
   const sent = watchUploads(page);
   await page
     .locator('input[type="file"][accept=".pdf"]')
     .setInputFiles({ name: "solicitud.pdf", mimeType: "application/pdf", buffer: await formPdf() });
-  await expect(page.getByRole("heading", { name: "Campos del formulario" })).toBeVisible({ timeout: 30_000 });
-  await page.getByLabel("nombre · Página 1").fill("Begoña Muñoz");
-  await page.getByLabel("acepto · Página 1").check();
-  await page.getByLabel("provincia · Página 1").selectOption("Málaga");
+  const sheet = page.getByRole("group", { name: "Página 1", exact: true });
+  const name = sheet.getByRole("textbox", { name: "nombre" });
+  await expect(name).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("3 campos para rellenar: escribe directamente en los cuadros azules")).toBeVisible();
+  // El cuadro está donde el PDF dice que está el campo.
+  const [paper, box] = [(await sheet.boundingBox())!, (await name.boundingBox())!];
+  expect((box.x - paper.x) / paper.width).toBeCloseTo(20 / 400, 1);
+  expect((box.y - paper.y) / paper.height).toBeCloseTo(80 / 400, 1);
+  await name.fill("Begoña Muñoz");
+  await page.keyboard.press("Tab");
+  await expect(sheet.getByRole("checkbox", { name: "acepto" })).toBeFocused();
+  await page.keyboard.press("Space");
+  await sheet.getByRole("combobox", { name: "provincia" }).selectOption("Málaga");
   const bytes = await saveAndDownload(page);
   const form = (await PDFDocument.load(bytes)).getForm();
   expect(form.getTextField("nombre").getText()).toBe("Begoña Muñoz");
   expect(form.getCheckBox("acepto").isChecked()).toBe(true);
   expect(form.getDropdown("provincia").getSelected()).toEqual(["Málaga"]);
   expect(sent).toEqual([]);
+});
+
+test("rellenar-pdf: los totales se calculan al escribir y encima se puede firmar y mover (D-410)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1800 });
+  const doc = await PDFDocument.create();
+  const sheetPdf = doc.addPage([400, 400]);
+  const form = doc.getForm();
+  const script = (js: string) => doc.context.obj({ S: "JavaScript", JS: PDFString.of(js) });
+  for (const [i, name] of ["base", "iva", "total"].entries()) {
+    const field = form.createTextField(name);
+    field.addToPage(sheetPdf, { x: 20, y: 340 - 40 * i, width: 200, height: 20 });
+    const actions = doc.context.obj({ F: script('AFNumber_Format(2, 2, 0, 0, "", true);') });
+    if (name === "total") {
+      actions.set(PDFName.of("C"), script('AFSimple_Calculate("SUM", new Array("base", "iva"));'));
+      field.enableReadOnly();
+      form.acroForm.dict.set(PDFName.of("CO"), doc.context.obj([field.ref]));
+    }
+    field.acroField.dict.set(PDFName.of("AA"), actions);
+  }
+  await page.goto("/es/rellenar-pdf");
+  await page
+    .locator('input[type="file"][accept=".pdf"]')
+    .setInputFiles({ name: "cuentas.pdf", mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) });
+  const sheet = page.getByRole("group", { name: "Página 1", exact: true });
+  await sheet.getByRole("textbox", { name: "base" }).fill("1000", { timeout: 30_000 });
+  await expect(sheet.getByRole("textbox", { name: "total" })).toHaveValue("1.000,00");
+  await sheet.getByRole("textbox", { name: "iva" }).fill("210,5");
+  await expect(sheet.getByRole("textbox", { name: "total" })).toHaveValue("1.210,50");
+  await sheet.getByRole("textbox", { name: "total" }).click();
+  await expect(sheet.getByRole("textbox", { name: "base" })).toHaveValue("1.000,00"); // con su formato al salir del cuadro
+  // Una marca puesta encima se sigue pudiendo elegir y mover, y los campos de debajo, escribir.
+  await page.getByRole("button", { name: "Marca ✓" }).click();
+  const paper = (await sheet.boundingBox())!;
+  await sheet.locator("[data-lienzo]").click({ position: { x: paper.width * 0.8, y: paper.height * 0.8 } });
+  const mark = sheet.locator("[data-obj]").first();
+  await expect(mark).toBeVisible();
+  await page.getByRole("button", { name: "Seleccionar y mover" }).click();
+  const before = (await mark.boundingBox())!;
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width / 2 - 120, before.y + before.height / 2, { steps: 5 });
+  await page.mouse.up();
+  expect((await mark.boundingBox())!.x).toBeLessThan(before.x - 60);
+  await sheet.getByRole("textbox", { name: "iva" }).fill("0");
+  const out = (await PDFDocument.load(await saveAndDownload(page))).getForm();
+  expect(out.getTextField("total").getText()).toBe("1000");
+});
+
+test("rellenar-pdf en el móvil: la lista está bajo su hoja y tocar un cuadro lleva a su sitio (D-410)", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto("/es/rellenar-pdf");
+  const big = await PDFDocument.create();
+  const sheetPdf = big.addPage([595, 842]);
+  big.getForm().createTextField("nombre").addToPage(sheetPdf, { x: 60, y: 700, width: 300, height: 20 });
+  await page
+    .locator('input[type="file"][accept=".pdf"]')
+    .setInputFiles({ name: "solicitud.pdf", mimeType: "application/pdf", buffer: Buffer.from(await big.save()) });
+  const sheet = page.getByRole("group", { name: "Página 1", exact: true });
+  await expect(sheet).toBeVisible({ timeout: 30_000 });
+  const input = page.getByRole("region", { name: "Campos de la página 1" }).getByLabel("nombre");
+  expect((await input.boundingBox())!.y).toBeGreaterThan((await sheet.boundingBox())!.y);
+  await sheet.locator("button.campo-pdf").tap();
+  await expect(input).toBeFocused();
+  await input.fill("Begoña Muñoz");
+  await expect(sheet.locator("button.campo-pdf")).toHaveText("Begoña Muñoz");
+  await context.close();
+});
+
+test("rellenar-pdf: un formulario XFA dinámico se rechaza explicando qué hacer (D-410)", async ({ page }) => {
+  const doc = await PDFDocument.create();
+  doc.addPage().drawText("Please wait...");
+  doc.catalog.set(PDFName.of("NeedsRendering"), doc.context.obj(true));
+  const { dict } = doc.getForm().acroForm;
+  dict.set(PDFName.of("XFA"), doc.context.register(doc.context.flateStream("<template/>")));
+  await page.goto("/es/rellenar-pdf");
+  await page.locator('input[type="file"][accept=".pdf"]').setInputFiles({
+    name: "visado.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await doc.save({ updateFieldAppearances: false })),
+  });
+  await expect(page.getByText(/«visado\.pdf» es un formulario antiguo de Adobe/)).toBeVisible({
+    timeout: 30_000,
+  });
 });
 
 test("PDF con contraseña en una herramienta de navegador (D-17)", async ({ page }) => {

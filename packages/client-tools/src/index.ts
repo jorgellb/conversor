@@ -81,7 +81,8 @@ export type { OutlineItem, PageLink, PdfiumDoc, PdfiumModule, PdfiumRenderer, Te
 export { safeUri } from "./pdfium";
 export { NOTES, notesFor } from "./notes";
 export type { PdfMetadata } from "./edit";
-export type { EditModel, EditObject, PageEdit, FormFieldInfo, FormInfo, FieldType } from "./edit";
+export type { EditModel, EditObject, PageEdit } from "./edit";
+export type { FieldPlace, FieldType, FieldValue, FieldValues, FormFieldInfo, FormInfo } from "./fieldvalues";
 export { openPdfFile, renderScale, toGray, stack } from "./render";
 export { randomInt, entropyBits } from "./password";
 export type { ImageCodec, Decoded, DrawTarget, Fit, ImageFormat } from "./imagetools";

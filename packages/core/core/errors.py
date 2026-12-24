@@ -572,6 +572,8 @@ DETAILS: dict[str, dict[str, str]] = {
                      "en": "“{pages}” has no readable pages: if it is cut off or damaged, try “Repair PDF”."},
     "repair_failed": {"es": "No queda ninguna página que recuperar: al archivo le falta casi todo. Vuelve a descargarlo o pide otra copia.",
                       "en": "There is no page left to recover: almost all of the file is missing. Download it again or ask for another copy."},
+    "xfa_dynamic": {"es": "«{pages}» es un formulario antiguo de Adobe (XFA): sus páginas solo existen dentro de Adobe Reader y aquí se vería «Please wait…». Ábrelo ahí e imprímelo a PDF para tener una copia normal.",
+                    "en": "“{pages}” is an old Adobe form (XFA): its pages only exist inside Adobe Reader and here you would see “Please wait…”. Open it there and print it to PDF to get a normal copy."},
     "pdf_certificate": {"es": "«{pages}» está cifrado con un certificado o una licencia, no con una contraseña: solo puede abrirlo quien tenga ese permiso, con su programa. Pide una copia sin cifrar.",
                         "en": "“{pages}” is encrypted with a certificate or a licence, not with a password: only someone with that permission can open it, in their own program. Ask for an unencrypted copy."},
     "pdf_wrong_password": {"es": "La contraseña no abre «{pages}». Si cada PDF tiene la suya, súbelos por separado.",

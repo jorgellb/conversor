@@ -61,12 +61,30 @@ def password_bytes(password: str) -> list[bytes]:
     return list(found)
 
 
+def drop_usage_rights(pdf: pikepdf.Pdf) -> pikepdf.Pdf:
+    """Quita el permiso de Adobe que activa funciones de Reader (/UR3, D-410). Va firmado sobre el archivo original: en cuanto
+    se reescribe, Adobe Reader avisa de que «se ha modificado» y bloquea los campos. Lo llevan muchos impresos oficiales y no es
+    la firma de nadie. Lo que firma encima sin reescribir (pyHanko) no pasa por aquí."""
+    perms = pdf.Root.get("/Perms")
+    if isinstance(perms, pikepdf.Dictionary):
+        for key in ("/UR3", "/UR"):
+            if key in perms:
+                del perms[key]
+        if not perms.keys():
+            del pdf.Root["/Perms"]
+            form = pdf.Root.get("/AcroForm")
+            # El «solo se puede añadir al final» venía de ese permiso: sin firmas no tiene sentido.
+            if isinstance(form, pikepdf.Dictionary) and not int(form.get("/SigFlags", 1)) & 1:
+                del form["/SigFlags"]
+    return pdf
+
+
 def open_any(path: Path, password: str | None) -> pikepdf.Pdf:
     """`pikepdf.open` con la contraseña en todas sus formas; si no vale ninguna, `PasswordError`."""
     tries = [password or ""] if not password or password.isascii() else password_bytes(password)
     for n, secret in enumerate(tries, 1):
         try:
-            return mend_trailer(pikepdf.open(path, password=secret))
+            return drop_usage_rights(mend_trailer(pikepdf.open(path, password=secret)))
         except pikepdf.PasswordError:
             if n == len(tries):
                 raise

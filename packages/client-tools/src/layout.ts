@@ -1,20 +1,5 @@
 // recortar-pdf, cambiar-tamano-pagina-pdf, varias-paginas-por-hoja, folleto-pdf (A.3 y A.4) y aplanar-pdf (A.5).
-import {
-  PDFArray,
-  PDFDict,
-  PDFDocument,
-  PDFName,
-  PDFNumber,
-  PDFRef,
-  PDFStream,
-  concatTransformationMatrix,
-  degrees,
-  drawObject,
-  popGraphicsState,
-  pushGraphicsState,
-  type PDFEmbeddedPage,
-  type PDFPage,
-} from "@cantoo/pdf-lib";
+import { PDFDict, PDFDocument, PDFName, PDFRef, degrees, type PDFEmbeddedPage, type PDFPage } from "@cantoo/pdf-lib";
 
 import {
   MM_TO_PT,
@@ -35,6 +20,7 @@ import {
 } from "./common";
 import { addPages, embedAll, embedPages } from "./copypages";
 import { keepDocument, pageForPage } from "./documento";
+import { flattenFields, stampAppearance } from "./fields";
 import { parsePageRanges } from "./ranges";
 import type { PdfRenderer } from "./render";
 
@@ -464,26 +450,6 @@ export interface AplanarOptions {
   aplanar: "formularios" | "anotaciones" | "ambos";
 }
 
-function appearanceOf(annot: PDFDict): PDFRef | PDFStream | undefined {
-  const ap = annot.lookupMaybe(PDFName.of("AP"), PDFDict);
-  const normal = ap?.get(PDFName.of("N"));
-  if (!normal) return undefined;
-  const resolved = annot.context.lookup(normal);
-  if (resolved instanceof PDFStream) return normal instanceof PDFRef ? normal : resolved;
-  if (resolved instanceof PDFDict) {
-    // Apariencia con estados (casillas): se usa la del estado actual /AS.
-    const state = annot.get(PDFName.of("AS"));
-    const chosen = state instanceof PDFName ? resolved.get(state) : undefined;
-    if (chosen && annot.context.lookup(chosen) instanceof PDFStream) return chosen as PDFRef;
-  }
-  return undefined;
-}
-
-function numbers(arr: PDFArray | undefined, fallback: number[]): number[] {
-  if (!arr) return fallback;
-  return arr.asArray().map((v) => (v instanceof PDFNumber ? v.asNumber() : 0));
-}
-
 /** Pinta en la página la apariencia normal de cada anotación (salvo enlaces y widgets) y la elimina. */
 export function flattenAnnotations(doc: PDFDocument): number {
   let count = 0;
@@ -500,35 +466,7 @@ export function flattenAnnotations(doc: PDFDocument): number {
         continue;
       }
       if (subtype === "/Popup") continue;
-      const flags = (annot.lookupMaybe(PDFName.of("F"), PDFNumber)?.asNumber() ?? 0) | 0;
-      const hidden = (flags & 2) !== 0 || (flags & 32) !== 0;
-      const ap = appearanceOf(annot);
-      if (ap && !hidden) {
-        const stream = (ap instanceof PDFRef ? doc.context.lookup(ap) : ap) as PDFStream;
-        const [rx0, ry0, rx1, ry1] = numbers(annot.lookupMaybe(PDFName.of("Rect"), PDFArray), [0, 0, 0, 0]);
-        const [bx0, by0, bx1, by1] = numbers(stream.dict.lookupMaybe(PDFName.of("BBox"), PDFArray), [0, 0, 1, 1]);
-        const [a, b, c, d, e, f] = numbers(stream.dict.lookupMaybe(PDFName.of("Matrix"), PDFArray), [1, 0, 0, 1, 0, 0]);
-        const corners = [
-          [bx0, by0],
-          [bx1, by0],
-          [bx0, by1],
-          [bx1, by1],
-        ].map(([x, y]) => [a * x + c * y + e, b * x + d * y + f]);
-        const tx0 = Math.min(...corners.map((p) => p[0]));
-        const ty0 = Math.min(...corners.map((p) => p[1]));
-        const tx1 = Math.max(...corners.map((p) => p[0]));
-        const ty1 = Math.max(...corners.map((p) => p[1]));
-        const sx = tx1 > tx0 ? (Math.max(rx0, rx1) - Math.min(rx0, rx1)) / (tx1 - tx0) : 1;
-        const sy = ty1 > ty0 ? (Math.max(ry0, ry1) - Math.min(ry0, ry1)) / (ty1 - ty0) : 1;
-        const ref = ap instanceof PDFRef ? ap : doc.context.register(ap);
-        const name = page.node.newXObject("Anot", ref);
-        page.pushOperators(
-          pushGraphicsState(),
-          concatTransformationMatrix(sx, 0, 0, sy, Math.min(rx0, rx1) - tx0 * sx, Math.min(ry0, ry1) - ty0 * sy),
-          drawObject(name),
-          popGraphicsState(),
-        );
-      }
+      stampAppearance(doc, page, annot, "Anot");
       count += 1;
     }
     page.node.set(PDFName.of("Annots"), doc.context.obj(keep));
@@ -547,8 +485,7 @@ export async function aplanar(
   for (const [n, file] of files.entries()) {
     const doc = await loadPdf(file);
     if (o.aplanar !== "anotaciones") {
-      const form = doc.getForm();
-      if (form.getFields().length) form.flatten();
+      flattenFields(doc);
     }
     if (o.aplanar !== "formularios") {
       const count = flattenAnnotations(doc);
