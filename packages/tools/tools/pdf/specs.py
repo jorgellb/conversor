@@ -115,7 +115,8 @@ class MetadatosOptions(BaseModel):
 
 
 class RasterizarOptions(BaseModel):
-    dpi: int = opt(144, "Resolución (ppp; más de 300, con el pase de 24 h)", "Resolution (dpi; over 300 with the 24-hour pass)", ge=10, le=600)
+    dpi: int | None = opt(None, "Resolución (ppp; vacío: 144, o 300 en blanco y negro; más de 300, con el pase de 24 h)",
+                          "Resolution (dpi; empty: 144, or 300 in black and white; over 300 with the 24-hour pass)", ge=10, le=600)
     calidad: int = opt(75, "Calidad (%)", "Quality (%)", ge=1, le=100)
     color: Literal["sin_cambios", "gris", "bn"] = opt(
         "sin_cambios", "Color", "Colour",
@@ -182,7 +183,8 @@ class PdfATiffOptions(BaseModel):
         labels={"g4": ("CCITT G4", "CCITT G4"), "g3_1d": ("CCITT G3 1D", "CCITT G3 1D"),
                 "g3_1d_eol": ("CCITT G3 1D con EOL alineado", "CCITT G3 1D with aligned EOL"), "g3_2d": ("CCITT G3 2D", "CCITT G3 2D"),
                 "lzw": ("LZW", "LZW"), "packbits": ("PackBits", "PackBits")})
-    dpi: int = opt(144, "Resolución (ppp)", "Resolution (dpi)", ge=72, le=600)
+    dpi: int | None = opt(None, "Resolución (ppp; vacío: 300 en blanco y negro y 144 en lo demás)",
+                          "Resolution (dpi; empty: 300 in black and white, 144 otherwise)", ge=72, le=600)
     multipagina: bool = opt(True, "TIFF multipágina", "Multi-page TIFF")
     paginas: str = opt("todas", "Páginas", "Pages")
     salida: Literal["una_por_pagina", "una_sola"] = opt(
@@ -286,7 +288,8 @@ SPECS: list[ToolSpec] = [
              "Remove author, dates, software and XMP; it shows you first what will be deleted.", related=("metadatos-pdf", "redactar-pdf")),
     pdf_tool("rasterizar-pdf", "rasterize-pdf", "Rasterizar PDF", "Rasterise PDF", RasterizarOptions, "tools.pdf.mantenimiento:run_rasterize",
              "Convierte cada página en imagen dentro del PDF, en color, gris o blanco y negro.",
-             "Turn every page into an image inside the PDF, in colour, grey or black and white.", related=("aplanar-pdf", "comprimir-pdf")),
+             "Turn every page into an image inside the PDF, in colour, grey or black and white.", related=("aplanar-pdf", "comprimir-pdf"),
+             time_limit=LONG_DOCUMENT),
     pdf_tool("preferencias-visor-pdf", "pdf-viewer-preferences", "Preferencias de visualización del PDF", "PDF viewer preferences",
              PreferenciasVisorOptions, "tools.pdf.documento:run_viewer",
              "Elige cómo se abre el PDF: diseño, panel, página y zoom iniciales y opciones de impresión.",
@@ -294,7 +297,7 @@ SPECS: list[ToolSpec] = [
     pdf_tool("pdf-a-tiff", "pdf-to-tiff", "PDF a TIFF", "PDF to TIFF", PdfATiffOptions, "tools.pdf.desde_pdf:run_tiff",
              "Convierte el PDF en TIFF multipágina, en color, CMYK, gris o blanco y negro con G4.",
              "Turn a PDF into a multi-page TIFF, in colour, CMYK, grey or black and white with G4.",
-             outputs=("tiff", "zip"), related=("tiff-a-pdf", "pdf-a-imagenes")),
+             outputs=("tiff", "zip"), related=("tiff-a-pdf", "pdf-a-imagenes"), time_limit=LONG_DOCUMENT),
     pdf_tool("pdf-a-svg", "pdf-to-svg", "PDF a SVG", "PDF to SVG", PdfASvgOptions, "tools.pdf.desde_pdf:run_svg",
              "Convierte cada página del PDF en un SVG vectorial.", "Turn each PDF page into a vector SVG.",
              outputs=("svg", "zip"), related=("svg-a-pdf", "pdf-a-imagenes")),

@@ -20,6 +20,15 @@ export function checkPixels(width: number, height: number, max = MAX_PIXELS): vo
   if (width * height > max) throw new ToolError("LIMIT_EXCEEDED", `image_pixels:${megapixels(width, height, max)}`);
 }
 
+/** Lo que mide como mucho un lado en WEBP. */
+export const WEBP_SIDE = 16_383;
+
+/** `webp_side:20000>16383`. Sin mirarlo, el lienzo de Chrome recorta la imagen al máximo sin avisar (D-440). */
+export function checkWebpSide(width: number, height: number): void {
+  const side = Math.max(width, height);
+  if (side > WEBP_SIDE) throw new ToolError("LIMIT_EXCEEDED", `webp_side:${side}>${WEBP_SIDE}`);
+}
+
 export function rgba(width: number, height: number, data?: ArrayLike<number> | ArrayBufferLike): Rgba {
   const out =
     data === undefined

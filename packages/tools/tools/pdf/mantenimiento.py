@@ -14,6 +14,7 @@ from pikepdf import Name
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
 from tools.pdf import muestras, raster
+from tools.pdf.blanco_y_negro import page_bits
 from tools.pdf.common import open_pdf, with_batch_zip
 
 # --- reparar-pdf -------------------------------------------------------------------------------------------------
@@ -234,7 +235,8 @@ def run_extract_images(ctx: ToolContext) -> list[dict]:
 
 def run_rasterize(ctx: ToolContext) -> list[dict]:
     o = ctx.options
-    if o.dpi > 300 and ctx.plan.id != "pro":
+    dpi = o.dpi or (300 if o.color == "bn" else 144)  # sin grises, a 144 no se distinguen las letras pequeñas (D-438)
+    if dpi > 300 and ctx.plan.id != "pro":
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, "dpi_plan")
     outputs = []
     for n, inp in enumerate(ctx.inputs):
@@ -248,10 +250,11 @@ def run_rasterize(ctx: ToolContext) -> list[dict]:
             sizes = [raster.page_size(doc, i) for i in range(len(doc))]
             for i in range(len(doc)):
                 ctx.report((n + i / max(1, len(doc))) / len(ctx.inputs), None)
-                img = raster.render(doc, i, o.dpi, ctx.settings.RENDER_MAX_PIXELS, fit=True)
+                img = raster.render(doc, i, dpi, ctx.settings.RENDER_MAX_PIXELS, fit=True)
                 buf = io.BytesIO()
                 if o.color == "bn":
-                    img.convert("L").convert("1").save(buf, format="PNG", optimize=True)
+                    # En G4, que img2pdf mete en el PDF tal cual: ocupa bastante menos que en PNG.
+                    page_bits(img, img.width / sizes[i][0] * 72).save(buf, format="TIFF", compression="group4", tiffinfo={278: img.height})
                 else:
                     img.convert("L" if o.color == "gris" else "RGB").save(buf, format="JPEG", quality=o.calidad)
                 images.append(buf.getvalue())

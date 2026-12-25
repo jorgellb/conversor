@@ -180,6 +180,18 @@ describe("MozJPEG y oxipng en las herramientas de imagen (D-150)", () => {
     expect(log.via?.at(-1)).toBe("lienzo");
   });
 
+  it("una captura más larga de lo que admite WEBP se dice, y no sale cortada (D-440)", async () => {
+    const files = [{ name: "captura.png", bytes: await png(photo(8, 16_400)) }];
+    const side = { code: "LIMIT_EXCEEDED", message: "webp_side:16400>16383" };
+    const small = { calidad: 80, formato: "webp", ancho_maximo: null, quitar_metadatos: true };
+    await expect(runClientTool("comprimir-imagen", files, small as never, env())).rejects.toMatchObject(side);
+    await expect(
+      runClientTool("png-a-webp", files, { calidad: 80, sin_perdida: false } as never, env()),
+    ).rejects.toMatchObject(side);
+    const same = await runClientTool("comprimir-imagen", files, { ...small, formato: "mismo" } as never, env());
+    expect(same.outputs[0].name).toMatch(/\.png$/);
+  });
+
   it("baja el nivel de oxipng con imágenes grandes para no bloquear el navegador", () => {
     expect(oxipngLevel(2000, 1500)).toBe(2);
     expect(oxipngLevel(4000, 3000)).toBe(1);

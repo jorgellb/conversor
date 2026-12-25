@@ -19,7 +19,7 @@ def run(ctx: ToolContext) -> list[dict]:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "formato")
     spec = load_registry().require(slug)
     accepted = spec.options.model_fields
-    chosen = {k: v for k, v in values.items() if k in accepted}
+    chosen = {k: v for k, v in values.items() if k in accepted and v is not None}  # vacío: lo de serie de ese formato (D-439)
     try:
         options = spec.options.model_validate(chosen)
     except ValidationError as exc:

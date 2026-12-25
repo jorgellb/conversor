@@ -1,7 +1,7 @@
 import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
-import { runClientTool, renderScale, stack, toGray, type PdfRenderer, type Raster } from "../src/index";
+import { runClientTool, renderScale, stack, type PdfRenderer, type Raster } from "../src/index";
 
 /** Renderizador falso: cada página es un rectángulo de color de (100 + i) × 50 puntos. */
 function fakeRenderer(pages = 3): PdfRenderer {
@@ -107,7 +107,6 @@ describe("pdf-a-jpg / pdf-a-png", () => {
     expect(595 * s * 842 * s).toBeLessThanOrEqual(1_000_001);
     const tile = { width: 10, height: 10, data: new Uint8ClampedArray(400).map((_, i) => (i % 4 === 3 ? 255 : 0)) };
     expect(() => stack([tile, tile], 150)).toThrow();
-    expect(toGray(tile, 128).data[0]).toBe(0);
   });
 
   it("una página muy alargada cabe en el lado que admite WebP", () => {

@@ -318,7 +318,7 @@ describe("PDFium: nombre en el error y PDF sin páginas", () => {
           { renderer, encoder },
         ),
       ),
-    ).toMatchObject({ code: "LIMIT_EXCEEDED", detail: expect.stringMatching(/^stack_pixels:\d+>50$/) });
+    ).toMatchObject({ code: "LIMIT_EXCEEDED", detail: "stack_side:625200>32767" });
     expect(closed).toEqual(["cerrado"]);
   });
 });

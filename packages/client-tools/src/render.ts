@@ -1,4 +1,5 @@
 // pdf-a-jpg, pdf-a-png y pdf-a-imagenes en el navegador (A.9): PDFium renderiza y aquí se decide el resto.
+import { encodeBits, pageBits, type Plane } from "./blancoynegro";
 import {
   MIME,
   ToolError,
@@ -12,12 +13,13 @@ import {
 } from "./common";
 import { setJpegDpi, setPngDpi } from "./dpi";
 import { parsePageRanges } from "./ranges";
-import { megapixels } from "./rasters";
+import { WEBP_SIDE, megapixels } from "./rasters";
 
 export interface PdfAImagenesOptions {
   formato: "jpg" | "png" | "webp";
   color: "color" | "gris" | "bn";
-  dpi: number;
+  /** Vacío: 300 en blanco y negro (o 144 si «una sola imagen» no cabe) y 144 en lo demás. */
+  dpi: number | null;
   calidad: number;
   paginas: string;
   salida: "una_por_pagina" | "una_sola";
@@ -79,7 +81,9 @@ export async function openPdfFile<D extends RenderDoc>(
 }
 
 /** El lado que admiten WebP y el lienzo de Safari; solo llegan a él las páginas muy alargadas (un tique, una pancarta). */
-const MAX_SIDE = 16_383;
+const MAX_SIDE = WEBP_SIDE;
+/** El lado de «una sola imagen» en JPG y PNG que escriben los tres motores con su lienzo; el servidor llega a más. */
+const CANVAS_SIDE = 32_767;
 
 /** Escala para los DPI pedidos sin pasar del límite de píxeles por página (12.3) ni del lado máximo. */
 export function renderScale(size: { width: number; height: number }, dpi: number, maxPixels: number): number {
@@ -93,7 +97,7 @@ export function renderScale(size: { width: number; height: number }, dpi: number
 const withDpi = (bytes: Uint8Array, format: string, dpi: number): Uint8Array =>
   format === "jpg" ? setJpegDpi(bytes, dpi) : format === "png" ? setPngDpi(bytes, dpi) : bytes;
 
-export function toGray(img: Raster, threshold?: number): Raster {
+export function toGray(img: Raster): Raster {
   const out = new Uint8ClampedArray(img.data.length);
   for (let i = 0; i < img.data.length; i += 4) {
     // Luma BT.601 sobre fondo blanco para los píxeles transparentes.
@@ -101,13 +105,15 @@ export function toGray(img: Raster, threshold?: number): Raster {
     const r = img.data[i] * a + 255 * (1 - a);
     const g = img.data[i + 1] * a + 255 * (1 - a);
     const b = img.data[i + 2] * a + 255 * (1 - a);
-    let y = 0.299 * r + 0.587 * g + 0.114 * b;
-    if (threshold !== undefined) y = y >= threshold ? 255 : 0;
-    out[i] = out[i + 1] = out[i + 2] = y;
+    out[i] = out[i + 1] = out[i + 2] = 0.299 * r + 0.587 * g + 0.114 * b;
     out[i + 3] = 255;
   }
   return { width: img.width, height: img.height, data: out };
 }
+
+/** Lo que mide como mucho de alto «una sola imagen»: en blanco y negro el PNG no pasa por el lienzo. */
+const stackSide = (o: Pick<PdfAImagenesOptions, "color" | "formato">): number =>
+  o.color === "bn" ? Infinity : o.formato === "webp" ? WEBP_SIDE : CANVAS_SIDE;
 
 /** «Una sola imagen» de `width` × `height` que no cabe: `stack_pixels:900>50` (megapíxeles y máximo). */
 function checkStack(width: number, height: number, maxPixels: number): void {
@@ -115,21 +121,23 @@ function checkStack(width: number, height: number, maxPixels: number): void {
     throw new ToolError("LIMIT_EXCEEDED", `stack_pixels:${megapixels(width, height, maxPixels)}`);
 }
 
-/** Une varias páginas en vertical, centradas y con fondo blanco («una sola imagen»). */
-export function stack(images: Raster[], maxPixels: number): Raster {
+/** Une varias páginas en vertical, centradas y con fondo blanco («una sola imagen»). Vale para las de un byte por punto. */
+export function stack<T extends Raster | Plane>(images: T[], maxPixels: number): T {
   const width = Math.max(...images.map((i) => i.width));
   const height = images.reduce((n, i) => n + i.height, 0);
   checkStack(width, height, maxPixels);
-  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  const size = images[0].data instanceof Uint8ClampedArray ? 4 : 1;
+  const data = size === 4 ? new Uint8ClampedArray(width * height * 4) : new Uint8Array(width * height);
+  data.fill(255);
   let top = 0;
   for (const img of images) {
     const left = Math.floor((width - img.width) / 2);
-    for (let row = 0; row < img.height; row += 1) {
-      data.set(img.data.subarray(row * img.width * 4, (row + 1) * img.width * 4), ((top + row) * width + left) * 4);
-    }
+    const line = img.width * size;
+    for (let row = 0; row < img.height; row += 1)
+      data.set(img.data.subarray(row * line, (row + 1) * line), ((top + row) * width + left) * size);
     top += img.height;
   }
-  return { width, height, data };
+  return { width, height, data } as T;
 }
 
 export async function pdfAImagenes(
@@ -142,33 +150,45 @@ export async function pdfAImagenes(
   passwords: Record<string, string> = {},
 ): Promise<ToolResult> {
   const format = o.color === "bn" ? "png" : o.formato;
+  const dpis = o.dpi ? [o.dpi] : o.color === "bn" ? [300, 144] : [144];
+  const save = async (img: Raster | Plane, dpi: number) =>
+    withDpi(
+      img.data instanceof Uint8ClampedArray ? await encode(img as Raster, format, o.calidad) : encodeBits(img as Plane),
+      format,
+      dpi,
+    );
   const images: OutFile[] = [];
   const many = files.length > 1;
   for (const [fileIndex, file] of files.entries()) {
     const doc = await openPdfFile(renderer, file, passwords[file.name]);
     try {
       const indices = parsePageRanges(o.paginas, doc.pageCount);
+      let [wanted] = dpis;
       if (o.salida === "una_sola") {
         // Antes de renderizar: con 600 páginas se guardaban todas en memoria (unos 2 GB) para rechazarlas al final.
-        const sizes = indices.map((i) => {
-          const size = doc.pageSize(i);
-          const scale = renderScale(size, o.dpi, maxPixels);
-          return { width: Math.round(size.width * scale), height: Math.round(size.height * scale) };
-        });
-        checkStack(
-          Math.max(...sizes.map((s) => s.width)),
-          sizes.reduce((n, s) => n + s.height, 0),
-          maxPixels,
-        );
+        const sheet = (dpi: number) => {
+          let [width, height] = [0, 0];
+          for (const i of indices) {
+            const size = doc.pageSize(i);
+            const scale = renderScale(size, dpi, maxPixels);
+            width = Math.max(width, Math.round(size.width * scale));
+            height += Math.round(size.height * scale);
+          }
+          return { width, height };
+        };
+        wanted = dpis.find((dpi) => sheet(dpi).width * sheet(dpi).height <= maxPixels) ?? dpis[dpis.length - 1];
+        const { width, height } = sheet(wanted);
+        // En WEBP, Chrome recortaba la tira a este lado sin avisar: faltaban las últimas páginas (D-440).
+        if (height > stackSide(o)) throw new ToolError("LIMIT_EXCEEDED", `stack_side:${height}>${stackSide(o)}`);
+        checkStack(width, height, maxPixels);
       }
-      const rendered: Raster[] = [];
-      let dpi: number = o.dpi;
+      const rendered: (Raster | Plane)[] = [];
+      let dpi = wanted;
       for (const [n, i] of indices.entries()) {
-        const scale = renderScale(doc.pageSize(i), o.dpi, maxPixels);
+        const scale = renderScale(doc.pageSize(i), wanted, maxPixels);
         dpi = scale * 72;
-        let img = await doc.render(i, scale);
-        if (o.color === "gris") img = toGray(img);
-        if (o.color === "bn") img = toGray(img, 128);
+        const page = await doc.render(i, scale);
+        const img = o.color === "gris" ? toGray(page) : o.color === "bn" ? pageBits(page, dpi) : page;
         if (o.salida === "una_sola") {
           rendered.push(img);
         } else {
@@ -176,7 +196,7 @@ export async function pdfAImagenes(
           const path = many && o.organizacion === "carpeta_por_archivo" ? `${stem(file.name)}/${name}` : name;
           images.push({
             name: path,
-            bytes: withDpi(await encode(img, format, o.calidad), format, dpi),
+            bytes: await save(img, dpi),
             mime: MIME[format],
           });
         }
@@ -184,8 +204,7 @@ export async function pdfAImagenes(
       }
       if (o.salida === "una_sola") {
         const name = `${stem(file.name)}.${format}`;
-        const sheet = await encode(stack(rendered, maxPixels), format, o.calidad);
-        images.push({ name, bytes: withDpi(sheet, format, dpi), mime: MIME[format] });
+        images.push({ name, bytes: await save(stack(rendered, maxPixels), dpi), mime: MIME[format] });
       }
     } finally {
       doc.close();

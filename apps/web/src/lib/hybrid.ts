@@ -36,6 +36,9 @@ export function runsInBrowser(
  */
 export const SERVER_PIXELS = { image_pixels: 100_000_000, stack_pixels: 100_000_000 } as const;
 
+/** Lo que mide de alto como mucho «una sola imagen» en el servidor en JPG; el PNG llega a más y WEBP se queda en 16.383. */
+const SERVER_SIDE = 65_500;
+
 const PIXELS_RE = /^(image_pixels|stack_pixels):(\d+)>\d+$/;
 
 /**
@@ -49,6 +52,8 @@ export function serverCanTake(spec: Pick<ClientSpec, "where">, code: string, det
   if (code === "INTERNAL") return detail === "worker";
   if (code !== "LIMIT_EXCEEDED") return false;
   if (detail === "browser_memory") return true;
+  const side = /^stack_side:(\d+)>(\d+)$/.exec(detail);
+  if (side) return Number(side[2]) > 16_383 && Number(side[1]) <= SERVER_SIDE;
   const m = PIXELS_RE.exec(detail);
   // Los megapíxeles vienen redondeados hacia arriba: 100 MP justos caben; 100,4 MP ya son «101» y no.
   return Boolean(m && Number(m[2]) * 1_000_000 <= SERVER_PIXELS[m[1] as keyof typeof SERVER_PIXELS]);

@@ -519,6 +519,8 @@
       "split_all_blank": "All pages are blank: there is nothing left to split.",
       "split_no_bookmarks": "The PDF has no top-level bookmarks to split it by: choose another mode.",
       "stack_pixels": "The pages together add up to {need} megapixels and {max} are allowed: choose fewer pages, a lower DPI or one image per page.",
+      "stack_side": "The pages together are {need} pixels tall and {max} are allowed: choose fewer pages, a lower DPI, PNG or one image per page.",
+      "webp_side": "The image is {need} pixels on a side and WEBP allows {max}: choose another format or shrink it first with “Resize image”.",
       "tarjeta_muchos_destinatarios": "The list has more than 500 recipients, the maximum.",
       "tarjeta_sin_destinatarios": "The list has no recipients: it needs a header row and at least one person.",
       "watermark_image": "Add a PNG or JPG image for the watermark.",

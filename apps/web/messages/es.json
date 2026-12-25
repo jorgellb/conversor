@@ -519,6 +519,8 @@
       "split_all_blank": "Todas las páginas están en blanco: no queda nada que separar.",
       "split_no_bookmarks": "El PDF no tiene marcadores de primer nivel por los que dividirlo: elige otro modo.",
       "stack_pixels": "Las páginas juntas suman {need} megapíxeles y se admiten {max}: elige menos páginas, menos ppp o una imagen por página.",
+      "stack_side": "Las páginas juntas miden {need} píxeles de alto y se admiten {max}: elige menos páginas, menos ppp, PNG o una imagen por página.",
+      "webp_side": "La imagen mide {need} píxeles de lado y WEBP admite {max}: elige otro formato o redúcela antes con «Redimensionar imagen».",
       "tarjeta_muchos_destinatarios": "La lista tiene más de 500 destinatarios, el máximo.",
       "tarjeta_sin_destinatarios": "La lista no tiene destinatarios: hace falta una fila de títulos y al menos una persona.",
       "watermark_image": "Añade una imagen PNG o JPG para la marca de agua.",

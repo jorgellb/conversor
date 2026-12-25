@@ -15,7 +15,7 @@ import { cleanGif, readGif, rewriteGif } from "./gif";
 import { extractExif, insertExif, resetOrientation, stripJpegMetadata } from "./exif";
 
 import { removeMetadata } from "./metadata";
-import { MAX_PIXELS, flatten, type Rgba } from "./rasters";
+import { MAX_PIXELS, checkWebpSide, flatten, type Rgba } from "./rasters";
 import { imageSize, isAnimated, sniffImage } from "./sniff";
 import { encodeJpeg, encodePng, encodeWebp, type WasmLoader } from "./wasmcodecs";
 
@@ -86,6 +86,7 @@ export function wasmEncoding(codec: ImageCodec, load: WasmLoader, maxPixels = MA
   return {
     ...codec,
     async encode(img, target) {
+      if (target.format === "webp") checkWebpSide(target.width, target.height);
       if (target.width * target.height > maxPixels) return codec.encode(img, target);
       try {
         return await inWasm(img, target);

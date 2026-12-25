@@ -581,6 +581,11 @@ DETAILS: dict[str, dict[str, str]] = {
     # Gotenberg dice que el documento de Office tiene contraseña de apertura (D-351).
     "office_password": {"es": "El documento está protegido con contraseña: escríbela en «Contraseña» o guárdalo sin ella en Word, Excel o LibreOffice.",
                         "en": "The document is password-protected: enter it in “Password” or save it without one in Word, Excel or LibreOffice."},
+    # «Una sola imagen» con todas las páginas (pdf-a-tiff y pdf-a-imagenes): los mismos textos que en el navegador.
+    "stack_pixels": {"es": "Las páginas juntas suman {need} megapíxeles y se admiten {max}: elige menos páginas, menos ppp o una imagen por página.",
+                     "en": "The pages together add up to {need} megapixels and {max} are allowed: choose fewer pages, a lower DPI or one image per page."},
+    "stack_side": {"es": "Las páginas juntas miden {need} píxeles de alto y se admiten {max}: elige menos páginas, menos ppp, PNG o una imagen por página.",
+                   "en": "The pages together are {need} pixels tall and {max} are allowed: choose fewer pages, a lower DPI, PNG or one image per page."},
     "image_pixels": {"es": "La imagen tiene {need} megapíxeles y aquí se admiten {max}: redúcela antes con «Redimensionar imagen».",
                      "en": "The image has {need} megapixels and {max} are allowed here: shrink it first with “Resize image”."},
     "image_samples": {"es": "Esta imagen guarda el color de una forma que no sabemos leer: ábrela en tu programa y guárdala en RGB de 8 bits.",

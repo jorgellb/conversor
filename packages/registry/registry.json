@@ -6564,14 +6564,21 @@
             }
           },
           "dpi": {
-            "default": 144,
-            "maximum": 600,
-            "minimum": 72,
-            "title": "Resolución (ppp)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 600,
+                "minimum": 72,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Resolución (ppp; vacío: 300 en blanco y negro y 144 en lo demás)",
             "x-title": {
-              "en": "Resolution (dpi)",
-              "es": "Resolución (ppp)"
+              "en": "Resolution (dpi; empty: 300 in black and white, 144 otherwise)",
+              "es": "Resolución (ppp; vacío: 300 en blanco y negro y 144 en lo demás)"
             }
           },
           "paginas": {
@@ -6917,14 +6924,21 @@
             }
           },
           "dpi": {
-            "default": 144,
-            "maximum": 600,
-            "minimum": 72,
-            "title": "Resolución (ppp)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 600,
+                "minimum": 72,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Resolución (ppp; vacío: 300 en blanco y negro y 144 en lo demás)",
             "x-title": {
-              "en": "Resolution (dpi)",
-              "es": "Resolución (ppp)"
+              "en": "Resolution (dpi; empty: 300 in black and white, 144 otherwise)",
+              "es": "Resolución (ppp; vacío: 300 en blanco y negro y 144 en lo demás)"
             }
           },
           "calidad": {
@@ -12926,14 +12940,21 @@
       "options_schema": {
         "properties": {
           "dpi": {
-            "default": 144,
-            "maximum": 600,
-            "minimum": 10,
-            "title": "Resolución (ppp; más de 300, con el pase de 24 h)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 600,
+                "minimum": 10,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Resolución (ppp; vacío: 144, o 300 en blanco y negro; más de 300, con el pase de 24 h)",
             "x-title": {
-              "en": "Resolution (dpi; over 300 with the 24-hour pass)",
-              "es": "Resolución (ppp; más de 300, con el pase de 24 h)"
+              "en": "Resolution (dpi; empty: 144, or 300 in black and white; over 300 with the 24-hour pass)",
+              "es": "Resolución (ppp; vacío: 144, o 300 en blanco y negro; más de 300, con el pase de 24 h)"
             }
           },
           "calidad": {
@@ -13791,14 +13812,21 @@
             }
           },
           "dpi": {
-            "default": 144,
-            "maximum": 600,
-            "minimum": 72,
-            "title": "Resolución (ppp)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 600,
+                "minimum": 72,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Resolución (ppp; vacío: 300 en blanco y negro y 144 en lo demás)",
             "x-title": {
-              "en": "Resolution (dpi)",
-              "es": "Resolución (ppp)"
+              "en": "Resolution (dpi; empty: 300 in black and white, 144 otherwise)",
+              "es": "Resolución (ppp; vacío: 300 en blanco y negro y 144 en lo demás)"
             }
           },
           "multipagina": {
@@ -21932,11 +21960,18 @@
             }
           },
           "dpi": {
-            "default": 144,
-            "maximum": 600,
-            "minimum": 72,
-            "title": "Resolución (ppp)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 600,
+                "minimum": 72,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Resolución (ppp; vacío: 300 en blanco y negro y 144 en lo demás)",
             "x-show-if": {
               "formato": [
                 "jpg",
@@ -21946,8 +21981,8 @@
               ]
             },
             "x-title": {
-              "en": "Resolution (dpi)",
-              "es": "Resolución (ppp)"
+              "en": "Resolution (dpi; empty: 300 in black and white, 144 otherwise)",
+              "es": "Resolución (ppp; vacío: 300 en blanco y negro y 144 en lo demás)"
             }
           },
           "calidad": {

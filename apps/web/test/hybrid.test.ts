@@ -27,6 +27,12 @@ describe("qué rechazo del navegador puede hacer el servidor", () => {
     expect(serverCanTake(HYBRID, "LIMIT_EXCEEDED", "stack_pixels:101>50")).toBe(false);
   });
 
+  it("la tira que no cabe en el lienzo la hace el servidor, menos en WEBP, que no puede ser más alta", () => {
+    expect(serverCanTake(HYBRID, "LIMIT_EXCEEDED", "stack_side:40000>32767")).toBe(true);
+    expect(serverCanTake(HYBRID, "LIMIT_EXCEEDED", "stack_side:70000>32767")).toBe(false);
+    expect(serverCanTake(HYBRID, "LIMIT_EXCEEDED", "stack_side:17000>16383")).toBe(false);
+  });
+
   it("una imagen de más píxeles de los que abre el servidor no se sube para nada", () => {
     expect(serverCanTake(HYBRID, "LIMIT_EXCEEDED", "image_pixels:400>100")).toBe(false);
     expect(serverCanTake(HYBRID, "LIMIT_EXCEEDED", "image_pixels:90>50")).toBe(true);

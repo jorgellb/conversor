@@ -78,7 +78,7 @@ LIBROS_A_PDF = {"papel": E("A5", "A5", "A4", "Letter"), "margenes_mm": D(15), "t
 # A.9: imagen.
 DESDE_PDF_IMAGEN = {
     "formato": E(ANY, "jpg", "png", "webp"), "color": E("color", "color", "gris"),
-    "dpi": R(144, 72, 600), "calidad": D(85), "paginas": D("todas"),
+    "dpi": R(None, 72, 600), "calidad": D(85), "paginas": D("todas"),  # vacío: 300 en blanco y negro y 144 en lo demás (D-439)
     "salida": E("una_por_pagina", "una_por_pagina", "una_sola"),
     "organizacion": E("carpeta_por_archivo", "carpeta_por_archivo", "todas_juntas"),
 }
@@ -222,7 +222,7 @@ MINIMOS: dict[str, dict[str, Opt]] = {
     },
     "reparar-pdf": {},
     # Hasta 600 ppp en Pro (el límite del plan se aplica aparte, 9.3).
-    "rasterizar-pdf": {"dpi": R(144, 10, 600), "calidad": D(75), "color": E("sin_cambios", "sin_cambios", "gris", "bn")},
+    "rasterizar-pdf": {"dpi": R(None, 10, 600), "calidad": D(75), "color": E("sin_cambios", "sin_cambios", "gris", "bn")},
     "aplanar-pdf": {"aplanar": E("formularios", "formularios", "anotaciones", "ambos")},
     "pdf-a-pdfa": {"nivel": E("2b", "2b", "1b", "2u", "3b", "2a", "3a")},
     # --- A.6 Seguridad ---
@@ -299,7 +299,7 @@ MINIMOS: dict[str, dict[str, Opt]] = {
         "paginas": D("todas"), "modo": MODO_OFFICE, "ocr_si_no_hay_texto": D(True),
         "color": E("color", "color", "cmyk", "gris", "bn"),
         "compresion_bn": E("g4", "g4", "g3_1d", "g3_1d_eol", "g3_2d", "lzw", "packbits"),
-        "dpi": R(144, 72, 600), "calidad": D(85), "multipagina": D(True), "salida": E("una_por_pagina", "una_por_pagina", "una_sola"),
+        "dpi": R(None, 72, 600), "calidad": D(85), "multipagina": D(True), "salida": E("una_por_pagina", "una_por_pagina", "una_sola"),
         "hojas": E("una_por_tabla", "una_por_tabla", "todas_en_una"), "diseno": DISENO,
         "imagenes": E("incluidas", "incluidas", "sin"), "quitar_encabezados": D(True),
     },
@@ -316,12 +316,13 @@ MINIMOS: dict[str, dict[str, Opt]] = {
     "pdf-a-tiff": {
         "color": E("color", "color", "cmyk", "gris", "bn"),
         "compresion_bn": E("g4", "g4", "g3_1d", "g3_1d_eol", "g3_2d", "lzw", "packbits"),
-        "dpi": R(144, 72, 600), "multipagina": D(True), "salida": E("una_por_pagina", "una_por_pagina", "una_sola"),
+        "dpi": R(None, 72, 600), "multipagina": D(True), "salida": E("una_por_pagina", "una_por_pagina", "una_sola"),
         "paginas": D("todas"),
     },
     "pdf-a-imagenes": DESDE_PDF_IMAGEN,
     # El formato lo fija la herramienta y solo quedan los colores que admite (D-284).
-    **{slug: {k: v for k, v in {**DESDE_PDF_IMAGEN, "color": E("color", *colors)}.items() if k not in hidden}
+    **{slug: {k: v for k, v in {**DESDE_PDF_IMAGEN, "color": E("color", *colors),
+                           **({} if "bn" in colors else {"dpi": R(144, 72, 600)})}.items() if k not in hidden}
        for slug, colors, hidden in (("pdf-a-jpg", ("color", "gris", "cmyk"), ("formato",)), ("pdf-a-webp", ("color", "gris"), ("formato",)),
                                     ("pdf-a-png", ("color", "gris", "bn"), ("formato", "calidad")))},
     # --- A.10 Imágenes ---

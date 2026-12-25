@@ -10,7 +10,7 @@ from core.settings import get_settings
 
 # Segundos por página, medidos con escaneos A4 a 300 ppp y dos hilos; en Docling, con dos libros reales, uno con tablas.
 PACE = {
-    "comprimir-pdf": 0.10, "rasterizar-pdf": 0.07, "pdf-a-tiff": 0.10, "pdf-a-svg": 0.13, "validar-pdfa": 0.06,
+    "comprimir-pdf": 0.10, "rasterizar-pdf": 0.86, "pdf-a-tiff": 0.87, "pdf-a-svg": 0.13, "validar-pdfa": 0.06,
     "pdf-a-jpg": 0.08, "pdf-a-png": 0.51, "pdf-a-webp": 0.21, "pdf-a-imagenes": 0.51,
     "pdf-a-txt": 1.5, "pdf-a-pdfa": 1.7, "ocr-pdf": 2.9, "imagen-a-texto": 1.5,
     **dict.fromkeys(("pdf-a-word", "pdf-a-odt", "pdf-a-rtf", "pdf-a-excel", "pdf-a-ods", "pdf-a-ppt", "pdf-a-odp", "pdf-a-markdown",

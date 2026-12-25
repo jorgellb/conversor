@@ -3,7 +3,7 @@
 // origen (/codecs/) y las pruebas lo leen de node_modules. Se usan siempre las versiones de un solo hilo.
 import { simd } from "wasm-feature-detect";
 
-import { checkPixels, rgba, unpremultiply, type Rgba } from "./rasters";
+import { checkPixels, checkWebpSide, rgba, unpremultiply, type Rgba } from "./rasters";
 import { normalizeSvgRefs } from "./svgrefs";
 import { ToolError } from "./tool-error";
 
@@ -201,6 +201,7 @@ const WEBP_DEFAULTS = {
 };
 
 export async function encodeWebp(load: WasmLoader, img: Rgba, o: WebpOptions): Promise<Uint8Array> {
+  checkWebpSide(img.width, img.height);
   const withSimd = await simd();
   const mod = await emscripten<EncoderModule>(load, withSimd ? "webp_enc_simd" : "webp_enc", () =>
     withSimd ? import("@jsquash/webp/codec/enc/webp_enc_simd.js") : import("@jsquash/webp/codec/enc/webp_enc.js"),

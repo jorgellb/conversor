@@ -360,7 +360,8 @@ class PdfAImagenesOptions(BaseModel):
                                                      labels={"color": ("Color", "Color"), "gris": ("Gris", "Grayscale"),
                                                              "bn": ("Blanco y negro (PNG)", "Black and white (PNG)"),
                                                              "cmyk": ("CMYK con perfil ICC (JPG, en el servidor)", "CMYK with ICC profile (JPG, on the server)")})
-    dpi: int = opt(144, "Resolución (ppp)", "Resolution (dpi)", ge=72, le=600)
+    dpi: int | None = opt(None, "Resolución (ppp; vacío: 300 en blanco y negro y 144 en lo demás)",
+                          "Resolution (dpi; empty: 300 in black and white, 144 otherwise)", ge=72, le=600)
     calidad: int = opt(85, "Calidad (%)", "Quality (%)", ge=1, le=100, show_if={"formato": ("jpg", "webp")})
     paginas: str = opt("todas", "Páginas", "Pages")
     salida: Literal["una_por_pagina", "una_sola"] = opt("una_por_pagina", "Salida", "Output", advanced=True,
@@ -381,6 +382,9 @@ def _fixed_image(name: str, color, quality: bool) -> type[BaseModel]:
     fields = {}
     for key, info in PdfAImagenesOptions.model_fields.items():
         if key == "formato" or (key == "calidad" and not quality):
+            continue
+        if key == "dpi" and "bn" not in color:
+            fields[key] = (int, opt(144, "Resolución (ppp)", "Resolution (dpi)", ge=72, le=600))
             continue
         info, annotation = deepcopy(info), info.annotation
         extra = dict(info.json_schema_extra or {})
