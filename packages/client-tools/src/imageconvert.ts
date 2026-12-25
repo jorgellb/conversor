@@ -16,6 +16,7 @@ import { extractExif, insertExif, resetOrientation, stripJpegMetadata } from "./
 import type { Decoded, DrawTarget, Fit, ImageCodec } from "./imagetools";
 import type { PdfRenderer } from "./render";
 import { tiffPage, tiffPages } from "./tiff";
+import { isHeif } from "./heif";
 import { insertPngExif, insertWebpExif, removeMetadata, type MetadataMode, type MetadataReport } from "./metadata";
 import type { FontKind, FontLoader, FontStyle } from "./pdfutil";
 import { checkImagePixels } from "./inputs";
@@ -71,6 +72,7 @@ const TEXTS = {
       iptc: "IPTC",
       comments: "comentarios",
       trailer: "datos añadidos tras la imagen (vídeo de Motion Photo, profundidad o miniaturas)",
+      credentials: "credenciales de contenido (C2PA)",
       other: "otros bloques",
     },
     orientation: "Se conserva la orientación para que la foto no salga girada.",
@@ -98,6 +100,7 @@ const TEXTS = {
       iptc: "IPTC",
       comments: "comments",
       trailer: "data appended after the image (Motion Photo video, depth or thumbnails)",
+      credentials: "content credentials (C2PA)",
       other: "other blocks",
     },
     orientation: "The orientation is kept so the photo is not shown rotated.",
@@ -577,7 +580,7 @@ export interface QuitarMetadatosOptions {
 function describe(report: MetadataReport, mode: MetadataMode, env: ImageEnv): string {
   const t = texts(env);
   if (mode === "solo_gps") return report.gps ? t.gpsRemoved : t.noGps;
-  const parts = (["exif", "gps", "xmp", "iptc", "comments", "trailer", "other"] as const)
+  const parts = (["exif", "gps", "xmp", "iptc", "comments", "trailer", "credentials", "other"] as const)
     .filter((k) => report[k])
     .map((k) => t.parts[k]);
   if (!parts.length) return t.nothing;
@@ -591,14 +594,15 @@ export async function quitarMetadatosFoto(
 ): Promise<ToolResult> {
   const outputs: OutFile[] = [];
   for (const [i, file] of files.entries()) {
-    const kind = sniffed(file);
-    if (kind !== "jpg" && kind !== "png" && kind !== "webp") throw new ToolError("UNSUPPORTED_FORMAT", file.name);
+    const kind = isHeif(file.bytes) ?? sniffed(file);
+    if (kind !== "jpg" && kind !== "png" && kind !== "webp" && kind !== "avif" && kind !== "heic")
+      throw new ToolError("UNSUPPORTED_FORMAT", file.name);
     const { bytes, report } = removeMetadata(file.bytes, kind, o.que, o.conservar_orientacion !== false);
     const suffix = o.que === "solo_gps" ? "-sin-gps" : "-sin-metadatos";
     outputs.push({
       name: derivedName(file.name, suffix, kind),
       bytes,
-      mime: IMAGE_MIME[kind],
+      mime: kind === "heic" ? "image/heic" : IMAGE_MIME[kind],
       note: describe(report, o.que, env),
     });
     env.progress?.((i + 1) / files.length);

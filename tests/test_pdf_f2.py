@@ -225,6 +225,47 @@ def test_metadata_remove_everything(make_ctx, tmp_path, fixtures_dir):
         assert b"Secreto" not in Path(out["path"]).read_bytes()
 
 
+def test_remove_metadata_reaches_figures_pages_and_programs(make_ctx, fixtures_dir, tmp_path):
+    """D-430: el autor y el archivo de cada figura de LaTeX seguían dentro tras «limpiar» el PDF."""
+    src = tmp_path / "articulo.pdf"
+    with pikepdf.open(fixtures_dir / "texto.pdf") as pdf:
+        page = pdf.pages[0].obj
+        xmp = pdf.make_stream(b"<x:xmpmeta>SECRETO</x:xmpmeta>", Type=Name.Metadata, Subtype=Name.XML)
+        figure = pdf.make_stream(b"", Type=Name.XObject, Subtype=Name.Form, BBox=[0, 0, 1, 1])
+        figure["/PTEX.FileName"] = pikepdf.String("./SECRETO/figura.pdf")
+        figure["/PTEX.InfoDict"] = pikepdf.Dictionary(Author="SECRETO", Metadata=xmp)
+        page.Resources.XObject = pikepdf.Dictionary(Fig=figure)
+        page.Resources.Properties = pikepdf.Dictionary(MC0=pikepdf.Dictionary(Metadata=xmp))
+        page.LastModified = pikepdf.String("D:20200101SECRETO")
+        page.Thumb = pdf.make_stream(b"SECRETO", Width=1, Height=1)
+        page.PieceInfo = pikepdf.Dictionary(App=pikepdf.String("SECRETO"))
+        page.Annots = pikepdf.Array([
+            pikepdf.Dictionary(Type=Name.Annot, Subtype=Name.Text, Rect=[0, 0, 9, 9], T="Persona", Contents="texto de la nota", M="D:20200101"),
+            pikepdf.Dictionary(Type=Name.Annot, Subtype=Name.Widget, Rect=[0, 0, 9, 9], FT=Name.Tx, T="campo1", M="D:20200101")])
+        pdf.save(src, compress_streams=False)
+    with pikepdf.open(src) as pdf:
+        first_id = bytes(pdf.trailer.ID[0])
+    out = run("eliminar-metadatos-pdf", make_ctx("eliminar-metadatos-pdf", [src]))[0]
+    with pikepdf.open(out["path"]) as pdf:
+        page = pdf.pages[0].obj
+        assert b"SECRETO" not in pdf_bytes(pdf) and bytes(pdf.trailer.ID[0]) != first_id
+        assert "/Fig" in page.Resources.XObject and str(page.Annots[0].T) == "Persona"
+    assert all(t in out["note"] for t in ("XMP", "figura", "fechas de las páginas", "miniaturas", "programas")) and "comentarios" not in out["note"]
+    out = run("eliminar-metadatos-pdf", make_ctx("eliminar-metadatos-pdf", [src], {"comentarios": True}))[0]
+    with pikepdf.open(out["path"]) as pdf:
+        note, field = pdf.pages[0].obj.Annots
+        assert "/T" not in note and "/M" not in note and str(note.Contents) == "texto de la nota"
+        assert str(field.T) == "campo1" and "/M" not in field
+    assert "autor y fecha de los comentarios" in out["note"]
+
+
+def pdf_bytes(pdf) -> bytes:
+    """Todo el PDF en claro, sin comprimir nada."""
+    buf = io.BytesIO()
+    pdf.save(buf, compress_streams=False, stream_decode_level=pikepdf.StreamDecodeLevel.generalized, object_stream_mode=pikepdf.ObjectStreamMode.disable)
+    return buf.getvalue()
+
+
 def test_rasterize_gray_bw_and_pro_limit(make_ctx, fixtures_dir):
     src = fixtures_dir / "texto.pdf"
     out = run("rasterizar-pdf", make_ctx("rasterizar-pdf", [src], {"dpi": 72, "color": "gris"}))[0]

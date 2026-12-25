@@ -23,7 +23,7 @@ import pikepdf
 from pikepdf import Array, Dictionary, Name
 
 from core.errors import ErrorCode, ToolError
-from tools.base import ToolContext, derived_name, pixels_detail, reading_input, run_engine
+from tools.base import EngineMemory, ToolContext, derived_name, pixels_detail, reading_input, run_engine
 from tools.pdf import bitonal
 from tools.pdf.common import with_batch_zip
 
@@ -249,7 +249,7 @@ class Document:
         try:
             return self._run("djvused", "-u", str(self.path), "-e", script)
         except ToolError as exc:
-            if exc.code in (ErrorCode.CORRUPT_FILE, ErrorCode.ENGINE_FAILED):
+            if exc.code in (ErrorCode.CORRUPT_FILE, ErrorCode.ENGINE_FAILED) or isinstance(exc, EngineMemory):
                 return ""
             raise
 

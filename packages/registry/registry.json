@@ -9022,12 +9022,16 @@
       "inputs": [
         "jpg",
         "png",
-        "webp"
+        "webp",
+        "heic",
+        "avif"
       ],
       "outputs": [
         "jpg",
         "png",
         "webp",
+        "heic",
+        "avif",
         "zip"
       ],
       "phase": "F5",
@@ -12352,7 +12356,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "Herramientas sin opciones (reparar-pdf y eliminar-metadatos-pdf).",
+        "description": "Herramientas sin opciones (reparar-pdf).",
         "properties": {},
         "title": "SinOpciones",
         "type": "object"
@@ -12817,9 +12821,18 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "Herramientas sin opciones (reparar-pdf y eliminar-metadatos-pdf).",
-        "properties": {},
-        "title": "SinOpciones",
+        "properties": {
+          "comentarios": {
+            "default": false,
+            "title": "Quitar también quién escribió cada comentario y cuándo",
+            "type": "boolean",
+            "x-title": {
+              "en": "Also remove who wrote each comment and when",
+              "es": "Quitar también quién escribió cada comentario y cuándo"
+            }
+          }
+        },
+        "title": "EliminarMetadatosOptions",
         "type": "object"
       }
     },

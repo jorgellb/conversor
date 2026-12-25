@@ -62,7 +62,11 @@ DATE_PATTERN = r"^$|^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$"
 
 
 class SinOpciones(BaseModel):
-    """Herramientas sin opciones (reparar-pdf y eliminar-metadatos-pdf)."""
+    """Herramientas sin opciones (reparar-pdf)."""
+
+
+class EliminarMetadatosOptions(BaseModel):
+    comentarios: bool = opt(False, "Quitar también quién escribió cada comentario y cuándo", "Also remove who wrote each comment and when")
 
 
 class WebOptions(BaseModel):
@@ -277,7 +281,7 @@ SPECS: list[ToolSpec] = [
     pdf_tool("metadatos-pdf", "pdf-metadata", "Editar metadatos de un PDF", "Edit PDF metadata", MetadatosOptions,
              "tools.pdf.documento:run_edit", "Cambia título, autor, asunto, palabras clave y fechas; se sincroniza con XMP.",
              "Change title, author, subject, keywords and dates; kept in sync with XMP.", related=("eliminar-metadatos-pdf",)),
-    pdf_tool("eliminar-metadatos-pdf", "remove-pdf-metadata", "Eliminar metadatos de un PDF", "Remove PDF metadata", SinOpciones,
+    pdf_tool("eliminar-metadatos-pdf", "remove-pdf-metadata", "Eliminar metadatos de un PDF", "Remove PDF metadata", EliminarMetadatosOptions,
              "tools.pdf.documento:run_remove", "Quita autor, fechas, programa y XMP; antes te enseña lo que va a borrar.",
              "Remove author, dates, software and XMP; it shows you first what will be deleted.", related=("metadatos-pdf", "redactar-pdf")),
     pdf_tool("rasterizar-pdf", "rasterize-pdf", "Rasterizar PDF", "Rasterise PDF", RasterizarOptions, "tools.pdf.mantenimiento:run_rasterize",

@@ -989,7 +989,7 @@ SPECS: list[ToolSpec] = [
           "Create your website's favicon: ICO, Apple and Android icons, manifest and the HTML code to paste.",
           max_files=1, related=("png-a-ico", "svg-a-png")),
     image("quitar-metadatos-foto", "remove-photo-metadata", "Quitar metadatos de fotos", "Remove photo metadata", QuitarMetadatosOptions,
-          ("jpg", "png", "webp"), ("jpg", "png", "webp", "zip"),
+          ("jpg", "png", "webp", "heic", "avif"), ("jpg", "png", "webp", "heic", "avif", "zip"),
           "Borra la ubicación GPS y los datos EXIF de tus fotos antes de compartirlas, sin perder calidad.",
           "Remove the GPS location and EXIF data from your photos before sharing them, without losing quality.",
           related=("comprimir-imagen", "eliminar-metadatos-pdf")),

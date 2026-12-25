@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -118,6 +119,58 @@ def test_the_password_travels_with_the_retry(running, sent):
     assert sent[0][1] == [job, 2, "sobre-cifrado"]
     job, _ = running(**options)
     assert maintenance.job_died(job, 1, "lost") == "fallido"  # sin el sobre no se puede repetir
+
+
+@pytest.mark.parametrize("said", [
+    "terminate called after throwing an instance of 'St9bad_alloc'",  # LibreOffice, Tesseract
+    "Error code: 1 (OUT_OF_MEMORY: Out of memory allocating objects)",  # cwebp
+    "Terminating thread with return code -12 (Cannot allocate memory)",  # FFmpeg
+    "os::commit_memory failed; error='Not enough space' (errno=12)", "java.lang.OutOfMemoryError: Java heap space",  # veraPDF
+    "MemoryError"])  # Calibre y los procesos de Python aparte
+def test_an_engine_at_its_own_cap_is_not_a_damaged_file(tmp_path, said):
+    from tools.base import EngineMemory, reading_input, run_engine
+
+    (tmp_path / "dice.txt").write_text(f"Leyendo…\n{said}\n", encoding="utf-8")
+    with pytest.raises(EngineMemory) as err, reading_input(1):  # el código 1 de estos motores suele ser un archivo dañado
+        run_engine(["sh", "-c", "cat dice.txt >&2; exit 1"], cwd=tmp_path, timeout=10)
+    assert (err.value.code, err.value.detail) == (ErrorCode.LIMIT_EXCEEDED, "memory")
+    run_engine(["sh", "-c", "cat dice.txt >&2"], cwd=tmp_path, timeout=10)  # si ha terminado bien, da igual lo que diga
+
+
+@pytest.mark.parametrize("said", ["moov atom not found", "No space left on device", "Too many open files", "memory.docx: not found"])
+def test_other_failures_are_not_blamed_on_memory(tmp_path, said):
+    from tools.base import EngineMemory, run_engine
+
+    (tmp_path / "dice.txt").write_text(said, encoding="utf-8")
+    with pytest.raises(ToolError) as err:
+        run_engine(["sh", "-c", "cat dice.txt >&2; exit 1"], cwd=tmp_path, timeout=10)
+    assert err.value.code == ErrorCode.ENGINE_FAILED and not isinstance(err.value, EngineMemory)
+
+
+@pytest.mark.parametrize("engine, args, cap", [("tesseract", ["grande.png", "stdout"], 400), ("cwebp", ["grande.png", "-o", "x.webp"], 700)])
+def test_a_real_engine_at_its_cap(tmp_path, engine, args, cap):
+    from PIL import Image
+
+    from tools.base import SAFE_PATH, EngineMemory, run_engine
+
+    if not shutil.which(engine, path=SAFE_PATH):
+        pytest.skip(f"{engine} no instalado")
+    Image.effect_noise((8000, 8000), 60).save(tmp_path / "grande.png", compress_level=1)
+    with pytest.raises(EngineMemory):
+        run_engine([engine, *args], cwd=tmp_path, timeout=120, mem_mb=cap)
+
+
+def test_a_job_at_the_cap_of_its_engine_is_not_repeated(queued, user_token, monkeypatch):  # noqa: F811
+    from tools import tasks
+    from tools.base import EngineMemory
+
+    def tool(_ctx):
+        raise EngineMemory
+
+    monkeypatch.setattr(tasks, "load_impl", lambda spec: tool)
+    job, _ = queued(user_token())
+    assert tasks.execute(job, 1) == "LIMIT_EXCEEDED"
+    assert (_row(job).status, _row(job).error_code, _row(job).message) == ("failed", "LIMIT_EXCEEDED", "memory")
 
 
 def test_python_out_of_memory_is_explained_too(queued, user_token, monkeypatch):  # noqa: F811

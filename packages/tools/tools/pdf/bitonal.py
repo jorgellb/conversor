@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 from core.errors import ErrorCode, ToolError
-from tools.base import SAFE_PATH, run_engine
+from tools.base import SAFE_PATH, EngineMemory, run_engine
 
 MAX_OUTPUT = 256 * 1024 * 1024
 
@@ -25,7 +25,7 @@ def jbig2(bits: Image.Image, work: Path) -> bytes | None:
     try:
         return run_engine(["jbig2", "-p", str(source)], cwd=work, timeout=120, mem_mb=1024, max_stdout=MAX_OUTPUT).stdout or None
     except ToolError as exc:
-        if exc.code != ErrorCode.ENGINE_FAILED:
+        if exc.code != ErrorCode.ENGINE_FAILED and not isinstance(exc, EngineMemory):
             raise
         return None
     finally:

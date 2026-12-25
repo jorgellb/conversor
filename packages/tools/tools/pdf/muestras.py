@@ -152,6 +152,44 @@ def _image_end(data: bytes, at: int) -> int:
     return len(data)
 
 
+def strip_jp2(data: bytes) -> bytes | None:
+    """El JPEG 2000 sin sus cajas de datos (XMP, EXIF, GPS), con la imagen intacta. None si no llevaba."""
+    out, at, cut = [], 0, False
+    while at + 8 <= len(data):
+        size, kind = int.from_bytes(data[at:at + 4], "big"), data[at + 4:at + 8]
+        if size == 1:
+            size = int.from_bytes(data[at + 8:at + 16], "big")
+        end = at + size if size else len(data)
+        if end > len(data) or end < at + 8 or kind == b"ftbl":  # con `ftbl` la imagen está por posiciones: no se mueve nada
+            return None
+        if kind in (b"xml ", b"uuid", b"uinf", b"jp2i", b"asoc"):
+            cut = True
+        else:
+            out.append(data[at:end])
+        at = end
+    return b"".join(out) if cut else None
+
+
+def clean_photo(pdf: pikepdf.Pdf, xobj: pikepdf.Stream) -> bool:
+    """Quita de una foto JPEG o JPEG 2000 lo que guardó la cámara o el programa, sin recomprimirla. Dice si llevaba algo."""
+    filters = filters_of(xobj)
+    if not filters or filters[-1] not in ("/DCTDecode", "/JPXDecode") or str(xobj.get("/Type")) == "/Metadata":
+        return False
+    data, parms = xobj.read_raw_bytes(), xobj.get("/DecodeParms")
+    if len(filters) > 1:  # la foto, comprimida otra vez encima (Flate, ASCII85)
+        parms = list(parms) if isinstance(parms, pikepdf.Array) and len(parms) == len(filters) else [None] * len(filters)
+        outer = pikepdf.Stream(pdf, data)
+        outer.Filter, outer.DecodeParms = pikepdf.Array([Name(f) for f in filters[:-1]]), pikepdf.Array(parms[:-1])
+        try:
+            data, parms = outer.read_bytes(), parms[-1]
+        except pikepdf.PdfError:  # dañada: se queda como está
+            return False
+    clean = strip_jpeg(data) if filters[-1] == "/DCTDecode" else strip_jp2(data)
+    if clean:
+        xobj.write(clean, filter=Name(filters[-1]), decode_parms=parms)
+    return bool(clean)
+
+
 def strip_jpeg(data: bytes) -> bytes | None:
     """El JPEG sin EXIF, XMP, IPTC, comentarios (cámara, fecha, GPS) ni nada tras la imagen, que queda intacta. None si no llevaba."""
     if data[:2] != b"\xff\xd8":

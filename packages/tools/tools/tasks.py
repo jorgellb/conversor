@@ -30,7 +30,7 @@ from core.secretbox import open_sealed
 from core.settings import get_settings
 from core.storage import Store
 from core.valkey import get_valkey
-from tools.base import Handoff, InputFile, ToolContext, describe_output, is_damaged_input, temporary_files_by
+from tools.base import EngineMemory, Handoff, InputFile, ToolContext, describe_output, is_damaged_input, temporary_files_by
 from tools.entradas import check_inputs, named_damage
 
 log = logging.getLogger("worker")
@@ -194,7 +194,7 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
     except ToolError as exc:
         full = exc.code in (ErrorCode.CORRUPT_FILE, ErrorCode.ENGINE_FAILED, ErrorCode.INTERNAL) and _disk_full(exc, store.root, job_id)
         code = ErrorCode.DISK_FULL if full else exc.code
-        no_memory = exc.code == ErrorCode.LIMIT_EXCEEDED and exc.detail == "memory"
+        no_memory = exc.code == ErrorCode.LIMIT_EXCEEDED and exc.detail == "memory" and not isinstance(exc, EngineMemory)
         if (exc.transient or full) and attempt < MAX_ATTEMPTS or no_memory and attempt < MEMORY_ATTEMPTS:
             result = again()
         else:

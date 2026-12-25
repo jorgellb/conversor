@@ -1175,7 +1175,7 @@
     "unreadable": "The metadata of this PDF could not be read in the browser.",
     "prefilled": "The form shows the metadata of {name}; anything you leave empty is not changed.",
     "willRemove": "This will be removed:",
-    "nothing": "This PDF has no metadata to remove.",
+    "nothing": "It has no title, author or dates; its photos and figures will be checked too.",
     "xmp": "XMP metadata",
     "title": "Title",
     "author": "Author",

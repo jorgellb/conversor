@@ -184,6 +184,33 @@ def test_photo_metadata_goes_and_the_photo_stays(make_ctx, tmp_path):
     assert Image.open(io.BytesIO(data)).info.get("jfif") and muestras.strip_jpeg(data) is None
 
 
+def _jp2(*extra: bytes) -> bytes:
+    """Un JPEG 2000 con cajas añadidas entre la cabecera y la imagen, como las de una cámara o de Photoshop."""
+    buf = io.BytesIO()
+    Image.fromarray(RGB).save(buf, "JPEG2000")
+    data = buf.getvalue()
+    at = data.index(b"jp2c") - 4
+    return data[:at] + b"".join(extra) + data[at:]
+
+
+def test_photo_metadata_goes_from_jpeg_2000_and_from_photos_compressed_twice(make_ctx, tmp_path):
+    xmp = b"xml <x:xmpmeta>AUTORSECRETO</x:xmpmeta>"
+    jp2 = _jp2(len(xmp + b"1234").to_bytes(4, "big") + xmp)
+    jpeg = io.BytesIO()
+    Image.fromarray(RGB).save(jpeg, "JPEG", comment=b"AUTORSECRETO", quality=90)
+    for name, data, filters in (("jp2", jp2, Name.JPXDecode), ("doble", zlib.compress(jpeg.getvalue()), [Name.FlateDecode, Name.DCTDecode])):
+        src = with_image(tmp_path / f"{name}.pdf", {"data": data, "ColorSpace": Name.DeviceRGB,
+                                                    "Filter": pikepdf.Array(filters) if isinstance(filters, list) else filters})
+        before = drawn(src)
+        out = run("eliminar-metadatos-pdf", make_ctx("eliminar-metadatos-pdf", [src]))[0]
+        with pikepdf.open(out["path"]) as pdf:
+            photo = pdf.pages[0].obj.Resources.XObject.Im0
+            assert b"AUTORSECRETO" not in photo.read_raw_bytes() and muestras.filters_of(photo)[-1] == muestras.filters_of(photo)[0]
+        assert "datos de las fotos" in out["note"]
+        assert (drawn(out["path"]) == before).all()
+    assert muestras.strip_jp2(_jp2()) is None and muestras.strip_jp2(jp2[:-40]) is None  # nada que quitar, o cortado: no se toca
+
+
 def test_repair_takes_a_pdf_without_pages_and_never_sends_you_to_itself(make_ctx, tmp_path):
     empty = tmp_path / "vacio.pdf"
     pikepdf.new().save(empty)

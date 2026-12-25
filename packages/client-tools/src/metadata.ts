@@ -1,8 +1,10 @@
-// quitar-metadatos-foto (7.11): quita EXIF, XMP, IPTC y comentarios de JPEG, PNG y WebP sin recomprimir la imagen,
-// o solo la ubicación GPS (en el sitio, sin mover nada). También inserta EXIF en PNG y WebP al convertir.
+// quitar-metadatos-foto (7.11): quita EXIF, XMP, IPTC y comentarios de JPEG, PNG y WebP (HEIC y AVIF, en heif.ts) sin
+// recomprimir la imagen, o solo la ubicación GPS (en el sitio, sin mover nada). También inserta EXIF en PNG y WebP al convertir.
 import { deflateSync, inflateSync } from "fflate";
 
 import { exifOrientation, extractExif } from "./exif";
+import { cleanHeif } from "./heif";
+import { blankXmpGps, latin1, latin1Bytes, orientationOnlyExif, scrubGps } from "./metadata-bloques";
 import type { SniffedImage } from "./sniff";
 import { ToolError } from "./tool-error";
 
@@ -32,125 +34,10 @@ export function concat(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-const latin1 = (b: Uint8Array) => new TextDecoder("latin1").decode(b);
-function latin1Bytes(s: string): Uint8Array {
-  const out = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i += 1) out[i] = s.charCodeAt(i) & 0xff;
-  return out;
-}
 const startsWith = (b: Uint8Array, at: number, text: string) => latin1(b.subarray(at, at + text.length)) === text;
 const be16 = (b: Uint8Array, o: number) => (b[o] << 8) | b[o + 1];
 const be32 = (b: Uint8Array, o: number) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
 const le32 = (b: Uint8Array, o: number) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
-
-// ——— EXIF (bloque TIFF) ———
-
-/** Borra en el sitio el IFD de GPS de un bloque TIFF: quita la entrada 0x8825 del IFD0 y pone a cero sus datos. */
-export function scrubGps(b: Uint8Array, start: number, end: number): boolean {
-  const len = end - start;
-  if (len < 8) return false;
-  const le = b[start] === 0x49;
-  const u16 = (o: number) => (le ? b[start + o] | (b[start + o + 1] << 8) : (b[start + o] << 8) | b[start + o + 1]);
-  const u32 = (o: number) =>
-    le
-      ? (b[start + o] | (b[start + o + 1] << 8) | (b[start + o + 2] << 16) | (b[start + o + 3] << 24)) >>> 0
-      : ((b[start + o] << 24) | (b[start + o + 1] << 16) | (b[start + o + 2] << 8) | b[start + o + 3]) >>> 0;
-  const ifd0 = u32(4);
-  if (ifd0 + 2 > len) return false;
-  const count = u16(ifd0);
-  if (ifd0 + 2 + count * 12 + 4 > len) return false;
-  let gps = -1;
-  for (let i = 0; i < count; i += 1) {
-    const e = ifd0 + 2 + i * 12;
-    if (u16(e) !== 0x8825) continue;
-    gps = u32(e + 8);
-    // Sube las entradas siguientes y el puntero al siguiente IFD; los 12 bytes sobrantes quedan a cero.
-    const tail = ifd0 + 2 + count * 12 + 4;
-    b.copyWithin(start + e, start + e + 12, start + tail);
-    b.fill(0, start + tail - 12, start + tail);
-    const n = count - 1;
-    if (le) {
-      b[start + ifd0] = n & 0xff;
-      b[start + ifd0 + 1] = n >> 8;
-    } else {
-      b[start + ifd0] = n >> 8;
-      b[start + ifd0 + 1] = n & 0xff;
-    }
-    break;
-  }
-  if (gps < 0) return false;
-  if (gps + 2 <= len) {
-    const n = u16(gps);
-    const size = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
-    if (gps + 2 + n * 12 + 4 <= len) {
-      for (let i = 0; i < n; i += 1) {
-        const e = gps + 2 + i * 12;
-        const bytes = (size[u16(e + 2)] ?? 1) * u32(e + 4);
-        const at = u32(e + 8);
-        if (bytes > 4 && at + bytes <= len) b.fill(0, start + at, start + at + bytes);
-      }
-      b.fill(0, start + gps, start + gps + 2 + n * 12 + 4);
-    }
-  }
-  return true;
-}
-
-/** EXIF mínimo con solo la orientación (para no perder el giro de la foto al quitar el resto). */
-export function orientationOnlyExif(orientation: number): Uint8Array {
-  return new Uint8Array([
-    0x4d,
-    0x4d,
-    0,
-    0x2a,
-    0,
-    0,
-    0,
-    8,
-    0,
-    1,
-    0x01,
-    0x12,
-    0,
-    3,
-    0,
-    0,
-    0,
-    1,
-    0,
-    orientation,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-  ]);
-}
-
-// ——— XMP ———
-
-/** Sustituye por espacios los valores de las propiedades GPS de un XMP (misma longitud: nada se mueve). */
-export function blankXmpGps(text: string): { text: string; found: boolean } {
-  let found = false;
-  const spaces = (s: string) => " ".repeat(s.length);
-  let out = text.replace(
-    /(\s[\w.-]+:gps[\w.-]*\s*=\s*)(["'])([^"']*)\2/gi,
-    (_m, pre: string, q: string, value: string) => {
-      if (value.trim()) found = true;
-      return `${pre}${q}${spaces(value)}${q}`;
-    },
-  );
-  out = out.replace(
-    /(<([\w.-]+:gps[\w.-]*)(?:\s[^>]*)?>)([\s\S]*?)(<\/\2>)/gi,
-    (_m, open: string, _n: string, inner: string, close: string) => {
-      if (inner.trim()) found = true;
-      return `${open}${spaces(inner)}${close}`;
-    },
-  );
-  return { text: out, found };
-}
 
 // ——— Informe ———
 
@@ -162,6 +49,8 @@ export interface MetadataReport {
   comments: boolean;
   /** Datos añadidos tras el final de la imagen (Motion Photo, mapas de profundidad, miniaturas MPF). */
   trailer: boolean;
+  /** Credenciales de contenido (C2PA): quién hizo la imagen, con qué programa o IA y cuándo. */
+  credentials: boolean;
   other: boolean;
   orientationKept: boolean;
 }
@@ -173,6 +62,7 @@ const emptyReport = (): MetadataReport => ({
   iptc: false,
   comments: false,
   trailer: false,
+  credentials: false,
   other: false,
   orientationKept: false,
 });
@@ -235,6 +125,12 @@ function jpegExifStart(b: Uint8Array, seg: { start: number; end: number }): numb
   return startsWith(b, seg.start + 4, "Exif\0\0") ? seg.start + 10 : -1;
 }
 
+/** Las credenciales de contenido de un JPEG van en APP11, en cajas JUMBF. */
+const isJpegCredentials = (b: Uint8Array, seg: { marker: number; start: number }) =>
+  seg.marker === 0xeb && startsWith(b, seg.start + 4, "JP");
+
+const mentionsPlace = (data: Uint8Array) => /gps/i.test(latin1(data));
+
 /** Busca bloques EXIF y XMP en todo el archivo (también en imágenes incrustadas tras el EOI) y borra el GPS en el sitio. */
 function scrubJpegGps(b: Uint8Array, trailerStart: number, report: MetadataReport): void {
   for (let i = 0; i + 10 < b.length; i += 1) {
@@ -274,8 +170,11 @@ export function stripJpeg(b: Uint8Array, keepOrientation: boolean, report: Metad
     const data = b.subarray(seg.start, seg.end);
     const at = (text: string) => startsWith(b, seg.start + 4, text);
     let keep = true;
-    if (seg.marker === 0xe0) keep = !at("JFXX");
-    else if (seg.marker === 0xe1) {
+    if (seg.marker === 0xe0) {
+      // JFIF puede llevar dentro una miniatura sin comprimir, y JFXX es otra.
+      keep = at("JFIF\0") && b[seg.start + 16] * b[seg.start + 17] === 0;
+      if (!keep) report.other = true;
+    } else if (seg.marker === 0xe1) {
       keep = false;
       const exifAt = jpegExifStart(b, seg);
       if (exifAt >= 0) {
@@ -299,7 +198,8 @@ export function stripJpeg(b: Uint8Array, keepOrientation: boolean, report: Metad
       report.comments = true;
     } else if (seg.marker >= 0xe3 && seg.marker <= 0xef) {
       keep = false;
-      report.other = true;
+      if (isJpegCredentials(b, seg)) report.credentials = true;
+      else report.other = true;
     }
     if (keep) kept.push(data);
   }
@@ -329,7 +229,7 @@ interface PngChunk {
   data: Uint8Array;
 }
 
-function pngChunks(b: Uint8Array): PngChunk[] {
+function pngChunks(b: Uint8Array): { chunks: PngChunk[]; rest: Uint8Array } {
   if (b[0] !== 0x89 || !startsWith(b, 1, "PNG")) throw new ToolError("CORRUPT_FILE", "PNG");
   const chunks: PngChunk[] = [];
   let o = 8;
@@ -341,7 +241,7 @@ function pngChunks(b: Uint8Array): PngChunk[] {
     o += 12 + len;
     if (type === "IEND") break;
   }
-  return chunks;
+  return { chunks, rest: b.subarray(o) };
 }
 
 function pngChunk(type: string, data: Uint8Array): Uint8Array {
@@ -394,8 +294,17 @@ function pngText(chunk: PngChunk): { keyword: string; text: string; rebuild: (te
   return null;
 }
 
+/** Lo que hace falta para ver un PNG igual: imagen, transparencia, color, tamaño de impresión y animación. */
+const PNG_NEEDED = new Set(
+  "IHDR PLTE IDAT IEND tRNS cHRM gAMA iCCP sBIT sRGB cICP mDCV mDCv cLLI cLLi bKGD hIST pHYs sPLT acTL fcTL fdAT".split(
+    " ",
+  ),
+);
+
 function stripPng(b: Uint8Array, mode: MetadataMode, keepOrientation: boolean, report: MetadataReport): Uint8Array {
-  const chunks = pngChunks(b);
+  const { chunks, rest } = pngChunks(b);
+  // Tras el final: el vídeo de un móvil o lo que quedaba de la captura antes de recortarla. No se copia.
+  if (rest.some((v) => v !== 0)) report.trailer = true;
   const out: PngChunk[] = [];
   let orientation = 1;
   for (const c of chunks) {
@@ -432,8 +341,11 @@ function stripPng(b: Uint8Array, mode: MetadataMode, keepOrientation: boolean, r
       out.push(c);
       continue;
     }
-    if (c.type === "tIME" && mode === "todo") {
-      report.other = true;
+    // `caBX` son las credenciales de contenido; de los demás bloques que no conocemos no se sabe qué guardan.
+    if (mode === "todo" ? !PNG_NEEDED.has(c.type) : c.type === "caBX" && mentionsPlace(c.data)) {
+      if (mode === "solo_gps") report.gps = true;
+      else if (c.type === "caBX") report.credentials = true;
+      else if (c.type !== "iDOT") report.other = true; // iDOT: cómo reparte Apple la lectura, nada de nadie
       continue;
     }
     out.push(c);
@@ -448,7 +360,7 @@ function stripPng(b: Uint8Array, mode: MetadataMode, keepOrientation: boolean, r
 
 /** Inserta un bloque EXIF (eXIf) antes de los datos de imagen de un PNG. */
 export function insertPngExif(png: Uint8Array, tiff: Uint8Array): Uint8Array {
-  const chunks = pngChunks(png).filter((c) => c.type !== "eXIf");
+  const chunks = pngChunks(png).chunks.filter((c) => c.type !== "eXIf");
   const idat = chunks.findIndex((c) => c.type === "IDAT");
   chunks.splice(idat < 0 ? 1 : idat, 0, { type: "eXIf", data: tiff });
   return writePng(chunks);
@@ -511,8 +423,11 @@ function setVp8xFlags(chunks: RiffChunk[]): void {
   vp8x.data = data;
 }
 
+const WEBP_NEEDED = new Set(["VP8X", "VP8 ", "VP8L", "ALPH", "ANIM", "ANMF", "ICCP"]);
+
 function stripWebp(b: Uint8Array, mode: MetadataMode, keepOrientation: boolean, report: MetadataReport): Uint8Array {
   const chunks = webpChunks(b);
+  if (b.subarray(8 + le32(b, 4)).some((v) => v !== 0)) report.trailer = true;
   const out: RiffChunk[] = [];
   let orientation = 1;
   for (const c of chunks) {
@@ -531,6 +446,12 @@ function stripWebp(b: Uint8Array, mode: MetadataMode, keepOrientation: boolean, 
       const { text, found } = blankXmpGps(latin1(c.data));
       if (found) report.gps = true;
       if (mode === "solo_gps") out.push({ type: c.type, data: found ? latin1Bytes(text) : c.data });
+      continue;
+    }
+    if (mode === "todo" ? !WEBP_NEEDED.has(c.type) : c.type === "C2PA" && mentionsPlace(c.data)) {
+      if (mode === "solo_gps") report.gps = true;
+      else if (c.type === "C2PA") report.credentials = true;
+      else report.other = true;
       continue;
     }
     out.push(c);
@@ -565,7 +486,7 @@ export function insertWebpExif(webp: Uint8Array, tiff: Uint8Array, width: number
 
 export function removeMetadata(
   bytes: Uint8Array,
-  kind: SniffedImage,
+  kind: SniffedImage | "heic",
   mode: MetadataMode,
   keepOrientation: boolean,
 ): { bytes: Uint8Array; report: MetadataReport } {
@@ -573,18 +494,25 @@ export function removeMetadata(
   if (kind === "jpg") {
     if (mode === "todo") return { bytes: stripJpeg(bytes, keepOrientation, report), report };
     const copy = bytes.slice();
-    const { segments, scanEnd } = jpegLayout(copy);
+    const { segments, scanStart, scanEnd } = jpegLayout(copy);
     for (const seg of segments) {
       if (seg.marker === 0xe1 && jpegExifStart(copy, seg) >= 0) report.exif = true;
       if (seg.marker === 0xe1 && startsWith(copy, seg.start + 4, "http://ns.adobe.com/")) report.xmp = true;
     }
     scrubJpegGps(copy, scanEnd, report);
-    return { bytes: copy, report };
+    // Unas credenciales que dicen el lugar se quitan enteras: van firmadas y no se pueden retocar.
+    const credentials = segments.filter((seg) => isJpegCredentials(copy, seg));
+    if (!credentials.some((seg) => mentionsPlace(copy.subarray(seg.start, seg.end)))) return { bytes: copy, report };
+    report.gps = true;
+    const kept = segments.filter((seg) => !credentials.includes(seg)).map((seg) => copy.subarray(seg.start, seg.end));
+    return { bytes: concat([copy.subarray(0, 2), ...kept, copy.subarray(scanStart)]), report };
   }
   if (kind === "png") return { bytes: stripPng(bytes, mode, keepOrientation, report), report };
   if (kind === "webp") return { bytes: stripWebp(bytes, mode, keepOrientation, report), report };
+  if (kind === "heic" || kind === "avif") return { bytes: cleanHeif(bytes, mode, keepOrientation, report), report };
   throw new ToolError("UNSUPPORTED_FORMAT", kind);
 }
 
 /** EXIF de JPEG, PNG o WebP listo para insertarlo en otro archivo (o null). */
 export { extractExif };
+export { blankXmpGps, orientationOnlyExif, scrubGps } from "./metadata-bloques";

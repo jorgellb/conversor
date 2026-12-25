@@ -33,7 +33,7 @@ const OPEN_WITH: { mime: string; kind: string; exts: string[] }[] = [
   { mime: "image/jpeg", kind: "jpg", exts: [".jpg", ".jpeg"] },
   { mime: "image/png", kind: "png", exts: [".png"] },
   { mime: "image/webp", kind: "webp", exts: [".webp"] },
-  { mime: "image/heic", kind: "heic", exts: [".heic"] },
+  { mime: "image/heic", kind: "heic", exts: [".heic", ".heif"] },
   { mime: "image/gif", kind: "gif", exts: [".gif"] },
   { mime: "image/tiff", kind: "tiff", exts: [".tif", ".tiff"] },
   { mime: "image/bmp", kind: "bmp", exts: [".bmp"] },

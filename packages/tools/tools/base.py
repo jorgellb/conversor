@@ -5,6 +5,7 @@ from contextlib import contextmanager
 
 import hashlib
 import io
+import logging
 import mimetypes
 import mmap
 import os
@@ -33,6 +34,7 @@ from core.settings import Settings
 from core.storage import Store, sanitize_filename
 
 SAFE_PATH = "/usr/local/bin:/usr/bin:/bin"
+log = logging.getLogger("worker")
 
 
 @dataclass
@@ -430,6 +432,18 @@ def temporary_files_by(folder: Path):
         shutil.rmtree(mine, ignore_errors=True)
 
 
+# Lo que escribe un motor cuando choca con su propio tope (provocado uno a uno, D-429); en mil archivos dañados no sale nunca.
+NO_MEMORY = re.compile(rb"bad_alloc|out[ _]?of[ _]?memory|cannot allocate memory|(?:not enough|insufficient) memory|errno=12\b|memoryerror|memory exhausted|"
+                       rb"failed to allocate|allocation failed", re.IGNORECASE)
+
+
+class EngineMemory(ToolError):
+    """El motor ha llegado a su tope de memoria: el archivo no está dañado, y otro intento acabaría igual."""
+
+    def __init__(self) -> None:
+        super().__init__(ErrorCode.LIMIT_EXCEEDED, "memory")
+
+
 def run_engine(
     args: list[str],
     cwd: Path,
@@ -486,6 +500,9 @@ def run_engine(
         _kill(proc)  # SoftTimeLimitExceeded, KeyboardInterrupt…: el motor no sigue solo
         raise
     result = subprocess.CompletedProcess(args, proc.returncode, out, err)
+    if proc.returncode and NO_MEMORY.search(err):
+        log.warning("Un motor ha llegado a su tope de memoria", extra={"kind": Path(args[0]).name, "status": proc.returncode})
+        raise EngineMemory
     if proc.returncode not in ok_codes:
         if oom_kills() > killed_before:  # el núcleo ha elegido al motor y no a este proceso (D-425)
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, "memory")

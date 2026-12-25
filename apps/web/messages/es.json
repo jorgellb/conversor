@@ -1175,7 +1175,7 @@
     "unreadable": "No se han podido leer los metadatos de este PDF en el navegador.",
     "prefilled": "El formulario muestra los metadatos de {name}; lo que dejes vacío no cambia.",
     "willRemove": "Se va a borrar:",
-    "nothing": "Este PDF no tiene metadatos que borrar.",
+    "nothing": "No lleva título, autor ni fechas; se mirarán también sus fotos y figuras.",
     "xmp": "Metadatos XMP",
     "title": "Título",
     "author": "Autor",

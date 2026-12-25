@@ -300,6 +300,14 @@ test("quitar-metadatos-foto e imagen-a-base64", async ({ page }) => {
   // Sigue siendo la misma foto, en vertical por la orientación conservada.
   expect(await decodedSize(page, clean, "image/jpeg")).toEqual([48, 64]);
 
+  // Un HEIC del móvil sale en HEIC, sin pasar por ningún decodificador (D-430).
+  await page.goto("/es/quitar-metadatos-foto");
+  await page.locator('input[type="file"]').setInputFiles("tests/fixtures/movil.heic");
+  await run(page);
+  await expect(page.getByText(/^Quitado: EXIF/)).toBeVisible();
+  const heic = await download(page, /movil-sin-metadatos\.heic/);
+  expect(latin1(heic.subarray(4, 12))).toBe("ftypheic");
+
   await page.goto("/en/image-to-base64");
   await page
     .locator('input[type="file"]')
