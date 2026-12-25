@@ -31,7 +31,14 @@ export const LIVE_IMAGE_PREVIEW = new Set([
 ]);
 
 /** Una foto de móvil pesa 3-8 MB; por encima, rehacerla con cada cambio ya no es inmediato. */
-export const LIVE_IMAGE_MAX_MB = 15;
+const LIVE_IMAGE_MAX_MB = 15;
+/** Un GIF animado se rehace fotograma a fotograma: con 6 MB ya son varios segundos (D-433). */
+const LIVE_GIF_MAX_MB = 3;
+const ANIMATED = new Set(["comprimir-imagen", "redimensionar-imagen"]);
+
+export function liveImageMaxMb(slug: string, file: File | undefined): number {
+  return file && ANIMATED.has(slug) && extOf(file.name) === "gif" ? LIVE_GIF_MAX_MB : LIVE_IMAGE_MAX_MB;
+}
 
 /** El primer PDF y lo que no es PDF (la imagen de la marca de agua): con varios PDF, la página es la del primero. */
 export function liveInputs(files: File[]): File[] {

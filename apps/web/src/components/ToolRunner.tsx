@@ -19,10 +19,10 @@ import type { ClientSpec } from "@/lib/registry";
 import { applicationRole } from "@/lib/roles";
 import { MAX_PREVIEWS, previewPlan, TEXT_PREVIEW_BYTES } from "@/lib/preview";
 import {
-  LIVE_IMAGE_MAX_MB,
   LIVE_IMAGE_PREVIEW,
   LIVE_PREVIEW,
   LIVE_PREVIEW_MAX_MB,
+  liveImageMaxMb,
   liveInputs,
   tooBigForLive,
 } from "@/lib/live-preview";
@@ -647,7 +647,8 @@ export function ToolRunner({
   const livePreview = LIVE_PREVIEW.has(spec.slug) && liveFiles.length > 0;
   const liveTooBig = livePreview && tooBigForLive(liveFiles, LIVE_PREVIEW_MAX_MB);
   const liveImage = LIVE_IMAGE_PREVIEW.has(spec.slug) && files.length > 0;
-  const liveImageTooBig = liveImage && tooBigForLive(files.slice(0, 1), LIVE_IMAGE_MAX_MB);
+  const imageMaxMb = liveImageMaxMb(spec.slug, files[0]);
+  const liveImageTooBig = liveImage && tooBigForLive(files.slice(0, 1), imageMaxMb);
   // Las primeras salidas que se pueden ver (el ZIP de «Descargar todo», no), con lo que lleva dentro su recuadro.
   const previews = new Map(
     state.kind === "done"
@@ -820,7 +821,7 @@ export function ToolRunner({
             <p className="live-preview-note muted text-sm">
               {liveTooBig
                 ? t("livePreviewTooBig", { mb: LIVE_PREVIEW_MAX_MB })
-                : t("livePreviewImageTooBig", { mb: LIVE_IMAGE_MAX_MB })}
+                : t("livePreviewImageTooBig", { mb: imageMaxMb })}
             </p>
           )}
           {/* Las imágenes necesitan ancho para compararlas: debajo de las opciones (D-319). */}

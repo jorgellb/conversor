@@ -7344,8 +7344,8 @@
       "slug_en": "compress-image",
       "name_es": "Comprimir imagen",
       "name_en": "Compress image",
-      "summary_es": "Reduce el peso de tus fotos sin subirlas a ningún servidor.",
-      "summary_en": "Make your photos smaller without uploading them anywhere.",
+      "summary_es": "Reduce el peso de tus fotos y GIF animados sin subirlos a ningún servidor.",
+      "summary_en": "Make your photos and animated GIFs smaller without uploading them anywhere.",
       "category": "image",
       "where": "client",
       "worker_group": null,
@@ -7355,12 +7355,14 @@
       "inputs": [
         "jpg",
         "png",
-        "webp"
+        "webp",
+        "gif"
       ],
       "outputs": [
         "jpg",
         "png",
         "webp",
+        "gif",
         "zip"
       ],
       "phase": "F5",
@@ -7456,8 +7458,8 @@
       "slug_en": "resize-image",
       "name_es": "Redimensionar imagen",
       "name_en": "Resize image",
-      "summary_es": "Cambia el tamaño de tus imágenes en el navegador.",
-      "summary_en": "Resize your images in the browser.",
+      "summary_es": "Cambia el tamaño de tus imágenes en el navegador, también de los GIF animados.",
+      "summary_en": "Resize your images in the browser, animated GIFs included.",
       "category": "image",
       "where": "client",
       "worker_group": null,
@@ -7467,12 +7469,14 @@
       "inputs": [
         "jpg",
         "png",
-        "webp"
+        "webp",
+        "gif"
       ],
       "outputs": [
         "jpg",
         "png",
         "webp",
+        "gif",
         "zip"
       ],
       "phase": "F5",

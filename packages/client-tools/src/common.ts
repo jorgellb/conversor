@@ -63,6 +63,7 @@ export const MIME: Record<string, string> = {
   jpg: "image/jpeg",
   png: "image/png",
   webp: "image/webp",
+  gif: "image/gif",
   txt: "text/plain",
 };
 

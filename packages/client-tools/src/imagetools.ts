@@ -11,9 +11,12 @@ import {
   type Progress,
   type ToolResult,
 } from "./common";
+import { cleanGif, readGif, rewriteGif } from "./gif";
 import { extractExif, insertExif, resetOrientation, stripJpegMetadata } from "./exif";
 
+import { removeMetadata } from "./metadata";
 import { MAX_PIXELS, flatten, type Rgba } from "./rasters";
+import { imageSize, isAnimated, sniffImage } from "./sniff";
 import { encodeJpeg, encodePng, encodeWebp, type WasmLoader } from "./wasmcodecs";
 
 export type ImageFormat = "jpg" | "png" | "webp";
@@ -151,16 +154,67 @@ export function targetSize(w: number, h: number, o: RedimensionarOptions): { wid
   return { width, height };
 }
 
-function sourceFormat(name: string): ImageFormat {
-  const ext = extOf(name);
+function sourceFormat(file: InFile): ImageFormat {
+  const ext = extOf(file.name);
   if (ext === "jpg" || ext === "png" || ext === "webp") return ext;
-  throw new ToolError("UNSUPPORTED_FORMAT", name);
+  const kind = sniffImage(file.bytes); // una foto guardada como .gif
+  if (kind === "jpg" || kind === "png" || kind === "webp") return kind;
+  throw new ToolError("UNSUPPORTED_FORMAT", file.name);
+}
+
+/** Un GIF con todos sus fotogramas (D-433). Se mira el contenido: muchos bajan de la web llamándose .jpg o .webp. */
+const isGif = (file: InFile) => sniffImage(file.bytes) === "gif";
+
+/** El original que se devuelve porque ya estaba optimizado: sin sus metadatos si se pidió, pero sin perder el giro del móvil. */
+function untouched(file: InFile, format: ImageFormat, clean: boolean): Uint8Array | null {
+  const kind = sniffImage(file.bytes);
+  if (!clean || kind !== format) return clean ? null : file.bytes;
+  try {
+    return removeMetadata(file.bytes, kind, "todo", true).bytes;
+  } catch {
+    return null; // cortada o rara: sus datos no se pueden quitar con seguridad
+  }
+}
+
+async function animatedGif(
+  codec: ImageCodec,
+  file: InFile,
+  quality: number,
+  size: (d: { width: number; height: number }) => { width: number; height: number },
+  progress?: Progress,
+): Promise<Converted> {
+  const source = readGif(file.bytes);
+  const target = size(source);
+  const { fromRgba, rgba } = codec;
+  const bytes = await rewriteGif(file.bytes, {
+    quality,
+    size: target,
+    resize: async (frame, to) => {
+      if (!fromRgba || !rgba) throw new ToolError("INTERNAL", "códec sin píxeles");
+      const img = await fromRgba.call(codec, frame);
+      try {
+        return await rgba.call(codec, img, to);
+      } finally {
+        codec.close?.(img);
+      }
+    },
+    progress,
+  });
+  return { bytes, ...target, scaled: target.width !== source.width || target.height !== source.height };
 }
 
 function keepExif(original: Uint8Array, encoded: Uint8Array, format: ImageFormat): Uint8Array {
   if (format !== "jpg") return encoded;
   const exif = extractExif(original);
   return exif ? insertExif(stripJpegMetadata(encoded), resetOrientation(exif)) : encoded;
+}
+
+interface Converted {
+  bytes: Uint8Array;
+  width: number;
+  height: number;
+  /** Si han cambiado las medidas. */
+  scaled: boolean;
 }
 
 async function convertOne(
@@ -170,12 +224,12 @@ async function convertOne(
   format: ImageFormat,
   quality: number,
   background?: string,
-): Promise<{ bytes: Uint8Array; width: number; height: number }> {
+): Promise<Converted> {
   const img = await codec.decode(file);
   try {
     const target = size(img);
     const bytes = await codec.encode(img, { ...target, format, quality, background });
-    return { bytes, ...target };
+    return { bytes, ...target, scaled: target.width !== img.width || target.height !== img.height };
   } finally {
     codec.close?.(img);
   }
@@ -204,9 +258,19 @@ export async function imagenAJpg(
   return { outputs: withBatchZip(outputs, "imagenes-jpg.zip"), notes: [] };
 }
 
-const NOT_SMALLER_NOTE = {
-  es: (f: string) => `${f}: ya estaba optimizada; se devuelve sin cambios.`,
-  en: (f: string) => `${f}: it was already optimised; it is returned unchanged.`,
+const IMAGE_NOTES = {
+  es: {
+    notSmaller: (f: string) => `${f}: ya estaba optimizada; se devuelve sin cambios.`,
+    firstFrame: (f: string) => `${f}: era una animación; el resultado es solo el primer fotograma.`,
+    animationKept: (f: string) =>
+      `${f}: es una animación en WEBP o PNG, que no se puede comprimir sin perderla; se devuelve sin cambios.`,
+  },
+  en: {
+    notSmaller: (f: string) => `${f}: it was already optimised; it is returned unchanged.`,
+    firstFrame: (f: string) => `${f}: it was an animation; the result is only the first frame.`,
+    animationKept: (f: string) =>
+      `${f}: it is a WEBP or PNG animation, which cannot be compressed without losing it; it is returned unchanged.`,
+  },
 };
 
 export async function comprimirImagen(
@@ -218,33 +282,55 @@ export async function comprimirImagen(
 ): Promise<ToolResult> {
   const outputs: OutFile[] = [];
   const notes: string[] = [];
+  const t = IMAGE_NOTES[locale === "en" ? "en" : "es"];
+  const size = (d: { width: number; height: number }) => {
+    const max = o.ancho_maximo ?? 0;
+    return max && d.width > max
+      ? { width: max, height: Math.max(1, Math.round((d.height * max) / d.width)) }
+      : { width: d.width, height: d.height };
+  };
   for (const [i, file] of files.entries()) {
-    const src = sourceFormat(file.name);
-    const format: ImageFormat = o.formato === "mismo" ? src : o.formato;
-    const res = await convertOne(
-      codec,
-      file,
-      (d) => {
-        const max = o.ancho_maximo ?? 0;
-        return max && d.width > max
-          ? { width: max, height: Math.max(1, Math.round((d.height * max) / d.width)) }
-          : { width: d.width, height: d.height };
-      },
-      format,
-      o.calidad / 100,
-      format === "jpg" ? "#FFFFFF" : undefined,
-    );
+    if (o.formato === "mismo" && isGif(file)) {
+      const within = (done: number) => progress?.((i + done) / files.length);
+      const res = await animatedGif(codec, file, o.calidad, size, within);
+      const kept = res.bytes.length >= file.bytes.length && !res.scaled;
+      const bytes = kept ? (o.quitar_metadatos ? cleanGif(file.bytes) : file.bytes) : res.bytes;
+      if (kept) notes.push(t.notSmaller(file.name));
+      const note = kept ? "NOT_SMALLER" : undefined;
+      outputs.push({ name: derivedName(file.name, "-comprimida", "gif"), bytes, mime: MIME.gif, note });
+      progress?.((i + 1) / files.length);
+      continue;
+    }
+    const src = isGif(file) ? null : sourceFormat(file);
+    const format: ImageFormat = o.formato === "mismo" ? src! : o.formato;
+    if (isAnimated(file.bytes)) {
+      const width = imageSize(file.bytes)?.width ?? Infinity;
+      const bytes = untouched(file, format, o.quitar_metadatos);
+      if (bytes && format === src && (!o.ancho_maximo || width <= o.ancho_maximo)) {
+        const name = derivedName(file.name, "-comprimida", format);
+        outputs.push({ name, bytes, mime: MIME[format], note: "NOT_SMALLER" });
+        notes.push(t.animationKept(file.name));
+        progress?.((i + 1) / files.length);
+        continue;
+      }
+      notes.push(t.firstFrame(file.name));
+    }
+    const res = await convertOne(codec, file, size, format, o.calidad / 100, format === "jpg" ? "#FFFFFF" : undefined);
     let bytes = o.quitar_metadatos
       ? format === "jpg"
         ? stripJpegMetadata(res.bytes)
         : res.bytes
       : keepExif(file.bytes, res.bytes, format);
     let note: string | undefined;
-    if (bytes.length >= file.bytes.length && format === src && !o.ancho_maximo) {
+    const original =
+      bytes.length >= file.bytes.length && format === src && !res.scaled
+        ? untouched(file, format, o.quitar_metadatos)
+        : null;
+    if (original) {
       // Nunca se entrega un archivo mayor que el original (NOT_SMALLER).
-      bytes = o.quitar_metadatos && src === "jpg" ? stripJpegMetadata(file.bytes) : file.bytes;
+      bytes = original;
       note = "NOT_SMALLER";
-      notes.push(NOT_SMALLER_NOTE[locale === "en" ? "en" : "es"](file.name));
+      notes.push(t.notSmaller(file.name));
     }
     outputs.push({ name: derivedName(file.name, "-comprimida", format), bytes, mime: MIME[format], note });
     progress?.((i + 1) / files.length);
@@ -257,10 +343,21 @@ export async function redimensionarImagen(
   o: RedimensionarOptions,
   codec: ImageCodec,
   progress?: Progress,
+  locale: "es" | "en" = "es",
 ): Promise<ToolResult> {
   const outputs: OutFile[] = [];
+  const notes: string[] = [];
   for (const [i, file] of files.entries()) {
-    const format: ImageFormat = o.formato === "mismo" ? sourceFormat(file.name) : o.formato;
+    if (o.formato === "mismo" && isGif(file)) {
+      const within = (done: number) => progress?.((i + done) / files.length);
+      const res = await animatedGif(codec, file, o.calidad, (d) => targetSize(d.width, d.height, o), within);
+      const name = derivedName(file.name, `-${res.width}x${res.height}`, "gif");
+      outputs.push({ name, bytes: res.bytes, mime: MIME.gif });
+      progress?.((i + 1) / files.length);
+      continue;
+    }
+    const format: ImageFormat = o.formato === "mismo" ? sourceFormat(file) : o.formato;
+    if (isAnimated(file.bytes)) notes.push(IMAGE_NOTES[locale === "en" ? "en" : "es"].firstFrame(file.name));
     const res = await convertOne(
       codec,
       file,
@@ -276,5 +373,5 @@ export async function redimensionarImagen(
     });
     progress?.((i + 1) / files.length);
   }
-  return { outputs: withBatchZip(outputs, "imagenes-redimensionadas.zip"), notes: [] };
+  return { outputs: withBatchZip(outputs, "imagenes-redimensionadas.zip"), notes };
 }

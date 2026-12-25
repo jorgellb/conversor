@@ -48,8 +48,8 @@ Catálogo publicado en esta entrega: 333 herramientas (F1 43, F2 60, F3 10, F4 1
 | `generar-contrasena` / `password-generator` | navegador | — | light | F1 | activa | — → pantalla | redactado, sin revisar |
 | `png-a-jpg` / `png-to-jpg` | navegador | — | light | F5 | activa | png → jpg, zip | redactado, sin revisar |
 | `webp-a-jpg` / `webp-to-jpg` | navegador | — | light | F5 | activa | webp → jpg, zip | redactado, sin revisar |
-| `comprimir-imagen` / `compress-image` | navegador | — | light | F5 | activa | jpg, png, webp → jpg, png, webp, zip | redactado, sin revisar |
-| `redimensionar-imagen` / `resize-image` | navegador | — | light | F5 | activa | jpg, png, webp → jpg, png, webp, zip | redactado, sin revisar |
+| `comprimir-imagen` / `compress-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
+| `redimensionar-imagen` / `resize-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `jpg-a-png` / `jpg-to-png` | navegador | — | light | F5 | activa | jpg → png, zip | redactado, sin revisar |
 | `webp-a-png` / `webp-to-png` | navegador | — | light | F5 | activa | webp → png, zip | redactado, sin revisar |
 | `gif-a-png` / `gif-to-png` | navegador | — | light | F5 | activa | gif → png, zip | redactado, sin revisar |

@@ -20,6 +20,10 @@ from tools.base import ToolContext, derived_name
 from tools.pdf.common import with_batch_zip
 
 MAX_FONT_BYTES = 15 * 1024 * 1024  # una fuente de 40 MB llegaba a 1,5 GB de memoria al convertirla
+# Sin instrucciones ni tabla `gasp`, Windows dibuja una fuente TrueType con los bordes a escalones: aquí se le dice que la suavice
+# a cualquier tamaño y que no se salte los trazos finos, como hace Google Fonts con las suyas.
+SMOOTH_ALWAYS = {0xFFFF: 0b1111}
+KEEP_THIN_STROKES = b"\xb8\x01\xff\x85\xb0\x04\x8d"  # PUSHW 511, SCANCTRL, PUSHB 4, SCANTYPE
 MAX_ERR = 1.0  # unidades de la cuadrícula (unitsPerEm suele ser 1000 o 2048)
 TT_ONLY = ("glyf", "loca", "fpgm", "prep", "cvt ", "gasp", "hdmx", "LTSH", "VDMX", "cvar", "TSI0", "TSI1", "TSI2", "TSI3", "TSI5")
 TARGET = {"ttf-a-woff2": "woff2", "otf-a-woff2": "woff2", "woff2-a-ttf": "ttf", "woff-a-ttf": "ttf", "ttf-a-otf": "otf",
@@ -125,7 +129,9 @@ def cff_to_tt(font) -> None:
     from fontTools.pens.cu2quPen import Cu2QuPen
     from fontTools.pens.ttGlyphPen import TTGlyphPen
     from fontTools.ttLib import newTable
+    from fontTools.ttLib.tables.ttProgram import Program
 
+    cid = hasattr(font["CFF "].cff.topDictIndex[0], "ROS")
     glyph_set = font.getGlyphSet()
     order = font.getGlyphOrder()
     glyphs = {}
@@ -143,12 +149,20 @@ def cff_to_tt(font) -> None:
     font["maxp"] = maxp = newTable("maxp")
     maxp.tableVersion = 0x00010000
     for attr, value in (("maxZones", 1), ("maxTwilightPoints", 0), ("maxStorage", 0), ("maxFunctionDefs", 0),
-                        ("maxInstructionDefs", 0), ("maxStackElements", 0), ("maxSizeOfInstructions", 0),
+                        ("maxInstructionDefs", 0), ("maxStackElements", 1), ("maxSizeOfInstructions", 0),
                         ("maxComponentElements", max((len(g.components) for g in glyphs.values() if hasattr(g, "components")), default=0))):
         setattr(maxp, attr, value)
     maxp.numGlyphs = len(order)
     font.recalcBBoxes = True  # cajas de los glifos, head y maxp se calculan al guardar
+    font["gasp"] = gasp = newTable("gasp")
+    gasp.version, gasp.gaspRange = 1, dict(SMOOTH_ALWAYS)
+    font["prep"] = prep = newTable("prep")
+    prep.program = Program()
+    prep.program.fromBytecode(KEEP_THIN_STROKES)
     post = font["post"]
+    if cid:  # los glifos de una fuente china o japonesa no tienen nombre: «cid01234» solo ocupa, y con muchos no cabe
+        post.formatType = 3.0
+        return
     post.formatType = 2.0
     post.extraNames = []
     post.mapping = {}

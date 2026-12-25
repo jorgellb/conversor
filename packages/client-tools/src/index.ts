@@ -372,7 +372,7 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
     case "comprimir-imagen":
       return comprimirImagen(files, options, need(codec, "códec"), p, env.locale);
     case "redimensionar-imagen":
-      return redimensionarImagen(files, options, need(codec, "códec"), p);
+      return redimensionarImagen(files, options, need(codec, "códec"), p, env.locale);
     case "editar-pdf":
       return editarPdf(files, options, env.fonts, {}, env.locale);
     case "recortar-pdf":

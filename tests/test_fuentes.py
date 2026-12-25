@@ -13,6 +13,8 @@ pytest.importorskip("brotli")
 from fontTools.pens.boundsPen import BoundsPen  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
 
+from tools.utils.fuentes import KEEP_THIN_STROKES  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 NOTO = ROOT / "apps/web/public/fonts/NotoSans-Regular.ttf"
 
@@ -62,6 +64,18 @@ def test_otf_to_ttf_approximates_within_one_unit(make_ctx, otf):
     names = _sample(ttf)
     for a, b in zip(_bounds(TTFont(otf), names).values(), _bounds(ttf, names).values()):
         assert all(abs(x - y) <= 2 for x, y in zip(a, b))
+
+
+def test_ttf_from_otf_is_drawn_smooth_on_windows(make_ctx, otf):
+    """Sin tabla «gasp», Windows dibuja una fuente sin instrucciones con los bordes a escalones."""
+    from PIL import ImageFont
+
+    path = run("otf-a-ttf", make_ctx("otf-a-ttf", [otf]))[0]["path"]
+    font = TTFont(path)
+    assert font["gasp"].gaspRange == {0xFFFF: 15} and bytes(font["prep"].program.getBytecode()) == KEEP_THIN_STROKES
+    assert font["maxp"].maxStackElements == 1
+    drawn = ImageFont.truetype(path, 40).getmask("Hola")  # FreeType ejecuta las instrucciones
+    assert drawn.getbbox() and len(set(drawn)) > 20
 
 
 def test_woff2_round_trip_keeps_the_font(make_ctx, tmp_path):

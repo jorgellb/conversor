@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
+import { GIFEncoder } from "gifenc";
 import UTIF from "utif2";
 
+import { frames, readGif } from "../../packages/client-tools/src/gif";
 import { GIF_ANIM, JPEG_GPS, PNG_GPS, TIFF_2P } from "../../packages/client-tools/test/images-f5.fixture";
 import { downloadFrom } from "./descargar";
 
@@ -105,6 +107,61 @@ test("tiff-a-jpg: un JPG por página y ZIP; gif-a-png avisa de la animación", a
   await run(page);
   await expect(page.getByText("anim.gif: era una animación; se ha convertido solo el primer fotograma.")).toBeVisible();
   expect(await decodedSize(page, await download(page, /anim\.png/), "image/png")).toEqual([10, 10]);
+});
+
+/** Un círculo que cruza la imagen sobre fondo transparente, en ocho fotogramas de 100 ms. */
+function animatedGif(): Buffer {
+  const [width, height] = [160, 120];
+  const gif = GIFEncoder();
+  for (let f = 0; f < 8; f += 1) {
+    const index = Uint8Array.from({ length: width * height }, (_, i) => {
+      const d = Math.hypot((i % width) - 30 - f * 14, Math.floor(i / width) - 60);
+      return d < 24 ? 1 + ((i + f) % 2) : 0;
+    });
+    const palette = [
+      [0, 0, 0],
+      [200, 30, 40],
+      [204, 33, 42],
+      [0, 0, 0],
+    ];
+    gif.writeFrame(index, width, height, {
+      ...(f === 0 && { palette, repeat: 0 }),
+      delay: 100,
+      dispose: 2,
+      transparent: true,
+      transparentIndex: 0,
+    });
+  }
+  gif.finish();
+  return Buffer.from(gif.bytes());
+}
+
+test("un GIF animado se comprime y cambia de tamaño sin dejar de moverse (D-433)", async ({ page }) => {
+  const source = animatedGif();
+  const film = (bytes: Uint8Array) =>
+    Array.from(frames(bytes, readGif(bytes)), ({ pixels, delay }) => ({ pixels: pixels.slice(), delay }));
+  await page.goto("/es/comprimir-imagen");
+  await page.locator('input[type="file"]').setInputFiles({ name: "bola.gif", mimeType: "image/gif", buffer: source });
+  await expect(page.locator(".live-image")).toHaveAttribute("data-live-preview", "ready", { timeout: 30_000 });
+  await run(page);
+  const light = await download(page, /bola-comprimida\.gif/);
+  expect(light.length).toBeLessThan(source.length / 2);
+  expect(film(light).map((f) => f.delay)).toEqual(Array(8).fill(10));
+
+  await page.goto("/es/redimensionar-imagen");
+  await page.locator('input[type="file"]').setInputFiles({ name: "bola.gif", mimeType: "image/gif", buffer: source });
+  await run(page);
+  const half = await download(page, /bola-80x60\.gif/);
+  expect([readGif(half).width, readGif(half).height, readGif(half).loops]).toEqual([80, 60, 0]);
+  const shown = film(half);
+  expect(shown).toHaveLength(8);
+  shown.forEach(({ pixels }, f) => {
+    const [r, g, b, a] = new Uint8Array(pixels.buffer, (30 * 80 + 15 + f * 7) * 4, 4);
+    expect(a).toBe(255);
+    expect(Math.abs(r - 202) + Math.abs(g - 31) + Math.abs(b - 41), `${f}: ${[r, g, b]}`).toBeLessThan(20);
+    // Por donde ya ha pasado no queda rastro.
+    if (f > 3) expect(pixels[30 * 80 + 15 + (f - 4) * 7] >>> 24, `${f}`).toBe(0);
+  });
 });
 
 test("tiff-a-jpg con un TIFF de imprenta en CMYK: sus colores, en el navegador de verdad (D-375)", async ({ page }) => {
