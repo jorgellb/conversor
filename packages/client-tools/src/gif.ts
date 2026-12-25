@@ -12,6 +12,7 @@ import { quantize } from "gifenc";
 
 import { ToolError } from "./common";
 import { megapixels, type Rgba } from "./rasters";
+import { turnPixels, turnedSize, type Turn } from "./turn";
 
 const OPAQUE = 0xff000000;
 const CLEAR = 0;
@@ -435,7 +436,9 @@ export interface GifOptions {
   size?: { width: number; height: number };
   /** Solo este trozo, con sus colores tal cual (recortar-imagen); con él, `size` no cuenta. */
   crop?: { x: number; y: number; width: number; height: number };
-  /** Zonas que se tapan en todos los fotogramas (censurar-imagen): `paint` cambia los píxeles de cada una. */
+  /** Girado o volteado, con sus colores tal cual (girar-imagen). */
+  turn?: Turn;
+  /** Zonas que cambian en todos los fotogramas (censurar-imagen, marca-de-agua-imagen): `paint` cambia sus píxeles. */
   hide?: { zones: { x: number; y: number; width: number; height: number }[]; paint: (zone: Rgba) => void };
   /** Cambia de tamaño lo que se ve en un fotograma. */
   resize?: (frame: Rgba, size: { width: number; height: number }) => Promise<Rgba>;
@@ -479,7 +482,7 @@ function hidden(pixels: Uint32Array, width: number, hide: NonNullable<GifOptions
 /** Vuelve a escribir un GIF con su animación, a otro tamaño o solo un trozo si se pide. */
 export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint8Array> {
   const gif = readGif(bytes);
-  const { width, height } = o.crop ?? o.size ?? gif;
+  const { width, height } = o.turn ? turnedSize(gif, o.turn) : (o.crop ?? o.size ?? gif);
   for (const [w, h] of [
     [gif.width, gif.height],
     [width, height],
@@ -491,7 +494,7 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
   const near = (90 * loss) ** 2;
   const same = (40 * loss) ** 2;
   const most = o.quality >= 60 ? 255 : o.quality >= 40 ? 127 : o.quality >= 20 ? 63 : 31;
-  const resized = !o.crop && (width !== gif.width || height !== gif.height);
+  const resized = !o.crop && !o.turn && (width !== gif.width || height !== gif.height);
 
   const out = new Bytes();
   const shown = new Uint32Array(width * height); // lo que enseña el resultado
@@ -514,6 +517,7 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
     if (over || !value) return null;
     done += 1;
     if (o.crop) return { pixels: cut(value.pixels, gif.width, o.crop), delay: value.delay };
+    if (o.turn) return { pixels: turnPixels(value.pixels, gif, o.turn), delay: value.delay };
     if (o.hide) return { pixels: hidden(value.pixels, gif.width, o.hide), delay: value.delay };
     if (!resized) return { pixels: value.pixels.slice(), delay: value.delay };
     const rgba = new Uint8ClampedArray(value.pixels.slice().buffer);

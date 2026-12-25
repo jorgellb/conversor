@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Marca de agua en imagen pone tu nombre, un texto o tu logo encima de tus fotos, para firmarlas o para enseñarlas sin que se puedan usar tal cual. Admite JPG, PNG, WEBP y GIF, también los animados, y pone la misma marca en muchas fotos a la vez. Todo se hace en tu navegador, sin subir nada a ningún servidor.",
+    "La marca puede ir en una esquina, en un lado, en el centro o repetida por toda la foto. Su tamaño es un porcentaje de la foto, así que queda igual en una vertical que en una apaisada, y nunca se sale. Debajo de las opciones ves la foto antes y después, y cambia con cada ajuste.",
+    "El texto lleva un contorno fino para que se lea sobre fondos claros y oscuros; puedes quitarlo, y también cambiar la letra, el color, el ángulo y la opacidad. Para el logo, usa mejor un PNG con el fondo transparente. Las fotos salen con las mismas medidas y sin los metadatos de la cámara."
+  ],
+  "steps": [
+    "Sube una o varias fotos.",
+    "Escribe el texto o elige tu logo, y decide dónde va, su tamaño y su opacidad.",
+    "Descarga la foto, o todas juntas en un ZIP."
+  ],
+  "faq": [
+    {
+      "q": "¿Se puede quitar la marca de la foto?",
+      "a": "La marca forma parte de la imagen: no es una capa que se pueda borrar. Con un programa de retoque se puede intentar tapar, y en una esquina es más fácil. Si quieres proteger la foto, repítela por toda la imagen."
+    },
+    {
+      "q": "¿Sirve para escribir un texto cualquiera en una foto?",
+      "a": "Sí. Escribe lo que quieras, sube la opacidad a 1 y elige la posición. Es un solo renglón, igual en todas las fotos de la tarea."
+    },
+    {
+      "q": "¿Puedo usar mi logo en SVG?",
+      "a": "No directamente. Pásalo antes por SVG a PNG, que conserva el fondo transparente, y usa ese archivo."
+    },
+    {
+      "q": "¿Funciona con un GIF animado?",
+      "a": "Sí, la marca sale en todos los fotogramas y se conservan los tiempos y las repeticiones. De las animaciones en WEBP o PNG sale solo el primer fotograma."
+    }
+  ]
+}

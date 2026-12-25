@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Girar imagen pone derecha una foto que ha salido tumbada o al revés y también la voltea, como en un espejo. Admite JPG, PNG, WEBP y GIF, también los animados, y puedes girar muchas a la vez. Todo se hace en tu navegador, sin subir las fotos a ningún servidor.",
+    "Pulsa los botones hasta que la foto se vea como quieres: cada uno gira o voltea lo que tienes delante, y el resultado sale exactamente así. Si prefieres elegirlo de una lista, las opciones Giro y Voltear hacen lo mismo. Con varias fotos ves la primera y el cambio se aplica a todas por igual.",
+    "Los píxeles solo cambian de sitio: la foto no pierde nitidez ni tamaño por girarla. Los PNG y los GIF se guardan sin pérdida, y los JPG y WEBP, con una calidad del 92 %, que puedes cambiar en las opciones adicionales junto con el formato. La foto sale sin los metadatos de la cámara."
+  ],
+  "steps": [
+    "Sube una o varias fotos.",
+    "Gíralas o voltéalas con los botones hasta que se vean bien.",
+    "Descarga la foto, o todas juntas en un ZIP."
+  ],
+  "faq": [
+    {
+      "q": "¿Por qué mi foto se ve bien en el móvil y girada en otros programas?",
+      "a": "El móvil guarda la foto tal como la ve la cámara y anota aparte hacia dónde hay que girarla, y algunos programas no leen esa nota. Aquí se lee, así que verás la foto como en el móvil. Si aquí ya está derecha, pulsa Empezar sin girarla: sale con los píxeles colocados y se verá igual en todas partes."
+    },
+    {
+      "q": "¿Puedo girar cada foto de una forma distinta?",
+      "a": "En una misma tarea, no: el giro es el mismo para todas. Agrupa las que estén igual y repite con las demás."
+    },
+    {
+      "q": "¿Se puede girar un GIF animado?",
+      "a": "Sí. Se giran todos los fotogramas y se conservan los tiempos, las repeticiones, la transparencia y los colores. De las animaciones en WEBP o PNG sale solo el primer fotograma."
+    },
+    {
+      "q": "¿Y si está un poco torcida, no 90 grados?",
+      "a": "Aquí el giro es de cuarto en cuarto de vuelta. Para un documento fotografiado con inclinación, Escáner PDF corrige la perspectiva y lo deja recto."
+    }
+  ]
+}

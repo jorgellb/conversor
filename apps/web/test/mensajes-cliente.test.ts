@@ -12,6 +12,7 @@ import {
   SERVER_ONLY_NAMESPACES,
   SHARED_TOOL_KEYS,
   TOOL_NAMESPACES,
+  VIEW_DETAILS,
   VIEW_NAMESPACES,
 } from "../src/components/ViewMessages";
 
@@ -194,14 +195,46 @@ describe("mensajes que se mandan al navegador", () => {
       expect(Object.keys(common.tool as object)).toEqual(SHARED_TOOL_KEYS.tool);
       // La herramienta, con la plantilla entera, el mismo objeto (React no lo repite si otro proveedor ya lo mandó).
       const tool = pickMessages(all, TOOL_NAMESPACES);
-      for (const ns of TOOL_NAMESPACES) expect(tool[ns], ns).toBe(all[ns]);
+      for (const ns of TOOL_NAMESPACES.filter((ns) => ns !== "errors")) expect(tool[ns], ns).toBe(all[ns]);
       expect(pickMessages(all, ["home"])).toHaveProperty("home");
       // Comunes de 19,7 KB a unos 2 KB: el menú, la página de error y la estrella de favoritos.
       expect(JSON.stringify(common).length).toBeLessThan(3_000);
       // Con la plantilla, el tope de antes (21 000 desde los textos de los archivos raros, D-349; 21 500 desde los que dice
       // el recuadro de la vista previa, D-362; 21 650 desde los minutos que faltan, D-427; 21 750 desde los GIF animados, D-433;
-      // 22 000 desde los dos del tamaño máximo de WEBP, D-440).
-      expect(JSON.stringify(tool).length).toBeLessThan(22_000);
+      // 22 000 desde los dos del tamaño máximo de WEBP, D-440; 21 500 desde que los errores de una sola vista van con ella,
+      // D-455).
+      expect(JSON.stringify(tool).length).toBeLessThan(21_500);
+    }
+  });
+
+  it("los errores que solo da una vista van a su página y a ninguna otra", () => {
+    const all = JSON.parse(readFileSync(resolve(import.meta.dirname, "../messages/es.json"), "utf8"));
+    const details = (extra: string[]) =>
+      (pickMessages(all, extra).errors as { details: Record<string, string> }).details;
+    const own = Object.values(VIEW_DETAILS).flat();
+    const template = details([...TOOL_NAMESPACES]);
+    expect(Object.keys(all.errors.details).filter((k) => !(k in template))).toEqual(
+      Object.keys(all.errors.details).filter((k) => own.includes(k)),
+    );
+    // Quién los lanza: solo el archivo de esa vista, y su herramienta recibe los textos de la vista.
+    const from: Record<string, [file: string, slug: string]> = {
+      cropImage: ["recortarimagen.ts", "recortar-imagen"],
+      zonesImage: ["censurarimagen.ts", "censurar-imagen"],
+      turnImage: ["girarimagen.ts", "girar-imagen"],
+      markImage: ["marcaimagen.ts", "marca-de-agua-imagen"],
+      visor3d: ["gcode3d.ts", "visor-gcode"],
+    };
+    expect(Object.keys(from).sort()).toEqual(Object.keys(VIEW_DETAILS).sort());
+    const sources = walk(CLIENT_TOOLS).map((p) => [relative(CLIENT_TOOLS, p), readFileSync(p, "utf8")] as const);
+    const page = readFileSync(join(SRC, "app/[locale]/[slug]/page.tsx"), "utf8");
+    for (const [ns, keys] of Object.entries(VIEW_DETAILS)) {
+      const got = details([...TOOL_NAMESPACES, ns]);
+      for (const key of keys) {
+        expect(got[key], key).toBe(all.errors.details[key]);
+        const users = sources.filter(([, src]) => new RegExp(`["\`]${key}\\b`).test(src)).map(([p]) => p);
+        expect(users, key).toEqual([from[ns][0]]);
+      }
+      expect(page).toMatch(new RegExp(`"${from[ns][1]}": \\["${ns}"\\]`));
     }
   });
 });

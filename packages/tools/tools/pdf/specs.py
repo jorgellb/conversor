@@ -17,7 +17,7 @@ class ComprimirOptions(BaseModel):
                 "sin_perdida": ("Sin pérdida", "Lossless"), "personalizado": ("Personalizado", "Custom")})
     dpi: int = opt(144, "Resolución máxima de imágenes (ppp)", "Maximum image resolution (dpi)", ge=10, le=300,
                    show_if={"nivel": ("personalizado",)})
-    calidad: int = opt(75, "Calidad JPEG (%)", "JPEG quality (%)", ge=1, le=100, show_if={"nivel": ("personalizado",)})
+    calidad: int = opt(75, "Calidad JPEG (%)", "JPEG quality (%)", ge=1, le=100, widget="range", show_if={"nivel": ("personalizado",)})
     eliminar_miniaturas: bool = opt(True, "Eliminar miniaturas", "Remove thumbnails", advanced=True)
     deduplicar: bool = opt(True, "Deduplicar flujos", "Deduplicate streams", advanced=True)
     rasterizar_vectoriales: bool = opt(True, "Rasterizar gráficos vectoriales muy pesados", "Rasterise very heavy vector graphics", advanced=True)
@@ -117,7 +117,7 @@ class MetadatosOptions(BaseModel):
 class RasterizarOptions(BaseModel):
     dpi: int | None = opt(None, "Resolución (ppp; vacío: 144, o 300 en blanco y negro; más de 300, con el pase de 24 h)",
                           "Resolution (dpi; empty: 144, or 300 in black and white; over 300 with the 24-hour pass)", ge=10, le=600)
-    calidad: int = opt(75, "Calidad (%)", "Quality (%)", ge=1, le=100)
+    calidad: int = opt(75, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range")
     color: Literal["sin_cambios", "gris", "bn"] = opt(
         "sin_cambios", "Color", "Colour",
         labels={"sin_cambios": ("Sin cambios", "Unchanged"), "gris": ("Gris", "Grey"), "bn": ("Blanco y negro de 1 bit", "1-bit black and white")})

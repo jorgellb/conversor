@@ -100,7 +100,7 @@ class NumerarOptions(BaseModel):
     fuente: Font = opt("sans", "Fuente", "Font", labels=FONTS)
     tamano: float = opt(8, "Tamaño (pt)", "Size (pt)", ge=1, le=100)
     color: str = opt("#000000", "Color", "Color", pattern=COLOR_PATTERN, advanced=True)
-    opacidad: float = opt(1.0, "Opacidad", "Opacity", ge=0, le=1, advanced=True)
+    opacidad: float = opt(1.0, "Opacidad", "Opacity", ge=0, le=1, widget="range", advanced=True)
     angulo: float = opt(0, "Ángulo", "Angle", ge=-360, le=360, advanced=True)
     margen_x: float = opt(5, "Margen X (mm)", "Margin X (mm)", ge=0, le=200, advanced=True)
     margen_y: float = opt(5, "Margen Y (mm)", "Margin Y (mm)", ge=0, le=200, advanced=True)
@@ -121,7 +121,7 @@ class MarcaAguaOptions(BaseModel):
     fuente: Font = opt("sans", "Fuente", "Font", labels=FONTS, show_if={"tipo": ("texto",)})
     tamano: float = opt(40, "Tamaño (pt)", "Size (pt)", ge=1, le=500, show_if={"tipo": ("texto",)})
     color: str = opt("#E67610", "Color", "Color", pattern=COLOR_PATTERN, advanced=True)
-    opacidad: float = opt(0.4, "Opacidad", "Opacity", ge=0, le=1, advanced=True)
+    opacidad: float = opt(0.4, "Opacidad", "Opacity", ge=0, le=1, widget="range", advanced=True)
     angulo: float = opt(-45, "Ángulo", "Angle", ge=-360, le=360, advanced=True)
     posicion: Literal["arriba-izquierda", "arriba-centro", "arriba-derecha", "medio-izquierda", "centro",
                       "medio-derecha", "abajo-izquierda", "abajo-centro", "abajo-derecha", "mosaico"] = opt(
@@ -362,7 +362,7 @@ class PdfAImagenesOptions(BaseModel):
                                                              "cmyk": ("CMYK con perfil ICC (JPG, en el servidor)", "CMYK with ICC profile (JPG, on the server)")})
     dpi: int | None = opt(None, "Resolución (ppp; vacío: 300 en blanco y negro y 144 en lo demás)",
                           "Resolution (dpi; empty: 300 in black and white, 144 otherwise)", ge=72, le=600)
-    calidad: int = opt(85, "Calidad (%)", "Quality (%)", ge=1, le=100, show_if={"formato": ("jpg", "webp")})
+    calidad: int = opt(85, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", show_if={"formato": ("jpg", "webp")})
     paginas: str = opt("todas", "Páginas", "Pages")
     salida: Literal["una_por_pagina", "una_sola"] = opt("una_por_pagina", "Salida", "Output", advanced=True,
                                                        labels={"una_por_pagina": ("Una imagen por página", "One image per page"),
@@ -427,13 +427,13 @@ class ContrasenaOptions(BaseModel):
 
 
 class ImagenAJpgOptions(BaseModel):
-    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100)
+    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range")
     fondo: str = opt("#FFFFFF", "Fondo para la transparencia", "Background for transparency", pattern=COLOR_PATTERN)
     conservar_metadatos: bool = opt(False, "Conservar metadatos", "Keep metadata", advanced=True)
 
 
 class ComprimirImagenOptions(BaseModel):
-    calidad: int = opt(75, "Calidad (%)", "Quality (%)", ge=1, le=100)
+    calidad: int = opt(75, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range")
     formato: Literal["mismo", "jpg", "webp"] = opt("mismo", "Formato de salida", "Output format",
                                                    labels={"mismo": ("El mismo", "Same"), "jpg": ("JPG", "JPG"), "webp": ("WEBP", "WEBP")})
     ancho_maximo: int | None = opt(None, "Ancho máximo (px)", "Maximum width (px)", ge=16, le=20000, advanced=True)
@@ -449,7 +449,7 @@ class RedimensionarOptions(BaseModel):
     alto: int = opt(1080, "Alto (px)", "Height (px)", ge=1, le=20000, show_if={"modo": ("alto", "caja")})
     formato: Literal["mismo", "jpg", "png", "webp"] = opt("mismo", "Formato de salida", "Output format", advanced=True,
                                                           labels={"mismo": ("El mismo", "Same"), "jpg": ("JPG", "JPG"), "png": ("PNG", "PNG"), "webp": ("WEBP", "WEBP")})
-    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100, advanced=True)
+    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", advanced=True)
 
 
 class RecortarImagenOptions(BaseModel):
@@ -467,7 +467,53 @@ class RecortarImagenOptions(BaseModel):
                     show_if={"proporcion": ("libre",)})
     formato: Literal["mismo", "jpg", "png", "webp"] = opt("mismo", "Formato de salida", "Output format", advanced=True,
                                                           labels={"mismo": ("El mismo", "Same"), "jpg": ("JPG", "JPG"), "png": ("PNG", "PNG"), "webp": ("WEBP", "WEBP")})
-    calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, advanced=True)
+    calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", advanced=True)
+
+
+class GirarImagenOptions(BaseModel):
+    giro: Literal["0", "90", "270", "180"] = opt("0", "Giro", "Rotation", labels={
+        "0": ("Sin girar", "None"), "90": ("90° a la derecha", "90° clockwise"), "270": ("90° a la izquierda", "90° anticlockwise"),
+        "180": ("180°", "180°")})
+    voltear: Literal["no", "horizontal", "vertical"] = opt("no", "Voltear", "Flip", labels={
+        "no": ("No", "No"), "horizontal": ("En horizontal (espejo)", "Horizontally (mirror)"), "vertical": ("En vertical", "Vertically")})
+    formato: Literal["mismo", "jpg", "png", "webp"] = opt("mismo", "Formato de salida", "Output format", advanced=True,
+                                                          labels={"mismo": ("El mismo", "Same"), "jpg": ("JPG", "JPG"), "png": ("PNG", "PNG"), "webp": ("WEBP", "WEBP")})
+    calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", advanced=True)
+
+
+class MarcaImagenOptions(BaseModel):
+    tipo: Literal["texto", "imagen"] = opt("texto", "Marca", "Mark", labels={"texto": ("Texto", "Text"), "imagen": ("Logo", "Logo")})
+    texto: str = opt("MUESTRA", "Texto", "Text", max_length=200, show_if={"tipo": ("texto",)})
+    logo: str = opt("", "Archivo del logo", "Logo file", max_length=300, advanced=True, show_if={"tipo": ("imagen",)})
+    posicion: Literal["arriba-izquierda", "arriba-centro", "arriba-derecha", "medio-izquierda", "centro",
+                      "medio-derecha", "abajo-izquierda", "abajo-centro", "abajo-derecha", "mosaico"] = opt(
+        "abajo-derecha", "Posición", "Position", labels={**GRID9, "mosaico": ("Repetida por toda la foto", "Repeated all over the photo")})
+    tamano: int = opt(30, "Tamaño (% de la foto)", "Size (% of the photo)", ge=5, le=100, widget="range")
+    opacidad: float = opt(0.7, "Opacidad", "Opacity", ge=0.05, le=1, widget="range")
+    color: str = opt("#FFFFFF", "Color", "Color", pattern=COLOR_PATTERN, show_if={"tipo": ("texto",)})
+    contorno: bool = opt(True, "Contorno, para que se lea sobre cualquier fondo", "Outline, so it can be read on any background",
+                         advanced=True, show_if={"tipo": ("texto",)})
+    fuente: Font = opt("sans", "Fuente", "Font", labels=FONTS, advanced=True, show_if={"tipo": ("texto",)})
+    angulo: int = opt(0, "Ángulo", "Angle", ge=-180, le=180, advanced=True, widget="range")
+    margen: int = opt(3, "Separación del borde o entre marcas (%)", "Distance to the edge or between marks (%)", ge=0, le=40, advanced=True)
+    formato: Literal["mismo", "jpg", "png", "webp"] = opt("mismo", "Formato de salida", "Output format", advanced=True,
+                                                          labels={"mismo": ("El mismo", "Same"), "jpg": ("JPG", "JPG"), "png": ("PNG", "PNG"), "webp": ("WEBP", "WEBP")})
+    calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", advanced=True)
+
+
+class AjustarImagenOptions(BaseModel):
+    efecto: Literal["ninguno", "blanco-negro", "sepia", "negativo"] = opt("ninguno", "Efecto", "Effect", labels={
+        "ninguno": ("Ninguno", "None"), "blanco-negro": ("Blanco y negro", "Black and white"), "sepia": ("Sepia", "Sepia"),
+        "negativo": ("Negativo", "Negative")})
+    automatico: bool = opt(False, "Niveles automáticos: lo más oscuro a negro y lo más claro a blanco",
+                           "Automatic levels: the darkest to black and the lightest to white")
+    brillo: int = opt(0, "Brillo (de -100 a 100)", "Brightness (-100 to 100)", ge=-100, le=100, widget="range")
+    contraste: int = opt(0, "Contraste (de -100 a 100)", "Contrast (-100 to 100)", ge=-100, le=100, widget="range")
+    saturacion: int = opt(0, "Intensidad del color (de -100 a 100)", "Colour intensity (-100 to 100)", ge=-100, le=100, widget="range",
+                          show_if={"efecto": ("ninguno", "negativo")})
+    formato: Literal["mismo", "jpg", "png", "webp"] = opt("mismo", "Formato de salida", "Output format", advanced=True,
+                                                          labels={"mismo": ("El mismo", "Same"), "jpg": ("JPG", "JPG"), "png": ("PNG", "PNG"), "webp": ("WEBP", "WEBP")})
+    calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", advanced=True)
 
 
 class CensurarImagenOptions(BaseModel):
@@ -481,7 +527,7 @@ class CensurarImagenOptions(BaseModel):
                      "Areas in pixels: left, top, width and height (one per line)", max_length=4000, widget="textarea", advanced=True)
     formato: Literal["mismo", "jpg", "png", "webp"] = opt("mismo", "Formato de salida", "Output format", advanced=True,
                                                           labels={"mismo": ("El mismo", "Same"), "jpg": ("JPG", "JPG"), "png": ("PNG", "PNG"), "webp": ("WEBP", "WEBP")})
-    calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, advanced=True)
+    calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", advanced=True)
 
 
 # ——— Imágenes en el navegador (7.11 y A.10) ———
@@ -504,19 +550,19 @@ class ImagenAPngOptions(BaseModel):
 
 
 class ImagenAWebpOptions(BaseModel):
-    calidad: int = opt(80, "Calidad (%)", "Quality (%)", ge=1, le=100, show_if={"sin_perdida": (False,)})
+    calidad: int = opt(80, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", show_if={"sin_perdida": (False,)})
     sin_perdida: bool = opt(False, "Sin pérdida", "Lossless")
     conservar_metadatos: bool = opt(False, *METADATA, advanced=True)
 
 
 class ImagenAAvifOptions(BaseModel):
-    calidad: int = opt(60, "Calidad (%)", "Quality (%)", ge=1, le=100)
+    calidad: int = opt(60, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range")
     velocidad: Literal["rapida", "equilibrada", "lenta"] = opt("equilibrada", "Velocidad de compresión", "Compression speed",
                                                               advanced=True, labels=AVIF_SPEED)
 
 
 class JpgOptions(BaseModel):
-    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100)
+    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range")
     fondo: str = opt("#FFFFFF", *BACKGROUND, pattern=COLOR_PATTERN)
 
 
@@ -532,7 +578,7 @@ class IcoOptions(BaseModel):
 class ConvertirImagenOptions(BaseModel):
     formato: Literal["jpg", "png", "webp", "avif", "gif", "bmp", "tiff", "ico"] = opt(
         "jpg", "Convertir a", "Convert to", labels={f: (f.upper(), f.upper()) for f in OUT_FORMATS})
-    calidad: int = opt(85, "Calidad (%)", "Quality (%)", ge=1, le=100, show_if={"formato": ("jpg", "webp", "avif")})
+    calidad: int = opt(85, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", show_if={"formato": ("jpg", "webp", "avif")})
     sin_perdida: bool = opt(False, "WEBP sin pérdida", "Lossless WEBP", show_if={"formato": ("webp",)})
     fondo: str = opt("#FFFFFF", *BACKGROUND, pattern=COLOR_PATTERN, show_if={"formato": ("jpg", "bmp")})
     tamanos_ico: list[IcoSize] = opt([16, 32, 48, 256], "Tamaños del icono", "Icon sizes", labels=ICO_LABELS, min_length=1,
@@ -559,7 +605,7 @@ class SvgAPngOptions(BaseModel):
 
 class SvgAJpgOptions(SvgAPngOptions):
     fondo: str = opt("#FFFFFF", "Fondo", "Background", pattern=COLOR_PATTERN)
-    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100)
+    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range")
 
 
 class FaviconOptions(BaseModel):
@@ -986,6 +1032,18 @@ SPECS: list[ToolSpec] = [
           ("jpg", "png", "webp", "gif", "zip"), "Recorta fotos y GIF animados marcando el trozo que quieres, libre o con una proporción fija, sin subirlos.",
           "Crop photos and animated GIFs by marking the part you want, freely or with a fixed aspect ratio, without uploading them.",
           related=("redimensionar-imagen", "comprimir-imagen", "quitar-fondo")),
+    image("girar-imagen", "rotate-image", "Girar imagen", "Rotate image", GirarImagenOptions, ("jpg", "png", "webp", "gif"),
+          ("jpg", "png", "webp", "gif", "zip"), "Gira y voltea fotos y GIF animados, una o muchas a la vez, sin subirlos.",
+          "Rotate and flip photos and animated GIFs, one or many at once, without uploading them.",
+          related=("recortar-imagen", "redimensionar-imagen", "girar-pdf")),
+    image("ajustar-imagen", "adjust-image", "Ajustar imagen", "Adjust image", AjustarImagenOptions, ("jpg", "png", "webp", "gif"),
+          ("jpg", "png", "webp", "gif", "zip"), "Cambia el brillo, el contraste y el color de tus fotos, o pásalas a blanco y negro, sin subirlas.",
+          "Change the brightness, contrast and colour of your photos, or turn them black and white, without uploading them.",
+          related=("recortar-imagen", "girar-imagen", "comprimir-imagen")),
+    image("marca-de-agua-imagen", "watermark-image", "Marca de agua en imagen", "Watermark image", MarcaImagenOptions, ("jpg", "png", "webp", "gif"),
+          ("jpg", "png", "webp", "gif", "zip"), "Pon tu nombre, un texto o tu logo en fotos y GIF animados, una o muchas a la vez, sin subirlos.",
+          "Put your name, a text or your logo on photos and animated GIFs, one or many at once, without uploading them.",
+          related=("marca-de-agua-pdf", "censurar-imagen", "recortar-imagen")),
     image("censurar-imagen", "redact-image", "Censurar imagen", "Redact image", CensurarImagenOptions, ("jpg", "png", "webp", "gif"),
           ("jpg", "png", "webp", "gif"), "Tapa, pixela o difumina caras, matrículas y datos de una foto antes de enviarla, sin subirla.",
           "Cover, pixelate or blur faces, number plates and data in a photo before sending it, without uploading it.",

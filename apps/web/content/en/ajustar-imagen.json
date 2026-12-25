@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Adjust image lightens or darkens a photo, gives it more contrast or more colour, and also turns it black and white, sepia or negative. It accepts JPG, PNG, WEBP and GIF, including animated ones, and applies the same setting to many photos at once. Everything happens in your browser, without uploading the photos to any server.",
+    "With every change you see the photo before and after, and you can slide the bar to compare. Brightness lightens the shadows most: what is already white does not burn out. Automatic levels stretch the tones of the photo from black to white, which is what a dull or hazy photo, or a photo of a sheet of paper, usually lacks.",
+    "The photos keep their size and come out without the camera metadata. PNG and GIF files keep their transparency, and in the additional options you can choose another format and the quality."
+  ],
+  "steps": [
+    "Upload one or more photos.",
+    "Choose an effect or move the brightness, contrast and colour while watching the preview.",
+    "Download the photo, or all of them in one ZIP."
+  ],
+  "faq": [
+    {
+      "q": "How do I turn a photo black and white?",
+      "a": "Choose Black and white in Effect. If it looks dull, raise the contrast or tick the automatic levels."
+    },
+    {
+      "q": "Can I rescue a very dark photo?",
+      "a": "Up to a point. Raise the brightness or tick the automatic levels. If the shadows are pure black, there is nothing stored there to lighten, and forcing it brings out noise."
+    },
+    {
+      "q": "Do automatic levels make all photos look the same?",
+      "a": "No. They are measured on each photo separately. In an animated GIF they are measured once for the whole animation, so it does not flicker."
+    },
+    {
+      "q": "Does it work with an animated GIF?",
+      "a": "Yes. Every frame is adjusted, and the timing and the repeats are kept. From WEBP or PNG animations only the first frame comes out."
+    }
+  ]
+}

@@ -91,6 +91,8 @@ const VIEW_OF: Record<string, readonly ViewNamespace[]> = {
   "buscar-en-pdf": ["search"],
   "recortar-imagen": ["cropImage"],
   "censurar-imagen": ["zonesImage"],
+  "girar-imagen": ["turnImage"],
+  "marca-de-agua-imagen": ["markImage"],
   "recortar-pdf": ["crop"],
   "marcadores-pdf": ["bookmarks"],
   "comparar-pdf": ["compare"],

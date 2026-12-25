@@ -17,6 +17,7 @@ import { extractExif, insertExif, resetOrientation, stripJpegMetadata } from "./
 import { removeMetadata } from "./metadata";
 import { MAX_PIXELS, checkWebpSide, flatten, type Rgba } from "./rasters";
 import { imageSize, isAnimated, sniffImage } from "./sniff";
+import type { Turn } from "./turn";
 import { encodeJpeg, encodePng, encodeWebp, type WasmLoader } from "./wasmcodecs";
 
 export type ImageFormat = "jpg" | "png" | "webp";
@@ -41,8 +42,19 @@ export interface DrawTarget {
   inset?: number;
   /** Trozo de la imagen que se dibuja, en píxeles de ella; con él, `fit` e `inset` no cuentan (recortar-imagen). */
   crop?: { x: number; y: number; width: number; height: number };
+  /** Girada o volteada; el tamaño del lienzo es ya el de la imagen girada, y lo demás no cuenta (girar-imagen). */
+  turn?: Turn;
   /** Píxeles que sustituyen a los de debajo, ya con la imagen dibujada (censurar-imagen). */
   patches?: { x: number; y: number; pixels: Rgba }[];
+  /** Marca de agua ya pintada, encima de todo: su medida en el lienzo, los centros donde va y cuánto se gira, en grados. */
+  mark?: {
+    pixels: Rgba;
+    width: number;
+    height: number;
+    at: { x: number; y: number }[];
+    angle: number;
+    opacity: number;
+  };
 }
 
 export interface ImageCodec {

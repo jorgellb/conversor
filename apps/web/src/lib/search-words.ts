@@ -21,7 +21,10 @@ const SAID: Record<string, [es: string, en: string]> = {
   "numerar-paginas-pdf": ["poner numero de pagina|paginar|foliar", "page numbering|paginate"],
   "marca-de-agua-pdf": ["poner sello|texto de fondo|logo encima|copia|borrador", "stamp|logo on top|draft"],
   "recortar-pdf": ["quitar margenes|bordes|margen", "trim margins|remove borders"],
-  "cambiar-tamano-pagina-pdf": ["a4|a3|carta|formato de hoja|escalar", "a4|letter size|paper size|scale"],
+  "cambiar-tamano-pagina-pdf": [
+    "a4|a3|carta|formato de hoja|escalar|imprimir en a3",
+    "a4|letter size|paper size|scale|print on a3",
+  ],
   "varias-paginas-por-hoja": [
     "dos paginas por hoja|2 paginas|4 diapositivas por hoja|ahorrar papel",
     "two pages per sheet|2 up|handouts|save paper",
@@ -104,8 +107,8 @@ const SAID: Record<string, [es: string, en: string]> = {
     "scanned pdf|recognise text|recognize text|searchable",
   ],
   "escaner-pdf": [
-    "escanear con la camara|escanear documento|foto de un documento|movil",
-    "scan with camera|scan document|phone scanner|scan to pdf",
+    "escanear con la camara|escanear documento|foto de un documento|movil|enderezar foto|corregir perspectiva|foto torcida de un papel",
+    "scan with camera|scan document|phone scanner|scan to pdf|straighten photo|fix perspective",
   ],
   "compartir-pdf": ["enviar enlace|mandar pdf|link", "send link|send pdf"],
   // PDF desde y hacia otros
@@ -183,6 +186,18 @@ const SAID: Record<string, [es: string, en: string]> = {
     "recortar foto|foto carnet|foto de pasaporte|foto dni|cortar imagen|cuadrada|quitar bordes|encuadrar|historia de instagram",
     "crop photo|passport photo|id photo|cut picture|square|trim edges|instagram story",
   ],
+  "girar-imagen": [
+    "girar foto|rotar foto|rotar imagen|voltear foto|espejo|invertir foto|foto al reves|foto torcida|foto tumbada|dar la vuelta|poner vertical|poner horizontal",
+    "turn photo|flip image|mirror image|flip photo|sideways photo|upside down|turn picture",
+  ],
+  "ajustar-imagen": [
+    "foto en blanco y negro|escala de grises|brillo|contraste|saturacion|aclarar foto|oscurecer foto|mejorar foto|foto oscura|retocar foto|filtro|sepia|negativo|invertir colores|editar foto|cambiar color",
+    "black and white photo|grayscale|brightness|contrast|saturation|lighten photo|darken photo|improve photo|enhance photo|dark photo|filter|sepia|invert colors|edit photo|change color",
+  ],
+  "marca-de-agua-imagen": [
+    "marca de agua foto|poner logo en foto|logo en imagen|texto en foto|poner texto a una foto|escribir en una foto|añadir texto a imagen|firmar fotos|nombre en la foto|proteger fotos|copyright",
+    "watermark photo|logo on photo|text on photo|add text to image|write on photo|sign photos|protect photos|copyright",
+  ],
   "censurar-imagen": [
     "tapar cara|difuminar cara|pixelar foto|pixelar cara|tapar dni|ocultar matricula|tapar datos de una foto|censurar foto|borrar datos de una captura|emborronar",
     "blur face|pixelate photo|blur photo|hide face|censor photo|cover id|blur number plate|license plate|hide text in screenshot|black out photo",
@@ -192,7 +207,10 @@ const SAID: Record<string, [es: string, en: string]> = {
     "transparent background|white background|erase background|cut out",
   ],
   "convertir-imagen": ["cambiar formato|pasar foto", "change format"],
-  "quitar-metadatos-foto": ["exif|gps|ubicacion|localizacion|privacidad", "exif|gps|location|privacy"],
+  "quitar-metadatos-foto": [
+    "exif|gps|ubicacion|localizacion|privacidad|datos de la foto|donde se hizo la foto",
+    "exif|gps|location|privacy|photo data|where a photo was taken",
+  ],
   "crear-collage": [
     "juntar fotos|unir fotos|mosaico|varias fotos en una|montaje",
     "join photos|combine pictures|mosaic|several photos in one",
@@ -206,7 +224,7 @@ const SAID: Record<string, [es: string, en: string]> = {
   "ticket-a-excel": ["recibo|gastos|compra", "expenses|shopping"],
   "png-a-svg": ["vectorizar|logo a vector|trazar", "vectorize|logo to vector|trace"],
   "jpg-a-svg": ["vectorizar|logo a vector|trazar", "vectorize|logo to vector|trace"],
-  "crear-favicon": ["icono de la web|ico", "website icon|ico"],
+  "crear-favicon": ["icono de la web|ico|imagen a icono|hacer iconos", "website icon|ico|image to icon|make icons"],
   "png-a-ico": ["icono de windows", "windows icon"],
   "raw-a-jpg": ["camara|canon|nikon|sony|revelar", "camera|canon|nikon|sony|develop"],
   "psd-a-png": ["photoshop|abrir psd", "photoshop|open psd"],
@@ -226,6 +244,7 @@ const SAID: Record<string, [es: string, en: string]> = {
   "recortar-video": ["cortar video|quitar trozo|partir video", "cut video|clip"],
   "rotar-video": ["girar video|video tumbado|voltear|enderezar", "turn video|sideways|flip"],
   "quitar-audio-video": ["silenciar|sin sonido|mudo", "mute|no sound|silent"],
+  "gif-a-mp4": ["gif a video|convertir gif en video", "gif to video|turn gif into video"],
   "video-a-gif": ["hacer gif|animacion", "make gif|animation"],
   "mov-a-mp4": ["video del iphone|convertir video", "iphone video|convert video"],
   "avi-a-mp4": ["convertir video", "convert video"],
@@ -242,8 +261,8 @@ const SAID: Record<string, [es: string, en: string]> = {
   "ogg-a-mp3": ["nota de voz|whatsapp|telegram", "voice note|whatsapp|telegram"],
   "m4a-a-mp3": ["grabacion del iphone|notas de voz", "iphone recording|voice memo"],
   "transcribir-audio": [
-    "audio a texto|voz a texto|pasar a texto|entrevista|dictado",
-    "audio to text|speech to text|interview|dictation",
+    "audio a texto|voz a texto|mp3 a texto|pasar a texto|entrevista|dictado",
+    "audio to text|speech to text|mp3 to text|interview|dictation",
   ],
   "video-a-subtitulos": [
     "poner subtitulos|crear subtitulos|transcribir video",

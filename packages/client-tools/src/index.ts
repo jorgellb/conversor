@@ -36,6 +36,9 @@ import { exportarMermaid } from "./mermaid";
 import { crearTarjeta } from "./tarjeta/tool";
 import { exportarQr, leerCodigoQr } from "./qrtools";
 import { censurarImagen } from "./censurarimagen";
+import { girarImagen } from "./girarimagen";
+import { ajustarImagen } from "./ajustarimagen";
+import { marcaImagen } from "./marcaimagen";
 import { recortarImagen } from "./recortarimagen";
 import { unir } from "./merge";
 import { dividir, eliminar, extraer, girar, organizar } from "./pages";
@@ -153,6 +156,9 @@ export const CLIENT_TOOLS = [
   "redimensionar-imagen",
   "recortar-imagen",
   "censurar-imagen",
+  "girar-imagen",
+  "marca-de-agua-imagen",
+  "ajustar-imagen",
   "editar-pdf",
   "rellenar-pdf",
   "webp-a-pdf",
@@ -390,6 +396,12 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
       return recortarImagen(files, options, need(codec, "códec"), p, env.locale);
     case "censurar-imagen":
       return censurarImagen(files, options, need(codec, "códec"), p, env.locale);
+    case "girar-imagen":
+      return girarImagen(files, options, need(codec, "códec"), p, env.locale);
+    case "ajustar-imagen":
+      return ajustarImagen(files, options, need(codec, "códec"), p, env.locale);
+    case "marca-de-agua-imagen":
+      return marcaImagen(files, options, need(codec, "códec"), env.fonts, p, env.locale);
     case "editar-pdf":
       return editarPdf(files, options, env.fonts, {}, env.locale);
     case "recortar-pdf":

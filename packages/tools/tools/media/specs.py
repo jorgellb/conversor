@@ -71,7 +71,7 @@ COLOR_PATTERN = r"^#[0-9A-Fa-f]{6}$"
 class HeicOptions(BaseModel):
     """heic-a-jpg y heic-a-png (A.10): solo con HEVC_DECODE_ENABLED."""
 
-    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100)
+    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range")
     conservar_exif: bool = opt(True, "Conservar los datos EXIF", "Keep the EXIF data")
     quitar_gps: bool = opt(True, "Quitar la ubicación GPS", "Remove the GPS location", show_if={"conservar_exif": (True,)})
 
@@ -84,7 +84,7 @@ class HeicPngOptions(BaseModel):
 class RawOptions(BaseModel):
     """raw-a-jpg: revelado de LibRaw; el Anexo A no fija opciones (D-97)."""
 
-    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100)
+    calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range")
     balance_blancos: Literal["camara", "automatico"] = opt(
         "camara", "Balance de blancos", "White balance",
         labels={"camara": ("El de la cámara", "As shot"), "automatico": ("Automático", "Automatic")})

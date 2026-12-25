@@ -4,7 +4,7 @@ import type { JsonSchemaProp } from "./registry";
 /**
  * Valores por defecto en español de campos de texto libre que las herramientas también entienden en inglés. En la página
  * en inglés el campo «Pages» enseñaba «todas» (unas 50 herramientas), la página de la firma «ultima», la marca de agua
- * «CONFIDENCIAL», texto-a-stl «Hola» y el patrón de las partes de dividir-pdf «{nombre}-{n}». Los rangos
+ * «CONFIDENCIAL», la de las fotos «MUESTRA», texto-a-stl «Hola» y el patrón de las partes de dividir-pdf «{nombre}-{n}». Los rangos
  * (`core/options.py`, `client-tools/ranges.ts`) admiten «all», la firma «last» y el patrón (`partName` en
  * `client-tools/pages.ts`) `{name}`, `{from}` y `{to}`; la marca de agua y texto-a-stl son el texto que se escribe en
  * el resultado. El registro y la API no cambian.
@@ -13,6 +13,7 @@ const EN_DEFAULTS: Record<string, string> = {
   todas: "all",
   ultima: "last",
   CONFIDENCIAL: "CONFIDENTIAL",
+  MUESTRA: "SAMPLE",
   Hola: "Hello",
   "{nombre}-{n}": "{name}-{n}",
 };

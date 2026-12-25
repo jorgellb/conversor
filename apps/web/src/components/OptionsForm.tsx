@@ -110,10 +110,11 @@ function Field({
       </select>
     );
   } else if (p.type === "integer" || p.type === "number") {
-    control = (
+    const slider = prop["x-widget"] === "range";
+    const number = (
       <input
         id={id}
-        className="field"
+        className={slider ? "field w-24 shrink-0" : "field"}
         type="number"
         inputMode="decimal"
         value={value === null || value === undefined ? "" : String(value)}
@@ -125,6 +126,26 @@ function Field({
           else onChange(p.type === "integer" ? Math.trunc(Number(e.target.value)) : Number(e.target.value));
         }}
       />
+    );
+    // El deslizador repite el campo de número, que ya tiene la etiqueta y se maneja con las flechas: con el teclado o un
+    // lector de pantalla, solo está el número (D-459).
+    control = slider ? (
+      <div className="flex items-center gap-3">
+        <input
+          type="range"
+          className="min-w-0 flex-1"
+          aria-hidden="true"
+          tabIndex={-1}
+          value={Number(value ?? p.default ?? 0)}
+          min={p.minimum}
+          max={p.maximum}
+          step={p.type === "integer" ? 1 : 0.05}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+        {number}
+      </div>
+    ) : (
+      number
     );
   } else if (p.type === "array") {
     // Una lista de números admite rangos («1-3, 5»); lo que no se entiende se marca y la herramienta lo rechaza.

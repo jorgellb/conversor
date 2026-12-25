@@ -11,6 +11,7 @@ import type { Decoded, DrawTarget, ImageCodec } from "../src/imagetools";
 import { flatten, orient, parseHex, rgba, type Rgba } from "../src/rasters";
 import { sniffImage } from "../src/sniff";
 import { ToolError } from "../src/tool-error";
+import { turnPixels } from "../src/turn";
 import { decodeWasm, encodeWebp } from "../src/wasmcodecs";
 import { nodeWasm, wasmFile } from "./wasm-node";
 
@@ -29,7 +30,10 @@ export function init(): Promise<void> {
 /** Dibuja `src` en un lienzo del tamaño pedido (estirada, entera o recortada, con margen y fondo), como el lienzo 2D. */
 export function draw(whole: Rgba, t: DrawTarget): Rgba {
   let src = whole;
-  if (t.crop) {
+  if (t.turn) {
+    const px = new Uint32Array(whole.data.slice().buffer);
+    src = { width: t.width, height: t.height, data: new Uint8ClampedArray(turnPixels(px, whole, t.turn).buffer) };
+  } else if (t.crop) {
     const { x, y, width, height } = t.crop;
     src = rgba(width, height);
     for (let row = 0; row < height; row += 1) {
@@ -78,6 +82,26 @@ export function draw(whole: Rgba, t: DrawTarget): Rgba {
         pixels.data.subarray(row * pixels.width * 4, (row + 1) * pixels.width * 4),
         ((y + row) * out.width + x) * 4,
       );
+  if (t.mark) {
+    const { pixels, width, height, at, angle, opacity } = t.mark;
+    const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+    for (const place of at)
+      for (let y = 0; y < out.height; y += 1)
+        for (let x = 0; x < out.width; x += 1) {
+          const [dx, dy] = [x + 0.5 - place.x, y + 0.5 - place.y];
+          const u = Math.floor(((dx * cos + dy * sin) / width + 0.5) * pixels.width);
+          const v = Math.floor(((dy * cos - dx * sin) / height + 0.5) * pixels.height);
+          if (u < 0 || v < 0 || u >= pixels.width || v >= pixels.height) continue;
+          const s = (v * pixels.width + u) * 4;
+          const d = (y * out.width + x) * 4;
+          const a = (pixels.data[s + 3] / 255) * opacity;
+          const under = out.data[d + 3] / 255;
+          const outA = a + under * (1 - a);
+          for (let c = 0; c < 3; c += 1)
+            out.data[d + c] = outA ? (pixels.data[s + c] * a + out.data[d + c] * under * (1 - a)) / outA : 0;
+          out.data[d + 3] = outA * 255;
+        }
+  }
   return out;
 }
 

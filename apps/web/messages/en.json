@@ -528,7 +528,11 @@
       "watermark_pdf": "Also add the PDF to watermark.",
       "wrong_type": "“{max}” is actually a {need} file: choose the right file or convert it first.",
       "zones_none": "Drag on the photo to mark what to cover, or press “Add area”.",
-      "zones_format": "Areas: four numbers per line (left, top, width and height)."
+      "zones_format": "Areas: four numbers per line (left, top, width and height).",
+      "turn_none": "Choose how to rotate or flip the photo.",
+      "mark_text": "Write the text of the mark.",
+      "mark_logo": "Choose the file with your logo.",
+      "adjust_none": "Change a setting to start."
     }
   },
   "pricing": {
@@ -1160,6 +1164,18 @@
     "count": "{n, plural, =0 {Nothing is covered yet.} one {1 area covered.} other {# areas covered.}}",
     "loading": "Loading the photo…",
     "noPreview": "Your browser cannot show this photo: write the areas in pixels, in the additional options."
+  },
+  "turnImage": {
+    "left": "Rotate left",
+    "right": "Rotate right",
+    "mirror": "Flip horizontally",
+    "upsideDown": "Flip vertically",
+    "label": "The photo as it will come out",
+    "noPreview": "Your browser cannot show this photo. You can still rotate it."
+  },
+  "markImage": {
+    "logo": "Your logo",
+    "hint": "JPG, PNG or WEBP. A PNG with a transparent background works best."
   },
   "mail": {
     "title": "Send by email",

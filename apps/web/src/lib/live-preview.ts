@@ -28,13 +28,15 @@ export const LIVE_IMAGE_PREVIEW = new Set([
   "tiff-a-jpg",
   "svg-a-png",
   "svg-a-jpg",
+  "marca-de-agua-imagen",
+  "ajustar-imagen",
 ]);
 
 /** Una foto de móvil pesa 3-8 MB; por encima, rehacerla con cada cambio ya no es inmediato. */
 const LIVE_IMAGE_MAX_MB = 15;
 /** Un GIF animado se rehace fotograma a fotograma: con 6 MB ya son varios segundos (D-433). */
 const LIVE_GIF_MAX_MB = 3;
-const ANIMATED = new Set(["comprimir-imagen", "redimensionar-imagen"]);
+const ANIMATED = new Set(["comprimir-imagen", "redimensionar-imagen", "marca-de-agua-imagen", "ajustar-imagen"]);
 
 export function liveImageMaxMb(slug: string, file: File | undefined): number {
   return file && ANIMATED.has(slug) && extOf(file.name) === "gif" ? LIVE_GIF_MAX_MB : LIVE_IMAGE_MAX_MB;

@@ -26,12 +26,12 @@ heic-a-jpg, generar-codigo-qr.
 Con más cuidado: **firmar-pdf** (validez de la firma), **desbloquear-pdf** (solo quita lo que la persona puede abrir) y
 **pdf-a-word** y **pdf-a-excel** (necesitan el pase).
 
-## Segunda tanda: 22 páginas
+## Segunda tanda: 25 páginas
 
 comprimir-imagen, quitar-fondo, mp4-a-mp3, webp-a-jpg, png-a-jpg, jpg-a-png, pdf-a-png, imagen-a-texto, imagenes-a-pdf,
 png-a-pdf, rellenar-pdf, marca-de-agua-pdf, numerar-paginas-pdf, organizar-pdf, extraer-paginas-pdf, pdf-a-ppt, epub-a-pdf,
 leer-codigo-qr, redimensionar-imagen, recortar-imagen, censurar-imagen,
-pdf-a-txt.
+girar-imagen, marca-de-agua-imagen, ajustar-imagen, pdf-a-txt.
 
 ## Tercera tanda: 10 páginas
 

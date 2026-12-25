@@ -52,6 +52,8 @@ export const VIEW_NAMESPACES = [
   "crop",
   "cropImage",
   "zonesImage",
+  "turnImage",
+  "markImage",
 ] as const;
 
 /**
@@ -98,13 +100,35 @@ export const SHARED_TOOL_KEYS: Partial<Record<(typeof TOOL_NAMESPACES)[number], 
   tool: ["favorite", "unfavorite"],
 };
 
+/**
+ * Detalles de error (`errors.details`) que solo puede dar la herramienta de una vista: van con los textos de esa vista y no
+ * a las demás páginas de herramienta (D-455).
+ */
+export const VIEW_DETAILS: Partial<Record<(typeof VIEW_NAMESPACES)[number], readonly string[]>> = {
+  cropImage: ["crop_whole"],
+  zonesImage: ["zones_none", "zones_format"],
+  turnImage: ["turn_none"],
+  markImage: ["mark_text", "mark_logo"],
+  visor3d: [
+    "bgcode_crc",
+    "bgcode_magic",
+    "bgcode_metadata",
+    "bgcode_thumbnails",
+    "bgcode_truncated",
+    "bgcode_version",
+    "gcode_empty",
+    "gcode_too_big",
+  ],
+};
+
 export type ViewNamespace = (typeof VIEW_NAMESPACES)[number] | (typeof TOOL_NAMESPACES)[number];
 
 type Messages = Record<string, unknown>;
 
 /**
  * Los mensajes sin los de las vistas, los de la plantilla (salvo `SHARED_TOOL_KEYS`) ni los del servidor, más `extra`.
- * Los de `extra` van enteros y con el mismo objeto que `all`: React no repite en la página lo que ya ha mandado.
+ * Los de `extra` van enteros y con el mismo objeto que `all`: React no repite en la página lo que ya ha mandado. De los
+ * errores se quitan los detalles de otras vistas (`VIEW_DETAILS`).
  */
 export function pickMessages(all: Messages, extra: readonly string[] = []): Messages {
   const skip = new Set<string>([
@@ -117,6 +141,12 @@ export function pickMessages(all: Messages, extra: readonly string[] = []): Mess
     const source = all[ns] as Record<string, unknown> | undefined;
     if (!skip.has(ns) || !source || !keys) continue;
     picked[ns] = Object.fromEntries(keys.filter((k) => k in source).map((k) => [k, source[k]]));
+  }
+  const errors = picked.errors as { details?: Record<string, string> } | undefined;
+  if (errors?.details) {
+    const others = new Set(Object.entries(VIEW_DETAILS).flatMap(([ns, keys]) => (extra.includes(ns) ? [] : keys)));
+    const details = Object.fromEntries(Object.entries(errors.details).filter(([key]) => !others.has(key)));
+    picked.errors = { ...errors, details };
   }
   return picked;
 }

@@ -305,6 +305,14 @@ def test_every_password_is_secret():
     assert loose == []
 
 
+def test_every_slider_has_both_ends():
+    """Sin mínimo o máximo, el deslizador iría de 0 a 100 y no dejaría elegir lo que la opción admite (D-459)."""
+    props = {f"{s.slug_es}.{name}": p for s in SPECS for name, p in s.to_public()["options_schema"].get("properties", {}).items()}
+    sliders = {name: p for name, p in props.items() if p.get("x-widget") == "range"}
+    assert "comprimir-imagen.calidad" in sliders and "ajustar-imagen.brillo" in sliders
+    assert [name for name, p in sliders.items() if p.get("type") not in ("integer", "number") or "minimum" not in p or "maximum" not in p] == []
+
+
 @pytest.mark.parametrize("slug", sorted(MINIMOS))
 def test_anexo_a_minimum_options(slug):
     spec = _registry().require(slug)

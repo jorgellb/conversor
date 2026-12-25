@@ -942,7 +942,8 @@
             "x-title": {
               "en": "Opacity",
               "es": "Opacidad"
-            }
+            },
+            "x-widget": "range"
           },
           "angulo": {
             "default": 0,
@@ -1244,7 +1245,8 @@
             "x-title": {
               "en": "Opacity",
               "es": "Opacidad"
-            }
+            },
+            "x-widget": "range"
           },
           "angulo": {
             "default": -45,
@@ -3229,7 +3231,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -6414,7 +6417,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "paginas": {
             "default": "todas",
@@ -6743,7 +6747,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "paginas": {
             "default": "todas",
@@ -6956,7 +6961,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "paginas": {
             "default": "todas",
@@ -7303,7 +7309,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "fondo": {
             "default": "#FFFFFF",
@@ -7375,7 +7382,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "fondo": {
             "default": "#FFFFFF",
@@ -7452,7 +7460,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "formato": {
             "default": "mismo",
@@ -7685,7 +7694,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           }
         },
         "title": "RedimensionarOptions",
@@ -7906,10 +7916,671 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           }
         },
         "title": "RecortarImagenOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "girar-imagen",
+      "slug_en": "rotate-image",
+      "name_es": "Girar imagen",
+      "name_en": "Rotate image",
+      "summary_es": "Gira y voltea fotos y GIF animados, una o muchas a la vez, sin subirlos.",
+      "summary_en": "Rotate and flip photos and animated GIFs, one or many at once, without uploading them.",
+      "category": "image",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif"
+      ],
+      "outputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif",
+        "zip"
+      ],
+      "phase": "F5",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "recortar-imagen",
+        "redimensionar-imagen",
+        "girar-pdf"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "properties": {
+          "giro": {
+            "default": "0",
+            "enum": [
+              "0",
+              "90",
+              "270",
+              "180"
+            ],
+            "title": "Giro",
+            "type": "string",
+            "x-labels": {
+              "0": {
+                "en": "None",
+                "es": "Sin girar"
+              },
+              "180": {
+                "en": "180°",
+                "es": "180°"
+              },
+              "270": {
+                "en": "90° anticlockwise",
+                "es": "90° a la izquierda"
+              },
+              "90": {
+                "en": "90° clockwise",
+                "es": "90° a la derecha"
+              }
+            },
+            "x-title": {
+              "en": "Rotation",
+              "es": "Giro"
+            }
+          },
+          "voltear": {
+            "default": "no",
+            "enum": [
+              "no",
+              "horizontal",
+              "vertical"
+            ],
+            "title": "Voltear",
+            "type": "string",
+            "x-labels": {
+              "horizontal": {
+                "en": "Horizontally (mirror)",
+                "es": "En horizontal (espejo)"
+              },
+              "no": {
+                "en": "No",
+                "es": "No"
+              },
+              "vertical": {
+                "en": "Vertically",
+                "es": "En vertical"
+              }
+            },
+            "x-title": {
+              "en": "Flip",
+              "es": "Voltear"
+            }
+          },
+          "formato": {
+            "default": "mismo",
+            "enum": [
+              "mismo",
+              "jpg",
+              "png",
+              "webp"
+            ],
+            "title": "Formato de salida",
+            "type": "string",
+            "x-advanced": true,
+            "x-labels": {
+              "jpg": {
+                "en": "JPG",
+                "es": "JPG"
+              },
+              "mismo": {
+                "en": "Same",
+                "es": "El mismo"
+              },
+              "png": {
+                "en": "PNG",
+                "es": "PNG"
+              },
+              "webp": {
+                "en": "WEBP",
+                "es": "WEBP"
+              }
+            },
+            "x-title": {
+              "en": "Output format",
+              "es": "Formato de salida"
+            }
+          },
+          "calidad": {
+            "default": 92,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Calidad (%)",
+            "type": "integer",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Quality (%)",
+              "es": "Calidad (%)"
+            },
+            "x-widget": "range"
+          }
+        },
+        "title": "GirarImagenOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "ajustar-imagen",
+      "slug_en": "adjust-image",
+      "name_es": "Ajustar imagen",
+      "name_en": "Adjust image",
+      "summary_es": "Cambia el brillo, el contraste y el color de tus fotos, o pásalas a blanco y negro, sin subirlas.",
+      "summary_en": "Change the brightness, contrast and colour of your photos, or turn them black and white, without uploading them.",
+      "category": "image",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif"
+      ],
+      "outputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif",
+        "zip"
+      ],
+      "phase": "F5",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "recortar-imagen",
+        "girar-imagen",
+        "comprimir-imagen"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "properties": {
+          "efecto": {
+            "default": "ninguno",
+            "enum": [
+              "ninguno",
+              "blanco-negro",
+              "sepia",
+              "negativo"
+            ],
+            "title": "Efecto",
+            "type": "string",
+            "x-labels": {
+              "blanco-negro": {
+                "en": "Black and white",
+                "es": "Blanco y negro"
+              },
+              "negativo": {
+                "en": "Negative",
+                "es": "Negativo"
+              },
+              "ninguno": {
+                "en": "None",
+                "es": "Ninguno"
+              },
+              "sepia": {
+                "en": "Sepia",
+                "es": "Sepia"
+              }
+            },
+            "x-title": {
+              "en": "Effect",
+              "es": "Efecto"
+            }
+          },
+          "automatico": {
+            "default": false,
+            "title": "Niveles automáticos: lo más oscuro a negro y lo más claro a blanco",
+            "type": "boolean",
+            "x-title": {
+              "en": "Automatic levels: the darkest to black and the lightest to white",
+              "es": "Niveles automáticos: lo más oscuro a negro y lo más claro a blanco"
+            }
+          },
+          "brillo": {
+            "default": 0,
+            "maximum": 100,
+            "minimum": -100,
+            "title": "Brillo (de -100 a 100)",
+            "type": "integer",
+            "x-title": {
+              "en": "Brightness (-100 to 100)",
+              "es": "Brillo (de -100 a 100)"
+            },
+            "x-widget": "range"
+          },
+          "contraste": {
+            "default": 0,
+            "maximum": 100,
+            "minimum": -100,
+            "title": "Contraste (de -100 a 100)",
+            "type": "integer",
+            "x-title": {
+              "en": "Contrast (-100 to 100)",
+              "es": "Contraste (de -100 a 100)"
+            },
+            "x-widget": "range"
+          },
+          "saturacion": {
+            "default": 0,
+            "maximum": 100,
+            "minimum": -100,
+            "title": "Intensidad del color (de -100 a 100)",
+            "type": "integer",
+            "x-show-if": {
+              "efecto": [
+                "ninguno",
+                "negativo"
+              ]
+            },
+            "x-title": {
+              "en": "Colour intensity (-100 to 100)",
+              "es": "Intensidad del color (de -100 a 100)"
+            },
+            "x-widget": "range"
+          },
+          "formato": {
+            "default": "mismo",
+            "enum": [
+              "mismo",
+              "jpg",
+              "png",
+              "webp"
+            ],
+            "title": "Formato de salida",
+            "type": "string",
+            "x-advanced": true,
+            "x-labels": {
+              "jpg": {
+                "en": "JPG",
+                "es": "JPG"
+              },
+              "mismo": {
+                "en": "Same",
+                "es": "El mismo"
+              },
+              "png": {
+                "en": "PNG",
+                "es": "PNG"
+              },
+              "webp": {
+                "en": "WEBP",
+                "es": "WEBP"
+              }
+            },
+            "x-title": {
+              "en": "Output format",
+              "es": "Formato de salida"
+            }
+          },
+          "calidad": {
+            "default": 92,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Calidad (%)",
+            "type": "integer",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Quality (%)",
+              "es": "Calidad (%)"
+            },
+            "x-widget": "range"
+          }
+        },
+        "title": "AjustarImagenOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "marca-de-agua-imagen",
+      "slug_en": "watermark-image",
+      "name_es": "Marca de agua en imagen",
+      "name_en": "Watermark image",
+      "summary_es": "Pon tu nombre, un texto o tu logo en fotos y GIF animados, una o muchas a la vez, sin subirlos.",
+      "summary_en": "Put your name, a text or your logo on photos and animated GIFs, one or many at once, without uploading them.",
+      "category": "image",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif"
+      ],
+      "outputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif",
+        "zip"
+      ],
+      "phase": "F5",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "marca-de-agua-pdf",
+        "censurar-imagen",
+        "recortar-imagen"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "properties": {
+          "tipo": {
+            "default": "texto",
+            "enum": [
+              "texto",
+              "imagen"
+            ],
+            "title": "Marca",
+            "type": "string",
+            "x-labels": {
+              "imagen": {
+                "en": "Logo",
+                "es": "Logo"
+              },
+              "texto": {
+                "en": "Text",
+                "es": "Texto"
+              }
+            },
+            "x-title": {
+              "en": "Mark",
+              "es": "Marca"
+            }
+          },
+          "texto": {
+            "default": "MUESTRA",
+            "maxLength": 200,
+            "title": "Texto",
+            "type": "string",
+            "x-show-if": {
+              "tipo": [
+                "texto"
+              ]
+            },
+            "x-title": {
+              "en": "Text",
+              "es": "Texto"
+            }
+          },
+          "logo": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Archivo del logo",
+            "type": "string",
+            "x-advanced": true,
+            "x-show-if": {
+              "tipo": [
+                "imagen"
+              ]
+            },
+            "x-title": {
+              "en": "Logo file",
+              "es": "Archivo del logo"
+            }
+          },
+          "posicion": {
+            "default": "abajo-derecha",
+            "enum": [
+              "arriba-izquierda",
+              "arriba-centro",
+              "arriba-derecha",
+              "medio-izquierda",
+              "centro",
+              "medio-derecha",
+              "abajo-izquierda",
+              "abajo-centro",
+              "abajo-derecha",
+              "mosaico"
+            ],
+            "title": "Posición",
+            "type": "string",
+            "x-labels": {
+              "abajo-centro": {
+                "en": "Bottom center",
+                "es": "Abajo, al centro"
+              },
+              "abajo-derecha": {
+                "en": "Bottom right",
+                "es": "Abajo, a la derecha"
+              },
+              "abajo-izquierda": {
+                "en": "Bottom left",
+                "es": "Abajo, a la izquierda"
+              },
+              "arriba-centro": {
+                "en": "Top center",
+                "es": "Arriba, al centro"
+              },
+              "arriba-derecha": {
+                "en": "Top right",
+                "es": "Arriba, a la derecha"
+              },
+              "arriba-izquierda": {
+                "en": "Top left",
+                "es": "Arriba, a la izquierda"
+              },
+              "centro": {
+                "en": "Center",
+                "es": "Centro"
+              },
+              "medio-derecha": {
+                "en": "Middle right",
+                "es": "En medio, a la derecha"
+              },
+              "medio-izquierda": {
+                "en": "Middle left",
+                "es": "En medio, a la izquierda"
+              },
+              "mosaico": {
+                "en": "Repeated all over the photo",
+                "es": "Repetida por toda la foto"
+              }
+            },
+            "x-title": {
+              "en": "Position",
+              "es": "Posición"
+            }
+          },
+          "tamano": {
+            "default": 30,
+            "maximum": 100,
+            "minimum": 5,
+            "title": "Tamaño (% de la foto)",
+            "type": "integer",
+            "x-title": {
+              "en": "Size (% of the photo)",
+              "es": "Tamaño (% de la foto)"
+            },
+            "x-widget": "range"
+          },
+          "opacidad": {
+            "default": 0.7,
+            "maximum": 1,
+            "minimum": 0.05,
+            "title": "Opacidad",
+            "type": "number",
+            "x-title": {
+              "en": "Opacity",
+              "es": "Opacidad"
+            },
+            "x-widget": "range"
+          },
+          "color": {
+            "default": "#FFFFFF",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Color",
+            "type": "string",
+            "x-show-if": {
+              "tipo": [
+                "texto"
+              ]
+            },
+            "x-title": {
+              "en": "Color",
+              "es": "Color"
+            }
+          },
+          "contorno": {
+            "default": true,
+            "title": "Contorno, para que se lea sobre cualquier fondo",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-show-if": {
+              "tipo": [
+                "texto"
+              ]
+            },
+            "x-title": {
+              "en": "Outline, so it can be read on any background",
+              "es": "Contorno, para que se lea sobre cualquier fondo"
+            }
+          },
+          "fuente": {
+            "default": "sans",
+            "enum": [
+              "sans",
+              "serif",
+              "mono"
+            ],
+            "title": "Fuente",
+            "type": "string",
+            "x-advanced": true,
+            "x-labels": {
+              "mono": {
+                "en": "Mono",
+                "es": "Mono"
+              },
+              "sans": {
+                "en": "Sans",
+                "es": "Sans"
+              },
+              "serif": {
+                "en": "Serif",
+                "es": "Serif"
+              }
+            },
+            "x-show-if": {
+              "tipo": [
+                "texto"
+              ]
+            },
+            "x-title": {
+              "en": "Font",
+              "es": "Fuente"
+            }
+          },
+          "angulo": {
+            "default": 0,
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Ángulo",
+            "type": "integer",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Angle",
+              "es": "Ángulo"
+            },
+            "x-widget": "range"
+          },
+          "margen": {
+            "default": 3,
+            "maximum": 40,
+            "minimum": 0,
+            "title": "Separación del borde o entre marcas (%)",
+            "type": "integer",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Distance to the edge or between marks (%)",
+              "es": "Separación del borde o entre marcas (%)"
+            }
+          },
+          "formato": {
+            "default": "mismo",
+            "enum": [
+              "mismo",
+              "jpg",
+              "png",
+              "webp"
+            ],
+            "title": "Formato de salida",
+            "type": "string",
+            "x-advanced": true,
+            "x-labels": {
+              "jpg": {
+                "en": "JPG",
+                "es": "JPG"
+              },
+              "mismo": {
+                "en": "Same",
+                "es": "El mismo"
+              },
+              "png": {
+                "en": "PNG",
+                "es": "PNG"
+              },
+              "webp": {
+                "en": "WEBP",
+                "es": "WEBP"
+              }
+            },
+            "x-title": {
+              "en": "Output format",
+              "es": "Formato de salida"
+            }
+          },
+          "calidad": {
+            "default": 92,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Calidad (%)",
+            "type": "integer",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Quality (%)",
+              "es": "Calidad (%)"
+            },
+            "x-widget": "range"
+          }
+        },
+        "title": "MarcaImagenOptions",
         "type": "object"
       }
     },
@@ -8055,7 +8726,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           }
         },
         "title": "CensurarImagenOptions",
@@ -8255,7 +8927,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "sin_perdida": {
             "default": false,
@@ -8331,7 +9004,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "sin_perdida": {
             "default": false,
@@ -8402,7 +9076,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "fondo": {
             "default": "#FFFFFF",
@@ -8464,7 +9139,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "velocidad": {
             "default": "equilibrada",
@@ -8544,7 +9220,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "fondo": {
             "default": "#FFFFFF",
@@ -8606,7 +9283,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "fondo": {
             "default": "#FFFFFF",
@@ -8903,7 +9581,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "sin_perdida": {
             "default": false,
@@ -9326,7 +10005,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           }
         },
         "title": "SvgAJpgOptions",
@@ -12356,7 +13036,8 @@
             "x-title": {
               "en": "JPEG quality (%)",
               "es": "Calidad JPEG (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "eliminar_miniaturas": {
             "default": true,
@@ -13337,7 +14018,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "color": {
             "default": "sin_cambios",
@@ -14578,7 +15260,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -14783,7 +15466,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -14942,7 +15626,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -15116,7 +15801,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -15283,7 +15969,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -15441,7 +16128,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -15613,7 +16301,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -15781,7 +16470,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -15928,7 +16618,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -16698,7 +17389,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -16855,7 +17547,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -17022,7 +17715,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -17181,7 +17875,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -17329,7 +18024,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -17477,7 +18173,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -19392,7 +20089,8 @@
             "x-title": {
               "en": "Image quality (%)",
               "es": "Calidad de imágenes (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "resolucion_maxima": {
             "default": 300,
@@ -22375,7 +23073,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "salida": {
             "default": "una_por_pagina",
@@ -27495,7 +28194,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "conservar_exif": {
             "default": true,
@@ -27638,7 +28338,8 @@
             "x-title": {
               "en": "Quality (%)",
               "es": "Calidad (%)"
-            }
+            },
+            "x-widget": "range"
           },
           "balance_blancos": {
             "default": "camara",

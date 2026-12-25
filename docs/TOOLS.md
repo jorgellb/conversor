@@ -1,6 +1,6 @@
 # Herramientas (7, 7.24 y 17)
 
-Catálogo publicado en esta entrega: 335 herramientas (F1 43, F2 60, F3 10, F4 15, F5 63, F6 79, F7 65). Fases cerradas: F1, F2, F4 y F5 sin vídeo; en curso: F3. El orden y los lotes que faltan están en `docs/PLAN.md` y `docs/GOAL.md`. Generado por `scripts/gen_docs.py` desde `packages/registry/registry.json`, `config/tools-notes.yaml` y `config/pdf24.yaml`: no lo edites a mano.
+Catálogo publicado en esta entrega: 338 herramientas (F1 43, F2 60, F3 10, F4 15, F5 66, F6 79, F7 65). Fases cerradas: F1, F2, F4 y F5 sin vídeo; en curso: F3. El orden y los lotes que faltan están en `docs/PLAN.md` y `docs/GOAL.md`. Generado por `scripts/gen_docs.py` desde `packages/registry/registry.json`, `config/tools-notes.yaml` y `config/pdf24.yaml`: no lo edites a mano.
 
 «Estado» es el de un despliegue con los valores por defecto: `TOOL_<SLUG>_ENABLED=false` apaga cualquiera y la tabla `feature_flags` también (5.2). «Indexable» exige herramienta activa, pruebas en verde y contenido propio completo y revisado en el idioma (7.22); sin él, la página lleva `noindex`.
 
@@ -51,6 +51,9 @@ Catálogo publicado en esta entrega: 335 herramientas (F1 43, F2 60, F3 10, F4 1
 | `comprimir-imagen` / `compress-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `redimensionar-imagen` / `resize-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `recortar-imagen` / `crop-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
+| `girar-imagen` / `rotate-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
+| `ajustar-imagen` / `adjust-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
+| `marca-de-agua-imagen` / `watermark-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `censurar-imagen` / `redact-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif | redactado, sin revisar |
 | `jpg-a-png` / `jpg-to-png` | navegador | — | light | F5 | activa | jpg → png, zip | redactado, sin revisar |
 | `webp-a-png` / `webp-to-png` | navegador | — | light | F5 | activa | webp → png, zip | redactado, sin revisar |

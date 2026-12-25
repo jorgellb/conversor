@@ -28,6 +28,7 @@ const PREFERENCES = new Set([
   "raiz",
   "elemento",
   "marca-de-agua-pdf.texto", // el nombre de la empresa, «CONFIDENCIAL»
+  "marca-de-agua-imagen.texto",
   "redactar-pdf.texto", // lo que pone en el recuadro
   "buscar-en-pdf.texto", // su página no recuerda nada
   "nombre", // del favicon y del que firma
@@ -72,8 +73,8 @@ describe("qué se recuerda", () => {
     expect(pending).toEqual([]);
   });
 
-  it("lo que se elige de una lista se recuerda, salvo los datos de un código QR", () => {
-    const lost = TOOLS.filter((t) => t.slug_es !== "generar-codigo-qr").flatMap((t) =>
+  it("lo que se elige de una lista se recuerda, salvo los datos de un código QR y cómo estaba la última foto", () => {
+    const lost = TOOLS.filter((t) => !["generar-codigo-qr", "girar-imagen"].includes(t.slug_es)).flatMap((t) =>
       Object.entries(t.options_schema.properties ?? {})
         .filter(([name, p]) => (p.enum || p.type === "boolean") && isOwnOption(t.slug_es, name))
         .map(([name]) => `${t.slug_es}.${name}`),

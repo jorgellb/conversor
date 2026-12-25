@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Watermark image puts your name, a text or your logo on top of your photos, to sign them or to show them without letting others use them as they are. It accepts JPG, PNG, WEBP and GIF, including animated ones, and puts the same mark on many photos at once. Everything happens in your browser, without uploading anything to a server.",
+    "The mark can go in a corner, on a side, in the centre or repeated all over the photo. Its size is a percentage of the photo, so it looks the same on a portrait and on a landscape one, and it never runs off the edge. Below the options you see the photo before and after, and it changes with every setting.",
+    "The text has a thin outline so it can be read on light and dark backgrounds; you can remove it, and also change the font, the colour, the angle and the opacity. For the logo, a PNG with a transparent background is best. The photos keep their size and come out without the camera metadata."
+  ],
+  "steps": [
+    "Upload one or more photos.",
+    "Write the text or choose your logo, and decide where it goes, its size and its opacity.",
+    "Download the photo, or all of them in one ZIP."
+  ],
+  "faq": [
+    {
+      "q": "Can the mark be removed from the photo?",
+      "a": "The mark becomes part of the image: it is not a layer that can be deleted. Someone could try to paint over it with an editing program, and in a corner that is easier. If you want to protect the photo, repeat the mark all over it."
+    },
+    {
+      "q": "Can I use it to write any text on a photo?",
+      "a": "Yes. Write whatever you want, set the opacity to 1 and choose the position. It is a single line, the same on every photo in the task."
+    },
+    {
+      "q": "Can I use my logo in SVG?",
+      "a": "Not directly. Run it through SVG to PNG first, which keeps the transparent background, and use that file."
+    },
+    {
+      "q": "Does it work with an animated GIF?",
+      "a": "Yes, the mark appears on every frame, and the timing and the repeats are kept. From WEBP or PNG animations only the first frame comes out."
+    }
+  ]
+}

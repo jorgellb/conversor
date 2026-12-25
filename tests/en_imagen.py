@@ -85,6 +85,16 @@ def pytest_configure(config):
     original = registry.load_impl
 
     def load_impl(spec):
+        if spec.route is not None:
+            # Según sus opciones va a un worker o a otro (convertir-desde-pdf, a uno por formato): solo se sabe con el trabajo.
+            def routed(ctx, *args, **kwargs):
+                group = spec.target(ctx.options.model_dump(mode="json"))[0]
+                if group != GROUP:
+                    pytest.skip(f"{spec.slug_es} con estas opciones es de {group}, no de {GROUP}")
+                current.append(spec.slug_es)
+                return original(spec)(ctx, *args, **kwargs)
+
+            return routed
         if spec.worker_group != GROUP:
             pytest.skip(f"{spec.slug_es} no es de {GROUP}")
         current.append(spec.slug_es)

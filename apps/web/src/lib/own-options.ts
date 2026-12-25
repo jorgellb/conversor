@@ -47,6 +47,8 @@ const NAMES = new Set([
 /** Las que solo lo son en algunas herramientas. */
 const BY_TOOL: Record<string, readonly string[]> = {
   "recortar-imagen": ["izquierda", "superior", "ancho", "alto"],
+  "girar-imagen": ["giro", "voltear"],
+  "marca-de-agua-imagen": ["logo"],
   "recortar-pdf": [
     "izquierda",
     "superior",

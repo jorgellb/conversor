@@ -208,6 +208,11 @@ a {
  * arriba y por abajo sin que cambie su dibujo. En la capa «base» para que las clases y utilidades puedan ajustarlo.
  */
 @layer base {
+  /* Casillas, botones de opción y deslizadores, del color de la web y no del azul del navegador (D-460). */
+  :root {
+    accent-color: var(--accent);
+  }
+
   label:has(> input:is([type="checkbox"], [type="radio"])),
   input[type="range"] {
     min-height: 1.5rem;
@@ -3661,6 +3666,11 @@ progress:indeterminate::-moz-progress-bar {
   border: 1px solid rgb(0 0 0 / 0.7);
   background: #fff;
   transform: translate(-50%, -50%);
+}
+
+/* girar-imagen (D-453): de pie o tumbada, la foto ocupa el mismo alto y los botones no se mueven. */
+.turn-image > canvas {
+  max-height: min(50vh, 24rem);
 }
 
 /* censurar-imagen (D-449): cada zona, con un borde que se ve sobre lo claro y lo oscuro. El ratón lo atiende la foto. */

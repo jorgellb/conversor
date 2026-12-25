@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Ajustar imagen aclara u oscurece una foto, le da más contraste o más color, y también la pasa a blanco y negro, a sepia o a negativo. Admite JPG, PNG, WEBP y GIF, también los animados, y aplica el mismo ajuste a muchas fotos a la vez. Todo se hace en tu navegador, sin subir las fotos a ningún servidor.",
+    "Con cada cambio ves la foto antes y después, y puedes deslizar la barra para comparar. El brillo aclara sobre todo las sombras: lo que ya es blanco no se quema. Los niveles automáticos estiran los tonos de la foto de negro a blanco, que es lo que suele faltarle a una foto apagada, con niebla o hecha a un papel.",
+    "Las fotos salen con las mismas medidas y sin los metadatos de la cámara. Los PNG y los GIF conservan la transparencia, y en las opciones adicionales puedes elegir otro formato y la calidad."
+  ],
+  "steps": [
+    "Sube una o varias fotos.",
+    "Elige un efecto o mueve el brillo, el contraste y el color mirando la vista previa.",
+    "Descarga la foto, o todas juntas en un ZIP."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo paso una foto a blanco y negro?",
+      "a": "Elige Blanco y negro en Efecto. Si queda apagada, sube el contraste o marca los niveles automáticos."
+    },
+    {
+      "q": "¿Puedo recuperar una foto muy oscura?",
+      "a": "Hasta cierto punto. Sube el brillo o marca los niveles automáticos. Si las sombras son negro puro, ahí ya no hay nada guardado que se pueda aclarar, y al forzarlo aparece ruido."
+    },
+    {
+      "q": "¿Los niveles automáticos dejan todas las fotos iguales?",
+      "a": "No. Se miden en cada foto por separado. En un GIF animado se miden una vez para toda la animación, para que no parpadee."
+    },
+    {
+      "q": "¿Funciona con un GIF animado?",
+      "a": "Sí. Se ajustan todos los fotogramas y se conservan los tiempos y las repeticiones. De las animaciones en WEBP o PNG sale solo el primer fotograma."
+    }
+  ]
+}

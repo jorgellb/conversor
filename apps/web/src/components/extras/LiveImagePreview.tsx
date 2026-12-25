@@ -53,12 +53,15 @@ function usePicture(url: string | null) {
 export function LiveImagePreview({
   slug,
   files,
+  extra,
   options,
   passwords,
   paused,
 }: {
   slug: string;
   files: File[];
+  /** Lo que va con todas ellas: el logo de la marca de agua. */
+  extra?: File | null;
   options: Record<string, unknown>;
   passwords: Record<string, string>;
   paused: boolean;
@@ -67,7 +70,7 @@ export function LiveImagePreview({
   const locale = useLocale();
   const input = files[0] ?? null;
   // Con varias imágenes, la primera: lo que pesa y cómo se ve una dice cómo saldrán las demás.
-  const inputs = useMemo(() => (input ? [input] : null), [input]);
+  const inputs = useMemo(() => (input ? [input, ...(extra ? [extra] : [])] : null), [input, extra]);
   const live = useLiveRun(slug, inputs, options, passwords, paused, true);
   const output = live.result?.outputs.find((o) => !o.name.toLowerCase().endsWith(".zip")) ?? null;
   const outputBlob = useMemo(
@@ -78,7 +81,8 @@ export function LiveImagePreview({
   const afterUrl = useObjectUrl(outputBlob);
   const before = usePicture(beforeUrl);
   const after = usePicture(afterUrl);
-  const [split, setSplit] = useState(50);
+  // La marca de agua puede estar en cualquier lado: se empieza por el resultado entero (D-456).
+  const [split, setSplit] = useState(slug === "marca-de-agua-imagen" ? 0 : 50);
   const [actual, setActual] = useState(false);
 
   if (!input) return null;
@@ -129,12 +133,16 @@ export function LiveImagePreview({
           {compare && (
             <>
               <span className="live-image-divider" style={{ left: `${split}%` }} aria-hidden="true" />
-              <span className="live-image-tag" data-side="before" aria-hidden="true">
-                {t("before")}
-              </span>
-              <span className="live-image-tag" data-side="after" aria-hidden="true">
-                {t("after")}
-              </span>
+              {split > 10 && (
+                <span className="live-image-tag" data-side="before" aria-hidden="true">
+                  {t("before")}
+                </span>
+              )}
+              {split < 90 && (
+                <span className="live-image-tag" data-side="after" aria-hidden="true">
+                  {t("after")}
+                </span>
+              )}
               <input
                 type="range"
                 className="live-image-range"

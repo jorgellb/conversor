@@ -28,6 +28,7 @@ import {
   type WasmLoader,
   type WasmName,
 } from "@conversor/client-tools";
+import { turnMatrix } from "@conversor/client-tools/turn";
 import { init } from "@embedpdf/pdfium";
 
 import { letterPainter } from "./letter-painter";
@@ -142,7 +143,28 @@ function drawTo(img: Decoded, t: DrawTarget): OffscreenCanvas {
     canvas
       .getContext("2d")!
       .putImageData(new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height), x, y);
+  if (t.mark) stamp(canvas, t.mark);
   return canvas;
+}
+
+/** La marca de agua, en cada uno de sus sitios. */
+function stamp(canvas: OffscreenCanvas, mark: NonNullable<DrawTarget["mark"]>): void {
+  const { pixels, width, height, at, angle, opacity } = mark;
+  const ink = new OffscreenCanvas(pixels.width, pixels.height);
+  ink
+    .getContext("2d")!
+    .putImageData(new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height), 0, 0);
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.globalAlpha = opacity;
+  const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+  for (const { x, y } of at) {
+    ctx.setTransform(cos, sin, -sin, cos, x, y);
+    ctx.drawImage(ink, -width / 2, -height / 2, width, height);
+  }
+  ctx.resetTransform();
+  ctx.globalAlpha = 1;
 }
 
 function drawn(img: Decoded, t: DrawTarget): OffscreenCanvas {
@@ -155,6 +177,14 @@ function drawn(img: Decoded, t: DrawTarget): OffscreenCanvas {
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
+  if (t.turn) {
+    // Con la matriz en enteros, cada píxel cae justo en su sitio.
+    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(...turnMatrix(img, t.turn));
+    ctx.drawImage(img.source as ImageBitmap, 0, 0);
+    ctx.resetTransform();
+    return canvas;
+  }
   if (t.crop) {
     const { x, y, width, height } = t.crop;
     ctx.drawImage(img.source as ImageBitmap, x, y, width, height, 0, 0, t.width, t.height);

@@ -528,7 +528,11 @@
       "watermark_pdf": "Añade también el PDF al que poner la marca de agua.",
       "wrong_type": "«{max}» es en realidad un archivo {need}: elige el archivo correcto o conviértelo antes.",
       "zones_none": "Arrastra sobre la foto para marcar qué tapar, o pulsa «Añadir zona».",
-      "zones_format": "Zonas: cuatro números por línea (izquierda, arriba, ancho y alto)."
+      "zones_format": "Zonas: cuatro números por línea (izquierda, arriba, ancho y alto).",
+      "turn_none": "Elige cómo girar o voltear la foto.",
+      "mark_text": "Escribe el texto de la marca.",
+      "mark_logo": "Elige el archivo de tu logo.",
+      "adjust_none": "Cambia algún ajuste para empezar."
     }
   },
   "pricing": {
@@ -1160,6 +1164,18 @@
     "count": "{n, plural, =0 {Todavía no has tapado nada.} one {1 zona tapada.} other {# zonas tapadas.}}",
     "loading": "Cargando la foto…",
     "noPreview": "Tu navegador no puede enseñar esta foto: escribe las zonas en píxeles, en las opciones adicionales."
+  },
+  "turnImage": {
+    "left": "Girar a la izquierda",
+    "right": "Girar a la derecha",
+    "mirror": "Voltear en horizontal",
+    "upsideDown": "Voltear en vertical",
+    "label": "La foto como va a quedar",
+    "noPreview": "Tu navegador no puede enseñar esta foto. Puedes girarla igual."
+  },
+  "markImage": {
+    "logo": "Tu logo",
+    "hint": "JPG, PNG o WEBP. Lo mejor es un PNG con el fondo transparente."
   },
   "mail": {
     "title": "Enviar por correo",

@@ -68,6 +68,11 @@ const ImageCropPicker = dynamic(
   () => optional(() => import("./extras/ImageCropPicker").then((m) => m.ImageCropPicker)),
   { loading: () => <div className="crop-image-wait" /> },
 );
+const ImageTurnPicker = dynamic(
+  () => optional(() => import("./extras/ImageTurnPicker").then((m) => m.ImageTurnPicker)),
+  { loading: () => <div className="crop-image-wait" /> },
+);
+const MarkLogoField = dynamic(() => optional(() => import("./extras/MarkLogoField").then((m) => m.MarkLogoField)));
 const ImageZonesPicker = dynamic(
   () => optional(() => import("./extras/ImageZonesPicker").then((m) => m.ImageZonesPicker)),
   { loading: () => <div className="crop-image-wait" /> },
@@ -229,6 +234,8 @@ export function ToolRunner({
   const router = useRouter();
   const properties = spec.schema.properties;
   const [files, setFiles] = useState<File[]>([]);
+  /** El logo de marca-de-agua-imagen: va con las fotos, y la opción «logo» dice cuál es. */
+  const [logo, setLogo] = useState<File | null>(null);
   const filesRef = useRef<File[]>([]);
   filesRef.current = files;
   // Rangos de unir-pdf, con su archivo: al reordenar o quitar, cada uno sigue con el suyo (D-277).
@@ -360,6 +367,8 @@ export function ToolRunner({
     return out;
   }, [properties, values, files, ranges]);
 
+  const markLogo = spec.slug === "marca-de-agua-imagen" && values.tipo === "imagen" ? logo : null;
+
   function cancel() {
     runRef.current += 1;
     abortRef.current?.abort();
@@ -403,7 +412,7 @@ export function ToolRunner({
         browser: () =>
           runInBrowser(
             spec.slug,
-            files,
+            markLogo ? [...files, markLogo] : files,
             cleanOptions,
             (progress) => show({ kind: "running", phase: { kind: "local", progress } }),
             pw,
@@ -670,6 +679,8 @@ export function ToolRunner({
   const liveFiles = liveInputs(files);
   const cropsImage = spec.slug === "recortar-imagen" && files.length > 0;
   const hidesZones = spec.slug === "censurar-imagen" && files.length > 0;
+  const turnsImage = spec.slug === "girar-imagen" && files.length > 0;
+  const marksImage = spec.slug === "marca-de-agua-imagen";
   const livePreview = LIVE_PREVIEW.has(spec.slug) && liveFiles.length > 0;
   const liveTooBig = livePreview && tooBigForLive(liveFiles, LIVE_PREVIEW_MAX_MB);
   const liveImage = LIVE_IMAGE_PREVIEW.has(spec.slug) && files.length > 0;
@@ -827,7 +838,7 @@ export function ToolRunner({
             className={
               livePreview && !liveTooBig
                 ? "options-with-preview"
-                : cropsImage || hidesZones
+                : cropsImage || hidesZones || turnsImage
                   ? "crop-image-layout"
                   : undefined
             }
@@ -845,6 +856,16 @@ export function ToolRunner({
                 onChange={(r) => setValues((v) => ({ ...v, ...r }))}
               />
             )}
+            {turnsImage && (
+              <ImageTurnPicker
+                file={files[0]}
+                turn={{
+                  giro: Number(values.giro ?? 0) as 0 | 90 | 180 | 270,
+                  voltear: String(values.voltear ?? "no") as "no",
+                }}
+                onChange={(turn) => setValues((v) => ({ ...v, ...turn }))}
+              />
+            )}
             {hidesZones && (
               <ImageZonesPicker
                 file={files[0]}
@@ -860,9 +881,18 @@ export function ToolRunner({
               onChange={setValues}
               locale={locale}
               secretFields={spec.secretFields}
-              hidden={["rangos", ...Object.keys(preset ?? {})]}
+              hidden={["rangos", ...(marksImage ? ["logo"] : []), ...Object.keys(preset ?? {})]}
               moreLabel={t("moreOptions")}
             />
+            {marksImage && values.tipo === "imagen" && (
+              <MarkLogoField
+                file={logo}
+                onFile={(file) => {
+                  setLogo(file);
+                  setValues((v) => ({ ...v, logo: file?.name ?? "" }));
+                }}
+              />
+            )}
             {livePreview && !liveTooBig && (
               <LivePreview
                 slug={spec.slug}
@@ -885,6 +915,7 @@ export function ToolRunner({
             <LiveImagePreview
               slug={spec.slug}
               files={files}
+              extra={markLogo}
               options={cleanOptions}
               passwords={passwords}
               paused={running}

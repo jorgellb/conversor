@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Rotate image straightens a photo that came out sideways or upside down, and it can also flip it like a mirror. It accepts JPG, PNG, WEBP and GIF, including animated ones, and you can rotate many at once. Everything happens in your browser, without uploading the photos to any server.",
+    "Press the buttons until the photo looks the way you want: each one rotates or flips what you have in front of you, and the result comes out exactly like that. If you would rather pick from a list, the Rotation and Flip options do the same. With several photos you see the first one, and the change applies to all of them equally.",
+    "The pixels only change places: rotating does not cost the photo any sharpness or size. PNG and GIF files are saved without loss, and JPG and WEBP with 92 % quality, which you can change in the additional options together with the format. The photo comes out without the camera metadata."
+  ],
+  "steps": [
+    "Upload one or more photos.",
+    "Rotate or flip them with the buttons until they look right.",
+    "Download the photo, or all of them in one ZIP."
+  ],
+  "faq": [
+    {
+      "q": "Why does my photo look right on my phone and rotated in other programs?",
+      "a": "The phone saves the photo as the camera sees it and notes separately which way it should be turned, and some programs do not read that note. It is read here, so you will see the photo as on your phone. If it is already upright here, press Start without rotating it: it comes out with the pixels in place and will look the same everywhere."
+    },
+    {
+      "q": "Can I rotate each photo in a different way?",
+      "a": "Not in the same task: the rotation is the same for all of them. Group the ones that need the same turn and repeat with the rest."
+    },
+    {
+      "q": "Can an animated GIF be rotated?",
+      "a": "Yes. Every frame is rotated, and the timing, the repeats, the transparency and the colours are kept. From WEBP or PNG animations only the first frame comes out."
+    },
+    {
+      "q": "What if it is slightly tilted, not by 90 degrees?",
+      "a": "Rotation here goes in quarter turns. For a document photographed at an angle, PDF scanner corrects the perspective and leaves it straight."
+    }
+  ]
+}

@@ -23,7 +23,7 @@ class DrawOptions(BaseModel):
     paginas: str = opt("todas", "Páginas", "Pages")
     marcadores: bool = opt(True, "Marcadores desde los títulos", "Bookmarks from headings", advanced=True)
     campos_formulario: bool = opt(True, "Exportar campos de formulario", "Export form fields", advanced=True)
-    calidad_imagenes: int = opt(90, "Calidad de imágenes (%)", "Image quality (%)", ge=1, le=100, advanced=True)
+    calidad_imagenes: int = opt(90, "Calidad de imágenes (%)", "Image quality (%)", ge=1, le=100, widget="range", advanced=True)
     resolucion_maxima: Literal[75, 150, 300, 600, 1200] = opt(300, "Resolución máxima (ppp)", "Maximum resolution (dpi)", advanced=True)
     contrasena: str | None = opt(None, "Contraseña del documento", "Document password", advanced=True)
 
@@ -217,7 +217,7 @@ class AccesibleOptions(BaseModel):
     idioma: Literal[tuple(LANGS_UA)] = opt("documento", "Idioma principal del texto", "Main text language", labels=LANGS_UA)
     marcadores: bool = opt(True, "Marcadores desde los títulos", "Bookmarks from headings", advanced=True)
     campos_formulario: bool = opt(True, "Exportar campos de formulario", "Export form fields", advanced=True)
-    calidad_imagenes: int = opt(90, "Calidad de imágenes (%)", "Image quality (%)", ge=1, le=100, advanced=True)
+    calidad_imagenes: int = opt(90, "Calidad de imágenes (%)", "Image quality (%)", ge=1, le=100, widget="range", advanced=True)
     resolucion_maxima: Literal[75, 150, 300, 600, 1200] = opt(300, "Resolución máxima (ppp)", "Maximum resolution (dpi)", advanced=True)
     contrasena: str | None = opt(None, "Contraseña del documento", "Document password", advanced=True)
     comentarios_margen: bool = opt(False, "Word: comentarios en el margen", "Word: comments in margin", advanced=True)

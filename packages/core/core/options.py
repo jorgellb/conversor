@@ -114,7 +114,8 @@ def opt(default, es: str, en: str, advanced: bool = False, labels: dict[str, tup
     """Campo de opción con títulos en los dos idiomas y marca de «Opciones adicionales» (8.2).
 
     `show_if={"modo": ("cada_n",)}` hace que la web solo muestre la opción cuando otra tiene uno de esos valores.
-    `widget` pide un control concreto en la web: «textarea», «datetime-local», «email», «tel» o «url».
+    `widget` pide un control concreto en la web: «textarea», «datetime-local», «email», «tel», «url» o «range» (un deslizador
+    junto al número, para lo que se ajusta mirando el resultado; necesita mínimo y máximo).
     """
     from pydantic import Field
 
