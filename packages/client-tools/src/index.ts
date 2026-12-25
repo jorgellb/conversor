@@ -38,6 +38,7 @@ import { exportarQr, leerCodigoQr } from "./qrtools";
 import { censurarImagen } from "./censurarimagen";
 import { desbloquearOffice, protegerOffice } from "./clavesoffice";
 import { comprimirOffice } from "./comprimiroffice";
+import { crearGif } from "./creargif";
 import { dividirImagen } from "./dividirimagen";
 import { girarImagen } from "./girarimagen";
 import { poster } from "./poster";
@@ -162,6 +163,7 @@ export const CLIENT_TOOLS = [
   "censurar-imagen",
   "girar-imagen",
   "dividir-imagen",
+  "crear-gif",
   "comprimir-office",
   "desbloquear-office",
   "proteger-office",
@@ -411,6 +413,8 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
       return desbloquearOffice(files, env.passwords, p, env.locale);
     case "proteger-office":
       return protegerOffice(files, options, p, env.locale);
+    case "crear-gif":
+      return crearGif(files, options, need(codec, "códec"), p, env.locale);
     case "dividir-imagen":
       return dividirImagen(files, options, need(codec, "códec"), p, env.locale);
     case "girar-imagen":

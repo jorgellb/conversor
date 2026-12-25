@@ -265,7 +265,11 @@ const SAID: Record<string, [es: string, en: string]> = {
   "rotar-video": ["girar video|video tumbado|voltear|enderezar", "turn video|sideways|flip"],
   "quitar-audio-video": ["silenciar|sin sonido|mudo", "mute|no sound|silent"],
   "gif-a-mp4": ["gif a video|convertir gif en video", "gif to video|turn gif into video"],
-  "video-a-gif": ["hacer gif|animacion", "make gif|animation"],
+  "crear-gif": [
+    "crear gif|hacer gif|hacer un gif|gif animado|fotos a gif|imagenes a gif|jpg a gif|png a gif|gif con fotos|gif con imagenes|animar fotos|animacion|presentacion de fotos|unir fotos en gif",
+    "create gif|make gif|make a gif|gif maker|animated gif|photos to gif|images to gif|pictures to gif|jpg to gif|png to gif|gif from images|animate photos|animation|photo slideshow",
+  ],
+  "video-a-gif": ["hacer gif|animacion|gif de un video|mp4 a gif", "make gif|animation|gif from video|mp4 to gif"],
   "mov-a-mp4": ["video del iphone|convertir video", "iphone video|convert video"],
   "avi-a-mp4": ["convertir video", "convert video"],
   "mkv-a-mp4": ["convertir video", "convert video"],
@@ -310,6 +314,18 @@ const SAID: Record<string, [es: string, en: string]> = {
   "traducir-pdf": ["al ingles|al español|idioma", "into english|into spanish|language"],
   "traducir-word": ["al ingles|al español|docx", "into english|into spanish|docx"],
   // Oficina y datos
+  "doc-a-docx": [
+    "word antiguo|doc antiguo|abrir doc|word 97|word 2003|actualizar documento de word|pasar doc a word nuevo|rtf a word|rtf a docx|modo de compatibilidad",
+    "old word|old doc|open doc|word 97|word 2003|update word document|rtf to word|rtf to docx|compatibility mode",
+  ],
+  "xls-a-xlsx": [
+    "excel antiguo|xls antiguo|abrir xls|excel 97|excel 2003|actualizar excel|pasar xls a excel nuevo|modo de compatibilidad",
+    "old excel|old xls|open xls|excel 97|excel 2003|update workbook|compatibility mode",
+  ],
+  "ppt-a-pptx": [
+    "powerpoint antiguo|ppt antiguo|abrir ppt|abrir pps|pps a pptx|pps a powerpoint|powerpoint 2003|editar pps",
+    "old powerpoint|old ppt|open ppt|open pps|pps to pptx|powerpoint 2003|edit pps",
+  ],
   "docx-a-odt": ["word a libreoffice|openoffice", "word to libreoffice|openoffice"],
   "odt-a-docx": ["libreoffice a word|openoffice|abrir odt", "libreoffice to word|openoffice|open odt"],
   "markdown-a-docx": ["md a word", "md to word"],

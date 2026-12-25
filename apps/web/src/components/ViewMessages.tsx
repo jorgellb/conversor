@@ -128,6 +128,7 @@ const OFFICE_DETAILS = ["office_locked", "office_old", "office_big", "office_cer
 
 /** Lo mismo para las herramientas que no tienen vista ni textos propios: van solo a la página de esa herramienta (D-464). */
 export const TOOL_DETAILS: Readonly<Record<string, readonly string[]>> = {
+  "crear-gif": ["gif_one"],
   "poster-en-varias-hojas": ["poster_room", "poster_sheets"],
   "comprimir-office": OFFICE_DETAILS,
   "desbloquear-office": OFFICE_DETAILS,

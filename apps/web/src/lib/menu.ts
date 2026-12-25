@@ -181,6 +181,9 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
       es: "Entre formatos de oficina",
       en: "Between office formats",
       tools: [
+        "doc-a-docx",
+        "xls-a-xlsx",
+        "ppt-a-pptx",
         "docx-a-odt",
         "odt-a-docx",
         "docx-a-markdown",
@@ -257,7 +260,15 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
       id: "crear",
       es: "Crear y escanear",
       en: "Create and scan",
-      tools: ["generar-codigo-qr", "leer-codigo-qr", "crear-collage", "crear-tarjeta", "crear-favicon", "captura-web"],
+      tools: [
+        "generar-codigo-qr",
+        "leer-codigo-qr",
+        "crear-collage",
+        "crear-gif",
+        "crear-tarjeta",
+        "crear-favicon",
+        "captura-web",
+      ],
     },
     {
       id: "vectores",

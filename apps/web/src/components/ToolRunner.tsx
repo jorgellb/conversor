@@ -19,6 +19,7 @@ import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { applicationRole } from "@/lib/roles";
 import { MAX_PREVIEWS, previewPlan, TEXT_PREVIEW_BYTES } from "@/lib/preview";
+import { savingOf } from "@/lib/saving";
 import {
   LIVE_IMAGE_PREVIEW,
   LIVE_PREVIEW,
@@ -159,7 +160,7 @@ type State =
       files: ResultFile[];
       notes: string[];
       display?: string[];
-      inputSize: number;
+      inputs: { name: string; size: number }[];
       expiresAt?: string | null;
       jobId?: string;
       /** Los PDF salen con contraseña (proteger-pdf): no hay nada que enseñar de ellos. */
@@ -202,7 +203,7 @@ function allFirst<T extends { name: string }>(files: T[]): T[] {
 }
 
 /** Tarea terminada del servidor → lo que enseña la página. */
-function stateOf(job: JobView, inputSize: number): State {
+function stateOf(job: JobView, inputs: { name: string; size: number }[]): State {
   if (job.status !== "succeeded")
     return {
       kind: "error",
@@ -220,7 +221,7 @@ function stateOf(job: JobView, inputSize: number): State {
     local: false,
     position,
   }));
-  return { kind: "done", files, notes: [], inputSize, expiresAt: job.expires_at, jobId: job.id };
+  return { kind: "done", files, notes: [], inputs, expiresAt: job.expires_at, jobId: job.id };
 }
 
 export function ToolRunner({
@@ -410,7 +411,7 @@ export function ToolRunner({
     show({ kind: "running", phase: { kind: "local", progress: 0 } });
     const controller = new AbortController();
     abortRef.current = controller;
-    const inputSize = files.reduce((n, f) => n + f.size, 0);
+    const inputs = files.map(({ name, size }) => ({ name, size }));
     rememberOptions(spec.slug, values, [...spec.secretFields, ...Object.keys(preset ?? {})]);
     try {
       // Las de navegador no necesitan al servidor para nada: funcionan sin conexión (8.3).
@@ -473,14 +474,14 @@ export function ToolRunner({
           local: true,
           url: URL.createObjectURL(new Blob([new Uint8Array(o.bytes)], { type: o.mime })),
         }));
-        show({ kind: "done", files: out, notes: result.notes, display: result.display, inputSize });
+        show({ kind: "done", files: out, notes: result.notes, display: result.display, inputs });
       } else {
         const job = outcome.result;
         if (!job) {
           show({ kind: "error", code: "PASS_REQUIRED" });
           return;
         }
-        const result = stateOf(job, inputSize);
+        const result = stateOf(job, inputs);
         const next = result.kind === "done" ? { ...result, locked: Boolean(cleanOptions.contrasena_apertura) } : result;
         // Se dice que el archivo ha ido al servidor: el aviso de la página promete el navegador «siempre que se puede».
         show(outcome.retried && next.kind === "done" ? { ...next, notes: [t("movedToServer")] } : next);
@@ -540,12 +541,7 @@ export function ToolRunner({
         return;
       }
       finishJob(spec.slug);
-      setState(
-        stateOf(
-          job,
-          job.inputs.reduce((n, i) => n + i.size, 0),
-        ),
-      );
+      setState(stateOf(job, job.inputs));
     })();
     // Al salir de la página la tarea sigue en el servidor: solo se deja de mirar.
     return () => {
@@ -684,14 +680,11 @@ export function ToolRunner({
   useEffect(() => {
     if (allFollowUps) firstMoreRef.current?.focus();
   }, [allFollowUps]);
-  const outputSize =
-    state.kind === "done"
-      ? state.files.filter((f) => !f.name.endsWith(".zip") || state.files.length === 1).reduce((n, f) => n + f.size, 0)
-      : 0;
-  const saving =
-    state.kind === "done" && state.inputSize > 0 && outputSize > 0 && outputSize < state.inputSize
-      ? Math.min(99, Math.round((1 - outputSize / state.inputSize) * 100)) // «100 % menos» no puede ser
-      : 0;
+  const inputs = state.kind === "done" ? state.inputs : [];
+  const outputs =
+    state.kind === "done" ? state.files.filter((f) => !f.name.endsWith(".zip") || state.files.length === 1) : [];
+  const inputSize = inputs.reduce((n, f) => n + f.size, 0);
+  const saving = savingOf(spec.slug, inputs, outputs);
   // Lo que no se va a rehacer por su tamaño se sabe al elegirlo: en vez del recuadro, una línea (D-318, D-319).
   const liveFiles = liveInputs(files, spec.slug);
   const cropsImage = spec.slug === "recortar-imagen" && files.length > 0;
@@ -1102,9 +1095,13 @@ export function ToolRunner({
               {copied ? (copied.ok ? t("copied") : t("copyFailed")) : ""}
             </p>
           )}
-          {state.files.length > 0 && state.inputSize > 0 && (
+          {state.files.length > 0 && inputSize > 0 && (
             <p className="muted text-sm">
-              {t("before")}: {formatSize(state.inputSize, locale)} · {t("after")}: {formatSize(outputSize, locale)}
+              {t("before")}: {formatSize(inputSize, locale)} · {t("after")}:{" "}
+              {formatSize(
+                outputs.reduce((n, f) => n + f.size, 0),
+                locale,
+              )}
               {saving > 0 && (
                 <>
                   {" "}

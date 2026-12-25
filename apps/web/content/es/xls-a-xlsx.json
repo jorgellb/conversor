@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "XLS a XLSX pasa los libros de Excel 97 a 2003 al formato que Excel usa desde 2007. Te hace falta cuando un programa de contabilidad o una web solo admite .xlsx, cuando la hoja se queda corta con sus 65.536 filas o cuando quieres usar funciones que el formato antiguo no guarda.",
+    "Se conservan las hojas, también las ocultas, las fórmulas, los formatos de número y de fecha, los colores, las celdas combinadas, los filtros, los anchos de columna, las filas inmovilizadas y la mayoría de los gráficos. Al comprobarlo con libros reales, celda a celda, los valores salieron iguales.",
+    "Lo convierte LibreOffice Calc en nuestro servidor, sin acceso a internet y con un perfil nuevo para cada trabajo. Las fórmulas con la fecha de hoy se calculan de nuevo, como al abrir el libro. Revisa los gráficos muy elaborados y las tablas dinámicas, que pueden cambiar de aspecto."
+  ],
+  "steps": [
+    "Sube uno o varios archivos .xls.",
+    "Pulsa «Empezar» y espera a que se conviertan.",
+    "Descarga cada .xlsx o el ZIP con todos."
+  ],
+  "faq": [
+    {
+      "q": "¿Qué pasa con las macros?",
+      "a": "Se quitan, porque un .xlsx no puede llevarlas, y el resultado lo dice. Guarda el original si las necesitas: en Office se conservan guardándolo como .xlsm."
+    },
+    {
+      "q": "¿Y si el libro tiene contraseña?",
+      "a": "Entonces no se puede convertir, y se avisa. Ábrelo con la contraseña en Word, Excel, PowerPoint o LibreOffice, guárdalo sin ella y vuelve a subirlo."
+    },
+    {
+      "q": "¿Y si Excel dice que el formato y la extensión no coinciden?",
+      "a": "Ese aviso sale con los .xls que descargan algunas webs, que por dentro son una página web o un texto con otro nombre. No son libros de Excel y aquí no se pueden convertir: ábrelos en Excel y guárdalos como .xlsx."
+    },
+    {
+      "q": "¿Las fórmulas siguen funcionando?",
+      "a": "Sí. Se guardan como fórmulas de Excel, no como números fijos, y se recalculan al cambiar los datos."
+    },
+    {
+      "q": "¿Puedo sacar solo los datos?",
+      "a": "Sí. Con el .xlsx ya hecho, Excel a CSV y Excel a JSON dan los datos de cada hoja."
+    }
+  ]
+}

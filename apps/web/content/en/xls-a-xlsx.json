@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "XLS to XLSX moves workbooks from Excel 97 to 2003 into the format Excel has used since 2007. You need it when accounting software or a website only accepts .xlsx, when the sheet runs out of its 65,536 rows, or when you want functions the old format cannot store.",
+    "It keeps the sheets, hidden ones included, the formulas, number and date formats, colours, merged cells, filters, column widths, frozen rows and most charts. When we checked it with real workbooks, cell by cell, the values came out the same.",
+    "LibreOffice Calc converts it on our server, with no internet access and a new profile for each job. Formulas that use today's date are calculated again, as when you open the workbook. Check very elaborate charts and pivot tables, which may look different."
+  ],
+  "steps": [
+    "Upload one or more .xls files.",
+    "Press “Start” and wait for them to be converted.",
+    "Download each .xlsx or the ZIP with all of them."
+  ],
+  "faq": [
+    {
+      "q": "What happens to macros?",
+      "a": "They are removed, because a .xlsx file cannot hold them, and the result says so. Keep the original if you need them: in Office they are kept by saving it as .xlsm."
+    },
+    {
+      "q": "What if the workbook has a password?",
+      "a": "Then it cannot be converted, and you are told so. Open it with the password in Word, Excel, PowerPoint or LibreOffice, save it without one and upload it again."
+    },
+    {
+      "q": "What if Excel says the format and the extension do not match?",
+      "a": "That warning appears with the .xls files some websites give you, which are really a web page or a text file under another name. They are not Excel workbooks and cannot be converted here: open them in Excel and save them as .xlsx."
+    },
+    {
+      "q": "Do formulas still work?",
+      "a": "Yes. They are stored as Excel formulas, not as fixed numbers, and recalculate when the data changes."
+    },
+    {
+      "q": "Can I get just the data?",
+      "a": "Yes. Once you have the .xlsx, Excel to CSV and Excel to JSON give you the data of each sheet."
+    }
+  ]
+}

@@ -155,7 +155,7 @@ describe("buscador de la cabecera (D-312)", () => {
     ["captura de pantalla", "captura-web"],
     ["cambiar texto de un pdf", "pdf-a-word"],
     ["curriculum", "solicitud-de-empleo-pdf"],
-    ["hacer gif", "video-a-gif"],
+    ["hacer gif", "crear-gif"],
     ["juntar pdfs", "unir-pdf"],
     ["imprimir poster en varias hojas", "poster-en-varias-hojas"],
     ["dividir imagen en varias hojas", "poster-en-varias-hojas"],
@@ -171,6 +171,17 @@ describe("buscador de la cabecera (D-312)", () => {
     ["poner contraseña a un word", "proteger-office"],
     ["proteger excel", "proteger-office"],
     ["quitar contraseña pdf", "desbloquear-pdf"],
+    ["crear gif", "crear-gif"],
+    ["doc a docx", "doc-a-docx"],
+    ["rtf a word", "doc-a-docx"],
+    ["word antiguo", "doc-a-docx"],
+    ["xls a xlsx", "xls-a-xlsx"],
+    ["excel 2003", "xls-a-xlsx"],
+    ["ppt a pptx", "ppt-a-pptx"],
+    ["editar pps", "ppt-a-pptx"],
+    ["jpg a gif", "crear-gif"],
+    ["gif con fotos", "crear-gif"],
+    ["mp4 a gif", "video-a-gif"],
     ["crear zip", "crear-zip"],
     ["comprimir archivos", "crear-zip"],
     ["comprimir carpeta", "crear-zip"],
@@ -211,6 +222,7 @@ describe("buscador de la cabecera (D-312)", () => {
     ["remove excel password", "desbloquear-office"],
     ["unprotect excel sheet", "desbloquear-office"],
     ["password protect excel", "proteger-office"],
+    ["gif maker", "crear-gif"],
     ["zip files", "crear-zip"],
     ["compress folder", "crear-zip"],
     ["compress mp3", "comprimir-audio"],
@@ -218,6 +230,12 @@ describe("buscador de la cabecera (D-312)", () => {
     ["convert audio", "convertir-audio"],
     ["reduce audio size", "comprimir-audio"],
   ])("en inglés, «%s» encuentra primero %s", (query, id) => expect(find(query, en).tools[0]?.id).toBe(id));
+  it("«hacer gif» vale para fotos y para un vídeo: salen las dos, una detrás de otra", () =>
+    expect(
+      find("hacer gif")
+        .tools.slice(0, 2)
+        .map((t) => t.id),
+    ).toEqual(["crear-gif", "video-a-gif"]));
   it("no promete lo que no hay, y el nombre sigue mandando", () => {
     for (const query of ["grabar pantalla", "dividir excel", "tarjeta de visita"])
       expect(find(query).tools).toEqual([]);

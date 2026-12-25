@@ -521,6 +521,24 @@ class DividirImagenOptions(BaseModel):
     calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", advanced=True)
 
 
+class CrearGifOptions(BaseModel):
+    """crear-gif (D-472)."""
+
+    segundos: float = opt(1.0, "Segundos por imagen", "Seconds per image", ge=0.05, le=10, widget="range")
+    tamano: Literal["320", "480", "640", "800", "1080", "original"] = opt("640", "Tamaño (lado largo)", "Size (longest side)", labels={
+        "320": ("320 px", "320 px"), "480": ("480 px", "480 px"), "640": ("640 px", "640 px"), "800": ("800 px", "800 px"),
+        "1080": ("1080 px", "1080 px"), "original": ("El de la primera imagen", "That of the first image")})
+    ajuste: Literal["entera", "recortar"] = opt("entera", "Si no tienen la misma forma", "If they are not the same shape", labels={
+        "entera": ("Enteras, con márgenes", "Whole, with margins"), "recortar": ("Recortadas para llenar", "Cropped to fill")})
+    fondo: Literal["color", "transparente"] = opt("color", "Fondo", "Background", labels={
+        "color": ("Un color", "A colour"), "transparente": ("Transparente", "Transparent")})
+    color_fondo: str = opt("#FFFFFF", "Color del fondo", "Background colour", pattern=COLOR_PATTERN, show_if={"fondo": ("color",)})
+    transicion: Literal["ninguna", "fundido"] = opt("ninguna", "Paso de una a otra", "Change from one to the next", labels={
+        "ninguna": ("Directo", "Straight cut"), "fundido": ("Con fundido (pesa más)", "Crossfade (larger file)")})
+    ida_vuelta: bool = opt(False, "De ida y vuelta", "Back and forth", advanced=True)
+    repetir: bool = opt(True, "Repetir sin parar", "Loop forever", advanced=True)
+
+
 class GirarImagenOptions(BaseModel):
     giro: Literal["0", "90", "270", "180"] = opt("0", "Giro", "Rotation", labels={
         "0": ("Sin girar", "None"), "90": ("90° a la derecha", "90° clockwise"), "270": ("90° a la izquierda", "90° anticlockwise"),
@@ -1110,6 +1128,10 @@ SPECS: list[ToolSpec] = [
           ("jpg", "png", "webp", "gif", "zip"), "Corta una foto en partes iguales para una cuadrícula o un carrusel, o en trozos de una medida, sin subirla.",
           "Cut a photo into equal parts for a grid or a carousel, or into pieces of a set size, without uploading it.",
           related=("recortar-imagen", "poster-en-varias-hojas", "redimensionar-imagen")),
+    image("crear-gif", "create-gif", "Crear GIF con imágenes", "Create a GIF from images", CrearGifOptions, ("jpg", "png", "webp", "gif"),
+          ("gif",), "Junta fotos o dibujos en un GIF animado, en el orden y a la velocidad que elijas, sin subirlos.",
+          "Put photos or drawings into an animated GIF, in the order and at the speed you choose, without uploading them.",
+          max_files=100, related=("video-a-gif", "comprimir-imagen", "crear-collage")),
     image("girar-imagen", "rotate-image", "Girar imagen", "Rotate image", GirarImagenOptions, ("jpg", "png", "webp", "gif"),
           ("jpg", "png", "webp", "gif", "zip"), "Gira y voltea fotos y GIF animados, una o muchas a la vez, sin subirlos.",
           "Rotate and flip photos and animated GIFs, one or many at once, without uploading them.",

@@ -47,6 +47,8 @@ office = [
   # publisher-a-pdf: reparte el texto de los cuadros en el dibujo intermedio (D-405).
   "lxml==6.2.1",
   "numpy==2.5.5",
+  # doc-a-docx, xls-a-xlsx y ppt-a-pptx: saber si el documento tiene contraseña o macros (D-474); la misma que en `media`.
+  "olefile==0.47",
 ]
 # imagen-a-texto (F3, lote C): img2pdf (LGPL, ya lo trae OCRmyPDF) pasa las imágenes a PDF y python-docx escribe el DOCX.
 # factur-x: pdf-a-factura-electronica (F4-E3) incrusta el XML con los metadatos de Factur-X tras pasar el PDF a PDF/A-3.

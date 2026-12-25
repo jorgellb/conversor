@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Crear GIF con imágenes junta fotos, dibujos o capturas en una animación que se reproduce sola en cualquier sitio: WhatsApp, un correo, una presentación o una web. Las imágenes salen en el orden de la lista, que puedes cambiar arrastrándolas, y tú decides cuánto se ve cada una.",
+    "Se hace en tu navegador, sin subir las fotos. El GIF toma la forma de la primera imagen; las que tienen otra se ven enteras con márgenes del color que elijas o recortadas para llenar el cuadro. Con el fundido, cada una se convierte poco a poco en la siguiente.",
+    "Un GIF solo admite 256 colores en cada imagen, así que las fotos llevan un punteado fino que disimula los saltos de color. Por eso también pesa más que un vídeo: para mandar muchas fotos, elige un tamaño pequeño."
+  ],
+  "steps": [
+    "Sube dos imágenes o más y ordénalas en la lista.",
+    "Elige los segundos por imagen, el tamaño y, si quieres, el fundido.",
+    "Pulsa «Empezar», mira el resultado y descarga el GIF."
+  ],
+  "faq": [
+    {
+      "q": "¿Cuántas imágenes puedo poner?",
+      "a": "Hasta 100. Cuantas más haya y más grandes sean, más pesará el GIF y más tardará en hacerse."
+    },
+    {
+      "q": "¿Cómo hago que pese menos?",
+      "a": "Elige 480 o 320 px, quita el fundido o pon menos imágenes. Si ya lo tienes hecho, Comprimir imagen también reduce los GIF animados."
+    },
+    {
+      "q": "¿Puedo hacerlo a partir de un vídeo?",
+      "a": "Sí, con Vídeo a GIF, que saca la animación del trozo que elijas."
+    },
+    {
+      "q": "¿Qué hace «De ida y vuelta»?",
+      "a": "Al llegar a la última imagen vuelve hacia atrás hasta la primera. Va bien con fotos seguidas de un movimiento: no se nota el salto al empezar de nuevo."
+    },
+    {
+      "q": "¿Y si subo un GIF que ya se mueve?",
+      "a": "Se usa solo su primer fotograma, y se avisa en el resultado."
+    }
+  ]
+}

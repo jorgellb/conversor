@@ -64,13 +64,14 @@ describe("compartir y copiar el resultado (D-315)", () => {
     expect(fileType("modelo.stl")).toBe("application/octet-stream");
   });
 
-  it("se copia el texto entero hasta 1 MB y la imagen hasta 20 MB; ni PDF, ni SVG, ni ZIP", () => {
+  it("se copia el texto entero hasta 1 MB y la imagen hasta 20 MB; ni PDF, ni SVG, ni GIF, ni ZIP", () => {
     expect(copyKind("texto.txt", 1024 * 1024)).toBe("text");
     expect(copyKind("texto.txt", 1024 * 1024 + 1)).toBeNull();
     expect(copyKind("datos.csv", 10)).toBe("text");
     expect(copyKind("foto.webp", 20 * 1024 * 1024)).toBe("image");
     expect(copyKind("foto.webp", 20 * 1024 * 1024 + 1)).toBeNull();
     expect(copyKind("logo.svg", 10)).toBeNull();
+    expect(copyKind("animacion.gif", 10)).toBeNull();
     expect(copyKind("carta.pdf", 10)).toBeNull();
     expect(copyKind("todo.zip", 10)).toBeNull();
   });

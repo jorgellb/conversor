@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "PPT a PPTX pasa las presentaciones de PowerPoint 97 a 2003 al formato que PowerPoint usa desde 2007. También admite los .pps, esas presentaciones que se abren directamente a pantalla completa y no se dejan editar: el .pptx que sale se abre en modo de edición, con sus diapositivas listas para cambiarlas.",
+    "Se conservan las diapositivas en su orden, los textos con su formato, las imágenes, las tablas, los dibujos, los fondos, las plantillas y las notas del orador. El resultado suele pesar menos que el original.",
+    "Lo convierte LibreOffice Impress en nuestro servidor, sin acceso a internet y con un perfil nuevo para cada trabajo. Las animaciones y transiciones más corrientes pasan, pero los efectos antiguos pueden cambiar o perderse, y los sonidos y vídeos enlazados no van dentro del archivo: repásalo antes de presentarlo."
+  ],
+  "steps": [
+    "Sube uno o varios archivos .ppt o .pps.",
+    "Pulsa «Empezar» y espera a que se conviertan.",
+    "Descarga cada .pptx o el ZIP con todos."
+  ],
+  "faq": [
+    {
+      "q": "¿Qué pasa con las macros?",
+      "a": "Se quitan, porque un .pptx no puede llevarlas, y el resultado lo dice. Guarda el original si las necesitas: en Office se conservan guardándolo como .pptm."
+    },
+    {
+      "q": "¿Y si la presentación tiene contraseña?",
+      "a": "Entonces no se puede convertir, y se avisa. Ábrelo con la contraseña en Word, Excel, PowerPoint o LibreOffice, guárdalo sin ella y vuelve a subirlo."
+    },
+    {
+      "q": "¿Cambian los tipos de letra?",
+      "a": "No. El .pptx pide las mismas letras que el original. Si en tu ordenador falta alguna, PowerPoint pone otra parecida, igual que hacía con el .ppt."
+    },
+    {
+      "q": "¿Cómo lo vuelvo a guardar como .pps?",
+      "a": "En PowerPoint, con «Guardar como» y el tipo «Presentación con diapositivas de PowerPoint (.ppsx)»."
+    },
+    {
+      "q": "¿Puedo pasarla directamente a PDF?",
+      "a": "Sí: PowerPoint a PDF admite .ppt, .pps y .pptx."
+    }
+  ]
+}

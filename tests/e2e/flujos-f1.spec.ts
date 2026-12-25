@@ -258,8 +258,10 @@ for (const tool of SERVER_TOOLS) {
     expect(server.jobs).toEqual([{ tool: tool.slug, upload_ids: ["subida1"], options: defaults(tool.slug) }]);
     await expect(link).toHaveAttribute("download", tool.output.name);
     expect(download.equals(body)).toBe(true);
-    // El resultado es más pequeño que lo subido: se dice cuánto (D-300).
-    await expect(page.locator(".result-saving")).toHaveText(/^\d+ % menos$/);
+    // El resultado es más pequeño que lo subido: se dice cuánto (D-300), si es un ahorro y no otro formato (D-473).
+    const saving = page.locator(".result-saving");
+    if (["word-a-pdf", "pdf-a-word"].includes(tool.slug)) await expect(saving).toHaveCount(0);
+    else await expect(saving).toHaveText(/^\d+ % menos$/);
   });
 }
 

@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "PPT to PPTX moves presentations from PowerPoint 97 to 2003 into the format PowerPoint has used since 2007. It also accepts .pps, the shows that open straight in full screen and will not let you edit them: the resulting .pptx opens in editing mode, with its slides ready to change.",
+    "It keeps the slides in order, the text with its formatting, images, tables, drawings, backgrounds, templates and speaker notes. The result is usually smaller than the original.",
+    "LibreOffice Impress converts it on our server, with no internet access and a new profile for each job. The most common animations and transitions carry over, but old effects may change or be lost, and linked sounds and videos are not inside the file: go through it before you present."
+  ],
+  "steps": [
+    "Upload one or more .ppt or .pps files.",
+    "Press “Start” and wait for them to be converted.",
+    "Download each .pptx or the ZIP with all of them."
+  ],
+  "faq": [
+    {
+      "q": "What happens to macros?",
+      "a": "They are removed, because a .pptx file cannot hold them, and the result says so. Keep the original if you need them: in Office they are kept by saving it as .pptm."
+    },
+    {
+      "q": "What if the presentation has a password?",
+      "a": "Then it cannot be converted, and you are told so. Open it with the password in Word, Excel, PowerPoint or LibreOffice, save it without one and upload it again."
+    },
+    {
+      "q": "Do the fonts change?",
+      "a": "No. The .pptx asks for the same fonts as the original. If one is missing on your computer, PowerPoint uses a similar one, just as it did with the .ppt."
+    },
+    {
+      "q": "How do I save it as a .pps again?",
+      "a": "In PowerPoint, with “Save As” and the type “PowerPoint Show (.ppsx)”."
+    },
+    {
+      "q": "Can I turn it straight into a PDF?",
+      "a": "Yes: PowerPoint to PDF accepts .ppt, .pps and .pptx."
+    }
+  ]
+}

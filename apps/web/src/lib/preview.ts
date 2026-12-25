@@ -112,8 +112,11 @@ export const SHARE_MAX_FILES = 10;
 /** Un texto más largo no se pega con gusto en ningún sitio; una imagen más grande no cabe en el portapapeles de un móvil. */
 const COPY_TEXT_MAX_BYTES = 1024 * 1024;
 const COPY_IMAGE_MAX_BYTES = 20 * 1024 * 1024;
-/** Imágenes que el navegador decodifica para pasarlas a PNG, el único tipo de imagen que aceptan todos los portapapeles. */
-const COPY_IMAGE = new Set(["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp"]);
+/**
+ * Imágenes que el navegador decodifica para pasarlas a PNG, el único tipo de imagen que aceptan todos los portapapeles. Un
+ * GIF no: se pegaría quieto (D-473).
+ */
+const COPY_IMAGE = new Set(["png", "jpg", "jpeg", "webp", "avif", "bmp"]);
 
 /** Qué se copia de un resultado: el texto entero o la imagen. */
 export function copyKind(name: string, size: number): "text" | "image" | null {

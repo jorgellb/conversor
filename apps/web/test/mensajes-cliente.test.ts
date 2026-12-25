@@ -241,6 +241,7 @@ describe("mensajes que se mandan al navegador", () => {
     // Y los de una herramienta sin vista propia, igual: solo los lanza su archivo y solo van a su página.
     const office = ["officepackage.ts", "officecrypto.ts"];
     const files: Record<string, string[]> = {
+      "crear-gif": ["creargif.ts"],
       "poster-en-varias-hojas": ["poster.ts"],
       "comprimir-office": office,
       "desbloquear-office": office,

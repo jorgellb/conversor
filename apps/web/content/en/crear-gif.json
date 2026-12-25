@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Create a GIF from images puts photos, drawings or screenshots into an animation that plays by itself anywhere: WhatsApp, an email, a presentation or a website. The images appear in the order of the list, which you can change by dragging them, and you decide how long each one is shown.",
+    "It happens in your browser, without uploading the photos. The GIF takes the shape of the first image; those with another shape are shown whole with margins in the colour you choose, or cropped to fill the frame. With the crossfade, each one gradually turns into the next.",
+    "A GIF only allows 256 colours in each image, so photos carry a fine dotted pattern that hides the colour steps. That is also why it takes more space than a video: to send many photos, choose a small size."
+  ],
+  "steps": [
+    "Upload two or more images and arrange them in the list.",
+    "Choose the seconds per image, the size and, if you like, the crossfade.",
+    "Press “Start”, check the result and download the GIF."
+  ],
+  "faq": [
+    {
+      "q": "How many images can I use?",
+      "a": "Up to 100. The more there are and the larger they are, the bigger the GIF and the longer it takes to make."
+    },
+    {
+      "q": "How do I make it smaller?",
+      "a": "Choose 480 or 320 px, turn off the crossfade or use fewer images. If you already have it, Compress image also reduces animated GIFs."
+    },
+    {
+      "q": "Can I make it from a video?",
+      "a": "Yes, with Video to GIF, which takes the animation from the part you choose."
+    },
+    {
+      "q": "What does “Back and forth” do?",
+      "a": "When it reaches the last image it goes backwards to the first. It suits photos taken in a row of something moving: the jump when it starts again is not noticeable."
+    },
+    {
+      "q": "What if I upload a GIF that already moves?",
+      "a": "Only its first frame is used, and the result says so."
+    }
+  ]
+}

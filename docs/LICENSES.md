@@ -140,7 +140,7 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | libarchive y libarchive-c | BSD-2-Clause y CC0-1.0 | CBZ y CBR |
 | numpy | BSD-3-Clause | Muestras de los TIFF que Pillow no sabe leer (D-418), en `workerpdf`, `workeroffice` y `workerocr`; en los demás ya venía con otras |
 | ezdxf (sin el extra `draw`) con numpy, fontTools y pyparsing | MIT; numpy BSD-3-Clause y otras permisivas | dxf-a-pdf |
-| olefile | BSD-2-Clause | msg-a-pdf |
+| olefile | BSD-2-Clause | msg-a-pdf, doc-a-docx, xls-a-xlsx, ppt-a-pptx |
 | compressed-rtf | MIT | Cuerpo RTF de msg-a-pdf |
 | nh3 | MIT | Saneado del HTML de los correos |
 | tinycss2 y webencodings | BSD-3-Clause | Saneado de los estilos de los correos (D-416) |

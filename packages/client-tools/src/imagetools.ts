@@ -285,6 +285,8 @@ export const IMAGE_NOTES = {
     hidden: (n: number) => (n === 1 ? "Se ha tapado 1 zona." : `Se han tapado ${n} zonas.`),
     hideSafer:
       "Para un documento de identidad, una tarjeta u otros datos escritos, lo más seguro es taparlos con un color.",
+    gifMade: (n: number, size: { width: number; height: number }, seconds: string) =>
+      `${n} imágenes a ${size.width} × ${size.height}\u00a0px; cada vuelta dura ${seconds}\u00a0s.`,
     animationKept: (f: string) =>
       `${f}: es una animación en WEBP o PNG, que no se puede comprimir sin perderla; se devuelve sin cambios.`,
   },
@@ -297,6 +299,8 @@ export const IMAGE_NOTES = {
     hidden: (n: number) => (n === 1 ? "1 area has been covered." : `${n} areas have been covered.`),
     hideSafer:
       "For an identity document, a card or other written data, covering it with a colour is the safest option.",
+    gifMade: (n: number, size: { width: number; height: number }, seconds: string) =>
+      `${n} images at ${size.width} × ${size.height}\u00a0px; each loop lasts ${seconds}\u00a0s.`,
     animationKept: (f: string) =>
       `${f}: it is a WEBP or PNG animation, which cannot be compressed without losing it; it is returned unchanged.`,
   },

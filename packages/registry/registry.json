@@ -8630,6 +8630,210 @@
       }
     },
     {
+      "slug_es": "crear-gif",
+      "slug_en": "create-gif",
+      "name_es": "Crear GIF con imágenes",
+      "name_en": "Create a GIF from images",
+      "summary_es": "Junta fotos o dibujos en un GIF animado, en el orden y a la velocidad que elijas, sin subirlos.",
+      "summary_en": "Put photos or drawings into an animated GIF, in the order and at the speed you choose, without uploading them.",
+      "category": "image",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif"
+      ],
+      "outputs": [
+        "gif"
+      ],
+      "phase": "F5",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 100,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "video-a-gif",
+        "comprimir-imagen",
+        "crear-collage"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "crear-gif (D-472).",
+        "properties": {
+          "segundos": {
+            "default": 1.0,
+            "maximum": 10,
+            "minimum": 0.05,
+            "title": "Segundos por imagen",
+            "type": "number",
+            "x-title": {
+              "en": "Seconds per image",
+              "es": "Segundos por imagen"
+            },
+            "x-widget": "range"
+          },
+          "tamano": {
+            "default": "640",
+            "enum": [
+              "320",
+              "480",
+              "640",
+              "800",
+              "1080",
+              "original"
+            ],
+            "title": "Tamaño (lado largo)",
+            "type": "string",
+            "x-labels": {
+              "1080": {
+                "en": "1080 px",
+                "es": "1080 px"
+              },
+              "320": {
+                "en": "320 px",
+                "es": "320 px"
+              },
+              "480": {
+                "en": "480 px",
+                "es": "480 px"
+              },
+              "640": {
+                "en": "640 px",
+                "es": "640 px"
+              },
+              "800": {
+                "en": "800 px",
+                "es": "800 px"
+              },
+              "original": {
+                "en": "That of the first image",
+                "es": "El de la primera imagen"
+              }
+            },
+            "x-title": {
+              "en": "Size (longest side)",
+              "es": "Tamaño (lado largo)"
+            }
+          },
+          "ajuste": {
+            "default": "entera",
+            "enum": [
+              "entera",
+              "recortar"
+            ],
+            "title": "Si no tienen la misma forma",
+            "type": "string",
+            "x-labels": {
+              "entera": {
+                "en": "Whole, with margins",
+                "es": "Enteras, con márgenes"
+              },
+              "recortar": {
+                "en": "Cropped to fill",
+                "es": "Recortadas para llenar"
+              }
+            },
+            "x-title": {
+              "en": "If they are not the same shape",
+              "es": "Si no tienen la misma forma"
+            }
+          },
+          "fondo": {
+            "default": "color",
+            "enum": [
+              "color",
+              "transparente"
+            ],
+            "title": "Fondo",
+            "type": "string",
+            "x-labels": {
+              "color": {
+                "en": "A colour",
+                "es": "Un color"
+              },
+              "transparente": {
+                "en": "Transparent",
+                "es": "Transparente"
+              }
+            },
+            "x-title": {
+              "en": "Background",
+              "es": "Fondo"
+            }
+          },
+          "color_fondo": {
+            "default": "#FFFFFF",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Color del fondo",
+            "type": "string",
+            "x-show-if": {
+              "fondo": [
+                "color"
+              ]
+            },
+            "x-title": {
+              "en": "Background colour",
+              "es": "Color del fondo"
+            }
+          },
+          "transicion": {
+            "default": "ninguna",
+            "enum": [
+              "ninguna",
+              "fundido"
+            ],
+            "title": "Paso de una a otra",
+            "type": "string",
+            "x-labels": {
+              "fundido": {
+                "en": "Crossfade (larger file)",
+                "es": "Con fundido (pesa más)"
+              },
+              "ninguna": {
+                "en": "Straight cut",
+                "es": "Directo"
+              }
+            },
+            "x-title": {
+              "en": "Change from one to the next",
+              "es": "Paso de una a otra"
+            }
+          },
+          "ida_vuelta": {
+            "default": false,
+            "title": "De ida y vuelta",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Back and forth",
+              "es": "De ida y vuelta"
+            }
+          },
+          "repetir": {
+            "default": true,
+            "title": "Repetir sin parar",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Loop forever",
+              "es": "Repetir sin parar"
+            }
+          }
+        },
+        "title": "CrearGifOptions",
+        "type": "object"
+      }
+    },
+    {
       "slug_es": "girar-imagen",
       "slug_en": "rotate-image",
       "name_es": "Girar imagen",
@@ -36756,6 +36960,133 @@
       "related": [
         "ods-a-xlsx",
         "excel-a-pdf"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "Herramienta sin opciones propias.",
+        "properties": {},
+        "title": "NoOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "doc-a-docx",
+      "slug_en": "doc-to-docx",
+      "name_es": "DOC a DOCX",
+      "name_en": "DOC to DOCX",
+      "summary_es": "Convierte documentos antiguos de Word (.doc) y RTF en .docx, el formato de Word de ahora, con su diseño.",
+      "summary_en": "Turn old Word documents (.doc) and RTF into .docx, the current Word format, with their layout.",
+      "category": "office",
+      "where": "server",
+      "worker_group": "office",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "doc",
+        "rtf"
+      ],
+      "outputs": [
+        "docx",
+        "zip"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 20,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "word-a-pdf",
+        "docx-a-odt",
+        "comprimir-office"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "Herramienta sin opciones propias.",
+        "properties": {},
+        "title": "NoOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "xls-a-xlsx",
+      "slug_en": "xls-to-xlsx",
+      "name_es": "XLS a XLSX",
+      "name_en": "XLS to XLSX",
+      "summary_es": "Convierte libros antiguos de Excel (.xls) en .xlsx, el formato de ahora, con sus hojas, fórmulas y formatos.",
+      "summary_en": "Turn old Excel workbooks (.xls) into .xlsx, the current format, with their sheets, formulas and formatting.",
+      "category": "office",
+      "where": "server",
+      "worker_group": "office",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "xls"
+      ],
+      "outputs": [
+        "xlsx",
+        "zip"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 20,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "excel-a-pdf",
+        "xlsx-a-csv",
+        "xlsx-a-ods"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "Herramienta sin opciones propias.",
+        "properties": {},
+        "title": "NoOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "ppt-a-pptx",
+      "slug_en": "ppt-to-pptx",
+      "name_es": "PPT a PPTX",
+      "name_en": "PPT to PPTX",
+      "summary_es": "Convierte presentaciones antiguas de PowerPoint (.ppt y .pps) en .pptx, el formato de ahora, listas para editar.",
+      "summary_en": "Turn old PowerPoint presentations (.ppt and .pps) into .pptx, the current format, ready to edit.",
+      "category": "office",
+      "where": "server",
+      "worker_group": "office",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "ppt",
+        "pps"
+      ],
+      "outputs": [
+        "pptx",
+        "zip"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 20,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "ppt-a-pdf",
+        "comprimir-office"
       ],
       "canonical_of": null,
       "ai": false,

@@ -581,6 +581,9 @@ DETAILS: dict[str, dict[str, str]] = {
     # Gotenberg dice que el documento de Office tiene contraseña de apertura (D-351).
     "office_password": {"es": "El documento está protegido con contraseña: escríbela en «Contraseña» o guárdalo sin ella en Word, Excel o LibreOffice.",
                         "en": "The document is password-protected: enter it in “Password” or save it without one in Word, Excel or LibreOffice."},
+    # Las herramientas que no piden contraseña (D-474).
+    "office_password_save": {"es": "El documento está protegido con contraseña: ábrelo con ella en Word, Excel, PowerPoint o LibreOffice y guárdalo sin contraseña.",
+                             "en": "The document is password-protected: open it with the password in Word, Excel, PowerPoint or LibreOffice and save it without one."},
     # «Una sola imagen» con todas las páginas (pdf-a-tiff y pdf-a-imagenes): los mismos textos que en el navegador.
     "stack_pixels": {"es": "Las páginas juntas suman {need} megapíxeles y se admiten {max}: elige menos páginas, menos ppp o una imagen por página.",
                      "en": "The pages together add up to {need} megapixels and {max} are allowed: choose fewer pages, a lower DPI or one image per page."},

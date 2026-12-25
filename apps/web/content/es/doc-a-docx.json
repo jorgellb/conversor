@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "DOC a DOCX pasa los documentos de Word 97 a 2003 al formato que Word usa desde 2007. Sirve cuando una web o una administración solo admite .docx, cuando Word abre el archivo en «Modo de compatibilidad» y no deja usar funciones nuevas o cuando un programa del móvil no sabe abrir el .doc. También convierte los RTF.",
+    "Se conservan el texto con su formato, los estilos, las tablas, las imágenes, las listas numeradas, los encabezados y pies de página, las notas y los márgenes. El .docx suele pesar bastante menos que el original, porque va comprimido.",
+    "Lo convierte LibreOffice Writer en nuestro servidor, sin acceso a internet y con un perfil nuevo para cada trabajo. En documentos muy elaborados, con cuadros de texto superpuestos o dibujos antiguos, algún elemento puede moverse un poco: dale un vistazo antes de enviarlo."
+  ],
+  "steps": [
+    "Sube uno o varios archivos .doc o .rtf.",
+    "Pulsa «Empezar» y espera a que se conviertan.",
+    "Descarga cada .docx o el ZIP con todos."
+  ],
+  "faq": [
+    {
+      "q": "¿Qué pasa con las macros?",
+      "a": "Se quitan, porque un .docx no puede llevarlas, y el resultado lo dice. Guarda el original si las necesitas: en Office se conservan guardándolo como .docm."
+    },
+    {
+      "q": "¿Y si el documento tiene contraseña?",
+      "a": "Entonces no se puede convertir, y se avisa. Ábrelo con la contraseña en Word, Excel, PowerPoint o LibreOffice, guárdalo sin ella y vuelve a subirlo."
+    },
+    {
+      "q": "¿Por qué Word dice «Modo de compatibilidad»?",
+      "a": "Porque el archivo está en el formato antiguo y Word desactiva lo que ese formato no sabe guardar. El .docx convertido se abre ya sin ese aviso y con todas las funciones."
+    },
+    {
+      "q": "¿Puedo editarlo después?",
+      "a": "Sí, es un documento de Word normal. Se abre también en Google Docs, Pages y LibreOffice."
+    },
+    {
+      "q": "¿Puedo pasarlo directamente a PDF?",
+      "a": "Sí: Word a PDF admite tanto .doc como .docx."
+    }
+  ]
+}

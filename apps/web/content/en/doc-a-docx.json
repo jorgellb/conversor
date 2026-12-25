@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "DOC to DOCX moves documents from Word 97 to 2003 into the format Word has used since 2007. It helps when a website or a public office only accepts .docx, when Word opens the file in “Compatibility Mode” and blocks newer features, or when a phone app cannot open the .doc. It converts RTF files too.",
+    "The text keeps its formatting, along with styles, tables, images, numbered lists, headers and footers, notes and margins. The .docx is usually much smaller than the original, because it is compressed.",
+    "LibreOffice Writer converts it on our server, with no internet access and a new profile for each job. In very elaborate documents, with overlapping text boxes or old drawings, an element may move slightly: have a look before you send it."
+  ],
+  "steps": [
+    "Upload one or more .doc or .rtf files.",
+    "Press “Start” and wait for them to be converted.",
+    "Download each .docx or the ZIP with all of them."
+  ],
+  "faq": [
+    {
+      "q": "What happens to macros?",
+      "a": "They are removed, because a .docx file cannot hold them, and the result says so. Keep the original if you need them: in Office they are kept by saving it as .docm."
+    },
+    {
+      "q": "What if the document has a password?",
+      "a": "Then it cannot be converted, and you are told so. Open it with the password in Word, Excel, PowerPoint or LibreOffice, save it without one and upload it again."
+    },
+    {
+      "q": "Why does Word say “Compatibility Mode”?",
+      "a": "Because the file is in the old format and Word turns off whatever that format cannot store. The converted .docx opens without that notice and with every feature available."
+    },
+    {
+      "q": "Can I edit it afterwards?",
+      "a": "Yes, it is a normal Word document. It also opens in Google Docs, Pages and LibreOffice."
+    },
+    {
+      "q": "Can I turn it straight into a PDF?",
+      "a": "Yes: Word to PDF accepts both .doc and .docx."
+    }
+  ]
+}

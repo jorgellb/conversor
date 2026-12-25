@@ -1,6 +1,6 @@
 # Herramientas (7, 7.24 y 17)
 
-Catálogo publicado en esta entrega: 346 herramientas (F1 47, F2 60, F3 10, F4 15, F5 69, F6 80, F7 65). Fases cerradas: F1, F2, F4 y F5 sin vídeo; en curso: F3. El orden y los lotes que faltan están en `docs/PLAN.md` y `docs/GOAL.md`. Generado por `scripts/gen_docs.py` desde `packages/registry/registry.json`, `config/tools-notes.yaml` y `config/pdf24.yaml`: no lo edites a mano.
+Catálogo publicado en esta entrega: 350 herramientas (F1 47, F2 60, F3 10, F4 15, F5 70, F6 83, F7 65). Fases cerradas: F1, F2, F4 y F5 sin vídeo; en curso: F3. El orden y los lotes que faltan están en `docs/PLAN.md` y `docs/GOAL.md`. Generado por `scripts/gen_docs.py` desde `packages/registry/registry.json`, `config/tools-notes.yaml` y `config/pdf24.yaml`: no lo edites a mano.
 
 «Estado» es el de un despliegue con los valores por defecto: `TOOL_<SLUG>_ENABLED=false` apaga cualquiera y la tabla `feature_flags` también (5.2). «Indexable» exige herramienta activa, pruebas en verde y contenido propio completo y revisado en el idioma (7.22); sin él, la página lleva `noindex`.
 
@@ -57,6 +57,7 @@ Catálogo publicado en esta entrega: 346 herramientas (F1 47, F2 60, F3 10, F4 1
 | `desbloquear-office` / `unlock-office` | navegador | — | light | F1 | activa | docx, xlsx, pptx → docx, xlsx, pptx, zip | redactado, sin revisar |
 | `proteger-office` / `protect-office` | navegador | — | light | F1 | activa | docx, xlsx, pptx → docx, xlsx, pptx, zip | redactado, sin revisar |
 | `dividir-imagen` / `split-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
+| `crear-gif` / `create-gif` | navegador | — | light | F5 | activa | jpg, png, webp, gif → gif | redactado, sin revisar |
 | `girar-imagen` / `rotate-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `ajustar-imagen` / `adjust-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `marca-de-agua-imagen` / `watermark-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
@@ -247,6 +248,9 @@ Catálogo publicado en esta entrega: 346 herramientas (F1 47, F2 60, F3 10, F4 1
 | `csv-a-xlsx` / `csv-to-xlsx` | servidor | utils | light | F6 | activa | csv, txt → xlsx, zip | redactado, sin revisar |
 | `ods-a-xlsx` / `ods-to-xlsx` | servidor | office | light | F6 | activa | ods → xlsx, zip | redactado, sin revisar |
 | `xlsx-a-ods` / `xlsx-to-ods` | servidor | office | light | F6 | activa | xlsx, xls → ods, zip | redactado, sin revisar |
+| `doc-a-docx` / `doc-to-docx` | servidor | office | light | F6 | activa | doc, rtf → docx, zip | redactado, sin revisar |
+| `xls-a-xlsx` / `xls-to-xlsx` | servidor | office | light | F6 | activa | xls → xlsx, zip | redactado, sin revisar |
+| `ppt-a-pptx` / `ppt-to-pptx` | servidor | office | light | F6 | activa | ppt, pps → pptx, zip | redactado, sin revisar |
 | `excel-a-json` / `excel-to-json` | servidor | utils | light | F6 | activa | xlsx → json, zip | redactado, sin revisar |
 | `arreglar-codificacion-csv` / `fix-csv-encoding` | servidor | utils | light | F6 | activa | csv, txt → csv, zip | redactado, sin revisar |
 | `csv-a-json` / `csv-to-json` | servidor | utils | light | F6 | activa | csv, txt → json, zip | redactado, sin revisar |

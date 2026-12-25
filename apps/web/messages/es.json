@@ -515,6 +515,7 @@
       "range_invalid": "«{pages}» no es un rango de páginas válido: escríbelo como 1-3, 5, 8-.",
       "redact_none": "Marca al menos un área para tapar.",
       "regex_invalid": "La expresión regular no es válida: revísala.",
+      "gif_one": "Elige al menos dos imágenes: el GIF pasa de una a otra.",
       "gif_work": "El GIF tiene demasiados fotogramas para su tamaño: pásalo a MP4.",
       "crop_whole": "Elige qué parte de la foto quieres conservar: arrastra sobre ella, elige una proporción o escribe las medidas en píxeles.",
       "resize_side": "El resultado mediría más de {max} píxeles de lado: elige un tamaño menor.",

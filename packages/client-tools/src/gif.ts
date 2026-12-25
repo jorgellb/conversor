@@ -15,7 +15,7 @@ import { megapixels, type Rgba } from "./rasters";
 import { turnPixels, turnedSize, type Turn } from "./turn";
 
 const OPAQUE = 0xff000000;
-const CLEAR = 0;
+export const CLEAR = 0;
 /** Píxeles de todos los fotogramas juntos: más serían muchos minutos con la pestaña trabajando. */
 const MAX_WORK = 1_000_000_000;
 /** Píxeles de un fotograma: hay varios a la vez en memoria, a cuatro bytes por píxel. */
@@ -445,7 +445,7 @@ export interface GifOptions {
   progress?: (done: number) => void;
 }
 
-function solid(pixels: Uint8ClampedArray | Uint8Array): Uint32Array {
+export function solid(pixels: Uint8ClampedArray | Uint8Array): Uint32Array {
   const out = new Uint32Array(pixels.length / 4);
   for (let i = 0; i < out.length; i += 1) {
     const o = i * 4;
@@ -479,27 +479,42 @@ function hidden(pixels: Uint32Array, width: number, hide: NonNullable<GifOptions
   return out;
 }
 
+/** `quality`, si se ve tan poco rato que basta con menos: la de un paso de un fundido. */
+type Frame = { pixels: Uint32Array; delay: number; quality?: number };
+
+/** Los fotogramas de un GIF por escribir, uno detrás de otro. */
+export interface Film {
+  width: number;
+  height: number;
+  /** Veces que se repite (0, sin fin); `null`, una sola. */
+  loops: number | null;
+  count: number;
+  next: () => Promise<Frame | null>;
+}
+
+function checkFilm(w: number, h: number, count: number): void {
+  if (w * h > MAX_FRAME) throw new ToolError("LIMIT_EXCEEDED", `image_pixels:${megapixels(w, h, MAX_FRAME)}`);
+  if (w * h * count > MAX_WORK) throw new ToolError("LIMIT_EXCEEDED", "gif_work");
+}
+
+/** Lo que se pierde con cada calidad: hasta dónde vale un color parecido, hasta dónde es el mismo y cuántos caben. */
+function levels(quality: number): { near: number; same: number; most: number } {
+  const loss = (100 - Math.min(100, Math.max(1, quality))) / 100;
+  return {
+    near: (90 * loss) ** 2,
+    same: (40 * loss) ** 2,
+    most: quality >= 60 ? 255 : quality >= 40 ? 127 : quality >= 20 ? 63 : 31,
+  };
+}
+
 /** Vuelve a escribir un GIF con su animación, a otro tamaño o solo un trozo si se pide. */
 export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint8Array> {
   const gif = readGif(bytes);
   const { width, height } = o.turn ? turnedSize(gif, o.turn) : (o.crop ?? o.size ?? gif);
-  for (const [w, h] of [
-    [gif.width, gif.height],
-    [width, height],
-  ]) {
-    if (w * h > MAX_FRAME) throw new ToolError("LIMIT_EXCEEDED", `image_pixels:${megapixels(w, h, MAX_FRAME)}`);
-    if (w * h * gif.blocks.length > MAX_WORK) throw new ToolError("LIMIT_EXCEEDED", "gif_work");
-  }
-  const loss = (100 - Math.min(100, Math.max(1, o.quality))) / 100;
-  const near = (90 * loss) ** 2;
-  const same = (40 * loss) ** 2;
-  const most = o.quality >= 60 ? 255 : o.quality >= 40 ? 127 : o.quality >= 20 ? 63 : 31;
+  checkFilm(gif.width, gif.height, gif.blocks.length);
+  checkFilm(width, height, gif.blocks.length);
+  const { near, most } = levels(o.quality);
   const resized = !o.crop && !o.turn && (width !== gif.width || height !== gif.height);
-
-  const out = new Bytes();
-  const shown = new Uint32Array(width * height); // lo que enseña el resultado
-  let before: Uint32Array = new Uint32Array(width * height); // lo que enseñaba el original en el fotograma anterior
-  const loose = new Uint8Array(width * height); // dónde se ha escrito un color parecido y no el suyo
   // Si todos los colores del GIF caben en una paleta, con esa basta.
   let common: Palette | null = null;
   if (!resized && !o.hide) {
@@ -508,14 +523,11 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
       if (all.size <= most) colors.forEach((color, i) => i !== transparent && all.add(color));
     if (all.size <= most) common = palette([...all], near);
   }
-  let last = { delayAt: -1, delay: 0 };
 
   const source = frames(bytes, gif);
-  let done = 0;
-  const take = async (): Promise<{ pixels: Uint32Array; delay: number } | null> => {
+  const next = async (): Promise<Frame | null> => {
     const { value, done: over } = source.next();
     if (over || !value) return null;
-    done += 1;
     if (o.crop) return { pixels: cut(value.pixels, gif.width, o.crop), delay: value.delay };
     if (o.turn) return { pixels: turnPixels(value.pixels, gif, o.turn), delay: value.delay };
     if (o.hide) return { pixels: hidden(value.pixels, gif.width, o.hide), delay: value.delay };
@@ -523,6 +535,38 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
     const rgba = new Uint8ClampedArray(value.pixels.slice().buffer);
     const smaller = await o.resize!({ data: rgba, width: gif.width, height: gif.height }, { width, height });
     return { pixels: solid(smaller.data), delay: value.delay };
+  };
+  const film = { width, height, loops: gif.loops, count: gif.blocks.length, next };
+  return writeGif(film, { quality: o.quality, progress: o.progress, common, allowed: resized ? 40 : 0 });
+}
+
+interface WriteOptions {
+  quality: number;
+  progress?: (done: number) => void;
+  /** Paleta que ya se sabe que vale para todos. */
+  common?: Palette | null;
+  /** Error medio con el que un fotograma se queda con la paleta común en lugar de llevar la suya. */
+  allowed?: number;
+  /** Reparte el error de cada color entre los de al lado: sin eso, un cielo o una cara salen a franjas (crear-gif). */
+  dither?: boolean;
+}
+
+/** Escribe un GIF: de cada fotograma, solo lo que cambia. */
+export async function writeGif(film: Film, o: WriteOptions): Promise<Uint8Array> {
+  const { width, height, count } = film;
+  checkFilm(width, height, count);
+  const whole = levels(o.quality);
+  const out = new Bytes();
+  const shown = new Uint32Array(width * height); // lo que enseña el resultado
+  let before: Uint32Array = new Uint32Array(width * height); // lo que enseñaba el original en el fotograma anterior
+  const loose = new Uint8Array(width * height); // dónde se ha escrito un color parecido y no el suyo
+  let common = o.common ?? null;
+  let last = { delayAt: -1, delay: 0 };
+  let done = 0;
+  const take = async () => {
+    const frame = await film.next();
+    if (frame) done += 1;
+    return frame;
   };
   const head = (p: Palette) => {
     const depth = Math.max(1, 32 - Math.clz32(p.colors.length - 1));
@@ -533,7 +577,7 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
     out.add(new TextEncoder().encode("GIF89a"));
     out.push(width & 255, width >> 8, height & 255, height >> 8, 0xf0 | (depth - 1), 0, 0);
     out.add(table);
-    if (gif.loops !== null && gif.blocks.length > 1)
+    if (film.loops !== null && count > 1)
       out.add(
         new Uint8Array([
           0x21,
@@ -542,8 +586,8 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
           ...new TextEncoder().encode("NETSCAPE2.0"),
           3,
           1,
-          gif.loops & 255,
-          gif.loops >> 8,
+          film.loops & 255,
+          film.loops >> 8,
           0,
         ]),
       );
@@ -553,6 +597,7 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
   let now = await take();
   while (now) {
     const after = await take();
+    const { near, same, most } = now.quality ? levels(now.quality) : whole;
     // Lo que se vuelve transparente solo se puede borrar al acabar el fotograma anterior.
     let wipes = false;
     if (after) for (let i = 0; i < shown.length && !wipes; i += 1) wipes = now.pixels[i] !== 0 && after.pixels[i] === 0;
@@ -598,13 +643,13 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
         last.delay = total;
         before = now.pixels;
         now = after;
-        o.progress?.(Math.min(1, done / gif.blocks.length));
+        o.progress?.(Math.min(1, done / count));
         continue;
       }
     }
     if (right < 0) [left, top, right, bottom] = [0, 0, 0, 0];
     let mine: Palette | null = null;
-    if (common && fits(common, seen, resized ? 40 : 0)) mine = common;
+    if (common && fits(common, seen, o.allowed ?? 0)) mine = common;
     if (!mine) mine = palette(fewer(seen, now.pixels, changed, most), near);
     if (!common) {
       common = mine;
@@ -626,6 +671,8 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
           if (shown[i] !== CLEAR) index[y * w + x] = mine.exact.get(shown[i]) ?? hole;
         }
       }
+    if (o.dither && !now.quality && [...seen].some((color) => !mine!.exact.has(color)))
+      spread(now.pixels, width, { left, top, w, h }, changed, mine, index);
     out.push(0x21, 0xf9, 4, ((wipes ? 2 : 1) << 2) | 1);
     last = { delayAt: out.length, delay: now.delay };
     out.push(now.delay & 255, now.delay >> 8, hole, 0, 0x2c);
@@ -648,11 +695,49 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
           shown[(top + y) * width + left + x] = mine.colors[color];
           loose[(top + y) * width + left + x] = Number(color !== wanted[y * w + x]);
         }
-    o.progress?.(Math.min(1, done / gif.blocks.length));
+    o.progress?.(Math.min(1, done / count));
     now = after;
   }
   out.push(0x3b);
   return out.done();
+}
+
+/** Floyd-Steinberg en los píxeles que cambian: lo que un color se pasa o se queda corto lo compensan los siguientes. */
+function spread(
+  pixels: Uint32Array,
+  width: number,
+  area: { left: number; top: number; w: number; h: number },
+  changed: Uint8Array,
+  p: Palette,
+  index: Uint8Array,
+): void {
+  const { left, top, w, h } = area;
+  let row = new Float32Array((w + 2) * 3);
+  let below = new Float32Array((w + 2) * 3);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const i = (top + y) * width + left + x;
+      if (!changed[i]) continue;
+      const at = (x + 1) * 3;
+      let wanted = OPAQUE;
+      for (let c = 0; c < 3; c += 1) {
+        const value = Math.min(255, Math.max(0, Math.round(((pixels[i] >> (c * 8)) & 255) + row[at + c])));
+        wanted |= value << (c * 8);
+      }
+      wanted >>>= 0;
+      const found = closest(p, wanted);
+      index[y * w + x] = found;
+      for (let c = 0; c < 3; c += 1) {
+        const error = ((wanted >> (c * 8)) & 255) - ((p.colors[found] >> (c * 8)) & 255);
+        row[at + 3 + c] += (error * 7) / 16;
+        below[at - 3 + c] += (error * 3) / 16;
+        below[at + c] += (error * 5) / 16;
+        below[at + 3 + c] += error / 16;
+      }
+    }
+    [row, below] = [below, row];
+    below.fill(0);
+  }
 }
 
 function rgb(colors: Uint32Array, size: number): Uint8Array {
