@@ -2,7 +2,15 @@
 // recomprimir) o en PNG/JPG a la resolución pedida con resvg.
 import { PDFDocument } from "@cantoo/pdf-lib";
 
-import { ToolError, withBatchZip, type InFile, type OutFile, type Progress, type ToolResult } from "../common";
+import {
+  SAVE_OPTIONS,
+  ToolError,
+  withBatchZip,
+  type InFile,
+  type OutFile,
+  type Progress,
+  type ToolResult,
+} from "../common";
 import { setJpegDpi, setPngDpi } from "../dpi";
 import { exifOrientation, extractExif } from "../exif";
 import { withFrames } from "../imageconvert";
@@ -202,7 +210,7 @@ export async function crearCollage(files: InFile[], o: CrearCollageOptions, env:
       });
       env.progress?.((i + 1) / doc.pages.length);
     }
-    outputs.push({ name: "collage.pdf", bytes: await pdf.save({ useObjectStreams: true }), mime: "application/pdf" });
+    outputs.push({ name: "collage.pdf", bytes: await pdf.save(SAVE_OPTIONS), mime: "application/pdf" });
     return { outputs, notes };
   }
   const wasm = env.wasm;

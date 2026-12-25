@@ -1,6 +1,8 @@
 // Resolución de impresión en las imágenes exportadas: con ella, un PNG o un JPG de crear-collage se imprime a tamaño
 // real (pHYs en PNG y densidad JFIF en JPEG). Sin recomprimir: solo cambian las cabeceras.
 
+import { exifDensity, extractExif } from "./exif";
+
 let table: Uint32Array | null = null;
 
 /** CRC-32 de PNG (polinomio 0xEDB88320). */
@@ -81,4 +83,32 @@ export function setJpegDpi(jpeg: Uint8Array, dpi: number): Uint8Array {
   out.set(app0, 2);
   out.set(jpeg.subarray(2), 2 + app0.length);
   return out;
+}
+
+/**
+ * Puntos por pulgada que dice la imagen, a lo ancho y a lo alto (sin girarla), si sirven para saber cuánto mide de verdad: los
+ * escáneres la dicen bien, pero 72 y 96 los pone cualquier programa cuando no la sabe.
+ */
+export function imageDpi(b: Uint8Array): [number, number] | null {
+  const believed = (x: number, y: number): [number, number] | null => {
+    const [low, high] = [Math.min(x, y), Math.max(x, y)];
+    return low >= 50 && high >= 100 && high <= 4800 && high <= low * 3 ? [x, y] : null;
+  };
+  const word = (o: number) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+  if (b[0] === 0x89 && b[1] === 0x50) {
+    for (let o = 8; o + 12 <= b.length;) {
+      const type = String.fromCharCode(b[o + 4], b[o + 5], b[o + 6], b[o + 7]);
+      if (type === "pHYs" && b[o + 16] === 1) return believed(word(o + 8) * 0.0254, word(o + 12) * 0.0254);
+      if (type === "IDAT") break;
+      o += 12 + word(o);
+    }
+  } else if (b[0] === 0x42 && b[1] === 0x4d && b.length > 46) {
+    const le = (o: number) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+    return le(14) >= 40 ? believed(le(38) * 0.0254, le(42) * 0.0254) : null;
+  } else if (b[0] === 0xff && b[2] === 0xff && b[3] === 0xe0 && b[13] > 0 && b[13] < 3) {
+    const unit = b[13] === 2 ? 2.54 : 1;
+    return believed(((b[14] << 8) | b[15]) * unit, ((b[16] << 8) | b[17]) * unit);
+  }
+  const declared = exifDensity(extractExif(b));
+  return declared && believed(...declared);
 }

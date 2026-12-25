@@ -39,6 +39,7 @@ import {
   type PDFRef,
 } from "@cantoo/pdf-lib";
 
+import { SAVE_OPTIONS } from "./common";
 import { pageResources, richText } from "./letras";
 import { embedFont, encodable, type FontKind, type FontLoader, type FontStyle } from "./pdfutil";
 import { ToolError } from "./tool-error";
@@ -877,5 +878,5 @@ export async function svgToPdf(
   const doc = await PDFDocument.create();
   if (title) doc.setTitle(title);
   const warnings = await addSvgPage(doc, svgText, { fonts });
-  return { bytes: await doc.save({ useObjectStreams: true }), warnings };
+  return { bytes: await doc.save(SAVE_OPTIONS), warnings };
 }

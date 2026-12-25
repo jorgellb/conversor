@@ -46,13 +46,21 @@ function copierFor(out: PDFDocument, src: PDFDocument) {
   return { copier, seen, target, copied: () => seen.values() };
 }
 
+/** Las anotaciones de cada página. Para sacar muchos trozos del mismo documento se piden una vez y se dan a `copyPages`. */
+export const annotsByPage = (src: PDFDocument): PDFRef[][] => src.getPages().map(annotRefs);
+
 /** Las páginas `indices` de `src` como páginas de `out`, sin colocarlas todavía (`out.addPage`). */
-export async function copyPages(out: PDFDocument, src: PDFDocument, indices: number[]): Promise<PageCopy> {
+export async function copyPages(
+  out: PDFDocument,
+  src: PDFDocument,
+  indices: number[],
+  annots = annotsByPage(src),
+): Promise<PageCopy> {
   await src.flush();
   const { copier, seen, target, copied } = copierFor(out, src);
   const kept = new Set(indices);
   const pages = src.getPages();
-  const keptAnnots = new Set(indices.flatMap((i) => annotRefs(pages[i])));
+  const keptAnnots = new Set(indices.flatMap((i) => annots[i]));
   pages.forEach((page, i) => {
     if (kept.has(i)) {
       if (!seen.has(page.ref)) seen.set(page.ref, out.context.nextRef());
@@ -60,7 +68,7 @@ export async function copyPages(out: PDFDocument, src: PDFDocument, indices: num
     }
     seen.set(page.ref, PDFNull);
     // Los campos de las páginas que se quitan (un campo puede estar en varias) no viajan con los de las que se quedan.
-    for (const ref of annotRefs(page)) if (!keptAnnots.has(ref)) seen.set(ref, PDFNull);
+    for (const ref of annots[i]) if (!keptAnnots.has(ref)) seen.set(ref, PDFNull);
   });
   const used = new Set<number>();
   const nodes = indices.map((i) => {
@@ -79,8 +87,13 @@ export async function copyPages(out: PDFDocument, src: PDFDocument, indices: num
 }
 
 /** Añade a `out` las páginas `indices` de `src`, con sus enlaces entre ellas, sus campos de formulario y sus capas. */
-export async function addPages(out: PDFDocument, src: PDFDocument, indices: number[]): Promise<PageCopy> {
-  const copy = await copyPages(out, src, indices);
+export async function addPages(
+  out: PDFDocument,
+  src: PDFDocument,
+  indices: number[],
+  annots?: PDFRef[][],
+): Promise<PageCopy> {
+  const copy = await copyPages(out, src, indices, annots);
   copy.pages.forEach((page) => out.addPage(page));
   return copy;
 }

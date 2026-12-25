@@ -71,6 +71,22 @@ export function isAnimated(b: Uint8Array, kind: SniffedImage | null = sniffImage
   return false;
 }
 
+/** Una foto WEBP: con pérdida, opaca y sin animación. */
+export function isWebpPhoto(b: Uint8Array): boolean {
+  if (sniffImage(b) !== "webp") return false;
+  const first = ascii(b, 12, 16);
+  if (first === "VP8 ") return true;
+  if (first !== "VP8X" || b[20] & 0x12) return false; // con transparencia (0x10) o animada (0x02)
+  for (let o = 12; o + 8 <= b.length;) {
+    const type = ascii(b, o, o + 4);
+    if (type === "VP8 ") return true;
+    if (type === "VP8L") return false;
+    const len = (b[o + 4] | (b[o + 5] << 8) | (b[o + 6] << 16) | (b[o + 7] << 24)) >>> 0;
+    o += 8 + len + (len % 2);
+  }
+  return false;
+}
+
 /** Fotogramas de un GIF recorriendo sus bloques (descriptor de imagen 0x2C). */
 export function gifFrames(b: Uint8Array): number {
   if (b.length < 13) return 0;

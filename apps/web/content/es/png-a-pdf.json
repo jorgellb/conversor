@@ -4,7 +4,7 @@
   "intro": [
     "PNG a PDF coloca tus imágenes PNG en las páginas de un PDF: capturas de pantalla, esquemas, gráficos exportados o documentos guardados como imagen. Es la forma sencilla de enviar varias capturas como un único archivo ordenado o de entregar un trabajo en el formato que piden muchas plataformas.",
     "Los PNG entran en el PDF sin pérdida, así que el texto de las capturas y las líneas finas se ven tan nítidos como en el original, y las zonas transparentes dejan ver el fondo blanco de la página. La conversión se hace en tu navegador; solo los lotes que superan el tamaño máximo para el navegador pasan por el servidor, que borra los archivos cuando vence el plazo de tu plan.",
-    "Puedes elegir papel de A0 a A6, Carta o Legal, medidas propias en milímetros o pulgadas, o que cada página tenga el tamaño de su imagen según los ppp que indiques, ideal para capturas que no quieres reescalar. La orientación automática gira la página cuando la imagen es apaisada, y el margen va de cero a 25 mm o al valor que prefieras.",
+    "Puedes elegir papel de A0 a A6, Carta o Legal, medidas propias en milímetros o pulgadas, o que cada página tenga el tamaño de su imagen según sus ppp o los que indiques, ideal para capturas que no quieres reescalar. La orientación automática gira la página cuando la imagen es apaisada, y el margen va de cero a 25 mm o al valor que prefieras.",
     "El ajuste decide si la imagen encaja entera, rellena la página recortando lo que sobra o se coloca a tamaño real. Ordena las imágenes arrastrándolas y elige entre un solo PDF, con un marcador con el nombre de cada archivo si quieres, o un PDF por imagen descargado en un ZIP."
   ],
   "faq": [

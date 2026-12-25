@@ -1,5 +1,5 @@
 // girar-pdf, eliminar-paginas-pdf, extraer-paginas-pdf, organizar-pdf y dividir-pdf (A.4).
-import { PDFDocument, degrees } from "@cantoo/pdf-lib";
+import { PDFDocument, degrees, type PDFRef } from "@cantoo/pdf-lib";
 
 import {
   ToolError,
@@ -14,7 +14,7 @@ import {
   type Progress,
   type ToolResult,
 } from "./common";
-import { addPages } from "./copypages";
+import { addPages, annotsByPage } from "./copypages";
 import { attachmentCount, keepDocument } from "./documento";
 import { isBlankPage, readTopLevelOutline } from "./pdfutil";
 import { parsePageOrder, parsePageRanges } from "./ranges";
@@ -51,9 +51,13 @@ export interface DividirOptions {
 }
 
 /** El mismo documento con otras páginas. `whole`: sigue siendo él, y no un trozo, así que conserva también sus adjuntos. */
-async function subset(src: PDFDocument, indices: number[], whole = false): Promise<PDFDocument> {
+async function subset(
+  src: PDFDocument,
+  indices: number[],
+  { whole = false, annots }: { whole?: boolean; annots?: PDFRef[][] } = {},
+): Promise<PDFDocument> {
   const out = await PDFDocument.create({ updateMetadata: false });
-  keepDocument(await addPages(out, src, indices), { attachments: whole });
+  keepDocument(await addPages(out, src, indices, annots), { attachments: whole });
   return out;
 }
 
@@ -89,7 +93,7 @@ export async function eliminar(files: InFile[], o: EliminarOptions): Promise<Too
     const remove = new Set(parsePageRanges(o.paginas, total));
     const keep = Array.from({ length: total }, (_, i) => i).filter((i) => !remove.has(i));
     if (!keep.length) throw new ToolError("INVALID_OPTIONS", "delete_all");
-    outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(await subset(doc, keep, true))));
+    outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(await subset(doc, keep, { whole: true }))));
   }
   return { outputs: withBatchZip(outputs, "pdf-sin-paginas.zip"), notes: [] };
 }
@@ -102,8 +106,9 @@ export async function extraer(files: InFile[], o: ExtraerOptions, locale?: Local
     notes.push(...attachmentNotes(doc, file, locale));
     const indices = parsePageRanges(o.paginas, doc.getPageCount());
     if (o.salida === "un_pdf_por_pagina") {
+      const annots = annotsByPage(doc);
       for (const i of indices) {
-        outputs.push(pdfOut(`${stem(file.name)}-${i + 1}.pdf`, await savePdf(await subset(doc, [i]))));
+        outputs.push(pdfOut(`${stem(file.name)}-${i + 1}.pdf`, await savePdf(await subset(doc, [i], { annots }))));
       }
     } else {
       outputs.push(pdfOut(derivedName(file.name, "-extracto", "pdf"), await savePdf(await subset(doc, indices))));
@@ -140,7 +145,7 @@ export async function organizar(files: InFile[], o: OrganizarOptions): Promise<T
   for (const file of files) {
     const doc = await loadPdf(file);
     const order = organizedOrder(doc.getPageCount(), o);
-    outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(await subset(doc, order, true))));
+    outputs.push(pdfOut(derivedName(file.name, "", "pdf"), await savePdf(await subset(doc, order, { whole: true }))));
   }
   return { outputs: withBatchZip(outputs, "pdf-ordenados.zip"), notes: [] };
 }
@@ -167,20 +172,29 @@ export function partName(pattern: string, file: InFile, n: number, from: number,
   return `${base || stem(file.name)}.pdf`;
 }
 
-async function groupsBySize(doc: PDFDocument, limitBytes: number): Promise<number[][]> {
+/** Trozos de tantas páginas seguidas como quepan en `limitBytes`. */
+async function groupsBySize(doc: PDFDocument, limitBytes: number, annots: PDFRef[][]): Promise<number[][]> {
   const groups: number[][] = [];
-  let current: number[] = [];
-  for (let i = 0; i < doc.getPageCount(); i += 1) {
-    const candidate = [...current, i];
-    const size = (await savePdf(await subset(doc, candidate))).length;
-    if (size > limitBytes && current.length) {
-      groups.push(current);
-      current = [i];
-    } else {
-      current = candidate;
+  const total = doc.getPageCount();
+  for (let start = 0; start < total;) {
+    const from = start;
+    const group = (count: number) => Array.from({ length: count }, (_, i) => from + i);
+    // De una en una habría que guardar el trozo entero por cada página: se prueba con las que caben a ojo según lo que han
+    // pesado las últimas y, si eso no estrecha la búsqueda, por la mitad.
+    let fits = 1;
+    let tooMany = total - from + 1;
+    let guess = groups.at(-1)?.length ?? total;
+    while (tooMany - fits > 1) {
+      const count = guess > fits && guess < tooMany ? guess : (fits + tooMany) >> 1;
+      const size = (await savePdf(await subset(doc, group(count), { annots }))).length;
+      if (size > limitBytes) tooMany = count;
+      else fits = count;
+      const next = Math.floor((count * limitBytes) / size);
+      guess = next === guess ? 0 : next;
     }
+    groups.push(group(fits));
+    start += fits;
   }
-  if (current.length) groups.push(current);
   return groups;
 }
 
@@ -196,6 +210,7 @@ export async function dividir(
     const doc = await loadPdf(file);
     notes.push(...attachmentNotes(doc, file, locale));
     const total = doc.getPageCount();
+    const annots = annotsByPage(doc);
     const all = Array.from({ length: total }, (_, i) => i);
     let groups: number[][] = [];
     switch (o.modo) {
@@ -232,9 +247,10 @@ export async function dividir(
         break;
       }
       case "tamano":
-        groups = await groupsBySize(doc, o.tamano_mb * 1024 * 1024);
+        groups = await groupsBySize(doc, o.tamano_mb * 1024 * 1024, annots);
         for (const group of groups) {
-          if (group.length === 1 && (await savePdf(await subset(doc, group))).length > o.tamano_mb * 1024 * 1024) {
+          if (group.length > 1) continue;
+          if ((await savePdf(await subset(doc, group, { annots }))).length > o.tamano_mb * 1024 * 1024) {
             notes.push(notesFor(locale).pageOverSize);
             break;
           }
@@ -261,9 +277,10 @@ export async function dividir(
       outputs.push(
         pdfOut(
           partName(o.patron_nombre, file, n + 1, group[0], group[group.length - 1]),
-          await savePdf(await subset(doc, group)),
+          await savePdf(await subset(doc, group, { annots })),
         ),
       );
+      progress?.((fileIndex + (n + 1) / groups.length) / files.length);
     }
     progress?.((fileIndex + 1) / files.length);
   }

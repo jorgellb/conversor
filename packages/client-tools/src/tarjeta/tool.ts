@@ -8,7 +8,7 @@
 import fontkit from "@cantoo/fontkit";
 import { PDFDocument } from "@cantoo/pdf-lib";
 
-import { ToolError, withBatchZip, type InFile, type OutFile, type ToolResult } from "../common";
+import { SAVE_OPTIONS, ToolError, withBatchZip, type InFile, type OutFile, type ToolResult } from "../common";
 import { setJpegDpi, setPngDpi } from "../dpi";
 import { exifOrientation, extractExif } from "../exif";
 import { withFrames } from "../imageconvert";
@@ -470,7 +470,7 @@ export async function crearTarjeta(files: InFile[], o: CrearTarjetaOptions, env:
     if (card.format === "diptica") notes.push(t.fold);
     outputs.push({
       name: "tarjeta-imprenta.pdf",
-      bytes: await pdf.save({ useObjectStreams: true }),
+      bytes: await pdf.save(SAVE_OPTIONS),
       mime: "application/pdf",
     });
     return { outputs, notes };
@@ -510,6 +510,6 @@ export async function crearTarjeta(files: InFile[], o: CrearTarjetaOptions, env:
   // El reverso se refleja de izquierda a derecha: en una hoja vertical es girar por el lado largo; en una apaisada, por el corto.
   notes.unshift(t.cards(docs.length), t.sheets(sheets, per, grid.height >= grid.width));
   if (card.format === "diptica") notes.push(t.fold);
-  outputs.push({ name: "tarjetas.pdf", bytes: await pdf.save({ useObjectStreams: true }), mime: "application/pdf" });
+  outputs.push({ name: "tarjetas.pdf", bytes: await pdf.save(SAVE_OPTIONS), mime: "application/pdf" });
   return { outputs, notes };
 }

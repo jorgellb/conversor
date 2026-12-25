@@ -4128,11 +4128,18 @@
             }
           },
           "dpi": {
-            "default": 150,
-            "maximum": 10000,
-            "minimum": 1,
-            "title": "DPI (según la imagen)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "DPI (vacío: los de la imagen)",
             "x-advanced": true,
             "x-show-if": {
               "tamano_pagina": [
@@ -4140,8 +4147,8 @@
               ]
             },
             "x-title": {
-              "en": "DPI (fit to image)",
-              "es": "DPI (según la imagen)"
+              "en": "DPI (empty: the image's own)",
+              "es": "DPI (vacío: los de la imagen)"
             }
           },
           "ancho": {
@@ -4449,11 +4456,18 @@
             }
           },
           "dpi": {
-            "default": 150,
-            "maximum": 10000,
-            "minimum": 1,
-            "title": "DPI (según la imagen)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "DPI (vacío: los de la imagen)",
             "x-advanced": true,
             "x-show-if": {
               "tamano_pagina": [
@@ -4461,8 +4475,8 @@
               ]
             },
             "x-title": {
-              "en": "DPI (fit to image)",
-              "es": "DPI (según la imagen)"
+              "en": "DPI (empty: the image's own)",
+              "es": "DPI (vacío: los de la imagen)"
             }
           },
           "ancho": {
@@ -4770,11 +4784,18 @@
             }
           },
           "dpi": {
-            "default": 150,
-            "maximum": 10000,
-            "minimum": 1,
-            "title": "DPI (según la imagen)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "DPI (vacío: los de la imagen)",
             "x-advanced": true,
             "x-show-if": {
               "tamano_pagina": [
@@ -4782,8 +4803,8 @@
               ]
             },
             "x-title": {
-              "en": "DPI (fit to image)",
-              "es": "DPI (según la imagen)"
+              "en": "DPI (empty: the image's own)",
+              "es": "DPI (vacío: los de la imagen)"
             }
           },
           "ancho": {
@@ -5091,11 +5112,18 @@
             }
           },
           "dpi": {
-            "default": 150,
-            "maximum": 10000,
-            "minimum": 1,
-            "title": "DPI (según la imagen)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "DPI (vacío: los de la imagen)",
             "x-advanced": true,
             "x-show-if": {
               "tamano_pagina": [
@@ -5103,8 +5131,8 @@
               ]
             },
             "x-title": {
-              "en": "DPI (fit to image)",
-              "es": "DPI (según la imagen)"
+              "en": "DPI (empty: the image's own)",
+              "es": "DPI (vacío: los de la imagen)"
             }
           },
           "ancho": {
@@ -5418,11 +5446,18 @@
             }
           },
           "dpi": {
-            "default": 150,
-            "maximum": 10000,
-            "minimum": 1,
-            "title": "DPI (según la imagen)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "DPI (vacío: los de la imagen)",
             "x-advanced": true,
             "x-show-if": {
               "tamano_pagina": [
@@ -5430,8 +5465,8 @@
               ]
             },
             "x-title": {
-              "en": "DPI (fit to image)",
-              "es": "DPI (según la imagen)"
+              "en": "DPI (empty: the image's own)",
+              "es": "DPI (vacío: los de la imagen)"
             }
           },
           "ancho": {
@@ -5740,11 +5775,18 @@
             }
           },
           "dpi": {
-            "default": 150,
-            "maximum": 10000,
-            "minimum": 1,
-            "title": "DPI (según la imagen)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "DPI (vacío: los de la imagen)",
             "x-advanced": true,
             "x-show-if": {
               "tamano_pagina": [
@@ -5752,8 +5794,8 @@
               ]
             },
             "x-title": {
-              "en": "DPI (fit to image)",
-              "es": "DPI (según la imagen)"
+              "en": "DPI (empty: the image's own)",
+              "es": "DPI (vacío: los de la imagen)"
             }
           },
           "ancho": {
@@ -6062,11 +6104,18 @@
             }
           },
           "dpi": {
-            "default": 150,
-            "maximum": 10000,
-            "minimum": 1,
-            "title": "DPI (según la imagen)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "DPI (vacío: los de la imagen)",
             "x-advanced": true,
             "x-show-if": {
               "tamano_pagina": [
@@ -6074,8 +6123,8 @@
               ]
             },
             "x-title": {
-              "en": "DPI (fit to image)",
-              "es": "DPI (según la imagen)"
+              "en": "DPI (empty: the image's own)",
+              "es": "DPI (vacío: los de la imagen)"
             }
           },
           "ancho": {
@@ -25733,11 +25782,18 @@
             }
           },
           "dpi": {
-            "default": 150,
-            "maximum": 10000,
-            "minimum": 1,
-            "title": "DPI (según la imagen)",
-            "type": "integer",
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "DPI (vacío: los de la imagen)",
             "x-advanced": true,
             "x-show-if": {
               "tamano_pagina": [
@@ -25745,8 +25801,8 @@
               ]
             },
             "x-title": {
-              "en": "DPI (fit to image)",
-              "es": "DPI (según la imagen)"
+              "en": "DPI (empty: the image's own)",
+              "es": "DPI (vacío: los de la imagen)"
             }
           },
           "ancho": {

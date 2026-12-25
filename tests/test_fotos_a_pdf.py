@@ -84,3 +84,54 @@ def test_a_progressive_jpeg_is_not_cut_short():
     whole = buf.getvalue()
     assert muestras.strip_jpeg(whole) is None
     assert muestras.strip_jpeg(whole + b"MPF\xff\xd8segunda") == whole
+
+
+def size_of(pdf: Path, page: int = 0) -> tuple[float, float]:
+    with pikepdf.open(pdf) as doc:
+        box = [float(v) for v in doc.pages[page].mediabox]
+    return round(box[2] - box[0], 1), round(box[3] - box[1], 1)
+
+
+@pytest.mark.parametrize(("dpi", "options", "want"), [
+    ((300, 300), {}, (23.0, 11.5)),  # la que dice la imagen
+    ((300, 300), {"dpi": 72}, (96, 48)),  # la que se escriba
+    ((72, 72), {}, (46.1, 23.0)),  # la que ponen los programas cuando no la saben: 150
+    ((200, 100), {}, (34.6, 34.6)),  # un fax
+    ((300, 300), {"margen": "personalizado", "margen_personalizado": 25.4}, (167.0, 155.5)),
+])
+def test_a_page_as_big_as_its_image(make_ctx, tmp_path, dpi, options, want):
+    PHOTO.save(tmp_path / "f.jpg", dpi=dpi)
+    out = run("imagenes-a-pdf", make_ctx("imagenes-a-pdf", [tmp_path / "f.jpg"], {"tamano_pagina": "segun_imagen", **options}))
+    assert size_of(Path(out[0]["path"])) == pytest.approx(want, abs=0.2)
+
+
+def test_a_fax_is_neither_squashed_nor_sideways(make_ctx, tmp_path):
+    Image.new("1", (1728, 1100), 1).save(tmp_path / "f.tiff", compression="group4", dpi=(204, 98))
+    pdf = Path(run("tiff-a-pdf", make_ctx("tiff-a-pdf", [tmp_path / "f.tiff"]))[0]["path"])
+    width, height = size_of(pdf)
+    assert height > width
+    with pdfium.PdfDocument(str(pdf)) as doc:
+        left, bottom, right, top = next(iter(doc[0].get_objects())).get_bounds()
+    assert (right - left) / (top - bottom) == pytest.approx((1728 / 204) / (1100 / 98), rel=0.01)
+
+
+def test_actual_size_trusts_only_a_real_resolution(make_ctx, tmp_path):
+    for dpi, want in ((300, 96 / 300 * 72), (72, 72), (96, 72)):
+        PHOTO.save(tmp_path / "f.jpg", dpi=(dpi, dpi))
+        out = run("imagenes-a-pdf", make_ctx("imagenes-a-pdf", [tmp_path / "f.jpg"], {"ajuste": "tamano_real"}))
+        with pdfium.PdfDocument(out[0]["path"]) as doc:
+            left, _, right, _ = next(iter(doc[0].get_objects())).get_bounds()
+        assert right - left == pytest.approx(want, abs=0.1)
+
+
+def test_a_photo_that_already_lost_quality_goes_in_as_jpg(make_ctx, tmp_path):
+    noise = Image.fromarray(np.random.default_rng(1).normal(128, 20, (300, 400, 3)).clip(0, 255).astype(np.uint8))
+    filters = {}
+    for name, image, extra in (("foto.webp", noise, {"quality": 80}), ("dibujo.webp", noise, {"lossless": True}),
+                               ("hueco.webp", noise.convert("RGBA"), {"quality": 80})):
+        if image.mode == "RGBA":
+            image.putpixel((0, 0), (0, 0, 0, 0))
+        image.save(tmp_path / name, **extra)
+        with pikepdf.open(as_pdf(make_ctx, tmp_path / name)) as pdf:
+            filters[name] = str(next(iter(pdf.pages[0].images.values())).get("/Filter"))
+    assert "DCT" in filters["foto.webp"] and "Flate" in filters["dibujo.webp"] and "Flate" in filters["hueco.webp"]

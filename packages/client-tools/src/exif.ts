@@ -73,6 +73,25 @@ export function exifOrientation(tiff: Uint8Array | null): number {
   return 1;
 }
 
+/** Puntos por pulgada (XResolution, YResolution y ResolutionUnit del IFD0), o nada si no los dice. */
+export function exifDensity(tiff: Uint8Array | null): [number, number] | null {
+  if (!tiff || tiff.length < 8) return null;
+  const le = tiff[0] === 0x49;
+  const ifd = u32(tiff, 4, le);
+  if (ifd + 2 > tiff.length) return null;
+  const found: Record<number, number> = {};
+  const count = u16(tiff, ifd, le);
+  for (let e = ifd + 2; e < ifd + 2 + count * 12 && e + 12 <= tiff.length; e += 12) {
+    const tag = u16(tiff, e, le);
+    if (tag === 0x0128) found[tag] = u16(tiff, e + 8, le);
+    if (tag !== 0x011a && tag !== 0x011b) continue;
+    const at = u32(tiff, e + 8, le);
+    if (at + 8 <= tiff.length) found[tag] = u32(tiff, at, le) / (u32(tiff, at + 4, le) || 1);
+  }
+  const unit = { 2: 1, 3: 2.54 }[found[0x0128] ?? 2];
+  return unit && found[0x011a] && found[0x011b] ? [found[0x011a] * unit, found[0x011b] * unit] : null;
+}
+
 /** Texto ASCII de una entrada TIFF (tipo 2): dentro de la entrada si cabe en 4 bytes, si no en su desplazamiento. */
 function asciiAt(tiff: Uint8Array, entry: number, le: boolean): string | null {
   if (u16(tiff, entry + 2, le) !== 2) return null;

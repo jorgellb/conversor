@@ -484,12 +484,12 @@ export async function aplanar(
   const notes: string[] = [];
   for (const [n, file] of files.entries()) {
     const doc = await loadPdf(file);
-    if (o.aplanar !== "anotaciones") {
-      flattenFields(doc);
-    }
-    if (o.aplanar !== "formularios") {
-      const count = flattenAnnotations(doc);
-      if (!count) notes.push(notesFor(locale).noAnnotations(file.name));
+    const fields = o.aplanar !== "anotaciones" && flattenFields(doc);
+    const annotations = o.aplanar !== "formularios" && flattenAnnotations(doc);
+    const t = notesFor(locale);
+    if (!fields && !annotations) {
+      const what = { formularios: t.noFields, anotaciones: t.noAnnotations, ambos: t.nothingToFlatten };
+      notes.push(what[o.aplanar](file.name));
     }
     outputs.push(pdfOut(derivedName(file.name, "-aplanado", "pdf"), await savePdf(doc)));
     progress?.((n + 1) / files.length);

@@ -334,7 +334,8 @@ class ImagenesAPdfOptions(BaseModel):
     tamano_pagina: Literal["A0", "A1", "A2", "A3", "A4", "A5", "A6", "Letter", "Legal", "segun_imagen", "personalizado"] = opt(
         "A4", "Tamaño de página", "Page size",
         labels={**PAPERS, "segun_imagen": ("Según la imagen", "Fit to image"), "personalizado": ("Personalizado", "Custom")})
-    dpi: int = opt(150, "DPI (según la imagen)", "DPI (fit to image)", ge=1, le=10000, advanced=True, show_if={"tamano_pagina": ("segun_imagen",)})
+    dpi: int | None = opt(None, "DPI (vacío: los de la imagen)", "DPI (empty: the image's own)", ge=1, le=10000, advanced=True,
+                          show_if={"tamano_pagina": ("segun_imagen",)})
     ancho: float = opt(210, "Ancho", "Width", gt=0, le=5000, show_if={"tamano_pagina": ("personalizado",)})
     alto: float = opt(297, "Alto", "Height", gt=0, le=5000, show_if={"tamano_pagina": ("personalizado",)})
     unidad: Literal["mm", "in"] = opt("mm", "Unidad", "Unit", advanced=True, labels={"mm": ("mm", "mm"), "in": ("pulgadas", "inches")})

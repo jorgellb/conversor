@@ -17,6 +17,8 @@ export const NOTES = {
       "Imprime primero los anversos, da la vuelta al montón sin girarlo e imprime los reversos; después dobla las hojas por la mitad.",
     blankNotCropped: (page: number) => `Página ${page + 1}: en blanco, no se recorta.`,
     noAnnotations: (file: string) => `${file}: no tenía anotaciones que aplanar.`,
+    noFields: (file: string) => `${file}: no tenía campos de formulario que aplanar.`,
+    nothingToFlatten: (file: string) => `${file}: no tenía formulario ni anotaciones que aplanar.`,
     pageOverSize: "Alguna página supera por sí sola el tamaño máximo.",
     signatureLost: (files: string[]) =>
       files.length === 1
@@ -29,6 +31,8 @@ export const NOTES = {
     unknownFields: (names: string[]) => `Campos que no existen en el PDF: ${names.join(", ")}`,
     notFlattened: "Algunos campos no se han podido aplanar y siguen siendo editables.",
     imagesToPng: "Las imágenes WEBP, GIF y BMP se han convertido a PNG sin pérdida.",
+    photosToJpg: "Las fotos WEBP se han guardado como JPG de alta calidad, para que el PDF no pese de más.",
+    firstFrame: (f: string) => `${f}: era una animación; en el PDF está solo el primer fotograma.`,
     results: (n: number) => `${n} resultados.`,
     rasterized: (list: number[]) =>
       `Páginas convertidas en imagen: ${pages(list)}. Su texto ya no se puede seleccionar; puedes pasarlas por OCR.`,
@@ -61,6 +65,8 @@ export const NOTES = {
       "Print the fronts first, turn the stack over without rotating it and print the backs; then fold the sheets in half.",
     blankNotCropped: (page: number) => `Page ${page + 1}: blank, not cropped.`,
     noAnnotations: (file: string) => `${file}: it had no annotations to flatten.`,
+    noFields: (file: string) => `${file}: it had no form fields to flatten.`,
+    nothingToFlatten: (file: string) => `${file}: it had no form or annotations to flatten.`,
     pageOverSize: "Some page is larger than the maximum size on its own.",
     signatureLost: (files: string[]) =>
       files.length === 1
@@ -72,6 +78,8 @@ export const NOTES = {
     unknownFields: (names: string[]) => `Fields that do not exist in the PDF: ${names.join(", ")}`,
     notFlattened: "Some fields could not be flattened and are still editable.",
     imagesToPng: "WEBP, GIF and BMP images were converted to lossless PNG.",
+    photosToJpg: "WEBP photos were saved as high-quality JPG, so the PDF is not heavier than it needs to be.",
+    firstFrame: (f: string) => `${f}: it was an animation; the PDF only has the first frame.`,
     results: (n: number) => `${n} results.`,
     rasterized: (list: number[]) =>
       `Pages turned into images: ${pages(list)}. Their text can no longer be selected; you can run them through OCR.`,

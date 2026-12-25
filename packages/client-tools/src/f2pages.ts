@@ -7,6 +7,7 @@ import { PDFDocument, PDFName, PDFNumber, degrees, type PDFPage } from "@cantoo/
 
 import { bookletOrder } from "./booklet-order";
 import {
+  OBJECTS_PER_TICK,
   ToolError,
   derivedName,
   loadPdf,
@@ -21,6 +22,10 @@ import {
   type ToolResult,
 } from "./common";
 import { aplanar, cambiarTamano, variasPorHoja } from "./layout";
+import { imageDpi } from "./dpi";
+import { exifOrientation, extractExif } from "./exif";
+import type { ImageCodec } from "./imagetools";
+import { toEmbeddable } from "./images";
 import { checkImagePixels } from "./inputs";
 import { sniffImage } from "./sniff";
 import { parsePageRanges } from "./ranges";
@@ -148,7 +153,11 @@ export interface ImprimirOptions {
 /** ¿Permite imprimir? Bit 3 de /P del diccionario /Encrypt (sin descifrar el archivo). */
 export async function printAllowed(file: InFile): Promise<boolean> {
   // Un PDF que no se puede abrir no se decide aquí: loadPdf dice después qué le pasa (antes era «Algo ha fallado»).
-  const doc = await PDFDocument.load(file.bytes, { ignoreEncryption: true, updateMetadata: false }).catch(() => null);
+  const doc = await PDFDocument.load(file.bytes, {
+    ignoreEncryption: true,
+    updateMetadata: false,
+    parseSpeed: OBJECTS_PER_TICK,
+  }).catch(() => null);
   if (!doc) return true;
   const encrypt = doc.context.trailerInfo.Encrypt;
   if (!encrypt) return true;
@@ -213,7 +222,7 @@ export async function imprimir(
     src.catalog.delete(PDFName.of("AcroForm"));
     base = await savePdf(src);
   }
-  const flat = await PDFDocument.load(base);
+  const flat = await PDFDocument.load(base, { parseSpeed: OBJECTS_PER_TICK });
   const picked = await PDFDocument.create();
   await addPages(picked, flat, selectPages(flat.getPageCount(), o));
   const tmp: InFile = { name: file.name, bytes: await savePdf(picked) };
@@ -249,7 +258,7 @@ export async function imprimir(
   const name = `${stem(file.name)}-impresion.pdf`;
   if (o.doble_cara !== "manual")
     return { outputs: [pdfOut(name, bytes)], notes: [notesFor(env.locale).printActualSize] };
-  const all = await PDFDocument.load(bytes);
+  const all = await PDFDocument.load(bytes, { parseSpeed: OBJECTS_PER_TICK });
   const fronts = await PDFDocument.create();
   const backs = await PDFDocument.create();
   const count = all.getPageCount();
@@ -285,12 +294,32 @@ export interface MontarOptions {
   docs: { name: string; pages: MontarPage[] }[];
 }
 
+const A4_PT = [595.28, 841.89];
+
+/**
+ * Lo que mide la página de una imagen: lo que diga la propia imagen (un escáner lo dice bien) o, si no lo dice, 96 ppp sin pasar
+ * de la hoja del documento. A 96 ppp, una foto de móvil era una página de más de un metro entre hojas A4.
+ */
+function photoSize(bytes: Uint8Array, image: { width: number; height: number }, sheet: number[]): [number, number] {
+  const own = imageDpi(bytes);
+  if (own) {
+    const turned = exifOrientation(extractExif(bytes)) > 4;
+    const [x, y] = turned ? [own[1], own[0]] : own;
+    return [(image.width / x) * 72, (image.height / y) * 72];
+  }
+  const [w, h] = [image.width * 0.75, image.height * 0.75];
+  const [short, long] = [Math.min(...sheet), Math.max(...sheet)];
+  const scale = Math.min(1, long / Math.max(w, h), short / Math.min(w, h));
+  return [w * scale, h * scale];
+}
+
 export async function montar(
   files: InFile[],
   o: MontarOptions,
   toPng?: (f: InFile) => Promise<Uint8Array>,
   progress?: Progress,
   locale?: Locale,
+  codec?: ImageCodec,
 ): Promise<ToolResult> {
   const docs = (o.docs ?? []).filter((d) => d.pages.length);
   if (!docs.length) throw new ToolError("INVALID_OPTIONS", "No hay ningún documento con páginas");
@@ -318,6 +347,10 @@ export async function montar(
     const copies = new Map<number, PageCopy>();
     for (const [index, pages] of wanted) copies.set(index, await copyPages(out, sources.get(index)!, pages));
     const photos = new Map<PDFPage, OwnElement[]>();
+    // La página más grande de las que ya había: una foto no la pasa.
+    const sheet = [...copies.values()]
+      .flatMap((copy) => copy.pages.map((p) => p.getSize()))
+      .reduce((most, { width, height }) => (width * height > most[0] * most[1] ? [width, height] : most), [0, 0]);
     const pending = new Map([...copies].map(([index, copy]) => [index, copy.pages.values()]));
     for (const ref of d.pages) {
       const file = files[ref.file];
@@ -326,23 +359,15 @@ export async function montar(
       if (ext === "pdf") {
         page = out.addPage(pending.get(ref.file)!.next().value!);
       } else {
-        const bytes =
-          ext === "jpg" || ext === "jpeg" || ext === "png"
-            ? file.bytes
-            : await (
-                toPng ??
-                (() => {
-                  throw new ToolError("UNSUPPORTED_FORMAT", file.name);
-                })
-              )(file);
+        const asIs = ext === "jpg" || ext === "jpeg" || ext === "png";
+        if (!asIs && !toPng) throw new ToolError("UNSUPPORTED_FORMAT", file.name);
+        const bytes = asIs ? file.bytes : await toEmbeddable(file, toPng!, codec);
         // Los PNG se descomprimen enteros: una imagen enorme se rechaza antes (las demás ya pasan por toPng).
         if (ext === "png") checkImagePixels(file);
         const image = await embedPhoto(out, bytes).catch(() => {
           throw new ToolError("CORRUPT_FILE", `file_damaged:${file.name}`);
         });
-        // Las imágenes entran a su tamaño a 96 ppp (1 px = 0,75 pt).
-        const w = image.width * 0.75;
-        const h = image.height * 0.75;
+        const [w, h] = photoSize(file.bytes, image, wanted.size ? sheet : A4_PT);
         page = out.addPage([w, h]);
         marked(page, "Figure", 0, () => page.drawImage(image, { x: 0, y: 0, width: w, height: h }));
         photos.set(page, [{ role: "Figure", mcid: 0 }]);

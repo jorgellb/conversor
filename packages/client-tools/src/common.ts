@@ -4,6 +4,7 @@ import {
   EncryptedPDFError,
   PDFArray,
   PDFBool,
+  PDFCrossRefStream,
   PDFDict,
   PDFDocument,
   PDFInvalidObject,
@@ -42,6 +43,36 @@ export type Progress = (fraction: number) => void;
 import { ToolError } from "./tool-error";
 
 export { ToolError };
+
+/**
+ * pdf-lib se detiene cada 100 objetos al leer y cada 50 al guardar para no congelar la página, y cada pausa son 4 ms en el
+ * navegador: con 77 000 objetos, nueve segundos parado. En un worker no hay página que congelar (D-435).
+ */
+export const OBJECTS_PER_TICK = typeof document === "undefined" ? Infinity : 2_000;
+export const SAVE_OPTIONS = { useObjectStreams: true, objectsPerTick: OBJECTS_PER_TICK };
+
+interface CrossRefEntries {
+  entries: { ref: PDFRef }[];
+}
+
+/**
+ * Al guardar, pdf-lib buscaba el sitio de cada objeto recorriendo la tabla desde el principio: con 77 000 objetos (un libro de
+ * instrucciones de Hacienda) cualquier herramienta tardaba medio minuto en escribir el PDF. Se busca por mitades, y casi siempre
+ * va al final (D-435).
+ */
+Object.assign(PDFCrossRefStream.prototype, {
+  appendEntry(this: CrossRefEntries, entry: { ref: PDFRef }) {
+    const { entries } = this;
+    let [low, high] = [0, entries.length];
+    if (high && entries[high - 1].ref.objectNumber <= entry.ref.objectNumber) low = high;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (entries[middle].ref.objectNumber > entry.ref.objectNumber) high = middle;
+      else low = middle + 1;
+    }
+    entries.splice(low, 0, entry);
+  },
+});
 
 export const MM_TO_PT = 72 / 25.4;
 
@@ -193,7 +224,12 @@ export function isSigned(bytes: Uint8Array): boolean {
 export async function loadPdf(file: InFile, password?: string, opts: LoadOptions = {}): Promise<PDFDocument> {
   let doc: PDFDocument;
   try {
-    doc = await PDFDocument.load(file.bytes, { password, updateMetadata: false, preserveXFA: opts.preserveXFA });
+    doc = await PDFDocument.load(file.bytes, {
+      password,
+      updateMetadata: false,
+      preserveXFA: opts.preserveXFA,
+      parseSpeed: OBJECTS_PER_TICK,
+    });
     if (password) dropStaleXrefStreams(doc);
     // pdf-lib abre sin quejarse un PDF sin árbol de páginas y falla después, con un error suyo que llegaba como «Algo ha
     // fallado»: se recorre aquí para que sea «archivo dañado», con su salida a reparar-pdf.
@@ -205,6 +241,7 @@ export async function loadPdf(file: InFile, password?: string, opts: LoadOptions
       // Solo con contraseña de permisos se abre sin ninguna, como en cualquier lector (y como en el servidor, D-198).
       try {
         const opened = await PDFDocument.load(file.bytes, {
+          parseSpeed: OBJECTS_PER_TICK,
           password: "",
           updateMetadata: false,
           preserveXFA: opts.preserveXFA,
@@ -291,7 +328,7 @@ export async function savePdf(doc: PDFDocument): Promise<Uint8Array> {
   dropUsageRights(doc);
   await doc.flush(); // las letras y las imágenes incrustadas no existen como objetos hasta aquí
   pruneUnreachable(doc);
-  return doc.save({ useObjectStreams: true, updateFieldAppearances: false });
+  return doc.save({ ...SAVE_OPTIONS, updateFieldAppearances: false });
 }
 
 export function pdfOut(name: string, bytes: Uint8Array, note?: string): OutFile {
@@ -303,6 +340,9 @@ export function withBatchZip(outputs: OutFile[], zipName: string): OutFile[] {
   if (outputs.length <= 1) return outputs;
   return [...outputs, zipOutputs(outputs, zipName)];
 }
+
+/** Lo que ya va comprimido: en el ZIP apenas baja y con miles de PDF costaba más tiempo que hacerlos. */
+const COMPRESSED = /\.(jpe?g|png|webp|gif|avif|zip|mp3|pdf|docx|xlsx|pptx|epub|od[tsp])$/i;
 
 export function zipOutputs(outputs: OutFile[], zipName: string): OutFile {
   const used = new Set<string>();
@@ -316,7 +356,7 @@ export function zipOutputs(outputs: OutFile[], zipName: string): OutFile {
       n += 1;
     }
     used.add(name);
-    const stored = /\.(jpg|jpeg|png|webp|zip|mp3)$/i.test(name);
+    const stored = COMPRESSED.test(name);
     tree[name] = [out.bytes, { level: stored ? 0 : 6 }];
   }
   return { name: zipName, bytes: zipSync(tree), mime: MIME.zip, note: "zip" };

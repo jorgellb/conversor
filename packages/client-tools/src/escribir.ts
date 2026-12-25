@@ -3,6 +3,8 @@
 // fecha (texto con el formato dd/mm/aaaa). El enlace se quita.
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRef, PDFString, PDFHexString } from "@cantoo/pdf-lib";
 
+import { OBJECTS_PER_TICK, SAVE_OPTIONS } from "./common";
+
 export const FIELD_HOST = "campo.invalid";
 
 /** pdf-lib usa el punto para la jerarquía de campos («a.b»): en el nombre interno va un punto medio (D-238). */
@@ -30,7 +32,7 @@ function uriOf(annot: PDFDict): string | null {
 }
 
 export async function addFieldsFromLinks(bytes: Uint8Array, locale: "es" | "en" = "es"): Promise<FieldResult> {
-  const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
+  const pdf = await PDFDocument.load(bytes, { updateMetadata: false, parseSpeed: OBJECTS_PER_TICK });
   const form = pdf.getForm();
   const used = new Set(form.getFields().map((f) => f.getName()));
   let fields = 0;
@@ -107,7 +109,7 @@ export async function addFieldsFromLinks(bytes: Uint8Array, locale: "es" | "en" 
   }
   if (!fields) return { bytes, fields: 0 };
   form.updateFieldAppearances();
-  return { bytes: await pdf.save({ useObjectStreams: true }), fields };
+  return { bytes: await pdf.save(SAVE_OPTIONS), fields };
 }
 
 /** Página (desde 0) de cada destino con nombre del catálogo (/Dests), como los crea Chromium para los enlaces internos. */
@@ -139,7 +141,7 @@ export class SplitError extends Error {
 }
 
 export async function splitByRows(bytes: Uint8Array, rows: number, locale: "es" | "en" = "es"): Promise<Uint8Array[]> {
-  const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
+  const pdf = await PDFDocument.load(bytes, { updateMetadata: false, parseSpeed: OBJECTS_PER_TICK });
   const dests = destinationPages(pdf);
   const starts = Array.from({ length: rows }, (_, i) => dests.get(`fila-${i + 1}`));
   // Cada fila empieza después que la anterior: si no, el PDF no es el de la combinación (D-246).
@@ -167,7 +169,7 @@ export async function splitByRows(bytes: Uint8Array, rows: number, locale: "es" 
       Array.from({ length: Math.max(1, to - from + 1) }, (_, k) => from + k),
     );
     pages.forEach((p) => part.addPage(p));
-    parts.push((await addFieldsFromLinks(await part.save({ useObjectStreams: true }), locale)).bytes);
+    parts.push((await addFieldsFromLinks(await part.save(SAVE_OPTIONS), locale)).bytes);
   }
   return parts;
 }

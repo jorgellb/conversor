@@ -11,9 +11,9 @@ import libarchive
 
 from core.errors import ErrorCode, ToolError
 from core.zipguard import MAX_MEMBERS, MAX_UNCOMPRESSED
-from tools.base import InputFile, ToolContext, derived_name, reading_input, run_engine, sha256_file
+from tools.base import InputFile, ToolContext, derived_name, open_image, reading_input, run_engine, sha256_file
 from tools.pdf.common import with_batch_zip
-from tools.pdf.imagen import image_blob, images_pdf
+from tools.pdf.imagen import image_blob, images_pdf, photo_jpeg
 
 COMIC_IMAGES = {"jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff"}
 PAPERS_MM = {"A4": (210, 297), "A5": (148, 210), "Letter": (215.9, 279.4)}
@@ -39,7 +39,7 @@ def run_heic(ctx: ToolContext) -> list[dict]:
     from tools.pdf.imagenes_a_pdf import run as images_run
 
     decoder = _heif_decoder()
-    pngs: list[InputFile] = []
+    photos: list[InputFile] = []
     for n, inp in enumerate(ctx.inputs):
         out_dir = ctx.work / f"heic-{n}"
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -50,9 +50,17 @@ def run_heic(ctx: ToolContext) -> list[dict]:
         if not produced:
             raise ToolError(ErrorCode.CORRUPT_FILE, inp.name)
         for k, png in enumerate(produced):
-            name = f"{Path(inp.name).stem}.png" if len(produced) == 1 else f"{Path(inp.name).stem}-{k + 1}.png"
-            pngs.append(InputFile(png, name, "png", png.stat().st_size, sha256_file(png)))
-    return images_run(dataclasses.replace(ctx, inputs=pngs))
+            with open_image(png, ctx.settings.IMAGE_MAX_PIXELS) as img:
+                alpha = "A" in img.getbands() or "transparency" in img.info
+                photo = png if alpha else png.with_suffix(".jpg")
+                if not alpha:
+                    photo.write_bytes(photo_jpeg(img))
+            ext = photo.suffix[1:]
+            name = f"{Path(inp.name).stem}.{ext}" if len(produced) == 1 else f"{Path(inp.name).stem}-{k + 1}.{ext}"
+            photos.append(InputFile(photo, name, ext, photo.stat().st_size, sha256_file(photo)))
+            if not alpha:
+                png.unlink()
+    return images_run(dataclasses.replace(ctx, inputs=photos))
 
 
 # --- cbz-a-pdf y cbr-a-pdf ----------------------------------------------------------------------------------------

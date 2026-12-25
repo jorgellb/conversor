@@ -2,7 +2,7 @@
 // en el navegador: los datos de la factura no salen del equipo.
 import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage } from "@cantoo/pdf-lib";
 
-import { ToolError, type ToolResult } from "./common";
+import { SAVE_OPTIONS, ToolError, type ToolResult } from "./common";
 import {
   computeTotals,
   EXEMPTION_TEXT,
@@ -394,7 +394,7 @@ export async function invoicePdf(inv: Invoice, logo?: Logo, loader?: FontLoader)
       color: rgb(0.45, 0.45, 0.45),
     });
   });
-  return doc.save({ useObjectStreams: true });
+  return doc.save(SAVE_OPTIONS);
 }
 
 export interface CrearFacturaOptions {

@@ -11,3 +11,7 @@ export const WEBP_EXIF =
 export function b64(data: string): Uint8Array {
   return Uint8Array.from(Buffer.from(data, "base64"));
 }
+
+/** Foto de 48 × 32 guardada con pérdida. */
+export const WEBP_PHOTO =
+  "UklGRpYAAABXRUJQVlA4IIoAAABQBQCdASowACAAPqFCmUm1JCKhNUgCoBQJajOBf/9YMTyTplewBfiAFtjqybJGDkin/34A/vBCc1+dQnb/+m1eS6qD87f3TKrPvfqxm5UIiKXbq3VjrkastQopYQeH0CmJdfo+45rUE0jlZL/uGwDpX+xZACizsqnAj6xni5BmwxPspVIrAenAAAA=";

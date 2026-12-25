@@ -151,6 +151,20 @@ def _png_fits(data: bytes) -> bool:
     return bits <= 8 or not (colour in (4, 6) or interlaced or b"tRNS" in data[:4096])
 
 
+def _lossy(path: Path) -> bool:
+    """¿Una foto que ya perdió calidad al guardarse? WEBP con pérdida o AVIF."""
+    with path.open("rb") as f:
+        head = f.read(4096)
+    return head[8:12] == b"WEBP" and b"VP8 " in head or head[4:12] in (b"ftypavif", b"ftypavis")
+
+
+def photo_jpeg(img: Image.Image) -> bytes:
+    """Una foto en JPG de una calidad en la que no se nota: en PNG ocupaba en el PDF entre cuatro y diez veces más (D-434)."""
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="JPEG", quality=95, icc_profile=img.info.get("icc_profile"))
+    return buf.getvalue()
+
+
 def image_blob(path: Path, max_pixels: int) -> bytes | list[bytes]:
     """Los bytes que se dan a img2pdf (una lista si son las páginas sueltas de un TIFF). Un archivo cortado o ilegible es CORRUPT_FILE, no un fallo interno."""
     with open_image(path, max_pixels) as img:
@@ -164,9 +178,11 @@ def image_blob(path: Path, max_pixels: int) -> bytes | list[bytes]:
                 data = path.read_bytes()
                 if img.format != "PNG" or _png_fits(data):
                     return data
-            buf = io.BytesIO()
             img = to_8bit(ImageOps.exif_transpose(img))
             alpha = img.mode in ("RGBA", "LA", "PA") or "transparency" in img.info
+            if not alpha and _lossy(path):
+                return photo_jpeg(img)
+            buf = io.BytesIO()
             img.convert("RGBA" if alpha else "RGB").save(buf, format="PNG")
             return buf.getvalue()
         except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:

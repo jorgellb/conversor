@@ -16,6 +16,10 @@ from tools.base import ToolContext, derived_name, zip_files
 from tools.pdf.imagen import image_blob, images_pdf
 
 
+DEFAULT_DPI = 150
+ACTUAL_SIZE_DPI = 96
+
+
 def _page_size(o) -> tuple[float, float] | None:
     if o.tamano_pagina == "segun_imagen":
         return None
@@ -39,12 +43,32 @@ def _border(o) -> tuple[float, float]:
     return (value, value)
 
 
+def own_dpi(dpi: tuple[float, float]) -> tuple[float, float] | None:
+    """Los ppp de la imagen, si sirven para saber cuánto mide: 72 y 96 los pone cualquier programa cuando no lo sabe (D-434)."""
+    low, high = min(dpi), max(dpi)
+    return dpi if low >= 50 and 100 <= high <= 4800 and high <= 3 * low else None
+
+
 def _layout(o):
     pagesize = _page_size(o)
     if pagesize is None:
-        return img2pdf.get_fixed_dpi_layout_fun((o.dpi, o.dpi))
+        across, down = _border(o)
+
+        def whole(width: int, height: int, dpi):
+            x, y = (o.dpi, o.dpi) if o.dpi else own_dpi(dpi) or (DEFAULT_DPI, DEFAULT_DPI)
+            size = img2pdf.px_to_pt(width, x), img2pdf.px_to_pt(height, y)
+            return size[0] + 2 * across, size[1] + 2 * down, *size
+
+        return whole
     fit = {"encajar": img2pdf.FitMode.into, "rellenar": img2pdf.FitMode.fill, "tamano_real": img2pdf.FitMode.shrink}[o.ajuste]
-    return img2pdf.get_layout_fun(pagesize=pagesize, imgsize=None, border=_border(o), fit=fit, auto_orient=o.orientacion == "auto")
+    layout = img2pdf.get_layout_fun(pagesize=pagesize, imgsize=None, border=_border(o), fit=fit, auto_orient=o.orientacion == "auto")
+
+    def placed(width: int, height: int, dpi):
+        # En puntos y no en píxeles: un fax tiene el doble de puntos a lo ancho y salía apaisado.
+        x, y = own_dpi(dpi) or (ACTUAL_SIZE_DPI, ACTUAL_SIZE_DPI)
+        return layout(img2pdf.px_to_pt(width, x), img2pdf.px_to_pt(height, y), (72, 72))
+
+    return placed
 
 
 def _add_bookmarks(pdf_path: Path, names: list[str], pages_per_image: list[int]) -> None:

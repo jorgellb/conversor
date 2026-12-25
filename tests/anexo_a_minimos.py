@@ -52,7 +52,7 @@ TRI = ("no_cambiar", "si", "no")
 # A.1: imágenes a PDF.
 IMAGENES_A_PDF = {
     "tamano_pagina": E("A4", *PAPERS, "segun_imagen", "personalizado"),
-    "dpi": R(150, 1, 10000),
+    "dpi": R(None, 1, 10000),  # la de la imagen o, si no la dice, 150 (D-434)
     "ancho": D(210), "alto": D(297), "unidad": E("mm", "mm", "in"),
     "orientacion": E("auto", "auto", "vertical", "horizontal"),
     "margen": E("0", "0", "5", "10", "15", "20", "25", "personalizado"),

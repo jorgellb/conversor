@@ -1,6 +1,15 @@
 // Punto de entrada: ejecuta una herramienta de navegador por su slug (se usa dentro de un Web Worker).
 import { crearFactura } from "./invoice";
-import { ToolError, extOf, isSigned, loadPdf, type InFile, type Progress, type ToolResult } from "./common";
+import {
+  SAVE_OPTIONS,
+  ToolError,
+  extOf,
+  isSigned,
+  loadPdf,
+  type InFile,
+  type Progress,
+  type ToolResult,
+} from "./common";
 import { editarPdf, insertarFirma, rellenarPdf } from "./edit";
 import { hacerRellenable } from "./forms";
 import { aplanar, cambiarTamano, folleto, recortar, variasPorHoja } from "./layout";
@@ -224,7 +233,7 @@ export async function unlockInputs(
       }
       if (!password) return file;
       const doc = await loadPdf(file, password);
-      return { name: file.name, bytes: await doc.save({ useObjectStreams: true }) };
+      return { name: file.name, bytes: await doc.save(SAVE_OPTIONS) };
     }),
   );
 }
@@ -346,7 +355,7 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
     case "webp-a-pdf":
     case "gif-a-pdf":
     case "bmp-a-pdf":
-      return imagenesAPdf(files, options, toPng, p, env.locale);
+      return imagenesAPdf(files, options, toPng, p, env.locale, codec);
     case "pdf-a-jpg":
     case "pdf-a-png":
     case "pdf-a-webp":
@@ -406,7 +415,7 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
     case "imprimir-pdf":
       return imprimir(files, options, { renderer: env.renderer, encoder: env.encoder, locale: env.locale }, p);
     case "montar-pdf":
-      return montar(files, options, toPng, p, env.locale);
+      return montar(files, options, toPng, p, env.locale, codec);
     case "marcadores-pdf":
       return marcadores(files, options);
     case "comparar-pdf":

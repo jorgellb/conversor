@@ -6,6 +6,7 @@ import { GIFEncoder } from "gifenc";
 import UTIF from "utif2";
 
 import { frames, readGif } from "../../packages/client-tools/src/gif";
+import { WEBP_PHOTO } from "../../packages/client-tools/test/images.fixture";
 import { GIF_ANIM, JPEG_GPS, PNG_GPS, TIFF_2P } from "../../packages/client-tools/test/images-f5.fixture";
 import { downloadFrom } from "./descargar";
 
@@ -162,6 +163,18 @@ test("un GIF animado se comprime y cambia de tamaño sin dejar de moverse (D-433
     // Por donde ya ha pasado no queda rastro.
     if (f > 3) expect(pixels[30 * 80 + 15 + (f - 4) * 7] >>> 24, `${f}`).toBe(0);
   });
+});
+
+test("una foto WEBP entra en el PDF como JPG y dice en qué se ha convertido (D-434)", async ({ page }) => {
+  await page.goto("/es/webp-a-pdf");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "foto.webp", mimeType: "image/webp", buffer: b64(WEBP_PHOTO) });
+  await run(page);
+  await expect(page.getByText("Las fotos WEBP se han guardado como JPG de alta calidad")).toBeVisible();
+  const pdf = latin1(await download(page, /foto\.pdf/));
+  expect(pdf).toContain("/DCTDecode");
+  expect(pdf).toContain("/Width 48");
 });
 
 test("tiff-a-jpg con un TIFF de imprenta en CMYK: sus colores, en el navegador de verdad (D-375)", async ({ page }) => {
