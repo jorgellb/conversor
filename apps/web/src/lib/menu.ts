@@ -174,7 +174,7 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
       id: "juntar",
       es: "Juntar y dividir",
       en: "Merge and split",
-      tools: ["unir-word", "unir-excel", "unir-powerpoint", "dividir-excel"],
+      tools: ["unir-word", "unir-excel", "unir-powerpoint", "dividir-word", "dividir-excel", "dividir-powerpoint"],
     },
     {
       id: "reducir",

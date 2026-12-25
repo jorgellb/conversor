@@ -37128,11 +37128,11 @@
       "needs_video": false,
       "secret_fields": [],
       "related": [
+        "dividir-word",
         "unir-excel",
         "unir-powerpoint",
         "unir-pdf",
-        "word-a-pdf",
-        "comprimir-office"
+        "word-a-pdf"
       ],
       "canonical_of": null,
       "ai": false,
@@ -37211,6 +37211,156 @@
           }
         },
         "title": "UnirWordOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "dividir-word",
+      "slug_en": "split-word",
+      "name_es": "Dividir Word",
+      "name_en": "Split Word",
+      "summary_es": "Divide un documento de Word en varios: por páginas, por capítulos, por saltos de página o por secciones, sin cambiar su aspecto.",
+      "summary_en": "Split a Word document into several: by pages, by chapters, by page breaks or by sections, without changing how it looks.",
+      "category": "office",
+      "where": "server",
+      "worker_group": "office",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "docx",
+        "doc",
+        "odt",
+        "rtf"
+      ],
+      "outputs": [
+        "docx",
+        "zip"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 1,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "unir-word",
+        "dividir-powerpoint",
+        "dividir-excel",
+        "dividir-pdf",
+        "word-a-pdf"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "dividir-word (D-486).",
+        "properties": {
+          "modo": {
+            "default": "paginas",
+            "enum": [
+              "paginas",
+              "rangos",
+              "titulos",
+              "saltos",
+              "secciones"
+            ],
+            "title": "Dividir",
+            "type": "string",
+            "x-labels": {
+              "paginas": {
+                "en": "Every page, or every few",
+                "es": "Cada página, o cada varias"
+              },
+              "rangos": {
+                "en": "The pages I choose",
+                "es": "Las páginas que yo diga"
+              },
+              "saltos": {
+                "en": "At every page break",
+                "es": "En cada salto de página"
+              },
+              "secciones": {
+                "en": "Each section (mail merge letters)",
+                "es": "Cada sección (cartas combinadas)"
+              },
+              "titulos": {
+                "en": "Each chapter, by its headings",
+                "es": "Cada capítulo, por sus títulos"
+              }
+            },
+            "x-title": {
+              "en": "Split",
+              "es": "Dividir"
+            }
+          },
+          "paginas": {
+            "default": 1,
+            "maximum": 10000,
+            "minimum": 1,
+            "title": "Páginas en cada archivo",
+            "type": "integer",
+            "x-show-if": {
+              "modo": [
+                "paginas"
+              ]
+            },
+            "x-title": {
+              "en": "Pages in each file",
+              "es": "Páginas en cada archivo"
+            }
+          },
+          "rangos": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Páginas de cada archivo (1-5, 6-12, 13-)",
+            "type": "string",
+            "x-show-if": {
+              "modo": [
+                "rangos"
+              ]
+            },
+            "x-title": {
+              "en": "Pages of each file (1-5, 6-12, 13-)",
+              "es": "Páginas de cada archivo (1-5, 6-12, 13-)"
+            }
+          },
+          "nivel": {
+            "default": "1",
+            "enum": [
+              "1",
+              "2",
+              "3"
+            ],
+            "title": "Empieza archivo con",
+            "type": "string",
+            "x-labels": {
+              "1": {
+                "en": "The main headings",
+                "es": "Los títulos principales"
+              },
+              "2": {
+                "en": "The sections too",
+                "es": "También los apartados"
+              },
+              "3": {
+                "en": "The subsections too",
+                "es": "También los subapartados"
+              }
+            },
+            "x-show-if": {
+              "modo": [
+                "titulos"
+              ]
+            },
+            "x-title": {
+              "en": "Start a file at",
+              "es": "Empieza archivo con"
+            }
+          }
+        },
+        "title": "DividirWordOptions",
         "type": "object"
       }
     },
@@ -37511,6 +37661,7 @@
       "needs_video": false,
       "secret_fields": [],
       "related": [
+        "dividir-powerpoint",
         "unir-word",
         "unir-excel",
         "unir-pdf",
@@ -37547,6 +37698,138 @@
           }
         },
         "title": "UnirPowerpointOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "dividir-powerpoint",
+      "slug_en": "split-powerpoint",
+      "name_es": "Dividir PowerPoint",
+      "name_en": "Split PowerPoint",
+      "summary_es": "Divide una presentación de PowerPoint en varias: cada diapositiva en su archivo, cada tantas, por secciones o las que tú digas.",
+      "summary_en": "Split a PowerPoint presentation into several: each slide in its own file, every so many, by section or the ones you choose.",
+      "category": "office",
+      "where": "server",
+      "worker_group": "office",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "pptx",
+        "ppt",
+        "odp"
+      ],
+      "outputs": [
+        "pptx",
+        "zip"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 1,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "unir-powerpoint",
+        "dividir-word",
+        "dividir-excel",
+        "dividir-pdf",
+        "comprimir-office"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "dividir-powerpoint (D-485).",
+        "properties": {
+          "modo": {
+            "default": "una",
+            "enum": [
+              "una",
+              "cada",
+              "partes",
+              "secciones",
+              "rangos"
+            ],
+            "title": "Dividir",
+            "type": "string",
+            "x-labels": {
+              "cada": {
+                "en": "Every so many slides",
+                "es": "Cada cierto número de diapositivas"
+              },
+              "partes": {
+                "en": "Into equal parts",
+                "es": "En partes iguales"
+              },
+              "rangos": {
+                "en": "The slides I choose",
+                "es": "Las diapositivas que yo diga"
+              },
+              "secciones": {
+                "en": "Each section into its own file",
+                "es": "Cada sección en un archivo"
+              },
+              "una": {
+                "en": "Each slide into its own file",
+                "es": "Cada diapositiva en un archivo"
+              }
+            },
+            "x-title": {
+              "en": "Split",
+              "es": "Dividir"
+            }
+          },
+          "diapositivas": {
+            "default": 10,
+            "maximum": 10000,
+            "minimum": 1,
+            "title": "Diapositivas en cada archivo",
+            "type": "integer",
+            "x-show-if": {
+              "modo": [
+                "cada"
+              ]
+            },
+            "x-title": {
+              "en": "Slides in each file",
+              "es": "Diapositivas en cada archivo"
+            }
+          },
+          "partes": {
+            "default": 2,
+            "maximum": 500,
+            "minimum": 2,
+            "title": "Número de archivos",
+            "type": "integer",
+            "x-show-if": {
+              "modo": [
+                "partes"
+              ]
+            },
+            "x-title": {
+              "en": "Number of files",
+              "es": "Número de archivos"
+            }
+          },
+          "rangos": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Diapositivas de cada archivo (1-5, 6-12, 13-)",
+            "type": "string",
+            "x-show-if": {
+              "modo": [
+                "rangos"
+              ]
+            },
+            "x-title": {
+              "en": "Slides of each file (1-5, 6-12, 13-)",
+              "es": "Diapositivas de cada archivo (1-5, 6-12, 13-)"
+            }
+          }
+        },
+        "title": "DividirPowerpointOptions",
         "type": "object"
       }
     },

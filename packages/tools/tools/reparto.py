@@ -1,4 +1,4 @@
-"""Las filas de una tabla repartidas en varios archivos (dividir-csv y dividir-excel): cuántas van en cada uno y cómo se llama."""
+"""Lo que comparten las herramientas de dividir (CSV, Excel, PowerPoint y Word): qué va en cada archivo y cómo se llama."""
 from __future__ import annotations
 
 import re
@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
+from core.options import parse_page_ranges
 from tools.base import ToolContext, derived_name, with_batch_zip, zip_files
 
 MAX_PARTS = 500
@@ -32,6 +33,21 @@ def find_column(titles: list[str], wanted: str) -> int:
         return place
     shown = ", ".join(t.strip() for t in titles if t.strip())[:300]
     raise ToolError(ErrorCode.INVALID_OPTIONS, f"split_column:{wanted.replace('>', ' ').strip()[:60]}>{shown or '—'}")
+
+
+def ranges(text: str, total: int) -> list[tuple[str, list[int]]]:
+    """«1-5, 8, 12-»: cada tramo en un archivo, que se llama como él."""
+    found = []
+    for part in filter(None, (x.strip() for x in re.split(r"[,;\n]", text))):
+        try:
+            places = parse_page_ranges(part, total)
+        except ValueError as exc:
+            raise ToolError(ErrorCode.INVALID_OPTIONS, str(exc)) from exc
+        whole = places == list(range(places[0], places[-1] + 1))
+        found.append((part if not whole else f"{places[0] + 1}-{places[-1] + 1}" if len(places) > 1 else str(places[0] + 1), places))
+    if not found:
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "split_ranges")
+    return found
 
 
 class Share:

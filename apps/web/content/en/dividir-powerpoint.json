@@ -1,0 +1,45 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Split PowerPoint gets several files out of a single presentation: one slide in each, every so many, equal parts, by section or the groups you write, such as 1-5, 6-12.",
+    "Each slide comes out as it was, with its design, animations, videos, charts and speaker notes. It is not a screenshot: the presentation in each file opens and can be edited in PowerPoint like any other.",
+    "What does not go in a file is not left hidden inside it. If you share out a presentation among several clients, each one's file does not contain the pictures, notes or comments of the other slides."
+  ],
+  "steps": [
+    "Upload the presentation (.pptx, .ppt or .odp).",
+    "Choose how to split it. To take out just a few slides, choose “The slides I choose”.",
+    "Write how many go in each file or which groups you want, and press “Start”.",
+    "Download the files one by one or all together in a ZIP."
+  ],
+  "faq": [
+    {
+      "q": "How do I write the groups?",
+      "a": "Separated by commas, and each one becomes a file: “1-5, 6-12, 13-” gives three. The same slide can go in several of them."
+    },
+    {
+      "q": "What are sections?",
+      "a": "The named groups PowerPoint lets you arrange slides in, shown in the thumbnail column. Each file is named after its section. If the presentation has none, choose another way to split it."
+    },
+    {
+      "q": "Are hidden slides included?",
+      "a": "Yes, and they stay hidden. The result tells you which ones they are, in case you did not want to send them."
+    },
+    {
+      "q": "What happens to links between slides?",
+      "a": "They work if the slide they lead to is in the same file. The others are removed, and the result says how many there were."
+    },
+    {
+      "q": "Why are they almost as large as the original?",
+      "a": "Because the design and its background pictures go in all of them. Compress Office can make them smaller."
+    },
+    {
+      "q": "Can I put them back together?",
+      "a": "Yes, with Merge PowerPoint."
+    },
+    {
+      "q": "Do old .ppt and .odp files work?",
+      "a": "Yes. They are first converted to .pptx with LibreOffice, and in very elaborate presentations the odd element may move slightly."
+    }
+  ]
+}

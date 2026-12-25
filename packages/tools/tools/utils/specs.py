@@ -310,6 +310,36 @@ class DividirExcelOptions(BaseModel):
                            show_if={"modo": ("filas", "partes", "columna")})
 
 
+class DividirPowerpointOptions(BaseModel):
+    """dividir-powerpoint (D-485)."""
+
+    modo: Literal["una", "cada", "partes", "secciones", "rangos"] = opt("una", "Dividir", "Split", labels={
+        "una": ("Cada diapositiva en un archivo", "Each slide into its own file"),
+        "cada": ("Cada cierto número de diapositivas", "Every so many slides"),
+        "partes": ("En partes iguales", "Into equal parts"),
+        "secciones": ("Cada sección en un archivo", "Each section into its own file"),
+        "rangos": ("Las diapositivas que yo diga", "The slides I choose")})
+    diapositivas: int = opt(10, "Diapositivas en cada archivo", "Slides in each file", show_if={"modo": ("cada",)}, ge=1, le=10_000)
+    partes: int = opt(2, "Número de archivos", "Number of files", show_if={"modo": ("partes",)}, ge=2, le=500)
+    rangos: str = opt("", "Diapositivas de cada archivo (1-5, 6-12, 13-)", "Slides of each file (1-5, 6-12, 13-)", show_if={"modo": ("rangos",)}, max_length=2000)
+
+
+class DividirWordOptions(BaseModel):
+    """dividir-word (D-486)."""
+
+    modo: Literal["paginas", "rangos", "titulos", "saltos", "secciones"] = opt("paginas", "Dividir", "Split", labels={
+        "paginas": ("Cada página, o cada varias", "Every page, or every few"),
+        "rangos": ("Las páginas que yo diga", "The pages I choose"),
+        "titulos": ("Cada capítulo, por sus títulos", "Each chapter, by its headings"),
+        "saltos": ("En cada salto de página", "At every page break"),
+        "secciones": ("Cada sección (cartas combinadas)", "Each section (mail merge letters)")})
+    paginas: int = opt(1, "Páginas en cada archivo", "Pages in each file", show_if={"modo": ("paginas",)}, ge=1, le=10_000)
+    rangos: str = opt("", "Páginas de cada archivo (1-5, 6-12, 13-)", "Pages of each file (1-5, 6-12, 13-)", show_if={"modo": ("rangos",)}, max_length=2000)
+    nivel: Literal["1", "2", "3"] = opt("1", "Empieza archivo con", "Start a file at", show_if={"modo": ("titulos",)}, labels={
+        "1": ("Los títulos principales", "The main headings"), "2": ("También los apartados", "The sections too"),
+        "3": ("También los subapartados", "The subsections too")})
+
+
 class UnirWordOptions(BaseModel):
     """unir-word (D-476)."""
 
@@ -576,7 +606,14 @@ SPECS: list[ToolSpec] = [
              cost_class="light", impl="tools.office.unir_word:run", launch=True, phase="F6", max_files=20,
              summary_es="Une varios documentos de Word en uno solo, en el orden que elijas y cada uno con su aspecto, sus encabezados y sus notas.",
              summary_en="Merge several Word documents into one, in the order you choose, each with its own look, headers and notes.",
-             related=("unir-excel", "unir-powerpoint", "unir-pdf", "word-a-pdf", "comprimir-office")),
+             related=("dividir-word", "unir-excel", "unir-powerpoint", "unir-pdf", "word-a-pdf")),
+    # Y al revés: por páginas, por capítulos, por saltos o por secciones (D-486).
+    ToolSpec(slug_es="dividir-word", slug_en="split-word", name_es="Dividir Word", name_en="Split Word", category="office", where="server",
+             inputs=("docx", "doc", "odt", "rtf"), outputs=("docx", "zip"), options=DividirWordOptions, worker_group="office", queue_kind="light",
+             cost_class="light", impl="tools.office.dividir_word:run", launch=True, phase="F6", max_files=1,
+             summary_es="Divide un documento de Word en varios: por páginas, por capítulos, por saltos de página o por secciones, sin cambiar su aspecto.",
+             summary_en="Split a Word document into several: by pages, by chapters, by page breaks or by sections, without changing how it looks.",
+             related=("unir-word", "dividir-powerpoint", "dividir-excel", "dividir-pdf", "word-a-pdf")),
     # Varios libros de Excel en uno, por hojas o en una sola tabla (D-477).
     ToolSpec(slug_es="unir-excel", slug_en="merge-excel", name_es="Unir Excel", name_en="Merge Excel files", category="office", where="server",
              inputs=("xlsx", "xls", "ods", "csv"), outputs=("xlsx",), options=UnirExcelOptions, worker_group="office", queue_kind="light",
@@ -597,7 +634,14 @@ SPECS: list[ToolSpec] = [
              queue_kind="light", cost_class="light", impl="tools.office.unir_powerpoint:run", launch=True, phase="F6", max_files=20,
              summary_es="Une varias presentaciones de PowerPoint en una, en el orden que elijas: cada una con su diseño o todas con el de la primera.",
              summary_en="Merge several PowerPoint presentations into one, in the order you choose: each with its own design or all with the first one's.",
-             related=("unir-word", "unir-excel", "unir-pdf", "comprimir-office")),
+             related=("dividir-powerpoint", "unir-word", "unir-excel", "unir-pdf", "comprimir-office")),
+    # Y al revés: las diapositivas de una, repartidas en varias (D-485).
+    ToolSpec(slug_es="dividir-powerpoint", slug_en="split-powerpoint", name_es="Dividir PowerPoint", name_en="Split PowerPoint", category="office",
+             where="server", inputs=("pptx", "ppt", "odp"), outputs=("pptx", "zip"), options=DividirPowerpointOptions, worker_group="office",
+             queue_kind="light", cost_class="light", impl="tools.office.dividir_powerpoint:run", launch=True, phase="F6", max_files=1,
+             summary_es="Divide una presentación de PowerPoint en varias: cada diapositiva en su archivo, cada tantas, por secciones o las que tú digas.",
+             summary_en="Split a PowerPoint presentation into several: each slide in its own file, every so many, by section or the ones you choose.",
+             related=("unir-powerpoint", "dividir-word", "dividir-excel", "dividir-pdf", "comprimir-office")),
     datos("excel-a-json", "excel-to-json", "Excel a JSON", "Excel to JSON", ("xlsx",), ("json",),
           "Convierte hojas de Excel en JSON: una lista de objetos con la primera fila como claves, o de filas, con sus tipos.",
           "Turn Excel sheets into JSON: a list of objects keyed by the first row, or of rows, keeping their types.",

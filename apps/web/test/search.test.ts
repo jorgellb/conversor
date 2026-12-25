@@ -183,6 +183,12 @@ describe("buscador de la cabecera (D-312)", () => {
     ["dividir excel", "dividir-excel"],
     ["separar hojas de excel", "dividir-excel"],
     ["guardar cada hoja en un archivo", "dividir-excel"],
+    ["dividir powerpoint", "dividir-powerpoint"],
+    ["separar diapositivas", "dividir-powerpoint"],
+    ["extraer diapositivas de un pptx", "dividir-powerpoint"],
+    ["dividir word", "dividir-word"],
+    ["separar páginas de word", "dividir-word"],
+    ["separar capítulos de un docx", "dividir-word"],
     ["dividir csv", "dividir-csv"],
     ["partir un csv muy grande", "dividir-csv"],
     ["unir excel", "unir-excel"],
@@ -237,6 +243,9 @@ describe("buscador de la cabecera (D-312)", () => {
     ["large print poster", "poster-en-varias-hojas"],
     ["split image into pieces", "dividir-imagen"],
     ["instagram grid", "dividir-imagen"],
+    ["split powerpoint", "dividir-powerpoint"],
+    ["split word document", "dividir-word"],
+    ["extract pages from word", "dividir-word"],
     ["compress powerpoint", "comprimir-office"],
     ["reduce word file size", "comprimir-office"],
     ["remove excel password", "desbloquear-office"],
@@ -257,8 +266,7 @@ describe("buscador de la cabecera (D-312)", () => {
         .map((t) => t.id),
     ).toEqual(["crear-gif", "video-a-gif"]));
   it("no promete lo que no hay, y el nombre sigue mandando", () => {
-    for (const query of ["grabar pantalla", "dividir powerpoint", "tarjeta de visita"])
-      expect(find(query).tools).toEqual([]);
+    for (const query of ["grabar pantalla", "mapa mental", "tarjeta de visita"]) expect(find(query).tools).toEqual([]);
     expect(find("pdf a word").tools[0].id).toBe("pdf-a-word");
     expect(find("word a pdf").tools[0].id).toBe("word-a-pdf");
   });

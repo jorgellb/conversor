@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import copy
 import mmap
-import posixpath
 import re
 import zipfile
 from array import array
@@ -24,7 +23,7 @@ from openpyxl.utils import get_column_letter, range_boundaries
 from core.errors import ErrorCode, ToolError, file_detail
 from tools.base import ToolContext
 from tools.office.libros_excel import ATTRS, ENTITIES, RICH, SLICERS, Book, Maps, S, Sheet, _attr, _pieces, _text_of, _without, q, rel
-from tools.office.opc import A, C, Bundle, Package, R, Rel, parse, written
+from tools.office.opc import A, C, Fragment, R, Rel, parse, written
 from tools.office.unir_excel import EXCEL_ROWS, MAX_XML, SAMPLE, STREAMED, _as_xlsx, _scan
 from tools.reparto import Share, find_column, handed_over, summary
 
@@ -94,16 +93,12 @@ class Texts:
         return self.data[self.at[i]:self.at[i + 1]].decode("utf-8") if 0 <= i < len(self.at) - 1 else ""
 
 
-class Piece(Bundle):
+class Piece(Fragment):
     """Un libro con una sola de sus hojas."""
 
     def __init__(self, book: Book, sheet: Sheet, texts: Texts, work: Path):
-        self.base, self.sheet, self.texts, self.work = book, sheet, texts, work
-        self.changed: dict[str, bytes | Path] = {}
-        self.copied: dict[str, tuple[Package, str]] = {}
-        self.types: dict[str, str] = {}
-        self.dropped: set[str] = set()
-        self.rels: dict[str, dict[str, Rel]] = {}
+        super().__init__(book)
+        self.sheet, self.texts, self.work = sheet, texts, work
         self.away = self._away()
         self.lost = self.unsaved = self.lists = 0  # fórmulas que se quedan con su resultado, las que no lo tienen y listas desplegables
         self.shared: set[str] = set()
@@ -284,16 +279,14 @@ class Piece(Bundle):
                     root.remove(e)
         return written(root)
 
-    def _wanted(self, owner: str, r: Rel) -> bool:
+    def keeps(self, owner: str, r: Rel) -> bool:
         book = self.base
-        if r.outside:
-            return True
-        if r.target not in book.names or r.kind in SLICERS or r.kind == "customXml":
+        if r.outside or not super().keeps(owner, r):
+            return r.outside
+        if r.kind in SLICERS or r.kind == "customXml":
             return False
         if r.kind == "pivotTable":
             return any(self._cache_here(c.target) for c in book.relations(r.target).values() if c.kind == "pivotCacheDefinition")
-        if not owner:
-            return r.kind != "thumbnail"  # la miniatura es de la primera hoja
         if owner == book.main:
             if r.kind in ("worksheet", "chartsheet", "dialogsheet"):
                 return r.target == self.sheet.part
@@ -320,26 +313,18 @@ class Piece(Bundle):
         """El libro. Con `rels` y `tables`, solo eso de lo que cuelga de la hoja, y las tablas con esas celdas: son parte de sus filas."""
         book, whole = self.base, rels is None
         mine = book.relations(self.sheet.part) if whole else rels
-        self.caches = {c.target for r in mine.values() if r.kind == "pivotTable" and self._wanted(self.sheet.part, r)
+        self.caches = {c.target for r in mine.values() if r.kind == "pivotTable" and self.keeps(self.sheet.part, r)
                        for c in book.relations(r.target).values()}
-        images = self._images()
-        reached, waiting = set(), ["", book.main]
-        while waiting:
-            part = waiting.pop()
-            if part in reached:
-                continue
-            reached.add(part)
-            own = {i: r for i, r in (mine if part == self.sheet.part else images.get(part) or book.relations(part)).items() if self._wanted(part, r)}
-            self.rels[part] = {i: replace(r, target="#A1") if r.outside and not r.external and self.away.location(r.target[1:]) != r.target[1:] else r
-                               for i, r in own.items()}
-            waiting += [r.target for r in own.values() if not r.outside]
-            self._part(part, tables or {})
+        self.special, self.tables = {self.sheet.part: mine, **self._images()}, tables or {}
+        self.gather()
         self.changed[self.sheet.part] = body
-        folders = [posixpath.split(part) for part in reached if self.rels[part]]
-        keep = reached | {posixpath.join(folder, "_rels", f"{name}.rels") for folder, name in folders}
-        self.dropped = {n for n in book.names if n not in keep and n != "[Content_Types].xml"}
         self.changed[book.main] = self._workbook(whole)
         self.save(dst)
+
+    def owned(self, part: str) -> dict[str, Rel]:
+        rels = self.special.get(part, self.base.relations(part))
+        return {i: replace(r, target="#A1") if r.outside and not r.external and self.away.location(r.target[1:]) != r.target[1:] else r
+                for i, r in rels.items()}
 
     def _images(self) -> dict[str, dict[str, Rel]]:
         """Las imágenes metidas en celdas están todas juntas: las de otras hojas se cambian por una de esta, y así no van en el archivo."""
@@ -364,13 +349,13 @@ class Piece(Bundle):
         shown = rels[min(kept)]
         return {parts["richValueRel"]: {i: r if i in kept else shown for i, r in rels.items()}}
 
-    def _part(self, part: str, tables: dict[str, str]) -> None:
+    def visit(self, part: str) -> None:
         book, kind = self.base, self.base.type_of(part)
         if kind.endswith("spreadsheetml.table+xml"):
-            self.changed[part] = self._table(part, tables.get(part))
+            self.changed[part] = self._table(part, self.tables.get(part))
         elif part == "docProps/app.xml":  # lleva los nombres de todas las hojas
             data = book.zf.read(part).decode("utf-8", "replace")
-            self.changed[part] = re.sub(r"<(HeadingPairs|TitlesOfParts)>.*?</\1>", "", data, flags=re.S).encode()
+            self.changed[part] = re.sub(r"<(HeadingPairs|TitlesOfParts|HLinks)>.*?</\1>", "", data, flags=re.S).encode()
         elif kind.endswith("externalLink+xml"):
             order = [book.rels.get(e.get(rel("id"), "")) for e in self.base.document.iterfind(f"{q('externalReferences')}/{q('externalReference')}")]
             if not any(r is not None and r.target == part and n in self.books for n, r in enumerate(order, 1)):

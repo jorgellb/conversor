@@ -1,0 +1,49 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Split Word gets several files out of a single document: one per page, the ranges you choose, one per chapter, per page break or per section. Each one is a .docx you can go on editing.",
+    "Nothing is copied and pasted, so each part keeps its fonts, margins, headers, tables and pictures. The numbering does not change either: chapter 3 is still 3 in its own file, lists carry on from where they were and “Figure 12” is still 12.",
+    "What does not go in a file is not left hidden inside it. If you share out a report among several people, each file does not contain the pictures, notes or comments of the other parts."
+  ],
+  "steps": [
+    "Upload the document (.docx, .doc, .odt or .rtf).",
+    "Choose how to split it: by pages, by headings, by page breaks or by sections.",
+    "If you split it by pages, write how many go in each file or which ranges you want, and press “Start”.",
+    "Download the files one by one or all together in a ZIP."
+  ],
+  "faq": [
+    {
+      "q": "Where does each page end?",
+      "a": "Where it ends in Word, even if that is halfway through a paragraph or a table row. A .docx does not always store that; when it is missing, it is worked out by laying the document out, and the odd line may land on the next page. The result tells you when this has happened."
+    },
+    {
+      "q": "How are chapters recognised?",
+      "a": "By Word's heading styles (Heading 1, Heading 2…). Text that is only bold or larger does not count as a heading: apply the style, or split at page breaks. Whatever comes before the first chapter, such as the cover and the table of contents, goes in a file called “beginning”."
+    },
+    {
+      "q": "I ran a mail merge and all my letters are in one document. Can I separate them?",
+      "a": "Yes, choose “Each section”: Word puts each letter in a section, even if it takes several pages."
+    },
+    {
+      "q": "What happens to tables that span several pages?",
+      "a": "They are cut where the page ends. If the table repeats its heading rows, they go in every file too."
+    },
+    {
+      "q": "And to footnotes and page numbers?",
+      "a": "Each file is a new document: its notes start at 1 and so do its pages."
+    },
+    {
+      "q": "Do links and references still work?",
+      "a": "Those that point to something in the same file do. Those that pointed to a part that is now in another file are left as text, so that Word does not replace them with an error."
+    },
+    {
+      "q": "Can I put them back together?",
+      "a": "Yes, with Merge Word."
+    },
+    {
+      "q": "What if I only want to send a few pages that nobody can edit?",
+      "a": "Convert the document to PDF and use Split PDF: the pages stay exactly as you see them."
+    }
+  ]
+}

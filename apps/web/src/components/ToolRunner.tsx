@@ -254,6 +254,8 @@ export function ToolRunner({
   const locale = useLocale() as "es" | "en";
   const router = useRouter();
   const properties = spec.schema.properties;
+  /** Los tramos de cada archivo se escriben a su lado cuando la opción es una lista (unir-pdf). En dividir-word es un texto más. */
+  const rangesByFile = properties.rangos?.type === "array";
   const [files, setFiles] = useState<File[]>([]);
   /** El logo de marca-de-agua-imagen: va con las fotos, y la opción «logo» dice cuál es. */
   const [logo, setLogo] = useState<File | null>(null);
@@ -384,9 +386,9 @@ export function ToolRunner({
     const out: Record<string, unknown> = {};
     // Las opciones ocultas por «x-show-if» viajan con su valor por defecto.
     for (const [k, p] of Object.entries(properties)) out[k] = visible(p, values) ? values[k] : (p.default ?? null);
-    if ("rangos" in properties) out.rangos = files.map((f) => ranges.get(f) ?? "");
+    if (rangesByFile) out.rangos = files.map((f) => ranges.get(f) ?? "");
     return out;
-  }, [properties, values, files, ranges]);
+  }, [properties, rangesByFile, values, files, ranges]);
 
   const markLogo = spec.slug === "marca-de-agua-imagen" && values.tipo === "imagen" ? logo : null;
 
@@ -826,7 +828,7 @@ export function ToolRunner({
               : undefined
           }
           extra={
-            "rangos" in properties
+            rangesByFile
               ? (f) => (
                   <span className="file-row-extra">
                     <input
@@ -919,7 +921,11 @@ export function ToolRunner({
               onChange={setValues}
               locale={locale}
               secretFields={spec.secretFields}
-              hidden={["rangos", ...(marksImage ? ["logo"] : []), ...Object.keys(preset ?? {})]}
+              hidden={[
+                ...(rangesByFile ? ["rangos"] : []),
+                ...(marksImage ? ["logo"] : []),
+                ...Object.keys(preset ?? {}),
+              ]}
               moreLabel={t("moreOptions")}
             />
             {marksImage && values.tipo === "imagen" && (

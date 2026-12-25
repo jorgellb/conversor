@@ -1,0 +1,45 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Dividir PowerPoint saca varios archivos de una sola presentación: una diapositiva en cada uno, cada cierto número, en partes iguales, por secciones o los grupos que tú escribas, como 1-5, 6-12.",
+    "Cada diapositiva sale como estaba, con su diseño, sus animaciones, sus vídeos, sus gráficos y sus notas del orador. No es una captura: la presentación de cada archivo se abre y se edita en PowerPoint como cualquier otra.",
+    "Lo que no va en un archivo no se queda escondido dentro. Si repartes una presentación entre varios clientes, la de cada uno no lleva las imágenes, las notas ni los comentarios de las demás diapositivas."
+  ],
+  "steps": [
+    "Sube la presentación (.pptx, .ppt u .odp).",
+    "Elige cómo dividirla. Para sacar solo unas diapositivas, elige «Las diapositivas que yo diga».",
+    "Escribe cuántas van en cada archivo o qué grupos quieres, y pulsa «Empezar».",
+    "Descarga los archivos uno a uno o todos juntos en un ZIP."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo escribo los grupos?",
+      "a": "Separados por comas, y cada uno será un archivo: «1-5, 6-12, 13-» da tres. Una misma diapositiva puede ir en varios."
+    },
+    {
+      "q": "¿Qué son las secciones?",
+      "a": "Los grupos con nombre en los que PowerPoint permite ordenar las diapositivas, y que se ven en la columna de miniaturas. Cada archivo se llama como su sección. Si la presentación no tiene, elige otra forma de dividirla."
+    },
+    {
+      "q": "¿Van también las diapositivas ocultas?",
+      "a": "Sí, y siguen ocultas. El resultado te dice cuáles son, por si no querías enviarlas."
+    },
+    {
+      "q": "¿Qué pasa con los enlaces entre diapositivas?",
+      "a": "Funcionan si la diapositiva a la que llevan está en el mismo archivo. Los demás se quitan, y el resultado dice cuántos eran."
+    },
+    {
+      "q": "¿Por qué ocupan casi lo mismo que la original?",
+      "a": "Porque el diseño y sus imágenes de fondo van en todos. Con Comprimir Office puedes reducirlos."
+    },
+    {
+      "q": "¿Puedo volver a juntarlas?",
+      "a": "Sí, con Unir PowerPoint."
+    },
+    {
+      "q": "¿Valen los .ppt antiguos y los .odp?",
+      "a": "Sí. Se convierten antes a .pptx con LibreOffice, y en presentaciones muy elaboradas algún elemento puede moverse un poco."
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Dividir Word saca varios archivos de un solo documento: uno por página, los tramos que tú digas, uno por capítulo, por salto de página o por sección. Cada uno es un .docx que se puede seguir editando.",
+    "Nada se copia y pega, así que cada parte conserva su letra, sus márgenes, sus encabezados, sus tablas y sus imágenes. La numeración tampoco cambia: el capítulo 3 sigue siendo el 3 en su archivo, las listas siguen por donde iban y la «Figura 12» es la 12.",
+    "Lo que no va en un archivo no se queda escondido dentro. Si repartes un informe entre varias personas, el de cada una no lleva las imágenes, las notas ni los comentarios de las demás partes."
+  ],
+  "steps": [
+    "Sube el documento (.docx, .doc, .odt o .rtf).",
+    "Elige cómo dividirlo: por páginas, por títulos, por saltos de página o por secciones.",
+    "Si lo divides por páginas, escribe cuántas van en cada archivo o qué tramos quieres, y pulsa «Empezar».",
+    "Descarga los archivos uno a uno o todos juntos en un ZIP."
+  ],
+  "faq": [
+    {
+      "q": "¿Dónde acaba cada página?",
+      "a": "Donde acaba en Word, aunque sea a mitad de un párrafo o de una fila. Un .docx no siempre guarda ese dato; cuando falta, se calcula al maquetar el documento y alguna línea puede caer en la página de al lado. El resultado te avisa cuando ha sido así."
+    },
+    {
+      "q": "¿Cómo se reconocen los capítulos?",
+      "a": "Por los estilos de título de Word (Título 1, Título 2…). Si solo has puesto el texto en negrita o más grande, no cuenta como título: aplica el estilo o divídelo por saltos de página. Lo que hay antes del primer capítulo, como la portada y el índice, sale en un archivo llamado «inicio»."
+    },
+    {
+      "q": "He combinado correspondencia y tengo todas las cartas en un documento. ¿Puedo separarlas?",
+      "a": "Sí, elige «Cada sección»: Word pone cada carta en una sección, aunque ocupe varias páginas."
+    },
+    {
+      "q": "¿Qué pasa con las tablas que ocupan varias páginas?",
+      "a": "Se cortan por donde acaba la página. Si la tabla repite sus filas de títulos, van también en cada archivo."
+    },
+    {
+      "q": "¿Y con las notas al pie y los números de página?",
+      "a": "Cada archivo es un documento nuevo: sus notas empiezan en la 1 y sus páginas también."
+    },
+    {
+      "q": "¿Siguen funcionando los enlaces y las referencias?",
+      "a": "Los que llevan a algo del mismo archivo, sí. Los que llevaban a una parte que ahora está en otro se quedan como texto, para que Word no los cambie por un error."
+    },
+    {
+      "q": "¿Puedo volver a juntarlos?",
+      "a": "Sí, con Unir Word."
+    },
+    {
+      "q": "¿Y si solo quiero enviar unas páginas, sin que se editen?",
+      "a": "Pasa el documento a PDF y usa Dividir PDF: las páginas quedan exactamente como las ves."
+    }
+  ]
+}

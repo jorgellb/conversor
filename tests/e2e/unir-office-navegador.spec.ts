@@ -1,4 +1,4 @@
-// unir-excel y dividir-excel. En «Unir Excel» (D-477), las opciones de la tabla solo salen al elegirla, y el servidor recibe los libros en el orden de la lista.
+// unir-excel, dividir-excel, dividir-word y dividir-powerpoint. En «Unir Excel» (D-477), las opciones de la tabla solo salen al elegirla, y el servidor recibe los libros en el orden de la lista.
 import { expect, test } from "@playwright/test";
 
 import { mockServer } from "./resultado-simulado";
@@ -67,3 +67,50 @@ test("dividir Excel por una columna: se pide su título, y eso es lo que se env�
   expect(job.tool).toBe("dividir-excel");
   expect(job.options).toMatchObject({ modo: "columna", columna: "Provincia", encabezado: true });
 });
+
+// dividir-word (D-486) y dividir-powerpoint (D-485).
+for (const { slug, file, first, chosen, own, places, options } of [
+  {
+    slug: "dividir-word",
+    file: "informe.docx",
+    first: "Páginas en cada archivo",
+    chosen: "Las páginas que yo diga",
+    own: "Páginas de cada archivo (1-5, 6-12, 13-)",
+    places: "1-2, 5-",
+    options: { modo: "rangos", rangos: "1-2, 5-" },
+  },
+  {
+    slug: "dividir-powerpoint",
+    file: "charla.pptx",
+    first: null,
+    chosen: "Cada cierto número de diapositivas",
+    own: "Diapositivas en cada archivo",
+    places: "4",
+    options: { modo: "cada", diapositivas: 4 },
+  },
+])
+  test(`${slug}: cada manera de dividir enseña solo lo suyo, y eso es lo que se envía`, async ({ page }) => {
+    await mockServer(page, slug, [
+      { name: "parte-1.docx", body: Buffer.from("PK"), type: "application/zip" },
+      { name: "partes.zip", body: Buffer.from("PK"), type: "application/zip" },
+    ]);
+    let job: { tool?: string; options?: Record<string, unknown> } = {};
+    page.on("request", (r) => {
+      if (r.method() === "POST" && r.url().endsWith("/v1/jobs")) job = r.postDataJSON();
+    });
+    await page.goto(`/es/${slug}`);
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles({ name: file, mimeType: "", buffer: Buffer.from("PK\u0003\u0004".padEnd(600, "x")) });
+    const how = page.getByLabel("Dividir", { exact: true });
+    await expect(how).toBeVisible();
+    if (first) await expect(page.getByLabel(first)).toHaveValue("1");
+    await expect(page.getByLabel(own)).toHaveCount(0);
+    await how.selectOption({ label: chosen });
+    if (first) await expect(page.getByLabel(first)).toHaveCount(0);
+    await page.getByLabel(own).fill(places);
+    await page.getByRole("button", { name: "Empezar", exact: true }).click();
+    await expect(page.getByRole("link", { name: /^Descargar/ }).first()).toBeVisible();
+    expect(job.tool).toBe(slug);
+    expect(job.options).toMatchObject(options);
+  });

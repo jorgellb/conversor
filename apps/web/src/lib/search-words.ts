@@ -322,9 +322,17 @@ const SAID: Record<string, [es: string, en: string]> = {
     "separar excel|partir excel|dividir xlsx|separar hojas|dividir hojas|cada hoja en un archivo|guardar hojas por separado|separar pestañas|extraer hojas de excel|un excel por cliente|repartir filas|dividir libro",
     "separate excel|split xlsx|split workbook|split sheets|separate sheets|each sheet into a file|save sheets as separate files|separate tabs|extract sheets|one excel per customer|split rows",
   ],
+  "dividir-powerpoint": [
+    "separar powerpoint|partir powerpoint|dividir pptx|dividir ppt|dividir presentacion|separar presentacion|separar diapositivas|extraer diapositivas|sacar una diapositiva|guardar una sola diapositiva|cada diapositiva en un archivo|cortar presentacion",
+    "separate powerpoint|split pptx|split ppt|split presentation|separate slides|split slides|extract slides|save one slide|save a single slide|each slide into a file|cut presentation",
+  ],
   "unir-powerpoint": [
     "juntar powerpoint|combinar presentaciones|fusionar powerpoint|unir pptx|unir ppt|unir presentaciones|unir diapositivas|juntar diapositivas|varios powerpoint en uno|copiar diapositivas a otra presentacion",
     "join powerpoint|combine presentations|merge pptx|merge ppt|merge presentations|merge slides|combine slides|several powerpoint files into one|copy slides to another presentation",
+  ],
+  "dividir-word": [
+    "separar word|partir word|dividir docx|dividir doc|dividir documento|separar documento|separar paginas de word|extraer paginas de word|sacar una pagina de word|separar capitulos|dividir por capitulos|separar cartas combinadas|cada pagina en un archivo|cortar word",
+    "separate word|split docx|split doc|split document|separate word pages|extract word pages|extract pages from word|separate chapters|split by chapters|split mail merge|each page into a file|cut word",
   ],
   "unir-word": [
     "juntar word|combinar documentos de word|unir documentos|unir docx|unir doc|fusionar word|pegar un word detras de otro|varios word en uno|juntar capitulos",

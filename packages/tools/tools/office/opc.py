@@ -1,7 +1,7 @@
 """Los archivos de Office por dentro (OPC, ECMA-376 parte 2): un ZIP de partes unidas por relaciones.
 
-Lo usan `unir_word.py` y `unir_excel.py` para llevar partes de un archivo a otro sin convertirlo: `Package` lee uno y `Bundle` es
-el primero más lo que se le añade.
+Lo usan las herramientas de unir y dividir para llevar partes de un archivo a otro sin convertirlo: `Package` lee uno, `Bundle` es
+el primero más lo que se le añade y `Fragment`, un trozo de uno.
 """
 from __future__ import annotations
 
@@ -207,6 +207,9 @@ class Bundle:
         self.rels: dict[str, dict[str, Rel]] = {base.main: dict(base.rels)}
         self.used_names: set[str] = {n.lower() for n in base.names}
         self.media: dict[tuple[str, bytes], str] = {}
+        if any(r.kind == "origin" for r in base.relations("").values()):  # firmado: con algo añadido, la firma ya no vale
+            self.rels[""] = {i: r for i, r in base.relations("").items() if r.kind != "origin"}
+            self.dropped = {n for n in base.names if n.startswith("_xmlsignatures/")}
         for name in base.names:
             if (kind := base.type_of(name)).startswith("image/"):
                 self.media[kind, hashlib.sha256(base.zf.read(name)).digest()] = name
@@ -300,3 +303,40 @@ class Bundle:
                     out.write(data, name)
                 else:
                     out.writestr(name, data)
+
+
+class Fragment(Bundle):
+    """Un trozo de un archivo (dividir): solo las partes a las que se llega desde lo elegido. Lo demás no viaja, ni escondido."""
+
+    def __init__(self, base: Package):
+        self.base = base
+        self.changed: dict[str, bytes | Path] = {}
+        self.copied: dict[str, tuple[Package, str]] = {}
+        self.types: dict[str, str] = {}
+        self.dropped: set[str] = set()
+        self.rels: dict[str, dict[str, Rel]] = {}
+
+    def keeps(self, owner: str, r: Rel) -> bool:
+        """Si lo que cuelga de esa parte va en el trozo. La miniatura es de la primera página, y una firma ya no valdría."""
+        return r.outside or (r.target in self.base.names and (owner != "" or r.kind not in ("thumbnail", "origin")))
+
+    def owned(self, part: str) -> dict[str, Rel]:
+        """Lo que cuelga de una parte en el archivo entero."""
+        return self.base.relations(part)
+
+    def visit(self, part: str) -> None:
+        """Lo que hay que cambiarle a una parte que va en el trozo."""
+
+    def gather(self) -> None:
+        reached, waiting = set(), ["", self.base.main]
+        while waiting:
+            part = waiting.pop()
+            if part in reached:
+                continue
+            reached.add(part)
+            self.rels[part] = {i: r for i, r in self.owned(part).items() if self.keeps(part, r)}
+            waiting += [r.target for r in self.rels[part].values() if not r.outside]
+            self.visit(part)
+        folders = [posixpath.split(part) for part in reached if self.rels[part]]
+        keep = reached | {posixpath.join(folder, "_rels", f"{name}.rels") for folder, name in folders}
+        self.dropped = {n for n in self.base.names if n not in keep and n != "[Content_Types].xml"}
