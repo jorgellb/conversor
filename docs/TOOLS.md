@@ -1,6 +1,6 @@
 # Herramientas (7, 7.24 y 17)
 
-Catálogo publicado en esta entrega: 350 herramientas (F1 47, F2 60, F3 10, F4 15, F5 70, F6 83, F7 65). Fases cerradas: F1, F2, F4 y F5 sin vídeo; en curso: F3. El orden y los lotes que faltan están en `docs/PLAN.md` y `docs/GOAL.md`. Generado por `scripts/gen_docs.py` desde `packages/registry/registry.json`, `config/tools-notes.yaml` y `config/pdf24.yaml`: no lo edites a mano.
+Catálogo publicado en esta entrega: 353 herramientas (F1 47, F2 60, F3 10, F4 15, F5 70, F6 86, F7 65). Fases cerradas: F1, F2, F4 y F5 sin vídeo; en curso: F3. El orden y los lotes que faltan están en `docs/PLAN.md` y `docs/GOAL.md`. Generado por `scripts/gen_docs.py` desde `packages/registry/registry.json`, `config/tools-notes.yaml` y `config/pdf24.yaml`: no lo edites a mano.
 
 «Estado» es el de un despliegue con los valores por defecto: `TOOL_<SLUG>_ENABLED=false` apaga cualquiera y la tabla `feature_flags` también (5.2). «Indexable» exige herramienta activa, pruebas en verde y contenido propio completo y revisado en el idioma (7.22); sin él, la página lleva `noindex`.
 
@@ -251,7 +251,10 @@ Catálogo publicado en esta entrega: 350 herramientas (F1 47, F2 60, F3 10, F4 1
 | `doc-a-docx` / `doc-to-docx` | servidor | office | light | F6 | activa | doc, rtf → docx, zip | redactado, sin revisar |
 | `xls-a-xlsx` / `xls-to-xlsx` | servidor | office | light | F6 | activa | xls → xlsx, zip | redactado, sin revisar |
 | `ppt-a-pptx` / `ppt-to-pptx` | servidor | office | light | F6 | activa | ppt, pps → pptx, zip | redactado, sin revisar |
+| `unir-word` / `merge-word` | servidor | office | light | F6 | activa | docx, doc, odt, rtf → docx | redactado, sin revisar |
+| `unir-excel` / `merge-excel` | servidor | office | light | F6 | activa | xlsx, xls, ods, csv → xlsx | redactado, sin revisar |
 | `excel-a-json` / `excel-to-json` | servidor | utils | light | F6 | activa | xlsx → json, zip | redactado, sin revisar |
+| `unir-csv` / `merge-csv` | servidor | utils | light | F6 | activa | csv, txt → csv | redactado, sin revisar |
 | `arreglar-codificacion-csv` / `fix-csv-encoding` | servidor | utils | light | F6 | activa | csv, txt → csv, zip | redactado, sin revisar |
 | `csv-a-json` / `csv-to-json` | servidor | utils | light | F6 | activa | csv, txt → json, zip | redactado, sin revisar |
 | `json-a-csv` / `json-to-csv` | servidor | utils | light | F6 | activa | json → csv, zip | redactado, sin revisar |

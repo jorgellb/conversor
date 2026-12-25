@@ -171,6 +171,12 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
       ],
     },
     {
+      id: "juntar",
+      es: "Juntar documentos",
+      en: "Merge documents",
+      tools: ["unir-word", "unir-excel"],
+    },
+    {
       id: "reducir",
       es: "Tamaño y contraseña",
       en: "Size and password",
@@ -386,6 +392,7 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
         "json-a-xml",
         "yaml-a-json",
         "json-a-yaml",
+        "unir-csv",
         "arreglar-codificacion-csv",
       ],
     },

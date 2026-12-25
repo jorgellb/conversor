@@ -271,6 +271,43 @@ class XmlJsonOptions(BaseModel):
     tipos: bool = opt(False, "Convertir números y true/false", "Convert numbers and true/false")
 
 
+class UnirCsvOptions(BaseModel):
+    """unir-csv (D-478): los valores no se tocan; el separador es el del primer archivo si no se pide otro."""
+
+    encabezado: bool = opt(True, "La primera fila son los títulos", "The first row has the headings")
+    origen: bool = opt(False, "Añadir una columna con el archivo de cada fila", "Add a column with the file each row comes from")
+    repetidas: bool = opt(False, "Quitar las filas repetidas", "Remove duplicate rows")
+    separador: Literal["primero", "coma", "punto_y_coma", "tabulador"] = opt("primero", "Separador", "Separator", labels={
+        "primero": ("El del primer archivo", "The one in the first file"), **EXCEL_SEPARATORS})
+    codificacion: Literal["utf-8-bom", "utf-8", "windows-1252"] = opt("utf-8-bom", "Codificación", "Encoding", labels=OUT_ENCODINGS)
+
+
+class UnirWordOptions(BaseModel):
+    """unir-word (D-476)."""
+
+    empezar: Literal["pagina", "seguido"] = opt("pagina", "Cada documento empieza", "Each document starts", labels={
+        "pagina": ("En una página nueva", "On a new page"), "seguido": ("Justo detrás del anterior", "Right after the previous one")})
+    estilos: Literal["propio", "primero"] = opt("propio", "Aspecto", "Look", labels={
+        "propio": ("Cada documento conserva el suyo", "Each document keeps its own"),
+        "primero": ("Todos como el primero", "All like the first one")})
+    numeracion: Literal["seguida", "propia"] = opt("seguida", "Números de página", "Page numbers", labels={
+        "seguida": ("Seguidos en todo el documento", "Continuous throughout"),
+        "propia": ("Cada documento empieza en 1", "Each document starts at 1")})
+
+
+class UnirExcelOptions(BaseModel):
+    """unir-excel (D-477)."""
+
+    resultado: Literal["hojas", "tabla"] = opt("hojas", "Cómo unirlos", "How to merge them", labels={
+        "hojas": ("Cada hoja en su pestaña", "Each sheet in its own tab"),
+        "tabla": ("Todas las filas en una sola tabla", "All the rows in a single table")})
+    hojas: Literal["activa", "todas"] = opt("activa", "De cada libro", "From each workbook", show_if={"resultado": ("tabla",)}, labels={
+        "activa": ("La hoja que estaba abierta", "The sheet that was open"), "todas": ("Todas las hojas", "All the sheets")})
+    encabezado: bool = opt(True, "La primera fila son los títulos", "The first row has the headings", show_if={"resultado": ("tabla",)})
+    origen: bool = opt(True, "Añadir una columna con el archivo de cada fila", "Add a column with the file each row comes from",
+                       show_if={"resultado": ("tabla",)})
+
+
 def datos(slug_es: str, slug_en: str, name_es: str, name_en: str, inputs: tuple[str, ...], outputs: tuple[str, ...],
           summary_es: str, summary_en: str, related: tuple[str, ...], options: type[BaseModel] | None = None,
           category: str = "data", group: str = "utils", impl: str = "tools.utils.datos:run", time_limit: int = 600) -> ToolSpec:
@@ -497,10 +534,31 @@ SPECS: list[ToolSpec] = [
           "Convierte presentaciones antiguas de PowerPoint (.ppt y .pps) en .pptx, el formato de ahora, listas para editar.",
           "Turn old PowerPoint presentations (.ppt and .pps) into .pptx, the current format, ready to edit.",
           ("ppt-a-pdf", "comprimir-office"), category="office", group="office", impl="tools.office.antiguos:run"),
+    # Varios documentos de Word en uno (D-476).
+    ToolSpec(slug_es="unir-word", slug_en="merge-word", name_es="Unir Word", name_en="Merge Word documents", category="office", where="server",
+             inputs=("docx", "doc", "odt", "rtf"), outputs=("docx",), options=UnirWordOptions, worker_group="office", queue_kind="light",
+             cost_class="light", impl="tools.office.unir_word:run", launch=True, phase="F6", max_files=20,
+             summary_es="Une varios documentos de Word en uno solo, en el orden que elijas y cada uno con su aspecto, sus encabezados y sus notas.",
+             summary_en="Merge several Word documents into one, in the order you choose, each with its own look, headers and notes.",
+             related=("unir-excel", "unir-pdf", "word-a-pdf", "comprimir-office")),
+    # Varios libros de Excel en uno, por hojas o en una sola tabla (D-477).
+    ToolSpec(slug_es="unir-excel", slug_en="merge-excel", name_es="Unir Excel", name_en="Merge Excel files", category="office", where="server",
+             inputs=("xlsx", "xls", "ods", "csv"), outputs=("xlsx",), options=UnirExcelOptions, worker_group="office", queue_kind="light",
+             cost_class="light", impl="tools.office.unir_excel:run", launch=True, phase="F6", max_files=20,
+             summary_es="Une varios libros de Excel en uno: cada hoja en su pestaña tal como está, o las filas de todos en una sola tabla.",
+             summary_en="Merge several Excel workbooks into one: each sheet in its own tab as it is, or the rows of all of them in a single table.",
+             related=("unir-word", "csv-a-xlsx", "xlsx-a-csv", "comprimir-office")),
     datos("excel-a-json", "excel-to-json", "Excel a JSON", "Excel to JSON", ("xlsx",), ("json",),
           "Convierte hojas de Excel en JSON: una lista de objetos con la primera fila como claves, o de filas, con sus tipos.",
           "Turn Excel sheets into JSON: a list of objects keyed by the first row, or of rows, keeping their types.",
           ("csv-a-json", "xlsx-a-csv"), ExcelJsonOptions),
+    # Varios CSV en uno, con sus valores tal como están escritos (D-478).
+    ToolSpec(slug_es="unir-csv", slug_en="merge-csv", name_es="Unir CSV", name_en="Merge CSV files", category="data", where="server",
+             inputs=("csv", "txt"), outputs=("csv",), options=UnirCsvOptions, worker_group="utils", queue_kind="light", cost_class="light",
+             impl="tools.utils.datos:run", launch=True, phase="F6", max_files=20,
+             summary_es="Une varios CSV en uno, una fila detrás de otra: empareja las columnas por su título y quita las filas repetidas si quieres.",
+             summary_en="Merge several CSV files into one, row after row: columns are matched by their heading and duplicate rows can be removed.",
+             related=("unir-excel", "csv-a-xlsx", "arreglar-codificacion-csv")),
     datos("arreglar-codificacion-csv", "fix-csv-encoding", "Arreglar codificación de CSV", "Fix CSV encoding", ("csv", "txt"),
           ("csv",), "Recupera las tildes y las eñes de un CSV: lo pasa de Windows-1252 y otras codificaciones a UTF-8 y corrige el «Ã±».",
           "Recover the accents in a CSV: convert it from Windows-1252 and other encodings to UTF-8 and fix mojibake like “Ã±”.",

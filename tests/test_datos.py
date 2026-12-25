@@ -727,3 +727,68 @@ def test_every_excel_font_says_its_name():
     nameless = [f"{path.name}: {call}" for path in tools.rglob("*.py")
                 for call in re.findall(r"(?<!\w)Font\((?!\))[^)]*\)", path.read_text(encoding="utf-8")) if "bold=" in call and "name=" not in call]
     assert not nameless, nameless
+
+
+# --- unir-csv (D-478) -------------------------------------------------------------------------------------------------
+
+
+def _csvs(tmp_path, **files: str | bytes) -> list[Path]:
+    out = []
+    for name, data in files.items():
+        path = tmp_path / f"{name}.csv"
+        path.write_bytes(data if isinstance(data, bytes) else data.encode())
+        out.append(path)
+    return out
+
+
+def _unidos(make_ctx, paths, **options) -> tuple[str, str]:  # noqa: F811
+    [out] = run("unir-csv", make_ctx("unir-csv", paths, {"codificacion": "utf-8", **options}))
+    return Path(out["path"]).read_bytes().decode(), out["note"]
+
+
+def test_unir_csv_empareja_las_columnas_y_no_toca_los_valores(tmp_path, make_ctx):  # noqa: F811
+    paths = _csvs(tmp_path, enero='id;nombre;importe\r\n007;"Pérez; Ana";1.234,50\r\n', febrero="Nombre ;ID;nota\n=1+1;008;x\n\n".encode("cp1252"))
+    text, note = _unidos(make_ctx, paths)
+    assert text == 'id;nombre;importe;nota\r\n007;"Pérez; Ana";1.234,50;\r\n008;=1+1;;x\r\n'
+    assert note == "2 filas de 2 archivos. No están en todos los archivos estas columnas, que en los demás quedan vacías: «importe», «nota»."
+
+
+def test_unir_csv_con_otro_separador_y_el_archivo_de_origen(tmp_path, make_ctx):  # noqa: F811
+    paths = _csvs(tmp_path, a="x;y\n1;2\n", b="x,y\n3,4\n")
+    assert _unidos(make_ctx, paths, separador="tabulador", origen=True)[0] == "x\ty\tArchivo\r\n1\t2\ta\r\n3\t4\tb\r\n"
+    assert _unidos(make_ctx, paths[::-1])[0] == "x,y\r\n3,4\r\n1,2\r\n"
+
+
+def test_unir_csv_quita_las_repetidas_solo_si_se_pide(tmp_path, make_ctx):  # noqa: F811
+    paths = _csvs(tmp_path, a="x,y\n1,2\n3,4\n", b="y,x\n4,3\n5,6\n")
+    assert _unidos(make_ctx, paths)[0].count("3,4") == 2
+    text, note = _unidos(make_ctx, paths, repetidas=True)
+    assert text == "x,y\r\n1,2\r\n3,4\r\n6,5\r\n" and note == "3 filas de 2 archivos. Se han quitado 1 fila(s) repetida(s)."
+
+
+def test_unir_csv_salta_el_titulo_del_banco_y_las_columnas_vacias_del_final(tmp_path, make_ctx):  # noqa: F811
+    paths = _csvs(tmp_path, banco="Extracto;;;\n\nFecha;Concepto;Importe;\n01/02;Luz;-40,00;\n", otro="Fecha;Concepto;Importe\n02/02;Gas;-30,00\n")
+    text, note = _unidos(make_ctx, paths)
+    assert text == "Fecha;Concepto;Importe\r\n01/02;Luz;-40,00\r\n02/02;Gas;-30,00\r\n"
+    assert note == "2 filas de 2 archivos. Lo que había encima de los títulos no se ha incluido en: «banco»."
+
+
+def test_unir_csv_sin_titulos_y_con_filas_mas_largas(tmp_path, make_ctx):  # noqa: F811
+    paths = _csvs(tmp_path, a="1,2\n3,4\n", b="5,6,7\n")
+    assert _unidos(make_ctx, paths, encabezado=False)[0] == "1,2,\r\n3,4,\r\n5,6,7\r\n"
+    # Un dato de más, sin título, también se conserva.
+    assert _unidos(make_ctx, _csvs(tmp_path, c="x,y\n1,2,3\n", d="x,y\n4,5\n"))[0] == "x,y,\r\n1,2,3\r\n4,5,\r\n"
+
+
+def test_unir_csv_avisa_si_unos_usan_coma_decimal_y_otros_punto(tmp_path, make_ctx):  # noqa: F811
+    paths = _csvs(tmp_path, a="x;precio\n1;2,55\n", b="x,precio\n1,2.55\n")
+    text, note = _unidos(make_ctx, paths)
+    assert text == "x;precio\r\n1;2,55\r\n1;2.55\r\n" and "Con coma: «a»." in note
+
+
+def test_unir_csv_pide_mas_de_uno_y_admite_uno_vacio(tmp_path, make_ctx):  # noqa: F811
+    paths = _csvs(tmp_path, a="", b="x,y\n1,2\n")
+    assert _unidos(make_ctx, paths)[0] == "x,y\r\n1,2\r\n"
+    with pytest.raises(ToolError) as e:
+        _unidos(make_ctx, paths[1:])
+    assert e.value.detail == "merge_one"

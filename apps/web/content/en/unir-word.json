@@ -1,0 +1,41 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Merge Word documents joins several files into a single .docx, one after another and in the order you set. Use it to gather the chapters of a paper, the appendices of a contract or the parts each person on a team has written, without copying and pasting.",
+    "When you paste one document into another, Word often changes the font, the margins and the numbering, because both use the same style names for different things. Here each document goes into its own section and keeps its font, paper size, margins, headers and footers, notes, comments and pictures. The numbered lists of each one start again.",
+    "If you would rather have everything look like one document, choose “All like the first one”: the paragraphs and headings of the others take the styles of the first. You can also decide whether each document starts on a new page and whether page numbers continue or go back to 1."
+  ],
+  "steps": [
+    "Upload two or more Word (.docx, .doc), OpenDocument (.odt) or RTF documents.",
+    "Put them in the order you want them to appear.",
+    "Choose the look and the numbering, and press “Start”.",
+    "Download the merged document."
+  ],
+  "faq": [
+    {
+      "q": "Can I edit the result?",
+      "a": "Yes. It is a normal .docx with its text, tables and pictures, and it opens in Word, LibreOffice, Google Docs and Pages."
+    },
+    {
+      "q": "Is anything lost?",
+      "a": "The background colour or picture of the page: Word has only one for the whole document, so the first one stays. If the documents were made with very different versions of Word, a line may move slightly."
+    },
+    {
+      "q": "What happens to the table of contents?",
+      "a": "Each document keeps its own. The page numbers will have changed: click the table and press F9 to update it. If you update one, it will pick up the headings of the whole document."
+    },
+    {
+      "q": "Why are there styles with a (2) after their name?",
+      "a": "They belong to the second document: they had the same name as one in the first but looked different. This way neither changes. With “All like the first one” they are not created."
+    },
+    {
+      "q": "Do old .doc files work too?",
+      "a": "Yes, and you can mix them with .docx, .odt and .rtf. Those formats are converted to .docx with LibreOffice first, and in very elaborate documents an element may move slightly."
+    },
+    {
+      "q": "What if I only want to send or print it?",
+      "a": "Then it is better to turn each document into a PDF and use Merge PDF: the pages stay exactly as you see them."
+    }
+  ]
+}

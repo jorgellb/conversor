@@ -1,0 +1,45 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Unir Excel junta varios libros en un solo .xlsx, sin abrirlos uno a uno ni copiar y pegar. Puedes hacerlo de dos maneras, según lo que necesites: cada hoja en su pestaña, o todas las filas en una sola tabla.",
+    "Con «Cada hoja en su pestaña», las hojas pasan tal como están: fórmulas, formatos, gráficos, imágenes, tablas dinámicas, filtros y validaciones. Si dos hojas se llaman igual, la segunda lleva un (2) y sus fórmulas se corrigen para que sigan mirando a los datos de su propio libro. Cuando un libro solo tiene una hoja llamada «Hoja1», la pestaña toma el nombre del archivo.",
+    "«Todas las filas en una sola tabla» sirve para reunir archivos con las mismas columnas, como un informe por mes o por tienda. Las columnas se emparejan por su título, aunque estén en otro orden, y una columna más dice de qué archivo viene cada fila. En la tabla quedan los resultados de las fórmulas, no las fórmulas."
+  ],
+  "steps": [
+    "Sube dos o más archivos de Excel (.xlsx, .xls), OpenDocument (.ods) o CSV.",
+    "Colócalos en el orden en que quieres que aparezcan.",
+    "Elige si quieres las hojas en pestañas o una sola tabla, y pulsa «Empezar».",
+    "Descarga el libro unido."
+  ],
+  "faq": [
+    {
+      "q": "¿Tienen que tener las mismas columnas?",
+      "a": "No. En una sola tabla, las columnas que faltan en un archivo quedan vacías en sus filas, y el resultado te dice cuáles son. Si los títulos no coinciden («Importe» y «Total»), saldrán como dos columnas."
+    },
+    {
+      "q": "¿Hay algo que no pase de los demás libros?",
+      "a": "Las segmentaciones, las escalas de tiempo y las conexiones a bases de datos o a páginas web: sus datos se quedan como estaban, pero ya no se actualizan. Del primer libro se conserva todo."
+    },
+    {
+      "q": "¿Qué hoja se usa si un libro tiene varias?",
+      "a": "Para la tabla, la que estaba abierta al guardarlo; también puedes elegir todas. En pestañas van siempre todas, incluidas las ocultas, que siguen ocultas."
+    },
+    {
+      "q": "¿Por qué hay celdas vacías donde había una fórmula?",
+      "a": "Porque el programa que creó el archivo no guardó el resultado. Ábrelo en Excel o LibreOffice, guárdalo y vuelve a unirlos. En pestañas no hace falta: Excel calcula las fórmulas al abrir."
+    },
+    {
+      "q": "¿Cuánto cabe?",
+      "a": "Una hoja de Excel admite 1.048.576 filas. Si entre todos los archivos hay más, únelos en pestañas."
+    },
+    {
+      "q": "¿Y si un archivo tiene contraseña?",
+      "a": "Quítasela antes con la herramienta para desbloquear Word, Excel y PowerPoint. Necesitas saberla."
+    },
+    {
+      "q": "¿Y si quiero un CSV?",
+      "a": "Para unir archivos CSV y que el resultado también lo sea, usa Unir CSV: deja cada valor tal como está escrito, con sus ceros a la izquierda y sus fechas."
+    }
+  ]
+}

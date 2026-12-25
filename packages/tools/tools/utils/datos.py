@@ -15,6 +15,7 @@ import re
 import zipfile
 from collections import Counter
 from decimal import Decimal
+from itertools import islice
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
@@ -51,6 +52,12 @@ NOTES = {
         "sheets": "{n} hojas.",
         "illegal": "{n} celda(s) con caracteres de control (como el fin de archivo de MS-DOS) se han limpiado.",
         "truncated": "{n} celda(s) de más de 32 767 caracteres se han recortado: es lo que cabe en una celda de Excel.",
+        "joined": "{rows} filas de {files} archivos.",
+        "partial": "No están en todos los archivos estas columnas, que en los demás quedan vacías: {names}.",
+        "above_in": "Lo que había encima de los títulos no se ha incluido en: {names}.",
+        "repeated": "Se han quitado {n} fila(s) repetida(s).",
+        "decimals": "Unos archivos escriben los decimales con coma y otros con punto: los números se han dejado como estaban. Con coma: {names}.",
+        "more": "y {n} más", "origin": "Archivo",
         "dates": "{n} columna(s) de fechas se quedan como texto: no se sabe si el primer número es el día o el mes.",
     },
     "en": {
@@ -69,6 +76,12 @@ NOTES = {
         "sheets": "{n} sheets.",
         "illegal": "{n} cell(s) with control characters (such as the MS-DOS end-of-file mark) were cleaned.",
         "truncated": "{n} cell(s) longer than 32,767 characters were cut: that is what fits in an Excel cell.",
+        "joined": "{rows} rows from {files} files.",
+        "partial": "These columns are not in every file and are left empty for the others: {names}.",
+        "above_in": "What was above the headings has not been included for: {names}.",
+        "repeated": "{n} duplicate row(s) removed.",
+        "decimals": "Some files write decimals with a comma and others with a point: the numbers were left as they were. With a comma: {names}.",
+        "more": "and {n} more", "origin": "File",
         "dates": "{n} date column(s) stay as text: there is no telling whether the first number is the day or the month.",
     },
 }
@@ -317,6 +330,43 @@ def table_start(rows: list[list]) -> int:
         if not title:
             return i
     return first
+
+
+class Columns:
+    """Las columnas de varias tablas en una: se emparejan por su título, sin mirar mayúsculas ni espacios de más; sin títulos, por
+    su sitio. Dos columnas con el mismo título en una tabla siguen siendo dos."""
+
+    def __init__(self, named: bool):
+        self.named = named
+        self.index: dict[tuple[str, int], int] = {}
+        self.titles: list = []
+        self.tables: list[int] = []  # en cuántas tablas está cada una
+
+    def add(self, header: list) -> list[int]:
+        """Dónde va cada columna de una tabla."""
+        times: Counter = Counter()
+        places = []
+        for i, title in enumerate(header):
+            name = " ".join(cell_text(title).split()).casefold() if self.named else str(i)
+            times[name] += 1
+            key = (name, times[name])
+            if key not in self.index:
+                self.index[key] = len(self.titles)
+                self.titles.append(title)
+                self.tables.append(0)
+            places.append(self.index[key])
+            self.tables[self.index[key]] += 1
+        return places
+
+    def partial(self, tables: int) -> list[str]:
+        """Los títulos de las que no están en todas."""
+        return [cell_text(t) for t, n in zip(self.titles, self.tables) if self.named and n < tables and cell_text(t).strip()]
+
+
+def listed(names: list[str], locale: str) -> str:
+    """Unos nombres en una nota: los seis primeros y cuántos más."""
+    shown = ", ".join(f"“{n}”" if locale == "en" else f"«{n}»" for n in names[:6])
+    return shown if len(names) <= 6 else f"{shown} {NOTES.get(locale, NOTES['es'])['more'].format(n=len(names) - 6)}"
 
 
 def read_csv(ctx: ToolContext, path: Path, separador: str = "auto") -> tuple[list[list[str]], str, str]:
@@ -1390,6 +1440,72 @@ def _json_a_yaml(ctx: ToolContext, inp) -> dict:
     return {"path": str(dst), "name": name, "note": " ".join(notes) or None}
 
 
+def _unir_csv(ctx: ToolContext) -> list[dict]:
+    """Varios CSV en uno, con cada valor tal como está escrito (D-478). Se leen dos veces: todos a la vez no caben en memoria."""
+    o, t = ctx.options, _t(ctx)
+    if len(ctx.inputs) < 2:
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "merge_one")
+    columns, places, starts = Columns(o.encabezado), [], []
+    sep, above, commas, points = None, [], [], []
+    for n, inp in enumerate(ctx.inputs):
+        ctx.report(0.4 * n / len(ctx.inputs), None)
+        rows, _, found = read_csv(ctx, inp.path)
+        stem = Path(inp.name).stem
+        start = table_start(rows) if o.encabezado and rows else -1
+        width = max((len(r) for r in rows[max(start, 0):]), default=0)
+        while width and not any(len(r) >= width and r[width - 1].strip() for r in rows[max(start, 0):]):
+            width -= 1  # «a;b;c;» en cada fila no es una columna más
+        header = (rows[start] if start >= 0 else [])[:width]
+        places.append(columns.add(header + [""] * (width - len(header))) if rows else [])
+        starts.append(start + 1)
+        sep = sep or (found if rows else None)
+        if any(cell.strip() for r in rows[:max(start, 0)] for cell in r):
+            above.append(stem)
+        decimal, clear = _decimal_of(rows[start + 1:], found)
+        if clear:
+            (commas if decimal == "coma" else points).append(stem)
+    sep = (sep or ",") if o.separador == "primero" else SEPARATOR[o.separador]
+    count = repeated = 0
+
+    def joined():
+        nonlocal count, repeated
+        extra = [t["origin"]] if o.origen else []
+        if o.encabezado:
+            yield [*columns.titles, *extra]
+        seen: set[int] = set()
+        for n, inp in enumerate(ctx.inputs):
+            ctx.report(0.4 + 0.6 * n / len(ctx.inputs), None)
+            rows, _, _ = read_csv(ctx, inp.path)
+            for row in islice(rows, starts[n], None):
+                if not any(cell.strip() for cell in row):
+                    continue
+                out = [""] * len(columns.titles)
+                for place, cell in zip(places[n], row):
+                    out[place] = cell
+                if o.repetidas:
+                    key = hash(tuple(out))
+                    if key in seen:
+                        repeated += 1
+                        continue
+                    seen.add(key)
+                count += 1
+                yield [*out, Path(inp.name).stem] if o.origen else out
+
+    name = "csv-unidos.csv" if ctx.locale != "en" else "merged.csv"
+    dst = ctx.output(name)
+    lossy = _write_csv(dst, joined(), sep, o.codificacion, ctx)
+    notes = [t["joined"].format(rows=count, files=len(ctx.inputs))]
+    if repeated:
+        notes.append(t["repeated"].format(n=repeated))
+    if partial := columns.partial(sum(1 for p in places if p)):
+        notes.append(t["partial"].format(names=listed(partial, ctx.locale)))
+    if above:
+        notes.append(t["above_in"].format(names=listed(above, ctx.locale)))
+    if commas and points:
+        notes.append(t["decimals"].format(names=listed(commas, ctx.locale)))
+    return [{"path": str(dst), "name": name, "note": " ".join(notes + lossy)}]
+
+
 ONE_BY_ONE = {"excel-a-json": _excel_a_json, "arreglar-codificacion-csv": _arreglar, "csv-a-json": _csv_a_json,
               "json-a-csv": _json_a_csv, "json-a-xml": _json_a_xml, "xml-a-json": _xml_a_json,
               "yaml-a-json": _yaml_a_json, "json-a-yaml": _json_a_yaml}
@@ -1398,6 +1514,8 @@ ONE_BY_ONE = {"excel-a-json": _excel_a_json, "arreglar-codificacion-csv": _arreg
 def run(ctx: ToolContext) -> list[dict]:
     if ctx.tool == "csv-a-xlsx":
         return _csv_a_xlsx(ctx)
+    if ctx.tool == "unir-csv":
+        return _unir_csv(ctx)
     outputs: list[dict] = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)

@@ -314,6 +314,14 @@ const SAID: Record<string, [es: string, en: string]> = {
   "traducir-pdf": ["al ingles|al español|idioma", "into english|into spanish|language"],
   "traducir-word": ["al ingles|al español|docx", "into english|into spanish|docx"],
   // Oficina y datos
+  "unir-excel": [
+    "juntar excel|combinar excel|fusionar excel|unir xlsx|unir xls|unir hojas de calculo|unir libros|juntar hojas|combinar hojas|varios excel en uno|consolidar|juntar tablas|unir tablas|apilar",
+    "join excel|combine excel|merge xlsx|merge xls|merge spreadsheets|merge workbooks|combine sheets|merge sheets|several excel files into one|consolidate|merge tables|append rows",
+  ],
+  "unir-word": [
+    "juntar word|combinar documentos de word|unir documentos|unir docx|unir doc|fusionar word|pegar un word detras de otro|varios word en uno|juntar capitulos",
+    "join word|combine word documents|merge documents|merge docx|merge doc|several word files into one|join chapters",
+  ],
   "doc-a-docx": [
     "word antiguo|doc antiguo|abrir doc|word 97|word 2003|actualizar documento de word|pasar doc a word nuevo|rtf a word|rtf a docx|modo de compatibilidad",
     "old word|old doc|open doc|word 97|word 2003|update word document|rtf to word|rtf to docx|compatibility mode",
@@ -331,6 +339,10 @@ const SAID: Record<string, [es: string, en: string]> = {
   "markdown-a-docx": ["md a word", "md to word"],
   "xlsx-a-csv": ["exportar excel", "export excel"],
   "csv-a-xlsx": ["abrir csv|todo en una columna", "open csv|everything in one column"],
+  "unir-csv": [
+    "juntar csv|combinar csv|fusionar csv|varios csv en uno|quitar filas repetidas|quitar duplicados|eliminar duplicados",
+    "join csv|combine csv|concatenate csv|several csv files into one|remove duplicate rows|remove duplicates",
+  ],
   "arreglar-codificacion-csv": [
     "acentos raros|simbolos raros|ñ|caracteres extraños",
     "strange characters|broken accents|encoding",

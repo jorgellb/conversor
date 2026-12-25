@@ -1,0 +1,37 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Merge CSV files puts the rows of several files one after another in a single CSV. Use it to join the exports of each month, the transactions of several accounts or the parts a program has split a list into.",
+    "Columns are matched by their heading, not by their position: if a file has them in a different order or is missing one, each piece of data still lands in its place. Headings are not repeated halfway through the file, and the lines some banks put above the table are removed.",
+    "Every value comes out as it was written. The leading zeros of a postcode, long numbers and dates do not change, which does happen when you open and save a CSV with Excel. The files can come with different separators and with accents stored in different ways: this is detected in each one, and the result has a single separator and a single encoding."
+  ],
+  "steps": [
+    "Upload two or more CSV files.",
+    "Put them in the order you want their rows to go.",
+    "Decide whether to remove duplicate rows or add the file name, and press “Start”.",
+    "Download the merged CSV."
+  ],
+  "faq": [
+    {
+      "q": "When does a row count as a duplicate?",
+      "a": "When all its values are the same as those of another row, even if it comes from another file. The first one stays. This is useful when two statements share some days, but bear in mind that two identical purchases on the same day also look like a duplicate."
+    },
+    {
+      "q": "What if my files have no headings?",
+      "a": "Untick “The first row has the headings”. Then the first column of each file goes with the first column of the others, and so on."
+    },
+    {
+      "q": "Which separator does the result use?",
+      "a": "The one in the first file. Excel in English expects a comma; in Spanish and many other languages it expects a semicolon. You can choose it in the options."
+    },
+    {
+      "q": "What if some numbers have a decimal comma and others a decimal point?",
+      "a": "They are not changed, and the result tells you which files use a comma. If you are going to add them up, make them match first."
+    },
+    {
+      "q": "Can I get an Excel file?",
+      "a": "Yes, with Merge Excel files, which also takes CSV and converts numbers and dates."
+    }
+  ]
+}

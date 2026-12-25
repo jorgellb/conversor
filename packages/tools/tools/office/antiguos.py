@@ -13,7 +13,9 @@ from pathlib import Path
 import olefile
 
 from core.errors import ErrorCode, ToolError
-from tools.base import ToolContext, derived_name
+from core.zipguard import check_zip
+from tools.base import InputFile, ToolContext, derived_name
+from tools.entradas import ZIP_CONTAINERS
 from tools.office.hojas import libreoffice
 from tools.pdf.common import with_batch_zip
 
@@ -88,23 +90,36 @@ def without_macros(path: Path) -> None:
     clean.replace(path)
 
 
+def convert(ctx: ToolContext, inp: InputFile, n: int, target: str) -> tuple[Path, bool]:
+    """El documento en su formato nuevo, y si tenía macros."""
+    in_ext = (inp.ext or Path(inp.name).suffix.lstrip(".")).lower()
+    if in_ext in ZIP_CONTAINERS:
+        check_zip(inp.path)
+    src = ctx.work / f"documento-{n}.{in_ext}"
+    shutil.copyfile(inp.path, src)
+    locked, macros = look(src)
+    try:
+        produced = libreoffice(ctx, src, target)
+    except ToolError as exc:
+        # Se prueba antes de rendirse: los libros «protegidos» con la contraseña de serie de Excel sí se abren.
+        if locked and exc.code in (ErrorCode.CORRUPT_FILE, ErrorCode.ENGINE_FAILED):
+            raise ToolError(ErrorCode.PASSWORD_REQUIRED, "office_password_save") from exc
+        raise
+    without_macros(produced)
+    return produced, macros
+
+
+def to_docx(ctx: ToolContext, inp: InputFile, n: int) -> Path:
+    return convert(ctx, inp, n, TARGETS["doc-a-docx"][1])[0]
+
+
 def run(ctx: ToolContext) -> list[dict]:
     ext, target = TARGETS[ctx.tool]
     outputs = []
     ctx.work.mkdir(parents=True, exist_ok=True)
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
-        src = ctx.work / f"documento-{n}.{(inp.ext or Path(inp.name).suffix.lstrip('.')).lower()}"
-        shutil.copyfile(inp.path, src)
-        locked, macros = look(src)
-        try:
-            produced = libreoffice(ctx, src, target)
-        except ToolError as exc:
-            # Se prueba antes de rendirse: los libros «protegidos» con la contraseña de serie de Excel sí se abren.
-            if locked and exc.code in (ErrorCode.CORRUPT_FILE, ErrorCode.ENGINE_FAILED):
-                raise ToolError(ErrorCode.PASSWORD_REQUIRED, "office_password_save") from exc
-            raise
-        without_macros(produced)
+        produced, macros = convert(ctx, inp, n, target)
         name = derived_name(inp.name, "", ext)
         dst = ctx.output(name)
         shutil.move(produced, dst)

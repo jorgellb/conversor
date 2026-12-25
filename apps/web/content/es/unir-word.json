@@ -1,0 +1,41 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Unir Word junta varios documentos en un solo .docx, uno detrás de otro y en el orden que tú pongas. Sirve para reunir los capítulos de un trabajo, los anexos de un contrato o las partes que ha escrito cada persona de un equipo, sin copiar y pegar.",
+    "Al pegar un documento en otro, Word suele cambiar la letra, los márgenes y la numeración, porque los dos usan los mismos nombres de estilo para cosas distintas. Aquí cada documento entra en su propia sección y conserva su letra, su tamaño de papel, sus márgenes, sus encabezados y pies, sus notas, sus comentarios y sus imágenes. Las listas numeradas de cada uno empiezan de nuevo.",
+    "Si prefieres que todo parezca un único documento, elige «Todos como el primero»: los párrafos y títulos de los demás toman los estilos del primero. También puedes decidir si cada documento empieza en una página nueva y si los números de página siguen o vuelven a 1."
+  ],
+  "steps": [
+    "Sube dos o más documentos de Word (.docx, .doc), OpenDocument (.odt) o RTF.",
+    "Colócalos en el orden en que quieres que aparezcan.",
+    "Elige el aspecto y la numeración, y pulsa «Empezar».",
+    "Descarga el documento unido."
+  ],
+  "faq": [
+    {
+      "q": "¿Se puede editar el resultado?",
+      "a": "Sí. Es un .docx normal, con su texto, sus tablas y sus imágenes, que se abre en Word, LibreOffice, Google Docs o Pages."
+    },
+    {
+      "q": "¿Hay algo que no se conserve?",
+      "a": "El color o la imagen de fondo de la página: en Word es uno solo para todo el documento y queda el del primero. Si los documentos se hicieron con versiones de Word muy distintas, alguna línea puede bajar un poco."
+    },
+    {
+      "q": "¿Qué pasa con el índice?",
+      "a": "Se conserva el de cada documento. Los números de página habrán cambiado: haz clic en el índice y pulsa F9 para actualizarlo. Si actualizas uno, recogerá los títulos de todo el documento."
+    },
+    {
+      "q": "¿Por qué aparecen estilos con un (2) detrás?",
+      "a": "Son los del segundo documento que se llamaban igual que los del primero y eran distintos. Así ninguno cambia de aspecto. Con «Todos como el primero» no se crean."
+    },
+    {
+      "q": "¿Los .doc antiguos también valen?",
+      "a": "Sí, y se pueden mezclar con .docx, .odt y .rtf. Esos formatos se convierten antes a .docx con LibreOffice, y en documentos muy elaborados algún elemento puede moverse un poco."
+    },
+    {
+      "q": "¿Y si solo quiero enviarlo o imprimirlo?",
+      "a": "Entonces te conviene pasar cada documento a PDF y usar Unir PDF: las páginas quedan exactamente como las ves."
+    }
+  ]
+}

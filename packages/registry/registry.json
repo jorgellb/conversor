@@ -37099,6 +37099,246 @@
       }
     },
     {
+      "slug_es": "unir-word",
+      "slug_en": "merge-word",
+      "name_es": "Unir Word",
+      "name_en": "Merge Word documents",
+      "summary_es": "Une varios documentos de Word en uno solo, en el orden que elijas y cada uno con su aspecto, sus encabezados y sus notas.",
+      "summary_en": "Merge several Word documents into one, in the order you choose, each with its own look, headers and notes.",
+      "category": "office",
+      "where": "server",
+      "worker_group": "office",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "docx",
+        "doc",
+        "odt",
+        "rtf"
+      ],
+      "outputs": [
+        "docx"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 20,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "unir-excel",
+        "unir-pdf",
+        "word-a-pdf",
+        "comprimir-office"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "unir-word (D-476).",
+        "properties": {
+          "empezar": {
+            "default": "pagina",
+            "enum": [
+              "pagina",
+              "seguido"
+            ],
+            "title": "Cada documento empieza",
+            "type": "string",
+            "x-labels": {
+              "pagina": {
+                "en": "On a new page",
+                "es": "En una página nueva"
+              },
+              "seguido": {
+                "en": "Right after the previous one",
+                "es": "Justo detrás del anterior"
+              }
+            },
+            "x-title": {
+              "en": "Each document starts",
+              "es": "Cada documento empieza"
+            }
+          },
+          "estilos": {
+            "default": "propio",
+            "enum": [
+              "propio",
+              "primero"
+            ],
+            "title": "Aspecto",
+            "type": "string",
+            "x-labels": {
+              "primero": {
+                "en": "All like the first one",
+                "es": "Todos como el primero"
+              },
+              "propio": {
+                "en": "Each document keeps its own",
+                "es": "Cada documento conserva el suyo"
+              }
+            },
+            "x-title": {
+              "en": "Look",
+              "es": "Aspecto"
+            }
+          },
+          "numeracion": {
+            "default": "seguida",
+            "enum": [
+              "seguida",
+              "propia"
+            ],
+            "title": "Números de página",
+            "type": "string",
+            "x-labels": {
+              "propia": {
+                "en": "Each document starts at 1",
+                "es": "Cada documento empieza en 1"
+              },
+              "seguida": {
+                "en": "Continuous throughout",
+                "es": "Seguidos en todo el documento"
+              }
+            },
+            "x-title": {
+              "en": "Page numbers",
+              "es": "Números de página"
+            }
+          }
+        },
+        "title": "UnirWordOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "unir-excel",
+      "slug_en": "merge-excel",
+      "name_es": "Unir Excel",
+      "name_en": "Merge Excel files",
+      "summary_es": "Une varios libros de Excel en uno: cada hoja en su pestaña tal como está, o las filas de todos en una sola tabla.",
+      "summary_en": "Merge several Excel workbooks into one: each sheet in its own tab as it is, or the rows of all of them in a single table.",
+      "category": "office",
+      "where": "server",
+      "worker_group": "office",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "xlsx",
+        "xls",
+        "ods",
+        "csv"
+      ],
+      "outputs": [
+        "xlsx"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 20,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "unir-word",
+        "csv-a-xlsx",
+        "xlsx-a-csv",
+        "comprimir-office"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "unir-excel (D-477).",
+        "properties": {
+          "resultado": {
+            "default": "hojas",
+            "enum": [
+              "hojas",
+              "tabla"
+            ],
+            "title": "Cómo unirlos",
+            "type": "string",
+            "x-labels": {
+              "hojas": {
+                "en": "Each sheet in its own tab",
+                "es": "Cada hoja en su pestaña"
+              },
+              "tabla": {
+                "en": "All the rows in a single table",
+                "es": "Todas las filas en una sola tabla"
+              }
+            },
+            "x-title": {
+              "en": "How to merge them",
+              "es": "Cómo unirlos"
+            }
+          },
+          "hojas": {
+            "default": "activa",
+            "enum": [
+              "activa",
+              "todas"
+            ],
+            "title": "De cada libro",
+            "type": "string",
+            "x-labels": {
+              "activa": {
+                "en": "The sheet that was open",
+                "es": "La hoja que estaba abierta"
+              },
+              "todas": {
+                "en": "All the sheets",
+                "es": "Todas las hojas"
+              }
+            },
+            "x-show-if": {
+              "resultado": [
+                "tabla"
+              ]
+            },
+            "x-title": {
+              "en": "From each workbook",
+              "es": "De cada libro"
+            }
+          },
+          "encabezado": {
+            "default": true,
+            "title": "La primera fila son los títulos",
+            "type": "boolean",
+            "x-show-if": {
+              "resultado": [
+                "tabla"
+              ]
+            },
+            "x-title": {
+              "en": "The first row has the headings",
+              "es": "La primera fila son los títulos"
+            }
+          },
+          "origen": {
+            "default": true,
+            "title": "Añadir una columna con el archivo de cada fila",
+            "type": "boolean",
+            "x-show-if": {
+              "resultado": [
+                "tabla"
+              ]
+            },
+            "x-title": {
+              "en": "Add a column with the file each row comes from",
+              "es": "Añadir una columna con el archivo de cada fila"
+            }
+          }
+        },
+        "title": "UnirExcelOptions",
+        "type": "object"
+      }
+    },
+    {
       "slug_es": "excel-a-json",
       "slug_en": "excel-to-json",
       "name_es": "Excel a JSON",
@@ -37183,6 +37423,137 @@
           }
         },
         "title": "ExcelJsonOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "unir-csv",
+      "slug_en": "merge-csv",
+      "name_es": "Unir CSV",
+      "name_en": "Merge CSV files",
+      "summary_es": "Une varios CSV en uno, una fila detrás de otra: empareja las columnas por su título y quita las filas repetidas si quieres.",
+      "summary_en": "Merge several CSV files into one, row after row: columns are matched by their heading and duplicate rows can be removed.",
+      "category": "data",
+      "where": "server",
+      "worker_group": "utils",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "csv",
+        "txt"
+      ],
+      "outputs": [
+        "csv"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 20,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "unir-excel",
+        "csv-a-xlsx",
+        "arreglar-codificacion-csv"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "unir-csv (D-478): los valores no se tocan; el separador es el del primer archivo si no se pide otro.",
+        "properties": {
+          "encabezado": {
+            "default": true,
+            "title": "La primera fila son los títulos",
+            "type": "boolean",
+            "x-title": {
+              "en": "The first row has the headings",
+              "es": "La primera fila son los títulos"
+            }
+          },
+          "origen": {
+            "default": false,
+            "title": "Añadir una columna con el archivo de cada fila",
+            "type": "boolean",
+            "x-title": {
+              "en": "Add a column with the file each row comes from",
+              "es": "Añadir una columna con el archivo de cada fila"
+            }
+          },
+          "repetidas": {
+            "default": false,
+            "title": "Quitar las filas repetidas",
+            "type": "boolean",
+            "x-title": {
+              "en": "Remove duplicate rows",
+              "es": "Quitar las filas repetidas"
+            }
+          },
+          "separador": {
+            "default": "primero",
+            "enum": [
+              "primero",
+              "coma",
+              "punto_y_coma",
+              "tabulador"
+            ],
+            "title": "Separador",
+            "type": "string",
+            "x-labels": {
+              "coma": {
+                "en": "Comma (,)",
+                "es": "Coma (,)"
+              },
+              "primero": {
+                "en": "The one in the first file",
+                "es": "El del primer archivo"
+              },
+              "punto_y_coma": {
+                "en": "Semicolon (;), for Excel in Spanish",
+                "es": "Punto y coma (;), para Excel en español"
+              },
+              "tabulador": {
+                "en": "Tab",
+                "es": "Tabulador"
+              }
+            },
+            "x-title": {
+              "en": "Separator",
+              "es": "Separador"
+            }
+          },
+          "codificacion": {
+            "default": "utf-8-bom",
+            "enum": [
+              "utf-8-bom",
+              "utf-8",
+              "windows-1252"
+            ],
+            "title": "Codificación",
+            "type": "string",
+            "x-labels": {
+              "utf-8": {
+                "en": "UTF-8",
+                "es": "UTF-8"
+              },
+              "utf-8-bom": {
+                "en": "UTF-8 with BOM (for Excel)",
+                "es": "UTF-8 con BOM (para Excel)"
+              },
+              "windows-1252": {
+                "en": "Windows-1252 (old Excel)",
+                "es": "Windows-1252 (Excel antiguo)"
+              }
+            },
+            "x-title": {
+              "en": "Encoding",
+              "es": "Codificación"
+            }
+          }
+        },
+        "title": "UnirCsvOptions",
         "type": "object"
       }
     },

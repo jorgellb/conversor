@@ -1,0 +1,45 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Merge Excel files puts several workbooks into a single .xlsx, without opening them one by one or copying and pasting. There are two ways to do it, depending on what you need: each sheet in its own tab, or all the rows in a single table.",
+    "With “Each sheet in its own tab”, the sheets come across as they are: formulas, formatting, charts, pictures, pivot tables, filters and validation. If two sheets have the same name, the second one gets a (2) and its formulas are corrected so they keep looking at the data of their own workbook. When a workbook only has one sheet called “Sheet1”, the tab takes the name of the file.",
+    "“All the rows in a single table” is for files with the same columns, such as one report per month or per shop. Columns are matched by their heading, even if they are in a different order, and an extra column says which file each row comes from. The table holds the results of the formulas, not the formulas."
+  ],
+  "steps": [
+    "Upload two or more Excel (.xlsx, .xls), OpenDocument (.ods) or CSV files.",
+    "Put them in the order you want them to appear.",
+    "Choose between tabs and a single table, and press “Start”.",
+    "Download the merged workbook."
+  ],
+  "faq": [
+    {
+      "q": "Do they need to have the same columns?",
+      "a": "No. In a single table, columns missing from a file are left empty in its rows, and the result tells you which ones. If the headings do not match (“Amount” and “Total”), they come out as two columns."
+    },
+    {
+      "q": "Is anything left out of the other workbooks?",
+      "a": "Slicers, timelines and connections to databases or web pages: their data stays as it was, but it no longer refreshes. Everything in the first workbook is kept."
+    },
+    {
+      "q": "Which sheet is used if a workbook has several?",
+      "a": "For the table, the one that was open when it was saved; you can also choose all of them. In tabs, all the sheets always go in, including hidden ones, which stay hidden."
+    },
+    {
+      "q": "Why are there empty cells where there was a formula?",
+      "a": "Because the program that created the file did not save the result. Open it in Excel or LibreOffice, save it and merge again. With tabs there is no need: Excel works out the formulas when it opens the file."
+    },
+    {
+      "q": "How much fits?",
+      "a": "An Excel sheet holds 1,048,576 rows. If all the files together have more, merge them as tabs."
+    },
+    {
+      "q": "What if a file has a password?",
+      "a": "Remove it first with the tool that unlocks Word, Excel and PowerPoint. You need to know it."
+    },
+    {
+      "q": "What if I want a CSV?",
+      "a": "To merge CSV files and get a CSV back, use Merge CSV files: it leaves every value as it is written, with its leading zeros and dates."
+    }
+  ]
+}

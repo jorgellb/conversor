@@ -1,0 +1,37 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Unir CSV pone las filas de varios archivos una detrás de otra en un solo CSV. Sirve para juntar las exportaciones de cada mes, los movimientos de varias cuentas o las partes en que un programa ha dividido un listado.",
+    "Las columnas se emparejan por su título, no por su posición: si en un archivo el orden es otro o falta una columna, cada dato cae igualmente en su sitio. Los títulos no se repiten a mitad del archivo, y las líneas que algunos bancos ponen encima de la tabla se quitan.",
+    "Cada valor sale tal como estaba escrito. Los ceros a la izquierda de un código postal, los números largos y las fechas no cambian, algo que sí pasa al abrir y guardar un CSV con Excel. Los archivos pueden venir con separadores distintos y con tildes guardadas de otra manera: se detecta en cada uno, y el resultado sale con un solo separador y una sola codificación."
+  ],
+  "steps": [
+    "Sube dos o más archivos CSV.",
+    "Colócalos en el orden en que quieres que vayan sus filas.",
+    "Decide si quieres quitar las filas repetidas o añadir el nombre del archivo, y pulsa «Empezar».",
+    "Descarga el CSV unido."
+  ],
+  "faq": [
+    {
+      "q": "¿Cuándo se considera repetida una fila?",
+      "a": "Cuando todos sus valores son iguales a los de otra, también si viene de otro archivo. Se queda la primera. Es útil cuando dos extractos comparten días, pero ten en cuenta que dos compras idénticas el mismo día también parecen una repetición."
+    },
+    {
+      "q": "¿Y si mis archivos no tienen títulos?",
+      "a": "Desmarca «La primera fila son los títulos». Entonces la primera columna de cada archivo va con la primera de los demás, y así con el resto."
+    },
+    {
+      "q": "¿Por qué el separador es un punto y coma?",
+      "a": "Porque se usa el del primer archivo. Excel en español espera punto y coma; muchos programas y páginas web piden coma. Puedes elegirlo en las opciones."
+    },
+    {
+      "q": "¿Qué pasa si unos números llevan coma decimal y otros punto?",
+      "a": "No se cambian, y el resultado te avisa de qué archivos usan coma. Si vas a sumarlos, conviene igualarlos antes."
+    },
+    {
+      "q": "¿Puedo obtener un Excel?",
+      "a": "Sí, con Unir Excel, que también admite CSV y convierte los números y las fechas."
+    }
+  ]
+}
