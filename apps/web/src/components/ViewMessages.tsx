@@ -53,6 +53,7 @@ export const VIEW_NAMESPACES = [
   "cropImage",
   "zonesImage",
   "turnImage",
+  "splitImage",
   "markImage",
 ] as const;
 
@@ -108,6 +109,7 @@ export const VIEW_DETAILS: Partial<Record<(typeof VIEW_NAMESPACES)[number], read
   cropImage: ["crop_whole"],
   zonesImage: ["zones_none", "zones_format"],
   turnImage: ["turn_none"],
+  splitImage: ["split_one", "split_many"],
   markImage: ["mark_text", "mark_logo"],
   visor3d: [
     "bgcode_crc",
@@ -121,6 +123,12 @@ export const VIEW_DETAILS: Partial<Record<(typeof VIEW_NAMESPACES)[number], read
   ],
 };
 
+/** Lo mismo para las herramientas que no tienen vista ni textos propios: van solo a la página de esa herramienta (D-464). */
+export const TOOL_DETAILS: Readonly<Record<string, readonly string[]>> = {
+  "poster-en-varias-hojas": ["poster_room", "poster_sheets"],
+  "comprimir-office": ["office_locked", "office_old", "office_big"],
+};
+
 export type ViewNamespace = (typeof VIEW_NAMESPACES)[number] | (typeof TOOL_NAMESPACES)[number];
 
 type Messages = Record<string, unknown>;
@@ -128,9 +136,9 @@ type Messages = Record<string, unknown>;
 /**
  * Los mensajes sin los de las vistas, los de la plantilla (salvo `SHARED_TOOL_KEYS`) ni los del servidor, más `extra`.
  * Los de `extra` van enteros y con el mismo objeto que `all`: React no repite en la página lo que ya ha mandado. De los
- * errores se quitan los detalles de otras vistas (`VIEW_DETAILS`).
+ * errores se quitan los detalles de otras vistas (`VIEW_DETAILS`) y de otras herramientas (`TOOL_DETAILS`) que no sean `tool`.
  */
-export function pickMessages(all: Messages, extra: readonly string[] = []): Messages {
+export function pickMessages(all: Messages, extra: readonly string[] = [], tool?: string): Messages {
   const skip = new Set<string>([
     ...VIEW_NAMESPACES.filter((ns) => !extra.includes(ns)),
     ...TOOL_NAMESPACES.filter((ns) => !extra.includes(ns)),
@@ -144,7 +152,10 @@ export function pickMessages(all: Messages, extra: readonly string[] = []): Mess
   }
   const errors = picked.errors as { details?: Record<string, string> } | undefined;
   if (errors?.details) {
-    const others = new Set(Object.entries(VIEW_DETAILS).flatMap(([ns, keys]) => (extra.includes(ns) ? [] : keys)));
+    const others = new Set([
+      ...Object.entries(VIEW_DETAILS).flatMap(([ns, keys]) => (extra.includes(ns) ? [] : keys)),
+      ...Object.entries(TOOL_DETAILS).flatMap(([slug, keys]) => (slug === tool ? [] : keys)),
+    ]);
     const details = Object.fromEntries(Object.entries(errors.details).filter(([key]) => !others.has(key)));
     picked.errors = { ...errors, details };
   }
@@ -153,12 +164,17 @@ export function pickMessages(all: Messages, extra: readonly string[] = []): Mess
 
 export async function ViewMessages({
   namespaces,
+  tool,
   children,
 }: {
   namespaces: readonly ViewNamespace[];
+  /** La herramienta de la página, para sus detalles de error propios. */
+  tool?: string;
   children: ReactNode;
 }) {
   if (!namespaces.length) return <>{children}</>;
   const messages = (await getMessages()) as Messages;
-  return <NextIntlClientProvider messages={pickMessages(messages, namespaces)}>{children}</NextIntlClientProvider>;
+  return (
+    <NextIntlClientProvider messages={pickMessages(messages, namespaces, tool)}>{children}</NextIntlClientProvider>
+  );
 }

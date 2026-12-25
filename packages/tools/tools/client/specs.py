@@ -239,6 +239,24 @@ class VariasPorHojaOptions(BaseModel):
     ancho_borde: float = opt(0.5, "Ancho del borde (pt)", "Border width (pt)", ge=0.1, le=10, advanced=True, show_if={"bordes": (True,)})
 
 
+class PosterOptions(BaseModel):
+    """poster-en-varias-hojas (D-461)."""
+
+    medida: Literal["hojas", "ancho", "real"] = opt("hojas", "Tamaño del póster", "Poster size", labels={
+        "hojas": ("Por hojas de ancho", "By sheets across"), "ancho": ("Por su ancho en centímetros", "By its width in centimetres"),
+        "real": ("Tamaño real (100 %)", "Actual size (100%)")})
+    hojas: int = opt(2, "Hojas de ancho", "Sheets across", ge=1, le=20, show_if={"medida": ("hojas",)})
+    ancho_cm: float = opt(60, "Ancho del póster (cm)", "Poster width (cm)", ge=5, le=1000, show_if={"medida": ("ancho",)})
+    hoja: PaperName = opt("A4", "Hoja", "Sheet", labels=PAPERS)
+    orientacion: Literal["auto", "vertical", "horizontal"] = opt("auto", "Orientación de las hojas", "Sheet orientation",
+                                                               labels={"auto": ("Automática", "Automatic"),
+                                                                       "vertical": ("Vertical", "Portrait"), "horizontal": ("Horizontal", "Landscape")})
+    solape: int = opt(10, "Solape para pegar las hojas (mm)", "Overlap to glue the sheets (mm)", ge=0, le=50, advanced=True)
+    margen: int = opt(10, "Borde sin imprimir (mm)", "Unprinted edge (mm)", ge=0, le=30, advanced=True)
+    marcas: bool = opt(True, "Marcas de corte y número de cada hoja en el borde", "Cut marks and sheet number on the edge", advanced=True)
+    paginas: str = opt("todas", "Páginas", "Pages", advanced=True)
+
+
 class FolletoOptions(BaseModel):
     papel: Literal["a4_a5", "a3_a4", "letter_media_carta"] = opt(
         "a4_a5", "Papel", "Paper", labels={"a4_a5": ("A4, folleto A5", "A4, A5 booklet"), "a3_a4": ("A3, folleto A4", "A3, A4 booklet"),
@@ -465,6 +483,33 @@ class RecortarImagenOptions(BaseModel):
     ancho: int = opt(0, "Ancho (px; 0, todo el que quepa)", "Width (px; 0 for all that fits)", ge=0, le=100000)
     alto: int = opt(0, "Alto (px; 0, todo el que quepa)", "Height (px; 0 for all that fits)", ge=0, le=100000,
                     show_if={"proporcion": ("libre",)})
+    formato: Literal["mismo", "jpg", "png", "webp"] = opt("mismo", "Formato de salida", "Output format", advanced=True,
+                                                          labels={"mismo": ("El mismo", "Same"), "jpg": ("JPG", "JPG"), "png": ("PNG", "PNG"), "webp": ("WEBP", "WEBP")})
+    calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", advanced=True)
+
+
+class ComprimirOfficeOptions(BaseModel):
+    """comprimir-office (D-464): las imágenes, a los puntos por pulgada de «Comprimir imágenes» de Office."""
+
+    nivel: Literal["impresion", "pantalla", "correo"] = opt("pantalla", "Para qué lo quieres", "What it is for", labels={
+        "impresion": ("Para imprimir (220 ppp)", "For printing (220 ppi)"), "pantalla": ("Para verlo en pantalla (150 ppp)", "For viewing on screen (150 ppi)"),
+        "correo": ("Para enviarlo por correo (96 ppp, el que menos pesa)", "For sending by email (96 ppi, the smallest)")})
+    fotos_png: bool = opt(True, "Pasar a JPG las fotos guardadas en PNG", "Turn photos saved as PNG into JPG", advanced=True)
+
+
+class DividirImagenOptions(BaseModel):
+    """dividir-imagen (D-462)."""
+
+    modo: Literal["partes", "medida"] = opt("partes", "Cómo dividirla", "How to split it", labels={
+        "partes": ("En partes iguales", "Into equal parts"), "medida": ("En trozos de una medida", "Into pieces of a set size")})
+    columnas: int = opt(3, "Columnas", "Columns", ge=1, le=50, show_if={"modo": ("partes",)})
+    filas: int = opt(3, "Filas", "Rows", ge=1, le=50, show_if={"modo": ("partes",)})
+    proporcion: Literal["libre", "1:1", "4:5", "3:4", "9:16"] = opt("libre", "Forma de cada parte", "Shape of each part", show_if={"modo": ("partes",)}, labels={
+        "libre": ("La que salga, sin recortar nada", "Whatever comes out, cropping nothing"), "1:1": ("Cuadrada (1:1)", "Square (1:1)"),
+        "4:5": ("4:5 (retrato en redes)", "4:5 (social portrait)"), "3:4": ("3:4 (cuadrícula de Instagram)", "3:4 (Instagram grid)"),
+        "9:16": ("9:16 (historias)", "9:16 (stories)")})
+    ancho: int = opt(256, "Ancho de cada trozo (px)", "Width of each piece (px)", ge=1, le=20000, show_if={"modo": ("medida",)})
+    alto: int = opt(256, "Alto de cada trozo (px)", "Height of each piece (px)", ge=1, le=20000, show_if={"modo": ("medida",)})
     formato: Literal["mismo", "jpg", "png", "webp"] = opt("mismo", "Formato de salida", "Output format", advanced=True,
                                                           labels={"mismo": ("El mismo", "Same"), "jpg": ("JPG", "JPG"), "png": ("PNG", "PNG"), "webp": ("WEBP", "WEBP")})
     calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, widget="range", advanced=True)
@@ -913,6 +958,10 @@ SPECS: list[ToolSpec] = [
     client("varias-paginas-por-hoja", "n-up-pdf", "Varias páginas por hoja", "Multiple pages per sheet", VariasPorHojaOptions, PDF, ("pdf", "zip"),
            "Pon 2, 4, 6 o más páginas en cada hoja para ahorrar papel al imprimir.",
            "Put 2, 4, 6 or more pages on each sheet to save paper when printing.", related=("folleto-pdf", "cambiar-tamano-pagina-pdf")),
+    client("poster-en-varias-hojas", "poster-on-multiple-pages", "Póster en varias hojas", "Poster on multiple pages", PosterOptions,
+           ("pdf", "jpg", "png"), ("pdf", "zip"), "Imprime una página o una foto en grande con una impresora normal: repartida en hojas para pegar.",
+           "Print a page or a photo large on a normal printer: split across sheets to glue together.",
+           related=("varias-paginas-por-hoja", "cambiar-tamano-pagina-pdf", "imprimir-pdf")),
     client("folleto-pdf", "booklet-pdf", "Crear folleto PDF", "Make a PDF booklet", FolletoOptions, PDF, ("pdf", "zip"),
            "Ordena las páginas para imprimir un folleto doblado, con cuadernillos y medianil.",
            "Arrange pages to print a folded booklet, with signatures and a gutter.", max_files=1, related=("varias-paginas-por-hoja",)),
@@ -1032,6 +1081,15 @@ SPECS: list[ToolSpec] = [
           ("jpg", "png", "webp", "gif", "zip"), "Recorta fotos y GIF animados marcando el trozo que quieres, libre o con una proporción fija, sin subirlos.",
           "Crop photos and animated GIFs by marking the part you want, freely or with a fixed aspect ratio, without uploading them.",
           related=("redimensionar-imagen", "comprimir-imagen", "quitar-fondo")),
+    client("comprimir-office", "compress-office", "Comprimir Word, PowerPoint y Excel", "Compress Word, PowerPoint and Excel", ComprimirOfficeOptions,
+           ("docx", "pptx", "xlsx", "odt", "odp", "ods"), ("docx", "pptx", "xlsx", "odt", "odp", "ods", "zip"),
+           "Reduce el tamaño de documentos y presentaciones aligerando sus fotos, sin tocar el texto ni el diseño y sin subirlos.",
+           "Make documents and presentations smaller by lightening their photos, leaving the text and design alone and without uploading them.",
+           category="office", related=("comprimir-pdf", "comprimir-imagen", "ppt-a-pdf")),
+    image("dividir-imagen", "split-image", "Dividir imagen", "Split image", DividirImagenOptions, ("jpg", "png", "webp", "gif"),
+          ("jpg", "png", "webp", "gif", "zip"), "Corta una foto en partes iguales para una cuadrícula o un carrusel, o en trozos de una medida, sin subirla.",
+          "Cut a photo into equal parts for a grid or a carousel, or into pieces of a set size, without uploading it.",
+          related=("recortar-imagen", "poster-en-varias-hojas", "redimensionar-imagen")),
     image("girar-imagen", "rotate-image", "Girar imagen", "Rotate image", GirarImagenOptions, ("jpg", "png", "webp", "gif"),
           ("jpg", "png", "webp", "gif", "zip"), "Gira y voltea fotos y GIF animados, una o muchas a la vez, sin subirlos.",
           "Rotate and flip photos and animated GIFs, one or many at once, without uploading them.",

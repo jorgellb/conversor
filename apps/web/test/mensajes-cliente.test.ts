@@ -12,6 +12,7 @@ import {
   SERVER_ONLY_NAMESPACES,
   SHARED_TOOL_KEYS,
   TOOL_NAMESPACES,
+  TOOL_DETAILS,
   VIEW_DETAILS,
   VIEW_NAMESPACES,
 } from "../src/components/ViewMessages";
@@ -166,7 +167,7 @@ describe("mensajes que se mandan al navegador", () => {
   it("las que la pintan la reciben: la herramienta entera, los conversores y la página del firmante", () => {
     const tool = readFileSync(join(SRC, "app/[locale]/[slug]/page.tsx"), "utf8");
     expect(tool).toMatch(
-      /<ViewMessages namespaces=\{\[\.\.\.TOOL_NAMESPACES, \.\.\.\(VIEW_OF\[tool\.slug_es\] \?\? \[\]\)\]\}>/,
+      /<ViewMessages namespaces=\{\[\.\.\.TOOL_NAMESPACES, \.\.\.\(VIEW_OF\[tool\.slug_es\] \?\? \[\]\)\]\} tool=\{tool\.slug_es\}>/,
     );
     // La valoración del final (Feedback) también lee «tool»: dentro del mismo proveedor.
     expect(tool.indexOf("<Feedback")).toBeGreaterThan(tool.indexOf("<ViewMessages namespaces={[...TOOL_NAMESPACES"));
@@ -211,7 +212,7 @@ describe("mensajes que se mandan al navegador", () => {
     const all = JSON.parse(readFileSync(resolve(import.meta.dirname, "../messages/es.json"), "utf8"));
     const details = (extra: string[]) =>
       (pickMessages(all, extra).errors as { details: Record<string, string> }).details;
-    const own = Object.values(VIEW_DETAILS).flat();
+    const own = [...Object.values(VIEW_DETAILS), ...Object.values(TOOL_DETAILS)].flat();
     const template = details([...TOOL_NAMESPACES]);
     expect(Object.keys(all.errors.details).filter((k) => !(k in template))).toEqual(
       Object.keys(all.errors.details).filter((k) => own.includes(k)),
@@ -221,6 +222,7 @@ describe("mensajes que se mandan al navegador", () => {
       cropImage: ["recortarimagen.ts", "recortar-imagen"],
       zonesImage: ["censurarimagen.ts", "censurar-imagen"],
       turnImage: ["girarimagen.ts", "girar-imagen"],
+      splitImage: ["dividirimagen.ts", "dividir-imagen"],
       markImage: ["marcaimagen.ts", "marca-de-agua-imagen"],
       visor3d: ["gcode3d.ts", "visor-gcode"],
     };
@@ -235,6 +237,21 @@ describe("mensajes que se mandan al navegador", () => {
         expect(users, key).toEqual([from[ns][0]]);
       }
       expect(page).toMatch(new RegExp(`"${from[ns][1]}": \\["${ns}"\\]`));
+    }
+    // Y los de una herramienta sin vista propia, igual: solo los lanza su archivo y solo van a su página.
+    const files: Record<string, string> = {
+      "poster-en-varias-hojas": "poster.ts",
+      "comprimir-office": "comprimiroffice.ts",
+    };
+    expect(Object.keys(files).sort()).toEqual(Object.keys(TOOL_DETAILS).sort());
+    expect(page).toContain("tool={tool.slug_es}>");
+    for (const [slug, keys] of Object.entries(TOOL_DETAILS)) {
+      const got = (pickMessages(all, TOOL_NAMESPACES, slug).errors as { details: Record<string, string> }).details;
+      for (const key of keys) {
+        expect(got[key], key).toBe(all.errors.details[key]);
+        const users = sources.filter(([, src]) => new RegExp(`["\`]${key}\\b`).test(src)).map(([p]) => p);
+        expect(users, key).toEqual([files[slug]]);
+      }
     }
   });
 });

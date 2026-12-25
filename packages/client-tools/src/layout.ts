@@ -24,13 +24,13 @@ import { flattenFields, stampAppearance } from "./fields";
 import { parsePageRanges } from "./ranges";
 import type { PdfRenderer } from "./render";
 
-type Rotation = 0 | 90 | 180 | 270;
+export type Rotation = 0 | 90 | 180 | 270;
 
-function rotationOf(page: PDFPage): Rotation {
+export function rotationOf(page: PDFPage): Rotation {
   return ((((Math.round(page.getRotation().angle / 90) * 90) % 360) + 360) % 360) as Rotation;
 }
 
-function paper(name: string, custom?: { ancho: number; alto: number; unidad: "mm" | "in" }): [number, number] {
+export function paper(name: string, custom?: { ancho: number; alto: number; unidad: "mm" | "in" }): [number, number] {
   if (name === "personalizado" && custom) {
     const f = custom.unidad === "in" ? 72 : MM_TO_PT;
     return [custom.ancho * f, custom.alto * f];
@@ -40,12 +40,12 @@ function paper(name: string, custom?: { ancho: number; alto: number; unidad: "mm
   return [mm[0] * MM_TO_PT, mm[1] * MM_TO_PT];
 }
 
-function orient([w, h]: [number, number], landscape: boolean): [number, number] {
+export function orient([w, h]: [number, number], landscape: boolean): [number, number] {
   return landscape === w > h ? [w, h] : [h, w];
 }
 
 /** Tamaño de la página tal como se ve (CropBox con /Rotate). */
-function shown(page: PDFPage): { width: number; height: number } {
+export function shown(page: PDFPage): { width: number; height: number } {
   const box = page.getCropBox();
   const r = rotationOf(page);
   return r === 90 || r === 270 ? { width: box.height, height: box.width } : { width: box.width, height: box.height };
@@ -55,7 +55,7 @@ function shown(page: PDFPage): { width: number; height: number } {
  * Dibuja una página incrustada derecha (con su /Rotate aplicado) dentro del rectángulo (x, y, w, h) de la hoja,
  * escalada para encajar y centrada. Devuelve el rectángulo que ocupa.
  */
-function drawUpright(
+export function drawUpright(
   sheet: PDFPage,
   embedded: PDFEmbeddedPage,
   rotation: Rotation,

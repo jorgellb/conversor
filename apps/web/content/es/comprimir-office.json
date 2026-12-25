@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Comprimir Word, PowerPoint y Excel reduce lo que pesan tus documentos y presentaciones para que quepan en un correo o en un formulario. Admite DOCX, PPTX y XLSX, y también ODT, ODP y ODS de LibreOffice. Todo se hace en tu navegador: el documento no se sube a ningún servidor.",
+    "Lo que más pesa en un documento suelen ser las fotos: una de móvil lleva doce millones de píxeles aunque en la diapositiva ocupe un cuarto. La herramienta mira a qué tamaño se ve cada una, le quita los píxeles que sobran y la vuelve a comprimir. El texto, las tablas, las fórmulas, las animaciones y el diseño se quedan como estaban, y el archivo se sigue pudiendo editar.",
+    "Los tres niveles son los mismos que ofrece Office en Comprimir imágenes: 220 puntos por pulgada para imprimir, 150 para verlo en pantalla y 96 para enviarlo por correo. Las presentaciones con muchas fotos suelen bajar a la mitad o menos; un documento que solo lleva texto apenas cambia."
+  ],
+  "steps": [
+    "Sube uno o varios documentos de Word, PowerPoint, Excel o LibreOffice.",
+    "Elige para qué lo quieres: imprimir, verlo en pantalla o enviarlo por correo.",
+    "Pulsa Empezar y descarga el documento aligerado. El tuyo no cambia."
+  ],
+  "faq": [
+    {
+      "q": "¿Se nota en las fotos?",
+      "a": "A tamaño normal, no. Si amplías mucho una foto dentro del documento, se verá con menos detalle, porque ya no lleva los píxeles que no se usaban. Guarda el original si vas a necesitar las fotos a gran tamaño."
+    },
+    {
+      "q": "¿Por qué mi documento apenas ha bajado?",
+      "a": "Porque no lleva fotos grandes o ya estaban reducidas. Si lo que pesa son vídeos, sonidos o letras incrustadas, se quedan como están: la herramienta te dice cuánto ocupan los vídeos."
+    },
+    {
+      "q": "¿Sirve para archivos .doc, .ppt o .xls?",
+      "a": "No, son de un formato antiguo. Ábrelos en Office o LibreOffice, guárdalos como .docx, .pptx o .xlsx y vuelve a intentarlo. Con eso solo ya suelen pesar menos."
+    },
+    {
+      "q": "¿Y si el documento está firmado o tiene contraseña?",
+      "a": "Una firma digital deja de ser válida al cambiar el archivo: te avisamos, y conviene guardar también el original. Si tiene contraseña para abrirlo, quítasela antes."
+    }
+  ]
+}

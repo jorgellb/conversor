@@ -1,10 +1,12 @@
 // Vista previa en vivo de las opciones (D-318): la página como saldrá, junto a las opciones, rehecha al cambiarlas y sin
 // enviar nada.
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 import { PDFDocument, rgb } from "@cantoo/pdf-lib";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { downloadFrom } from "./descargar";
 import { expectStill, settled, watchSpots } from "./quieto";
 import { PNG } from "./resultado-simulado";
 
@@ -71,7 +73,7 @@ test("«Empezar» tampoco se mueve con un PDF con contraseña o que pesa demasia
     {
       name: "grande.pdf",
       buffer: await blank(1, 11 * 1024 * 1024),
-      text: "Sin vista previa: el PDF pesa más de 10 MB.",
+      text: "Sin vista previa: el archivo pesa más de 10 MB.",
     },
   ];
   await watchSpots(page, "button:enabled");
@@ -167,12 +169,42 @@ test("marca de agua: sin la imagen que piden las opciones lo dice, y con ella vu
   await expect(preview).toContainText("Así quedará con estas opciones.");
 });
 
+test("póster en varias hojas: cuántas salen se ve al elegirlas, con un PDF y con una foto (D-461)", async ({
+  page,
+}) => {
+  const sent = watchUploads(page);
+  await page.goto("/es/poster-en-varias-hojas");
+  const input = page.locator('input[type="file"]');
+  await input.setInputFiles({ name: "cartel.pdf", mimeType: "application/pdf", buffer: await blank(1) });
+  const preview = page.locator("[data-live-preview]");
+  await ready(preview);
+  await expect(preview).toContainText("1 de 4");
+  await page.getByLabel("Hojas de ancho").fill("3");
+  await expect(preview).toContainText("1 de 9", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Empezar", exact: true }).click();
+  const link = page.getByRole("link", { name: /^Descargar/ });
+  await expect(page.getByText("El póster mide 55 × 68,8 cm: 3 hojas de ancho por 3 de alto.")).toBeVisible();
+  const file = await downloadFrom(page, link);
+  expect(file.suggestedFilename()).toBe("cartel-poster.pdf");
+  expect((await PDFDocument.load(readFileSync(await file.path()))).getPageCount()).toBe(9);
+
+  await page.goto("/es/poster-en-varias-hojas");
+  await input.setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
+  await ready(preview);
+  await page.getByLabel("Tamaño del póster").selectOption("ancho");
+  await page.getByLabel("Ancho del póster (cm)").fill("1000");
+  await expect(preview).toHaveAttribute("data-live-preview", "failed", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Empezar", exact: true }).click();
+  await expect(page.getByText(/^Saldrían [\d.]+ hojas y el máximo es 300\./)).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
 test("con un PDF de más de 10 MB no se rehace en cada cambio: lo dice", async ({ page }) => {
   await page.goto("/es/cambiar-tamano-pagina-pdf");
   await page
     .locator('input[type="file"]')
     .setInputFiles({ name: "grande.pdf", mimeType: "application/pdf", buffer: await blank(1, 11 * 1024 * 1024) });
-  await expect(page.getByText("Sin vista previa: el PDF pesa más de 10 MB.")).toBeVisible();
+  await expect(page.getByText("Sin vista previa: el archivo pesa más de 10 MB.")).toBeVisible();
   await expect(page.locator("[data-live-preview]")).toHaveCount(0);
 });
 

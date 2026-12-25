@@ -157,6 +157,18 @@ describe("buscador de la cabecera (D-312)", () => {
     ["curriculum", "solicitud-de-empleo-pdf"],
     ["hacer gif", "video-a-gif"],
     ["juntar pdfs", "unir-pdf"],
+    ["imprimir poster en varias hojas", "poster-en-varias-hojas"],
+    ["dividir imagen en varias hojas", "poster-en-varias-hojas"],
+    ["cartel grande", "poster-en-varias-hojas"],
+    ["dividir imagen", "dividir-imagen"],
+    ["comprimir word", "comprimir-office"],
+    ["comprimir powerpoint", "comprimir-office"],
+    ["reducir tamaño pptx", "comprimir-office"],
+    ["comprimir excel", "comprimir-office"],
+    ["dividir imagen en partes", "dividir-imagen"],
+    ["cortar foto en trozos", "dividir-imagen"],
+    ["cuadrícula instagram", "dividir-imagen"],
+    ["patrón de costura", "poster-en-varias-hojas"],
   ])("«%s» encuentra primero %s", (query, id) =>
     expect(find(query)).toMatchObject({ corrected: null, tools: [{ id }, ...find(query).tools.slice(1)] }),
   );
@@ -171,6 +183,11 @@ describe("buscador de la cabecera (D-312)", () => {
     ["watermark photo", "marca-de-agua-imagen"],
     ["brighten photo", "ajustar-imagen"],
     ["gif to video", "gif-a-mp4"],
+    ["large print poster", "poster-en-varias-hojas"],
+    ["split image into pieces", "dividir-imagen"],
+    ["instagram grid", "dividir-imagen"],
+    ["compress powerpoint", "comprimir-office"],
+    ["reduce word file size", "comprimir-office"],
   ])("en inglés, «%s» encuentra primero %s", (query, id) => expect(find(query, en).tools[0]?.id).toBe(id));
   it("no promete lo que no hay, y el nombre sigue mandando", () => {
     for (const query of ["grabar pantalla", "dividir excel", "tarjeta de visita"])

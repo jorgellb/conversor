@@ -2359,6 +2359,241 @@
       }
     },
     {
+      "slug_es": "poster-en-varias-hojas",
+      "slug_en": "poster-on-multiple-pages",
+      "name_es": "Póster en varias hojas",
+      "name_en": "Poster on multiple pages",
+      "summary_es": "Imprime una página o una foto en grande con una impresora normal: repartida en hojas para pegar.",
+      "summary_en": "Print a page or a photo large on a normal printer: split across sheets to glue together.",
+      "category": "pdf",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "pdf",
+        "jpg",
+        "png"
+      ],
+      "outputs": [
+        "pdf",
+        "zip"
+      ],
+      "phase": "F1",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "varias-paginas-por-hoja",
+        "cambiar-tamano-pagina-pdf",
+        "imprimir-pdf"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "poster-en-varias-hojas (D-461).",
+        "properties": {
+          "medida": {
+            "default": "hojas",
+            "enum": [
+              "hojas",
+              "ancho",
+              "real"
+            ],
+            "title": "Tamaño del póster",
+            "type": "string",
+            "x-labels": {
+              "ancho": {
+                "en": "By its width in centimetres",
+                "es": "Por su ancho en centímetros"
+              },
+              "hojas": {
+                "en": "By sheets across",
+                "es": "Por hojas de ancho"
+              },
+              "real": {
+                "en": "Actual size (100%)",
+                "es": "Tamaño real (100 %)"
+              }
+            },
+            "x-title": {
+              "en": "Poster size",
+              "es": "Tamaño del póster"
+            }
+          },
+          "hojas": {
+            "default": 2,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Hojas de ancho",
+            "type": "integer",
+            "x-show-if": {
+              "medida": [
+                "hojas"
+              ]
+            },
+            "x-title": {
+              "en": "Sheets across",
+              "es": "Hojas de ancho"
+            }
+          },
+          "ancho_cm": {
+            "default": 60,
+            "maximum": 1000,
+            "minimum": 5,
+            "title": "Ancho del póster (cm)",
+            "type": "number",
+            "x-show-if": {
+              "medida": [
+                "ancho"
+              ]
+            },
+            "x-title": {
+              "en": "Poster width (cm)",
+              "es": "Ancho del póster (cm)"
+            }
+          },
+          "hoja": {
+            "default": "A4",
+            "enum": [
+              "A0",
+              "A1",
+              "A2",
+              "A3",
+              "A4",
+              "A5",
+              "A6",
+              "Letter",
+              "Legal"
+            ],
+            "title": "Hoja",
+            "type": "string",
+            "x-labels": {
+              "A0": {
+                "en": "A0",
+                "es": "A0"
+              },
+              "A1": {
+                "en": "A1",
+                "es": "A1"
+              },
+              "A2": {
+                "en": "A2",
+                "es": "A2"
+              },
+              "A3": {
+                "en": "A3",
+                "es": "A3"
+              },
+              "A4": {
+                "en": "A4",
+                "es": "A4"
+              },
+              "A5": {
+                "en": "A5",
+                "es": "A5"
+              },
+              "A6": {
+                "en": "A6",
+                "es": "A6"
+              },
+              "Legal": {
+                "en": "Legal",
+                "es": "Legal"
+              },
+              "Letter": {
+                "en": "Letter",
+                "es": "Letter"
+              }
+            },
+            "x-title": {
+              "en": "Sheet",
+              "es": "Hoja"
+            }
+          },
+          "orientacion": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "vertical",
+              "horizontal"
+            ],
+            "title": "Orientación de las hojas",
+            "type": "string",
+            "x-labels": {
+              "auto": {
+                "en": "Automatic",
+                "es": "Automática"
+              },
+              "horizontal": {
+                "en": "Landscape",
+                "es": "Horizontal"
+              },
+              "vertical": {
+                "en": "Portrait",
+                "es": "Vertical"
+              }
+            },
+            "x-title": {
+              "en": "Sheet orientation",
+              "es": "Orientación de las hojas"
+            }
+          },
+          "solape": {
+            "default": 10,
+            "maximum": 50,
+            "minimum": 0,
+            "title": "Solape para pegar las hojas (mm)",
+            "type": "integer",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Overlap to glue the sheets (mm)",
+              "es": "Solape para pegar las hojas (mm)"
+            }
+          },
+          "margen": {
+            "default": 10,
+            "maximum": 30,
+            "minimum": 0,
+            "title": "Borde sin imprimir (mm)",
+            "type": "integer",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Unprinted edge (mm)",
+              "es": "Borde sin imprimir (mm)"
+            }
+          },
+          "marcas": {
+            "default": true,
+            "title": "Marcas de corte y número de cada hoja en el borde",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Cut marks and sheet number on the edge",
+              "es": "Marcas de corte y número de cada hoja en el borde"
+            }
+          },
+          "paginas": {
+            "default": "todas",
+            "title": "Páginas",
+            "type": "string",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Pages",
+              "es": "Páginas"
+            }
+          }
+        },
+        "title": "PosterOptions",
+        "type": "object"
+      }
+    },
+    {
       "slug_es": "folleto-pdf",
       "slug_en": "booklet-pdf",
       "name_es": "Crear folleto PDF",
@@ -7921,6 +8156,323 @@
           }
         },
         "title": "RecortarImagenOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "comprimir-office",
+      "slug_en": "compress-office",
+      "name_es": "Comprimir Word, PowerPoint y Excel",
+      "name_en": "Compress Word, PowerPoint and Excel",
+      "summary_es": "Reduce el tamaño de documentos y presentaciones aligerando sus fotos, sin tocar el texto ni el diseño y sin subirlos.",
+      "summary_en": "Make documents and presentations smaller by lightening their photos, leaving the text and design alone and without uploading them.",
+      "category": "office",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "docx",
+        "pptx",
+        "xlsx",
+        "odt",
+        "odp",
+        "ods"
+      ],
+      "outputs": [
+        "docx",
+        "pptx",
+        "xlsx",
+        "odt",
+        "odp",
+        "ods",
+        "zip"
+      ],
+      "phase": "F1",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "comprimir-pdf",
+        "comprimir-imagen",
+        "ppt-a-pdf"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "comprimir-office (D-464): las imágenes, a los puntos por pulgada de «Comprimir imágenes» de Office.",
+        "properties": {
+          "nivel": {
+            "default": "pantalla",
+            "enum": [
+              "impresion",
+              "pantalla",
+              "correo"
+            ],
+            "title": "Para qué lo quieres",
+            "type": "string",
+            "x-labels": {
+              "correo": {
+                "en": "For sending by email (96 ppi, the smallest)",
+                "es": "Para enviarlo por correo (96 ppp, el que menos pesa)"
+              },
+              "impresion": {
+                "en": "For printing (220 ppi)",
+                "es": "Para imprimir (220 ppp)"
+              },
+              "pantalla": {
+                "en": "For viewing on screen (150 ppi)",
+                "es": "Para verlo en pantalla (150 ppp)"
+              }
+            },
+            "x-title": {
+              "en": "What it is for",
+              "es": "Para qué lo quieres"
+            }
+          },
+          "fotos_png": {
+            "default": true,
+            "title": "Pasar a JPG las fotos guardadas en PNG",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Turn photos saved as PNG into JPG",
+              "es": "Pasar a JPG las fotos guardadas en PNG"
+            }
+          }
+        },
+        "title": "ComprimirOfficeOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "dividir-imagen",
+      "slug_en": "split-image",
+      "name_es": "Dividir imagen",
+      "name_en": "Split image",
+      "summary_es": "Corta una foto en partes iguales para una cuadrícula o un carrusel, o en trozos de una medida, sin subirla.",
+      "summary_en": "Cut a photo into equal parts for a grid or a carousel, or into pieces of a set size, without uploading it.",
+      "category": "image",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif"
+      ],
+      "outputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif",
+        "zip"
+      ],
+      "phase": "F5",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "recortar-imagen",
+        "poster-en-varias-hojas",
+        "redimensionar-imagen"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "dividir-imagen (D-462).",
+        "properties": {
+          "modo": {
+            "default": "partes",
+            "enum": [
+              "partes",
+              "medida"
+            ],
+            "title": "Cómo dividirla",
+            "type": "string",
+            "x-labels": {
+              "medida": {
+                "en": "Into pieces of a set size",
+                "es": "En trozos de una medida"
+              },
+              "partes": {
+                "en": "Into equal parts",
+                "es": "En partes iguales"
+              }
+            },
+            "x-title": {
+              "en": "How to split it",
+              "es": "Cómo dividirla"
+            }
+          },
+          "columnas": {
+            "default": 3,
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Columnas",
+            "type": "integer",
+            "x-show-if": {
+              "modo": [
+                "partes"
+              ]
+            },
+            "x-title": {
+              "en": "Columns",
+              "es": "Columnas"
+            }
+          },
+          "filas": {
+            "default": 3,
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Filas",
+            "type": "integer",
+            "x-show-if": {
+              "modo": [
+                "partes"
+              ]
+            },
+            "x-title": {
+              "en": "Rows",
+              "es": "Filas"
+            }
+          },
+          "proporcion": {
+            "default": "libre",
+            "enum": [
+              "libre",
+              "1:1",
+              "4:5",
+              "3:4",
+              "9:16"
+            ],
+            "title": "Forma de cada parte",
+            "type": "string",
+            "x-labels": {
+              "1:1": {
+                "en": "Square (1:1)",
+                "es": "Cuadrada (1:1)"
+              },
+              "3:4": {
+                "en": "3:4 (Instagram grid)",
+                "es": "3:4 (cuadrícula de Instagram)"
+              },
+              "4:5": {
+                "en": "4:5 (social portrait)",
+                "es": "4:5 (retrato en redes)"
+              },
+              "9:16": {
+                "en": "9:16 (stories)",
+                "es": "9:16 (historias)"
+              },
+              "libre": {
+                "en": "Whatever comes out, cropping nothing",
+                "es": "La que salga, sin recortar nada"
+              }
+            },
+            "x-show-if": {
+              "modo": [
+                "partes"
+              ]
+            },
+            "x-title": {
+              "en": "Shape of each part",
+              "es": "Forma de cada parte"
+            }
+          },
+          "ancho": {
+            "default": 256,
+            "maximum": 20000,
+            "minimum": 1,
+            "title": "Ancho de cada trozo (px)",
+            "type": "integer",
+            "x-show-if": {
+              "modo": [
+                "medida"
+              ]
+            },
+            "x-title": {
+              "en": "Width of each piece (px)",
+              "es": "Ancho de cada trozo (px)"
+            }
+          },
+          "alto": {
+            "default": 256,
+            "maximum": 20000,
+            "minimum": 1,
+            "title": "Alto de cada trozo (px)",
+            "type": "integer",
+            "x-show-if": {
+              "modo": [
+                "medida"
+              ]
+            },
+            "x-title": {
+              "en": "Height of each piece (px)",
+              "es": "Alto de cada trozo (px)"
+            }
+          },
+          "formato": {
+            "default": "mismo",
+            "enum": [
+              "mismo",
+              "jpg",
+              "png",
+              "webp"
+            ],
+            "title": "Formato de salida",
+            "type": "string",
+            "x-advanced": true,
+            "x-labels": {
+              "jpg": {
+                "en": "JPG",
+                "es": "JPG"
+              },
+              "mismo": {
+                "en": "Same",
+                "es": "El mismo"
+              },
+              "png": {
+                "en": "PNG",
+                "es": "PNG"
+              },
+              "webp": {
+                "en": "WEBP",
+                "es": "WEBP"
+              }
+            },
+            "x-title": {
+              "en": "Output format",
+              "es": "Formato de salida"
+            }
+          },
+          "calidad": {
+            "default": 92,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Calidad (%)",
+            "type": "integer",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Quality (%)",
+              "es": "Calidad (%)"
+            },
+            "x-widget": "range"
+          }
+        },
+        "title": "DividirImagenOptions",
         "type": "object"
       }
     },

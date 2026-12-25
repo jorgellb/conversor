@@ -76,6 +76,7 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
         "recortar-pdf",
         "cambiar-tamano-pagina-pdf",
         "varias-paginas-por-hoja",
+        "poster-en-varias-hojas",
         "folleto-pdf",
         "cortar-paginas-por-la-mitad",
         "montar-pdf",
@@ -170,6 +171,12 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
       ],
     },
     {
+      id: "reducir",
+      es: "Reducir su tamaño",
+      en: "Make them smaller",
+      tools: ["comprimir-office"],
+    },
+    {
       id: "entre-formatos",
       es: "Entre formatos de oficina",
       en: "Between office formats",
@@ -236,6 +243,7 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
         "comprimir-imagen",
         "redimensionar-imagen",
         "recortar-imagen",
+        "dividir-imagen",
         "girar-imagen",
         "ajustar-imagen",
         "marca-de-agua-imagen",

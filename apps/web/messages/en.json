@@ -189,7 +189,7 @@
     "livePreviewPage": "{page} of {count}",
     "livePreviewPrev": "Previous page",
     "livePreviewNext": "Next page",
-    "livePreviewTooBig": "No preview: the PDF is larger than {mb} MB.",
+    "livePreviewTooBig": "No preview: the file is larger than {mb} MB.",
     "livePreviewCompare": "Slide across the image to compare the original (left) with the result (right).",
     "livePreviewSplit": "Compare: original on the left, result on the right",
     "livePreviewImageAlt": "Result with these options",
@@ -532,7 +532,14 @@
       "turn_none": "Choose how to rotate or flip the photo.",
       "mark_text": "Write the text of the mark.",
       "mark_logo": "Choose the file with your logo.",
-      "adjust_none": "Change a setting to start."
+      "adjust_none": "Change a setting to start.",
+      "poster_sheets": "It would take {need} sheets and the maximum is {max}. Choose a smaller poster or larger sheets.",
+      "poster_room": "With that edge and overlap there is no room left on the sheet: reduce them.",
+      "split_one": "With these options the image comes out whole, in a single part: set more columns or rows, or smaller pieces.",
+      "split_many": "It would make {need} parts and the maximum is {max}. Choose fewer parts or larger pieces.",
+      "office_locked": "“{pages}” has a password: remove it in Office or LibreOffice and try again.",
+      "office_old": "“{pages}” is in an old Office format: save it as .docx, .pptx or .xlsx and try again.",
+      "office_big": "“{pages}” takes up more than 1 GB once open and does not fit in the browser's memory."
     }
   },
   "pricing": {
@@ -1172,6 +1179,11 @@
     "upsideDown": "Flip vertically",
     "label": "The photo as it will come out",
     "noPreview": "Your browser cannot show this photo. You can still rotate it."
+  },
+  "splitImage": {
+    "label": "The photo with the cuts marked",
+    "count": "{count, plural, one {# part} other {# parts}} of {width} × {height} px",
+    "noPreview": "Your browser cannot show this photo. You can split it all the same."
   },
   "markImage": {
     "logo": "Your logo",

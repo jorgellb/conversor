@@ -3673,6 +3673,37 @@ progress:indeterminate::-moz-progress-bar {
   max-height: min(50vh, 24rem);
 }
 
+/* dividir-imagen (D-462): los cortes, en claro sobre oscuro para que se vean en cualquier foto. */
+.split-image {
+  position: relative;
+}
+
+.split-image > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.split-image path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.split-image .split-image-out {
+  fill: rgb(0 0 0 / 0.5);
+}
+
+.split-image-dark {
+  stroke: rgb(0 0 0 / 0.65);
+  stroke-width: 3px;
+}
+
+.split-image-light {
+  stroke: #fff;
+  stroke-width: 1px;
+}
+
 /* censurar-imagen (D-449): cada zona, con un borde que se ve sobre lo claro y lo oscuro. El ratón lo atiende la foto. */
 .zone-image-area {
   position: absolute;

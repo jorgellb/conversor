@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Dividir imagen corta una foto en varias partes: una cuadrícula de 3 × 3 para el perfil de Instagram, una panorámica en tiras para un carrusel, las piezas de un puzle o los dibujos sueltos de una hoja de sprites. Admite JPG, PNG, WEBP y GIF animado, y todo se hace en tu navegador, sin subir la foto a ningún servidor.",
+    "Puedes decir en cuántas columnas y filas la quieres o qué medida exacta tiene cada trozo en píxeles. Los cortes se ven dibujados sobre la foto antes de empezar. Si las partes han de ser cuadradas o de 3:4, se aprovecha toda la foto que se pueda y lo que sobra se recorta por igual a los dos lados.",
+    "Las partes no pierden resolución y, puestas juntas, dan la foto de partida. Con hasta doce partes puedes bajarlas una a una, que en el móvil es lo más cómodo; siempre tienes también un ZIP con todas."
+  ],
+  "steps": [
+    "Sube una o varias imágenes.",
+    "Elige las columnas y las filas, o la medida de cada trozo, y mira los cortes sobre la foto.",
+    "Pulsa Empezar y descarga las partes sueltas o en un ZIP."
+  ],
+  "faq": [
+    {
+      "q": "¿En qué orden las publico en Instagram?",
+      "a": "Al revés: la última primero. Instagram pone lo más nuevo arriba a la izquierda, así que hay que empezar por la parte de abajo a la derecha. En un carrusel es al contrario: van en su orden, de izquierda a derecha."
+    },
+    {
+      "q": "¿Cómo se llaman los archivos?",
+      "a": "Con el nombre de la foto, la fila y la columna: foto-2-3.jpg es la segunda fila, tercera columna. Si la divides en una sola tira, llevan un número: foto-1.jpg, foto-2.jpg."
+    },
+    {
+      "q": "¿Se pierde calidad?",
+      "a": "En PNG, ninguna. En JPG y WEBP cada parte se vuelve a guardar con una calidad del 92 %, que no se nota a simple vista; puedes subirla en las opciones adicionales."
+    },
+    {
+      "q": "¿Y si quiero imprimirla en grande?",
+      "a": "Usa Póster en varias hojas: agranda la foto, la reparte en hojas A4 y deja una franja repetida para pegarlas."
+    }
+  ]
+}

@@ -92,6 +92,7 @@ const VIEW_OF: Record<string, readonly ViewNamespace[]> = {
   "recortar-imagen": ["cropImage"],
   "censurar-imagen": ["zonesImage"],
   "girar-imagen": ["turnImage"],
+  "dividir-imagen": ["splitImage"],
   "marca-de-agua-imagen": ["markImage"],
   "recortar-pdf": ["crop"],
   "marcadores-pdf": ["bookmarks"],
@@ -301,7 +302,7 @@ export default async function SlugPage({ params, searchParams }: Params) {
         </div>
       </header>
       {/* La plantilla, la vista y la valoración del final leen sus textos en el navegador; las demás páginas no. */}
-      <ViewMessages namespaces={[...TOOL_NAMESPACES, ...(VIEW_OF[tool.slug_es] ?? [])]}>
+      <ViewMessages namespaces={[...TOOL_NAMESPACES, ...(VIEW_OF[tool.slug_es] ?? [])]} tool={tool.slug_es}>
         <FileSourcesProvider available={fileSources()}>
           <div className="mt-6">
             {tool.slug_es === "montar-pdf" && !disabledByEnv(tool.slug_es) ? (

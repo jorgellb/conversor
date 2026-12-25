@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Compress Word, PowerPoint and Excel reduces the weight of your documents and presentations so that they fit in an email or a form. It accepts DOCX, PPTX and XLSX, and also ODT, ODP and ODS from LibreOffice. Everything happens in your browser: the document is not uploaded to any server.",
+    "What weighs most in a document is usually the photos: one from a phone has twelve million pixels even if it takes up a quarter of the slide. The tool looks at the size at which each one is shown, removes the pixels that are not needed and compresses it again. The text, the tables, the formulas, the animations and the design stay as they were, and the file can still be edited.",
+    "The three levels are the same ones Office offers in Compress Pictures: 220 pixels per inch for printing, 150 for viewing on screen and 96 for sending by email. Presentations with many photos usually come down to half or less; a document that is only text barely changes."
+  ],
+  "steps": [
+    "Upload one or more Word, PowerPoint, Excel or LibreOffice documents.",
+    "Choose what it is for: printing, viewing on screen or sending by email.",
+    "Press Start and download the lighter document. Yours does not change."
+  ],
+  "faq": [
+    {
+      "q": "Can you tell in the photos?",
+      "a": "At normal size, no. If you zoom in a lot on a photo inside the document, it will show less detail, because it no longer has the pixels that were not being used. Keep the original if you are going to need the photos at a large size."
+    },
+    {
+      "q": "Why has my document barely shrunk?",
+      "a": "Because it has no large photos or they had already been reduced. If the weight comes from videos, sounds or embedded fonts, they are left as they are: the tool tells you how much the videos take up."
+    },
+    {
+      "q": "Does it work with .doc, .ppt or .xls files?",
+      "a": "No, they are in an old format. Open them in Office or LibreOffice, save them as .docx, .pptx or .xlsx and try again. That alone usually makes them smaller."
+    },
+    {
+      "q": "What if the document is signed or has a password?",
+      "a": "A digital signature stops being valid when the file changes: we tell you, and it is best to keep the original too. If it needs a password to open, remove it first."
+    }
+  ]
+}

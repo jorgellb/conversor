@@ -25,6 +25,10 @@ const SAID: Record<string, [es: string, en: string]> = {
     "a4|a3|carta|formato de hoja|escalar|imprimir en a3",
     "a4|letter size|paper size|scale|print on a3",
   ],
+  "poster-en-varias-hojas": [
+    "imprimir poster|cartel|imprimir en grande|foto en varias hojas|dividir imagen en varias hojas|ampliar en varios folios|mural|imprimir plano en a4|patron de costura|mosaico de hojas",
+    "print poster|large print|photo across several sheets|tile printing|split across pages|banner|sewing pattern|print plan on a4",
+  ],
   "varias-paginas-por-hoja": [
     "dos paginas por hoja|2 paginas|4 diapositivas por hoja|ahorrar papel",
     "two pages per sheet|2 up|handouts|save paper",
@@ -66,6 +70,10 @@ const SAID: Record<string, [es: string, en: string]> = {
     "copy text|copy table|select text|extract text",
   ],
   // PDF: peso, seguridad y estado
+  "comprimir-office": [
+    "comprimir word|comprimir docx|comprimir powerpoint|comprimir pptx|comprimir excel|comprimir xlsx|comprimir presentacion|comprimir diapositivas|comprimir documento|reducir tamaño powerpoint|reducir tamaño word|bajar peso powerpoint|bajar peso word|presentacion pesa mucho|reducir imagenes de word|comprimir odt|comprimir odp",
+    "compress word|compress docx|compress powerpoint|compress pptx|compress excel|compress presentation|compress slides|compress document|reduce powerpoint size|reduce word size|reduce word file size|reduce file size powerpoint|presentation too big",
+  ],
   "comprimir-pdf": [
     "bajar peso|reducir tamaño|mas pequeño|pesa mucho|menos megas|aligerar|optimizar|achicar",
     "smaller|reduce size|too big|fewer megabytes|lighter|shrink",
@@ -185,6 +193,10 @@ const SAID: Record<string, [es: string, en: string]> = {
   "recortar-imagen": [
     "recortar foto|foto carnet|foto de pasaporte|foto dni|cortar imagen|cuadrada|quitar bordes|encuadrar|historia de instagram",
     "crop photo|passport photo|id photo|cut picture|square|trim edges|instagram story",
+  ],
+  "dividir-imagen": [
+    "dividir foto|partir imagen|cortar imagen en partes|cortar foto en trozos|cuadricula de instagram|carrusel|puzle|mosaico de instagram|separar sprites|hoja de sprites|trocear|rejilla",
+    "split photo|cut image into pieces|instagram grid|grid maker|carousel|puzzle|slice image|sprite sheet|tiles",
   ],
   "girar-imagen": [
     "girar foto|rotar foto|rotar imagen|voltear foto|espejo|invertir foto|foto al reves|foto torcida|foto tumbada|dar la vuelta|poner vertical|poner horizontal",

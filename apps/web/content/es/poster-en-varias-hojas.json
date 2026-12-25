@@ -1,0 +1,33 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Póster en varias hojas agranda una página de un PDF o una foto y la reparte en hojas normales, para imprimirla en casa y pegarlas. Sirve para carteles, mapas, planos, murales o patrones de costura. Admite PDF, JPG y PNG, y todo se hace en tu navegador, sin subir el archivo a ningún servidor.",
+    "Puedes decir cuántas hojas ocupa de ancho, cuántos centímetros mide el póster o que salga a tamaño real, que es lo que necesita un plano o un patrón hechos a escala. El alto se calcula solo y la proporción no cambia. Las hojas van en la orientación de la página, salvo que al tumbarlas se aproveche mucho mejor el papel.",
+    "Cada hoja repite una franja de la siguiente, el solape, para poder pegarlas sin que quede un hueco. En el borde, fuera de la imagen, van las marcas de corte y el número de fila y de hoja. Los dibujos y el texto de un PDF se agrandan sin perder nitidez; una foto pequeña, en cambio, se verá borrosa de cerca."
+  ],
+  "steps": [
+    "Sube un PDF o una foto.",
+    "Elige el tamaño del póster y el papel de tu impresora, y mira en la vista previa cómo queda cada hoja.",
+    "Descarga el PDF e imprímelo al 100 %, sin ajustar a la página.",
+    "Recorta el borde de arriba y el de la izquierda de las hojas que tienen otra a ese lado y pégalas encima, hasta la marca del solape."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo se pegan las hojas?",
+      "a": "Empieza por la fila 1, hoja 1. A la hoja 2 córtale el borde izquierdo por las marcas y pégala encima de la primera, haciendo coincidir el dibujo, hasta la marca del solape. Haz lo mismo con las demás y, al unir las filas, corta el borde de arriba."
+    },
+    {
+      "q": "¿Por qué mi patrón no sale a su tamaño?",
+      "a": "Elige Tamaño real y, al imprimir, el 100 % o «Tamaño real» en el diálogo de la impresora. Si está en «Ajustar a la página», encoge todas las hojas. Mide algo conocido en la primera hoja antes de imprimir el resto."
+    },
+    {
+      "q": "¿Qué resolución necesita la foto?",
+      "a": "Para verla de cerca, unos 150 píxeles por pulgada: un póster de 60 cm de ancho pide unos 3.500 píxeles de ancho. Si se va a ver desde lejos, basta con la mitad."
+    },
+    {
+      "q": "¿Puedo quitar el borde blanco?",
+      "a": "Pon a 0 el borde sin imprimir solo si tu impresora imprime sin márgenes. La mayoría deja unos milímetros en blanco y se perdería parte del dibujo. Sin borde tampoco caben las marcas de corte."
+    }
+  ]
+}

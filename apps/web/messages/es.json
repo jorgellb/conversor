@@ -189,7 +189,7 @@
     "livePreviewPage": "{page} de {count}",
     "livePreviewPrev": "Página anterior",
     "livePreviewNext": "Página siguiente",
-    "livePreviewTooBig": "Sin vista previa: el PDF pesa más de {mb} MB.",
+    "livePreviewTooBig": "Sin vista previa: el archivo pesa más de {mb} MB.",
     "livePreviewCompare": "Desliza sobre la imagen para comparar el original (izquierda) con el resultado (derecha).",
     "livePreviewSplit": "Comparar: original a la izquierda, resultado a la derecha",
     "livePreviewImageAlt": "Resultado con estas opciones",
@@ -532,7 +532,14 @@
       "turn_none": "Elige cómo girar o voltear la foto.",
       "mark_text": "Escribe el texto de la marca.",
       "mark_logo": "Elige el archivo de tu logo.",
-      "adjust_none": "Cambia algún ajuste para empezar."
+      "adjust_none": "Cambia algún ajuste para empezar.",
+      "poster_sheets": "Saldrían {need} hojas y el máximo es {max}. Elige un póster más pequeño u hojas más grandes.",
+      "poster_room": "Con ese borde y ese solape no queda sitio en la hoja: redúcelos.",
+      "split_one": "Con estas opciones la imagen sale entera, en una sola parte: pon más columnas o filas, o trozos más pequeños.",
+      "split_many": "Saldrían {need} partes y el máximo es {max}. Elige menos partes o trozos más grandes.",
+      "office_locked": "«{pages}» tiene contraseña: quítasela en Office o LibreOffice y vuelve a intentarlo.",
+      "office_old": "«{pages}» es de un formato antiguo de Office: guárdalo como .docx, .pptx o .xlsx y vuelve a intentarlo.",
+      "office_big": "«{pages}» ocupa más de 1 GB una vez abierto y no cabe en la memoria del navegador."
     }
   },
   "pricing": {
@@ -1172,6 +1179,11 @@
     "upsideDown": "Voltear en vertical",
     "label": "La foto como va a quedar",
     "noPreview": "Tu navegador no puede enseñar esta foto. Puedes girarla igual."
+  },
+  "splitImage": {
+    "label": "La foto con los cortes marcados",
+    "count": "{count, plural, one {# parte} other {# partes}} de {width} × {height} px",
+    "noPreview": "Tu navegador no puede enseñar esta foto. Puedes dividirla igual."
   },
   "markImage": {
     "logo": "Tu logo",

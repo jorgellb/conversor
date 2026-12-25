@@ -72,6 +72,10 @@ const ImageTurnPicker = dynamic(
   () => optional(() => import("./extras/ImageTurnPicker").then((m) => m.ImageTurnPicker)),
   { loading: () => <div className="crop-image-wait" /> },
 );
+const ImageSplitPreview = dynamic(
+  () => optional(() => import("./extras/ImageSplitPreview").then((m) => m.ImageSplitPreview)),
+  { loading: () => <div className="crop-image-wait" /> },
+);
 const MarkLogoField = dynamic(() => optional(() => import("./extras/MarkLogoField").then((m) => m.MarkLogoField)));
 const ImageZonesPicker = dynamic(
   () => optional(() => import("./extras/ImageZonesPicker").then((m) => m.ImageZonesPicker)),
@@ -183,6 +187,18 @@ const FOLLOW_UPS_SHOWN = 12;
 
 /** «Archivo dañado» que reparar-pdf no arregla: uno vacío o una imagen que no se puede leer (client-tools, inputs.ts). */
 const UNREPAIRABLE = /^(file_empty|file_damaged):/;
+
+/** El ZIP con todos los archivos: las herramientas lo añaden al final cuando hay más de uno. Otro .zip es un resultado más. */
+function zipOfAll<T extends { name: string }>(files: T[]): T | undefined {
+  const last = files.at(-1);
+  return files.length > 1 && last?.name.endsWith(".zip") ? last : undefined;
+}
+
+/** «Descargar todo», lo primero (D-463): en el móvil quedaba debajo de todas las vistas previas. */
+function allFirst<T extends { name: string }>(files: T[]): T[] {
+  const all = zipOfAll(files);
+  return all ? [all, ...files.filter((f) => f !== all)] : files;
+}
 
 /** Tarea terminada del servidor → lo que enseña la página. */
 function stateOf(job: JobView, inputSize: number): State {
@@ -676,10 +692,11 @@ export function ToolRunner({
       ? Math.min(99, Math.round((1 - outputSize / state.inputSize) * 100)) // «100 % menos» no puede ser
       : 0;
   // Lo que no se va a rehacer por su tamaño se sabe al elegirlo: en vez del recuadro, una línea (D-318, D-319).
-  const liveFiles = liveInputs(files);
+  const liveFiles = liveInputs(files, spec.slug);
   const cropsImage = spec.slug === "recortar-imagen" && files.length > 0;
   const hidesZones = spec.slug === "censurar-imagen" && files.length > 0;
   const turnsImage = spec.slug === "girar-imagen" && files.length > 0;
+  const splitsImage = spec.slug === "dividir-imagen" && files.length > 0;
   const marksImage = spec.slug === "marca-de-agua-imagen";
   const livePreview = LIVE_PREVIEW.has(spec.slug) && liveFiles.length > 0;
   const liveTooBig = livePreview && tooBigForLive(liveFiles, LIVE_PREVIEW_MAX_MB);
@@ -838,7 +855,7 @@ export function ToolRunner({
             className={
               livePreview && !liveTooBig
                 ? "options-with-preview"
-                : cropsImage || hidesZones || turnsImage
+                : cropsImage || hidesZones || turnsImage || splitsImage
                   ? "crop-image-layout"
                   : undefined
             }
@@ -864,6 +881,19 @@ export function ToolRunner({
                   voltear: String(values.voltear ?? "no") as "no",
                 }}
                 onChange={(turn) => setValues((v) => ({ ...v, ...turn }))}
+              />
+            )}
+            {splitsImage && (
+              <ImageSplitPreview
+                file={files[0]}
+                grid={{
+                  modo: values.modo === "medida" ? "medida" : "partes",
+                  columnas: Number(values.columnas) || 1,
+                  filas: Number(values.filas) || 1,
+                  proporcion: String(values.proporcion ?? "libre"),
+                  ancho: Number(values.ancho) || 1,
+                  alto: Number(values.alto) || 1,
+                }}
               />
             )}
             {hidesZones && (
@@ -1081,9 +1111,9 @@ export function ToolRunner({
             </p>
           )}
           <ul className="flex flex-col gap-3">
-            {state.files.map((f) => {
+            {allFirst(state.files).map((f) => {
               const many = state.files.length > 1;
-              const zipAll = f.name.endsWith(".zip") && many;
+              const zipAll = f === zipOfAll(state.files);
               const preview = previews.get(f.url);
               return (
                 <li key={f.url} className="result-file">
@@ -1097,7 +1127,7 @@ export function ToolRunner({
                   </span>
                   {/* El nombre accesible sigue diciendo qué archivo baja: con varios, «Descargar» solo no distinguiría. */}
                   <a
-                    className="btn"
+                    className={many && !zipAll && zipOfAll(state.files) ? "btn-secondary btn" : "btn"}
                     href={f.url}
                     download={f.name}
                     rel="noopener"

@@ -6,6 +6,7 @@ export const LIVE_PREVIEW = new Set([
   "marca-de-agua-pdf",
   "numerar-paginas-pdf",
   "varias-paginas-por-hoja",
+  "poster-en-varias-hojas",
   "cambiar-tamano-pagina-pdf",
   "cortar-paginas-por-la-mitad",
 ]);
@@ -43,8 +44,10 @@ export function liveImageMaxMb(slug: string, file: File | undefined): number {
 }
 
 /** El primer PDF y lo que no es PDF (la imagen de la marca de agua): con varios PDF, la página es la del primero. */
-export function liveInputs(files: File[]): File[] {
+export function liveInputs(files: File[], slug?: string): File[] {
   const pdf = files.find((f) => extOf(f.name) === "pdf");
+  // El póster también se hace de una foto, y cada archivo es uno aparte: se enseña el primero.
+  if (slug === "poster-en-varias-hojas") return files.slice(0, 1);
   return pdf ? [pdf, ...files.filter((f) => extOf(f.name) !== "pdf")] : [];
 }
 

@@ -36,7 +36,10 @@ import { exportarMermaid } from "./mermaid";
 import { crearTarjeta } from "./tarjeta/tool";
 import { exportarQr, leerCodigoQr } from "./qrtools";
 import { censurarImagen } from "./censurarimagen";
+import { comprimirOffice } from "./comprimiroffice";
+import { dividirImagen } from "./dividirimagen";
 import { girarImagen } from "./girarimagen";
+import { poster } from "./poster";
 import { ajustarImagen } from "./ajustarimagen";
 import { marcaImagen } from "./marcaimagen";
 import { recortarImagen } from "./recortarimagen";
@@ -157,6 +160,8 @@ export const CLIENT_TOOLS = [
   "recortar-imagen",
   "censurar-imagen",
   "girar-imagen",
+  "dividir-imagen",
+  "comprimir-office",
   "marca-de-agua-imagen",
   "ajustar-imagen",
   "editar-pdf",
@@ -167,6 +172,7 @@ export const CLIENT_TOOLS = [
   "recortar-pdf",
   "cambiar-tamano-pagina-pdf",
   "varias-paginas-por-hoja",
+  "poster-en-varias-hojas",
   "folleto-pdf",
   "aplanar-pdf",
   "redactar-pdf",
@@ -396,6 +402,10 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
       return recortarImagen(files, options, need(codec, "códec"), p, env.locale);
     case "censurar-imagen":
       return censurarImagen(files, options, need(codec, "códec"), p, env.locale);
+    case "comprimir-office":
+      return comprimirOffice(files, options, need(codec, "códec"), env.renderer, p, env.locale);
+    case "dividir-imagen":
+      return dividirImagen(files, options, need(codec, "códec"), p, env.locale);
     case "girar-imagen":
       return girarImagen(files, options, need(codec, "códec"), p, env.locale);
     case "ajustar-imagen":
@@ -408,6 +418,8 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
       return recortar(files, options, env.renderer, p, env.locale);
     case "cambiar-tamano-pagina-pdf":
       return cambiarTamano(files, options, p, env.locale);
+    case "poster-en-varias-hojas":
+      return poster(files, options, p, env.locale);
     case "varias-paginas-por-hoja":
       return variasPorHoja(files, options, p);
     case "folleto-pdf":

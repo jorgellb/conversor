@@ -36,7 +36,7 @@ export function LivePreview({
   paused: boolean;
 }) {
   const t = useTranslations("tool");
-  const inputs = useMemo(() => liveInputs(files), [files]);
+  const inputs = useMemo(() => liveInputs(files, slug), [files, slug]);
   const live = useLiveRun(slug, inputs, options, passwords, paused);
   const output = live.result?.outputs.find((o) => o.name.toLowerCase().endsWith(".pdf")) ?? null;
   const [shown, setShown] = useState<Shown | null>(null);

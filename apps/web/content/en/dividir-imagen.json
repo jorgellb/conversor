@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Split image cuts a photo into several parts: a 3 × 3 grid for your Instagram profile, a panorama in strips for a carousel, the pieces of a puzzle or the separate drawings on a sprite sheet. It accepts JPG, PNG, WEBP and animated GIF, and everything happens in your browser, without uploading the photo to any server.",
+    "You can say how many columns and rows you want, or the exact size of each piece in pixels. The cuts are drawn on the photo before you start. If the parts have to be square or 3:4, as much of the photo as possible is used and what is left over is trimmed equally on both sides.",
+    "The parts do not lose resolution and, put together, they make up the original photo. With up to twelve parts you can download them one by one, which is easiest on a phone; there is always a ZIP with all of them too."
+  ],
+  "steps": [
+    "Upload one or more images.",
+    "Choose the columns and rows, or the size of each piece, and check the cuts on the photo.",
+    "Press Start and download the parts one by one or in a ZIP."
+  ],
+  "faq": [
+    {
+      "q": "In what order do I post them on Instagram?",
+      "a": "Backwards: the last one first. Instagram puts the newest at the top left, so you have to start with the bottom right part. In a carousel it is the other way round: they go in order, from left to right."
+    },
+    {
+      "q": "What are the files called?",
+      "a": "The name of the photo, the row and the column: photo-2-3.jpg is the second row, third column. If you split it into a single strip, they have a number: photo-1.jpg, photo-2.jpg."
+    },
+    {
+      "q": "Is any quality lost?",
+      "a": "None in PNG. In JPG and WEBP each part is saved again at 92 % quality, which cannot be seen with the naked eye; you can raise it in the additional options."
+    },
+    {
+      "q": "What if I want to print it large?",
+      "a": "Use Poster on multiple pages: it enlarges the photo, splits it across A4 sheets and leaves a repeated strip to glue them."
+    }
+  ]
+}

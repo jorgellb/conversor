@@ -1,6 +1,6 @@
 # Herramientas (7, 7.24 y 17)
 
-Catálogo publicado en esta entrega: 338 herramientas (F1 43, F2 60, F3 10, F4 15, F5 66, F6 79, F7 65). Fases cerradas: F1, F2, F4 y F5 sin vídeo; en curso: F3. El orden y los lotes que faltan están en `docs/PLAN.md` y `docs/GOAL.md`. Generado por `scripts/gen_docs.py` desde `packages/registry/registry.json`, `config/tools-notes.yaml` y `config/pdf24.yaml`: no lo edites a mano.
+Catálogo publicado en esta entrega: 341 herramientas (F1 45, F2 60, F3 10, F4 15, F5 67, F6 79, F7 65). Fases cerradas: F1, F2, F4 y F5 sin vídeo; en curso: F3. El orden y los lotes que faltan están en `docs/PLAN.md` y `docs/GOAL.md`. Generado por `scripts/gen_docs.py` desde `packages/registry/registry.json`, `config/tools-notes.yaml` y `config/pdf24.yaml`: no lo edites a mano.
 
 «Estado» es el de un despliegue con los valores por defecto: `TOOL_<SLUG>_ENABLED=false` apaga cualquiera y la tabla `feature_flags` también (5.2). «Indexable» exige herramienta activa, pruebas en verde y contenido propio completo y revisado en el idioma (7.22); sin él, la página lleva `noindex`.
 
@@ -19,6 +19,7 @@ Catálogo publicado en esta entrega: 338 herramientas (F1 43, F2 60, F3 10, F4 1
 | `recortar-pdf` / `crop-pdf` | navegador | — | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
 | `cambiar-tamano-pagina-pdf` / `resize-pdf-pages` | navegador | — | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
 | `varias-paginas-por-hoja` / `n-up-pdf` | navegador | — | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
+| `poster-en-varias-hojas` / `poster-on-multiple-pages` | navegador | — | light | F1 | activa | pdf, jpg, png → pdf, zip | redactado, sin revisar |
 | `folleto-pdf` / `booklet-pdf` | navegador | — | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
 | `aplanar-pdf` / `flatten-pdf` | navegador | — | light | F1 | activa | pdf → pdf, zip | redactado, sin revisar |
 | `hacer-pdf-rellenable` / `make-pdf-fillable` | híbrida | pdf | light | F4 | activa | pdf → pdf | redactado, sin revisar |
@@ -51,6 +52,8 @@ Catálogo publicado en esta entrega: 338 herramientas (F1 43, F2 60, F3 10, F4 1
 | `comprimir-imagen` / `compress-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `redimensionar-imagen` / `resize-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `recortar-imagen` / `crop-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
+| `comprimir-office` / `compress-office` | navegador | — | light | F1 | activa | docx, pptx, xlsx, odt, odp, ods → docx, pptx, xlsx, odt, odp, ods, zip | redactado, sin revisar |
+| `dividir-imagen` / `split-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `girar-imagen` / `rotate-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `ajustar-imagen` / `adjust-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `marca-de-agua-imagen` / `watermark-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |

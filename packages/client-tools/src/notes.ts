@@ -2,6 +2,7 @@
 // Las herramientas de 7.11 y 7.23 llevan sus textos en su propio módulo; aquí van los de las herramientas de PDF de F1 y F2.
 export type Locale = "es" | "en";
 
+const oneDecimal = (n: number, locale: Locale) => n.toLocaleString(locale, { maximumFractionDigits: 1 });
 const pages = (list: number[]) => list.map((p) => p + 1).join(", ");
 
 export const NOTES = {
@@ -12,6 +13,16 @@ export const NOTES = {
     printActualSize: "Al imprimir, elige «Tamaño real» en el diálogo.",
     printManualDuplex:
       "Imprime los anversos, da la vuelta al montón sin girarlo e imprime los reversos. Elige «Tamaño real».",
+    officeShrunk: (file: string, n: number) =>
+      n === 0
+        ? `${file}: no llevaba imágenes que reducir; pesa menos por estar mejor comprimido.`
+        : `${file}: ${n === 1 ? "1 imagen aligerada" : `${n} imágenes aligeradas`}; el texto y el diseño no han cambiado.`,
+    officeFilm: (file: string, mb: number) =>
+      `${file}: lleva ${oneDecimal(mb, "es")} MB de vídeo o sonido, que se quedan como estaban.`,
+    posterSize: (width: number, height: number, cols: number, rows: number) =>
+      `El póster mide ${oneDecimal(width, "es")} × ${oneDecimal(height, "es")} cm: ${cols} ${cols === 1 ? "hoja" : "hojas"} de ancho por ${rows} de alto.`,
+    posterSheet: (row: number, col: number) => `Fila ${row}, hoja ${col}`,
+    posterPage: (page: number) => `Página ${page}`,
     resizeLosesLinks: "Los enlaces y los campos de formulario no se conservan al cambiar el tamaño.",
     bookletPdf: "Imprime a doble cara volteando por el borde corto y dobla las hojas por la mitad.",
     bookletManual:
@@ -61,6 +72,16 @@ export const NOTES = {
     printActualSize: "When printing, choose “Actual size” in the dialog.",
     printManualDuplex:
       "Print the fronts, turn the stack over without rotating it and print the backs. Choose “Actual size”.",
+    officeShrunk: (file: string, n: number) =>
+      n === 0
+        ? `${file}: it had no pictures to reduce; it is smaller because it is better compressed.`
+        : `${file}: ${n === 1 ? "1 picture made lighter" : `${n} pictures made lighter`}; the text and the design have not changed.`,
+    officeFilm: (file: string, mb: number) =>
+      `${file}: it has ${oneDecimal(mb, "en")} MB of video or sound, which are left as they were.`,
+    posterSize: (width: number, height: number, cols: number, rows: number) =>
+      `The poster measures ${oneDecimal(width, "en")} × ${oneDecimal(height, "en")} cm: ${cols} ${cols === 1 ? "sheet" : "sheets"} wide by ${rows} high.`,
+    posterSheet: (row: number, col: number) => `Row ${row}, sheet ${col}`,
+    posterPage: (page: number) => `Page ${page}`,
     resizeLosesLinks: "Links and form fields are not kept when the size changes.",
     bookletPdf: "Print double-sided flipping on the short edge and fold the sheets in half.",
     bookletManual:

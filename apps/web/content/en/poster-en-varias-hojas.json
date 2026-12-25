@@ -1,0 +1,33 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Poster on multiple pages enlarges a page of a PDF or a photo and splits it across normal sheets, so you can print it at home and glue them together. It is useful for signs, maps, plans, murals or sewing patterns. It accepts PDF, JPG and PNG, and everything happens in your browser, without uploading the file to any server.",
+    "You can say how many sheets wide it is, how many centimetres the poster measures, or print it at actual size, which is what a plan or a pattern drawn to scale needs. The height is worked out for you and the proportions do not change. The sheets follow the orientation of the page, unless turning them makes much better use of the paper.",
+    "Each sheet repeats a strip of the next one, the overlap, so they can be glued without leaving a gap. On the edge, outside the picture, are the cut marks and the row and sheet number. Drawings and text in a PDF are enlarged without losing sharpness; a small photo, however, will look blurred from close up."
+  ],
+  "steps": [
+    "Upload a PDF or a photo.",
+    "Choose the size of the poster and your printer's paper, and check in the preview how each sheet looks.",
+    "Download the PDF and print it at 100 %, without fitting to the page.",
+    "Trim the top and left edges of the sheets that have another one on that side, and glue them on top, up to the overlap mark."
+  ],
+  "faq": [
+    {
+      "q": "How do I glue the sheets together?",
+      "a": "Start with row 1, sheet 1. Trim the left edge of sheet 2 along the marks and glue it on top of the first, matching the drawing, up to the overlap mark. Do the same with the rest and, when joining the rows, trim the top edge."
+    },
+    {
+      "q": "Why does my pattern not come out at its size?",
+      "a": "Choose Actual size and, when printing, 100 % or \"Actual size\" in the printer dialog. If it is set to \"Fit to page\", every sheet shrinks. Measure something known on the first sheet before printing the rest."
+    },
+    {
+      "q": "What resolution does the photo need?",
+      "a": "To look at it from close up, about 150 pixels per inch: a poster 60 cm wide needs about 3,500 pixels across. If it will be seen from a distance, half of that is enough."
+    },
+    {
+      "q": "Can I remove the white edge?",
+      "a": "Set the unprinted edge to 0 only if your printer prints without margins. Most leave a few millimetres blank and part of the drawing would be lost. Without an edge there is no room for the cut marks either."
+    }
+  ]
+}
