@@ -3,12 +3,12 @@
   "reviewed": false,
   "intro": [
     "MP4 to MP3 extracts the audio from a video and saves it as MP3. Use it to keep the music from your own music video, the talk from a recorded conference, what was said in a video call or the sound of a phone video, so you can listen without a screen or use it in a podcast.",
-    "The picture is discarded: only the video's first audio track is read and encoded as MP3 with LAME, on our server. If the MP4 has several audio tracks, for example one per language, the first one is used. If the video has no sound, the task tells you instead of giving you an empty file. It also accepts M4A files.",
+    "The picture is discarded: only the video's sound is read and encoded as MP3 with LAME, on our server. If the video has several audio tracks, for example one per language, the main one is used and the result tells you which ones there are; to extract another one, enter its number in “Audio track”, under more options. If the video has no sound, the task tells you instead of giving you an empty file.",
     "Quality can be 128, 192 (the default) or 320 kbps, or VBR, a variable bitrate. For a talk or a lecture, 128 kbps in mono is enough; for music, 320 kbps. If the video has 5.1 surround sound, the MP3 comes out in stereo, because the format supports two channels at most. Under more options you can even out the volume to −16 LUFS.",
     "Videos weigh much more than their audio, so mind the size: each file can be up to 50 MB without an account, 100 MB with a free account and 1 GB with the 24-hour pass. Unlike the video tools, which need the 24-hour pass, this one is free."
   ],
   "steps": [
-    "Upload one or more MP4 videos.",
+    "Upload one or more MP4, MOV, MKV, WebM or AVI videos.",
     "Choose the MP3 quality and whether you want mono or stereo.",
     "Download the MP3 of each video or a ZIP with all of them."
   ],
@@ -23,7 +23,7 @@
     },
     {
       "q": "Does it work with MOV, MKV or WebM?",
-      "a": "No: it only accepts MP4 and M4A. To turn what is said in a video into text, Video to subtitles, with the 24-hour pass, also accepts MOV, MKV, WebM and AVI."
+      "a": "Yes, and also with AVI, M4V and M4A. If the video's sound was already MP3, as in many AVI files, and its bitrate is no higher than the quality you choose, it is copied as is, without compressing it again."
     },
     {
       "q": "What happens to the video I upload?",

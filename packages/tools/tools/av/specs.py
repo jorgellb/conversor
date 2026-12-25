@@ -40,6 +40,16 @@ class AudioOptions(BaseModel):
     normalizar: bool = opt(False, "Normalizar volumen", "Normalize volume", advanced=True)
 
 
+def sound_track() -> int | None:
+    """La pista de un vídeo con varias (dos idiomas, comentarios del director); vacía, la que suena al abrirlo (D-436)."""
+    return opt(None, "Pista de sonido, si hay varias (vacío: la principal)", "Audio track, if there are several (empty: the main one)", ge=1,
+               le=99, advanced=True)
+
+
+class AudioDeVideoOptions(AudioOptions):
+    pista: int | None = sound_track()
+
+
 class WavOptions(BaseModel):
     frecuencia: Literal["44100", "48000"] = opt("44100", "Frecuencia de muestreo", "Sample rate",
                                                 labels={"44100": ("44,1 kHz", "44.1 kHz"), "48000": ("48 kHz", "48 kHz")})
@@ -190,6 +200,7 @@ class TranscribirOptions(BaseModel):
                 "todos": ("Los tres: TXT, DOCX y SRT", "All three: TXT, DOCX and SRT")})
     marcas_de_tiempo: bool = opt(False, "Minuto de cada párrafo", "Time of each paragraph", show_if={"formato": ("txt", "docx", "todos")})
     precision: Literal["normal", "alta"] = opt("normal", "Precisión", "Accuracy", labels=PRECISION, advanced=True)
+    pista: int | None = sound_track()
 
 
 class SubtitulosOptions(BaseModel):
@@ -200,6 +211,7 @@ class SubtitulosOptions(BaseModel):
     caracteres_por_linea: int = opt(42, "Caracteres por línea (dos líneas como mucho)", "Characters per line (two lines at most)",
                                     ge=30, le=60, advanced=True)
     precision: Literal["normal", "alta"] = opt("normal", "Precisión", "Accuracy", labels=PRECISION, advanced=True)
+    pista: int | None = sound_track()
 
 
 # ——— Voz local (7.6): pdf-a-audio con Kokoro y espeak-ng, sin IA externa (6.3: 0 peticiones) ———
@@ -251,8 +263,9 @@ SPECS: list[ToolSpec] = [
           "Convierte notas de voz OPUS de WhatsApp a MP3.", "Convert WhatsApp OPUS voice notes to MP3."),
     audio("m4a-a-mp3", "m4a-to-mp3", "M4A a MP3", "M4A to MP3", ("m4a",),
           "Convierte audios M4A del móvil a MP3.", "Convert M4A phone recordings to MP3."),
-    audio("mp4-a-mp3", "mp4-to-mp3", "MP4 a MP3", "MP4 to MP3", ("mp4", "m4a"),
-          "Extrae el audio de un vídeo MP4 en MP3.", "Extract the audio of an MP4 video as MP3."),
+    audio("mp4-a-mp3", "mp4-to-mp3", "MP4 a MP3", "MP4 to MP3", ("mp4", "m4a", "mov", "m4v", "mkv", "webm", "avi"),
+          "Extrae el audio de un vídeo MP4, MOV, MKV, WebM o AVI en MP3.", "Extract the audio of an MP4, MOV, MKV, WebM or AVI video as MP3.",
+          options=AudioDeVideoOptions),
     audio("aac-a-mp3", "aac-to-mp3", "AAC a MP3", "AAC to MP3", ("aac", "m4a"),
           "Convierte audios AAC a MP3.", "Convert AAC audio to MP3."),
     audio("flac-a-mp3", "flac-to-mp3", "FLAC a MP3", "FLAC to MP3", ("flac",),
@@ -349,7 +362,7 @@ SPECS: list[ToolSpec] = [
              summary_es="Escucha tus PDF: convierte su texto en un MP3 leído en voz alta en español o en inglés, con una voz generada en nuestro servidor.",
              summary_en="Listen to your PDFs: turn their text into an MP3 read aloud in Spanish or English, with a voice generated on our server.",
              related=("pdf-a-txt", "transcribir-audio", "resumir-pdf")),
-    transcription("transcribir-audio", "transcribe-audio", "Transcribir audio", "Transcribe audio", "audio", (*AUDIO_INPUTS, "mp4", "webm"),
+    transcription("transcribir-audio", "transcribe-audio", "Transcribir audio", "Transcribe audio", "audio", (*AUDIO_INPUTS, *VIDEO_INPUTS),
                   ("txt", "docx", "srt", "zip"), TranscribirOptions, "tools.av.transcribe:run_transcribe",
                   "Pasa a texto entrevistas, clases, reuniones y notas de voz en TXT, Word o SRT. Se transcribe en nuestro servidor, sin IA externa.",
                   "Turn interviews, lectures, meetings and voice notes into text as TXT, Word or SRT. Transcribed on our server, with no external AI.",

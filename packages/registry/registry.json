@@ -22506,8 +22506,8 @@
       "slug_en": "mp4-to-mp3",
       "name_es": "MP4 a MP3",
       "name_en": "MP4 to MP3",
-      "summary_es": "Extrae el audio de un vídeo MP4 en MP3.",
-      "summary_en": "Extract the audio of an MP4 video as MP3.",
+      "summary_es": "Extrae el audio de un vídeo MP4, MOV, MKV, WebM o AVI en MP3.",
+      "summary_en": "Extract the audio of an MP4, MOV, MKV, WebM or AVI video as MP3.",
       "category": "audio",
       "where": "server",
       "worker_group": "av",
@@ -22516,7 +22516,12 @@
       "light_when": [],
       "inputs": [
         "mp4",
-        "m4a"
+        "m4a",
+        "mov",
+        "m4v",
+        "mkv",
+        "webm",
+        "avi"
       ],
       "outputs": [
         "mp3",
@@ -22608,9 +22613,28 @@
               "en": "Normalize volume",
               "es": "Normalizar volumen"
             }
+          },
+          "pista": {
+            "anyOf": [
+              {
+                "maximum": 99,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pista de sonido, si hay varias (vacío: la principal)",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Audio track, if there are several (empty: the main one)",
+              "es": "Pista de sonido, si hay varias (vacío: la principal)"
+            }
           }
         },
-        "title": "AudioOptions",
+        "title": "AudioDeVideoOptions",
         "type": "object"
       }
     },
@@ -25229,7 +25253,10 @@
         "wma",
         "amr",
         "mp4",
-        "webm"
+        "mov",
+        "mkv",
+        "webm",
+        "avi"
       ],
       "outputs": [
         "txt",
@@ -25442,6 +25469,25 @@
             "x-title": {
               "en": "Accuracy",
               "es": "Precisión"
+            }
+          },
+          "pista": {
+            "anyOf": [
+              {
+                "maximum": 99,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pista de sonido, si hay varias (vacío: la principal)",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Audio track, if there are several (empty: the main one)",
+              "es": "Pista de sonido, si hay varias (vacío: la principal)"
             }
           }
         },
@@ -25670,6 +25716,25 @@
             "x-title": {
               "en": "Accuracy",
               "es": "Precisión"
+            }
+          },
+          "pista": {
+            "anyOf": [
+              {
+                "maximum": 99,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pista de sonido, si hay varias (vacío: la principal)",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Audio track, if there are several (empty: the main one)",
+              "es": "Pista de sonido, si hay varias (vacío: la principal)"
             }
           }
         },
@@ -34186,7 +34251,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "xlsx-a-csv (D-213): hojas [la activa] | todas, separador [coma] | punto y coma | tabulador, decimal [punto] | coma\ny codificación [UTF-8] | UTF-8 con BOM | Windows-1252.",
+        "description": "xlsx-a-csv (D-213): hojas [la activa] | todas, separador [coma] | punto y coma | tabulador, decimal [el que va con el\nseparador, D-437] | punto | coma y codificación [UTF-8] | UTF-8 con BOM | Windows-1252.",
         "properties": {
           "hojas": {
             "default": "activa",
@@ -34240,14 +34305,19 @@
             }
           },
           "decimal": {
-            "default": "punto",
+            "default": "auto",
             "enum": [
+              "auto",
               "punto",
               "coma"
             ],
             "title": "Separador decimal",
             "type": "string",
             "x-labels": {
+              "auto": {
+                "en": "Comma when separated by “;”, point otherwise",
+                "es": "Coma si se separa con «;»; si no, punto"
+              },
               "coma": {
                 "en": "Comma (1234,5)",
                 "es": "Coma (1234,5)"
@@ -34893,7 +34963,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "json-a-csv (D-214): separador [coma] | punto y coma | tabulador y codificación [UTF-8] | UTF-8 con BOM.",
+        "description": "json-a-csv (D-214): separador [coma] | punto y coma | tabulador, decimal [el que va con el separador, D-437] | punto | coma\ny codificación [UTF-8] | UTF-8 con BOM.",
         "properties": {
           "separador": {
             "default": "coma",
@@ -34921,6 +34991,34 @@
             "x-title": {
               "en": "Separator",
               "es": "Separador"
+            }
+          },
+          "decimal": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "punto",
+              "coma"
+            ],
+            "title": "Separador decimal",
+            "type": "string",
+            "x-labels": {
+              "auto": {
+                "en": "Comma when separated by “;”, point otherwise",
+                "es": "Coma si se separa con «;»; si no, punto"
+              },
+              "coma": {
+                "en": "Comma (1234,5)",
+                "es": "Coma (1234,5)"
+              },
+              "punto": {
+                "en": "Point (1234.5)",
+                "es": "Punto (1234.5)"
+              }
+            },
+            "x-title": {
+              "en": "Decimal separator",
+              "es": "Separador decimal"
             }
           },
           "codificacion": {

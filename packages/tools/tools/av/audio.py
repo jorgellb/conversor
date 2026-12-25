@@ -15,12 +15,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
+from tools.av import sonido
 from tools.base import InputFile, ToolContext, derived_name, reading_input, run_engine
 from tools.pdf.common import with_batch_zip
 
 log = logging.getLogger(__name__)
 
-DEMUXER = {"ogg": "ogg", "opus": "ogg", "m4a": "mov", "mp4": "mov", "mov": "mov", "mp3": "mp3", "wav": "wav",
+DEMUXER = {"ogg": "ogg", "opus": "ogg", "m4a": "mov", "mp4": "mov", "mov": "mov", "m4v": "mov", "mp3": "mp3", "wav": "wav",
            "flac": "flac", "aiff": "aiff", "amr": "amr", "wma": "asf", "webm": "matroska", "mkv": "matroska", "aac": "aac", "avi": "avi"}
 BITRATE = {"128": ["-b:a", "128k"], "192": ["-b:a", "192k"], "320": ["-b:a", "320k"], "vbr": ["-q:a", "2"]}
 WAV_TOOLS = {"ogg-a-wav", "mp3-a-wav"}
@@ -49,7 +50,7 @@ def probe(path, demuxer: str, cwd) -> dict:
     with reading_input(1):
         res = run_engine([ffprobe, "-v", "error", "-protocol_whitelist", "file,pipe", "-f", demuxer, "-show_entries",
                           "format=duration,bit_rate:format_tags:stream=index,codec_type,codec_name,channels,sample_rate,bit_rate,bits_per_sample"
-                          ",bits_per_raw_sample,width,height:stream_tags:stream_disposition=attached_pic:chapter=start_time,end_time"
+                          ",bits_per_raw_sample,width,height:stream_tags:stream_disposition=attached_pic,default,comment,visual_impaired:chapter=start_time,end_time"
                           ":chapter_tags=title", "-of", "json", str(path)],
                          cwd=cwd, timeout=60, mem_mb=512)
     try:
@@ -58,8 +59,9 @@ def probe(path, demuxer: str, cwd) -> dict:
         raise ToolError(ErrorCode.CORRUPT_FILE) from exc
 
 
-def checked_input(ctx: ToolContext, inp: InputFile) -> tuple[str, float, dict]:
-    """Demultiplexor por el tipo real, pista de audio presente y duración dentro del plan."""
+def checked_input(ctx: ToolContext, inp: InputFile, language: str | None = None) -> tuple[str, float, dict]:
+    """Demultiplexor por el tipo real, pista de audio presente y duración dentro del plan. Con `language` («auto» o el que se va a
+    transcribir) se elige la pista entre las de un vídeo; sin él, la primera."""
     demuxer = DEMUXER.get(inp.ext)
     if not demuxer:
         raise ToolError(ErrorCode.UNSUPPORTED_FORMAT)
@@ -70,8 +72,12 @@ def checked_input(ctx: ToolContext, inp: InputFile) -> tuple[str, float, dict]:
     duration = float(info.get("format", {}).get("duration") or 0)
     if duration > ctx.plan.audio_minutes * 60:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"audio_length:{-int(-duration // 60)}>{ctx.plan.audio_minutes}")
-    kbps = float(streams[0].get("bit_rate") or info.get("format", {}).get("bit_rate") or 0) / 1000
-    return demuxer, duration, {**streams[0], "kbps": kbps, "music": _music(info, streams[0]), "chapters": chapters_of(info)}
+    sound = sonido.Sound(streams[0]) if language is None else \
+        sonido.pick(streams, ctx.locale, getattr(ctx.options, "pista", None), language)
+    stream = sound.stream
+    kbps = float(stream.get("bit_rate") or info.get("format", {}).get("bit_rate") or 0) / 1000
+    return demuxer, duration, {**stream, "kbps": kbps, "music": _music(info, stream), "chapters": chapters_of(info), "map": sound.map,
+                               "note": sound.note}
 
 
 @dataclass(frozen=True)
@@ -188,20 +194,23 @@ def run(ctx: ToolContext) -> list[dict]:
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
-        demuxer, duration, stream = checked_input(ctx, inp)
+        demuxer, duration, stream = checked_input(ctx, inp, "auto")
         ext = "wav" if wav else "mp3"
         name = derived_name(inp.name, "", ext)
         tmp = ctx.work / f"audio-{n}.{ext}"
         codec = (["-c:a", "pcm_s16le", "-ar", o.frecuencia] if wav else ["-c:a", "libmp3lame", *BITRATE[o.calidad]]) + channel_args(o.canales)
-        source, start = ["-f", demuxer, "-i", str(inp.path)], 0.0
+        source, start = ["-f", demuxer, "-i", str(inp.path), "-map", stream["map"]], 0.0
         filters = []
+        if not wav and stream.get("codec_name") == "mp3" and o.canales == "original" and not o.normalizar \
+                and 0 < stream["kbps"] <= int(o.calidad if o.calidad != "vbr" else 192):
+            codec = ["-c:a", "copy"]  # ya era MP3 (el de muchos AVI) y pasarlo a más kbps solo le quita calidad
         if o.normalizar:
             from tools.av.volumen import level
 
             start = 0.5
             filters = ["-af", level(ctx, source, int(stream.get("sample_rate") or 48000), -16, duration, (0, start))[0]]
-        run_audio(ctx, [*source, "-map", "0:a:0", *filters], codec, tmp, ext, duration, stream["music"], chapters=stream["chapters"], start=start)
+        run_audio(ctx, [*source, *filters], codec, tmp, ext, duration, stream["music"], chapters=stream["chapters"], start=start)
         dst = ctx.output(name)
         shutil.move(tmp, dst)
-        outputs.append({"path": str(dst), "name": name})
+        outputs.append({"path": str(dst), "name": name, **({"note": stream["note"]} if stream["note"] else {})})
     return with_batch_zip(ctx, outputs, f"audios-{'wav' if wav else 'mp3'}.zip")

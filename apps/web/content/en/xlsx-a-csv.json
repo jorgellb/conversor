@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "Which separator should I choose?",
-      "a": "The comma is the standard and what most programs expect. If you will open the CSV in an Excel set up for a European language, semicolon with a decimal comma is what that Excel expects."
+      "a": "The comma is the standard and what most programs expect. If you will open the CSV in an Excel set up for a European language, choose the semicolon: decimals then use a comma, which is what that Excel expects. With a point it would take 1.5 for 1 May."
     },
     {
       "q": "What about old .xls files?",

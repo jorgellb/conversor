@@ -804,7 +804,12 @@ def flatten(obj, prefix: str = "") -> dict[str, object]:
     return out
 
 
-def _csv_cell(value) -> str:
+def out_decimal(o) -> str:
+    """El decimal de un CSV. Con «;» es la coma: Excel en español lee «1.5» como el 1 de mayo (D-437)."""
+    return ("coma" if o.separador == "punto_y_coma" else "punto") if o.decimal == "auto" else o.decimal
+
+
+def _csv_cell(value, decimal: str = "punto") -> str:
     if value is None:
         return ""
     if isinstance(value, bool):
@@ -813,7 +818,7 @@ def _csv_cell(value) -> str:
         return json.dumps(value, ensure_ascii=False)
     if isinstance(value, float) and value.is_integer() and abs(value) < 1e15:
         return str(int(value))
-    return str(value)
+    return str(value).replace(".", ",") if isinstance(value, float) and decimal == "coma" else str(value)
 
 
 def records_of(ctx: ToolContext, data) -> tuple[list, list[str]]:
@@ -1152,13 +1157,13 @@ YAML12_NUMBER = re.compile(r"[-+]?(?:\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?|0x[0-9a-f
 def _xlsx_a_csv(ctx: ToolContext, inp) -> list[dict]:
     o, t = ctx.options, _t(ctx)
     sheets, missing = sheet_rows(inp.path, o.hojas)
-    sep = SEPARATOR[o.separador]
+    sep, decimal = SEPARATOR[o.separador], out_decimal(o)
     outputs = []
     notes = [t["formulas"].format(n=missing)] if missing else []
     for name, rows in sheets:
         out_name = derived_name(inp.name, f"-{name}" if len(sheets) > 1 else "", "csv")
         dst = ctx.output(out_name)
-        lossy = _write_csv(dst, ([guard_formula(v) if isinstance(v, str) else cell_text(v, o.decimal) for v in row] for row in rows),
+        lossy = _write_csv(dst, ([guard_formula(v) if isinstance(v, str) else cell_text(v, decimal) for v in row] for row in rows),
                            sep, o.codificacion, ctx)
         outputs.append({"path": str(dst), "name": out_name, "note": " ".join(notes + lossy) or None})
     if len(outputs) > 1:
@@ -1307,12 +1312,13 @@ def _json_array(items):
 
 def _json_a_csv(ctx: ToolContext, inp) -> dict:
     o = ctx.options
+    decimal = out_decimal(o)
     data, notes = load_json(ctx, inp.path)
     _check_size(data)
     records, more = records_of(ctx, data)
     notes += more
     if records and all(isinstance(r, list) for r in records):
-        rows = ([guard_formula(_csv_cell(v)) if isinstance(v, str) else _csv_cell(v) for v in r] for r in records)
+        rows = ([guard_formula(v) if isinstance(v, str) else _csv_cell(v, decimal) for v in r] for r in records)
     else:
         flat = [flatten(r) for r in records]
         columns: dict[str, None] = {}
@@ -1324,7 +1330,7 @@ def _json_a_csv(ctx: ToolContext, inp) -> dict:
         if len(flat) * max(1, len(header)) > MAX_CELLS:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, "data_too_big")
         rows = ([guard_formula(k) for k in header],
-                *([guard_formula(v) if isinstance(v, str) else _csv_cell(v) for v in (f.get(k) for k in header)] for f in flat))
+                *([guard_formula(v) if isinstance(v, str) else _csv_cell(v, decimal) for v in (f.get(k) for k in header)] for f in flat))
     name = derived_name(inp.name, "", "csv")
     dst = ctx.output(name)
     lossy = _write_csv(dst, rows, SEPARATOR[o.separador], o.codificacion, ctx)

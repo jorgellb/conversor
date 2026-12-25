@@ -3,12 +3,12 @@
   "reviewed": false,
   "intro": [
     "MP4 a MP3 extrae el audio de un vídeo y lo guarda como MP3. Sirve para quedarte con la música de un videoclip propio, con la charla de una conferencia grabada, con lo que se dijo en una videollamada o con el sonido de un vídeo del móvil para escucharlo sin pantalla o usarlo en un pódcast.",
-    "La imagen se descarta: solo se lee la primera pista de audio del vídeo y se codifica en MP3 con LAME, en nuestro servidor. Si el MP4 tiene varias pistas de audio, por ejemplo una por idioma, se usa la primera. Si el vídeo no tiene sonido, la tarea te avisa en lugar de darte un archivo vacío. También acepta archivos M4A.",
+    "La imagen se descarta: solo se lee el sonido del vídeo y se codifica en MP3 con LAME, en nuestro servidor. Si el vídeo tiene varias pistas de sonido, por ejemplo una por idioma, se usa la principal y el resultado te dice cuáles hay; para sacar otra, escribe su número en «Pista de sonido», en las opciones adicionales. Si el vídeo no tiene sonido, la tarea te avisa en lugar de darte un archivo vacío.",
     "La calidad se elige entre 128, 192 (por defecto) y 320 kbps, o VBR, de tasa variable. Para una charla o una clase, 128 kbps en mono basta; para música, 320 kbps. Si el vídeo tiene sonido envolvente 5.1, el MP3 sale en estéreo, porque el formato admite como mucho dos canales. En las opciones adicionales puedes igualar el volumen a −16 LUFS.",
     "Los vídeos pesan mucho más que su audio, así que fíjate en el tamaño: cada archivo puede tener hasta 50 MB sin cuenta, 100 MB con cuenta gratuita y 1 GB con el pase de 24 horas. Esta herramienta es gratis, a diferencia de las de vídeo, que necesitan el pase de 24 horas."
   ],
   "steps": [
-    "Sube uno o varios vídeos MP4.",
+    "Sube uno o varios vídeos MP4, MOV, MKV, WebM o AVI.",
     "Elige la calidad del MP3 y si lo quieres en mono o en estéreo.",
     "Descarga el MP3 de cada vídeo o un ZIP con todos."
   ],
@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Sirve para MOV, MKV o WebM?",
-      "a": "No: solo admite MP4 y M4A. Para pasar a texto lo que se dice en un vídeo, Vídeo a subtítulos, con el pase de 24 horas, acepta también MOV, MKV, WebM y AVI."
+      "a": "Sí, y también para AVI, M4V y M4A. Si el sonido del vídeo ya era MP3, como en muchos AVI, y no pesa más que la calidad que eliges, se copia tal cual, sin volver a comprimirlo."
     },
     {
       "q": "¿Qué pasa con el vídeo que subo?",

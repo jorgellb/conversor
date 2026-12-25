@@ -24,6 +24,7 @@ from pathlib import Path
 from core.ai.store import texts_get, texts_put
 from core.db import session_scope
 from core.errors import ErrorCode, ToolError
+from tools.av.sonido import Sound, pick
 from tools.av.specs import AUDIO_INPUTS, LANGUAGES, VIDEO_INPUTS, parse_time
 from tools.base import InputFile, ToolContext
 
@@ -85,32 +86,34 @@ def check_requests(ctx: ToolContext, needed: int) -> None:
     budget.ensure(budget.used + needed)
 
 
-def probe_span(ctx: ToolContext, inp: InputFile, start: float, end: float | None) -> tuple[str, float]:
-    """Demultiplexor y duración del tramo elegido, que es lo que cuenta para el límite de minutos del plan (9.3)."""
+def probe_span(ctx: ToolContext, inp: InputFile, start: float, end: float | None, language: str = "auto") -> tuple[str, float, Sound]:
+    """Demultiplexor, duración del tramo elegido, que es lo que cuenta para el límite de minutos del plan (9.3), y pista de sonido."""
     from tools.av.audio import DEMUXER, probe
 
     demuxer = DEMUXER.get(inp.ext)
     if not demuxer:
         raise ToolError(ErrorCode.UNSUPPORTED_FORMAT)
     info = probe(inp.path, demuxer, ctx.work)
-    if not any(st.get("codec_type") == "audio" for st in info.get("streams", [])):
+    streams = [st for st in info.get("streams", []) if st.get("codec_type") == "audio"]
+    if not streams:
         raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "Sin pista de audio")
+    sound = pick(streams, ctx.locale, language=language, hint="language")
     duration = float(info.get("format", {}).get("duration") or 0)
     if duration <= 0:  # sin duración en la cabecera (WebM grabado con MediaRecorder): la de la pista, si la hay
-        duration = max((float(st.get("duration") or 0) for st in info.get("streams", []) if st.get("codec_type") == "audio"), default=0.0)
+        duration = max(float(st.get("duration") or 0) for st in streams)
     limit = ctx.plan.audio_minutes * 60
     if duration <= 0:
         # Sin ninguna duración: se calcula con el peor caso (el máximo del plan) y decode_pcm mide lo que hay de verdad (D-263).
         length = (end - start) if end is not None else limit
         if length > limit:
             raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"audio_minutes:{clock(length)}>{ctx.plan.audio_minutes}")
-        return demuxer, length
+        return demuxer, length, sound
     if start >= duration:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "subs_range")
     length = min(end, duration) - start if end is not None else duration - start
     if length > limit:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"audio_minutes:{clock(length)}>{ctx.plan.audio_minutes}")
-    return demuxer, length
+    return demuxer, length, sound
 
 
 def transcribe_stage(ctx: ToolContext, tool: str, params: dict, estimate: Callable[[int], int],
@@ -124,14 +127,14 @@ def transcribe_stage(ctx: ToolContext, tool: str, params: dict, estimate: Callab
     if load(ctx, inp, tool, params) is None:
         o = ctx.options
         start, end = span_of(o)
-        demuxer, length = probe_span(ctx, inp, start, end)
+        language = params.get("idioma") or "auto"
+        demuxer, length, sound = probe_span(ctx, inp, start, end, language)
         check_requests(ctx, estimate(max(1, math.ceil(length / 60 * SPEECH_CHARS_PER_MINUTE))))
-        notes: list[str] = []
+        notes: list[str] = [sound.note] if sound.note else []
         model = tr.pick_model(ctx, o.precision, notes)
         pcm_path = ctx.work / "audio.pcm"
-        pcm = tr.decode_pcm(ctx, inp, demuxer, start + length, pcm_path, start=start, length=length)
+        pcm = tr.decode_pcm(ctx, inp, demuxer, start + length, pcm_path, start=start, length=length, track=sound.map)
         try:
-            language = params.get("idioma") or "auto"
             result = tr.transcribe(ctx, pcm, None if language == "auto" else language, model, (0.0, 0.8), words)
         finally:
             del pcm

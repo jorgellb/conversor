@@ -50,7 +50,7 @@ def measure(ctx: ToolContext, source: list[str], chain: str, seconds: float, spa
     """Volumen integrado (LUFS) de la fuente tras pasar por `chain`, y su pico real (dBTP) si no pasa por nada."""
     blocks = ctx.work / "volumen.txt"
     ear = f"ebur128=metadata=1:framelog=quiet{'' if chain else ':peak=true'},ametadata=mode=print:key=lavfi.r128.M:file={blocks.name}"
-    res = follow(ctx, [ffmpeg(), "-nostdin", "-hide_banner", "-protocol_whitelist", "file,pipe", *threads(ctx), *source, "-map", "0:a:0",
+    res = follow(ctx, [ffmpeg(), "-nostdin", "-hide_banner", "-protocol_whitelist", "file,pipe", *threads(ctx), *source, *([] if "-map" in source else ["-map", "0:a:0"]),
                        "-af", f"{chain},{ear}" if chain else ear, "-f", "null", "-"],
                  seconds, share, span, cwd=ctx.work, timeout=int(max(120, seconds * 2 + 60)), **LIMITS)
     m = np.array([float(x) for x in re.findall(r"lavfi\.r128\.M=(-?[\d.]+)", blocks.read_text("ascii", "replace"))])

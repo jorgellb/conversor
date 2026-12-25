@@ -78,15 +78,15 @@ def wanted(sums: str) -> list[tuple[str, str, str]]:
 
 
 def download(url: str, sha256: str, dst: Path) -> None:
-    for attempt in range(5):
+    for wait in (5, 10, 20, 40, 60, 60, None):  # un 503 del servidor de las letras puede durar minutos (D-436)
         try:
             with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 - https fijo
                 data = response.read()
             break
         except OSError:
-            if attempt == 4:
+            if wait is None:
                 raise
-            time.sleep(3 * (attempt + 1))
+            time.sleep(wait)
     if (found := hashlib.sha256(data).hexdigest()) != sha256:
         raise SystemExit(f"{url}: la suma no coincide ({found})")
     dst.parent.mkdir(parents=True, exist_ok=True)

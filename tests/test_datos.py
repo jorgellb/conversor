@@ -68,10 +68,12 @@ def test_xlsx_to_csv_active_sheet_values_and_formats(make_ctx, tmp_path):
     assert rows[1] == ["Peña, S.L.", "1234.5", "2026-01-15", "00123", "TRUE"]
     assert rows[2] == ["Ñandú", "10", "2026-01-16 09:30:00", "04001", "FALSE"]
     assert rows[3][1] == "1244.5"
-    european = run("xlsx-a-csv", make_ctx("xlsx-a-csv", [src], {"separador": "punto_y_coma", "decimal": "coma",
-                                                                "codificacion": "windows-1252"}))
+    european = run("xlsx-a-csv", make_ctx("xlsx-a-csv", [src], {"separador": "punto_y_coma", "codificacion": "windows-1252"}))
     text = _out(european).read_bytes().decode("cp1252")
-    assert "Peña, S.L.;1234,5;2026-01-15;00123;TRUE" in text
+    assert "Peña, S.L.;1234,5;2026-01-15;00123;TRUE" in text  # el decimal va con el separador (D-437)
+    for chosen, text in (("punto", "Peña, S.L.;1234.5;"), ("coma", "Peña, S.L.;1234,5;")):
+        out = run("xlsx-a-csv", make_ctx("xlsx-a-csv", [src], {"separador": "punto_y_coma", "decimal": chosen}))
+        assert text in _out(out).read_text("utf-8")
 
 
 def test_xlsx_to_csv_all_sheets_and_formulas_without_cache(make_ctx, tmp_path):
@@ -215,7 +217,11 @@ def test_json_to_csv_flattens_merges_keys_and_unwraps(make_ctx, tmp_path):
     out = run("json-a-csv", make_ctx("json-a-csv", [src], {"separador": "punto_y_coma"}))
     rows = list(csv.reader(io.StringIO(_out(out).read_text()), delimiter=";"))
     assert rows[0] == ["id", "user.name", "user.geo.lat", "tags", "extra", "user"]
-    assert rows[1] == ["1", "Ana", "1.5", '["a", "b"]', "", ""] and rows[2][0] == "2"
+    assert rows[1] == ["1", "Ana", "1,5", '["a", "b"]', "", ""] and rows[2][0] == "2"
+    # Excel en español lee «1.5» como una fecha; con la coma de separador, el punto de siempre (D-437).
+    assert ",1.5," in _out(run("json-a-csv", make_ctx("json-a-csv", [src]))).read_text()
+    out = run("json-a-csv", make_ctx("json-a-csv", [src], {"separador": "punto_y_coma", "decimal": "punto"}))
+    assert ";1.5;" in _out(out).read_text()
     assert "«data»" in out[0]["note"]
     lines = _file(tmp_path, "eventos.json", '{"a": 1}\n{"a": 2, "b": "x"}\n')
     out = run("json-a-csv", make_ctx("json-a-csv", [lines]))

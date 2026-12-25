@@ -25,6 +25,7 @@ from tools import word
 from tools.av import rotulos
 from tools.av.audio import BASE, LIMITS, checked_input, ffmpeg, threads
 from tools.av.rotulos import Cue, Word
+from tools.av.sonido import LANGUAGE_NAMES
 from tools.base import InputFile, ToolContext, derived_name, run_engine
 from tools.pdf.common import with_batch_zip
 
@@ -32,14 +33,6 @@ RATE = 16_000
 CHUNK_SECONDS = 20 * 60
 SEARCH_SECONDS = 15
 MODELS = ("tiny", "base", "small", "medium")
-
-LANGUAGE_NAMES = {
-    "es": ("español", "Spanish"), "en": ("inglés", "English"), "ca": ("catalán", "Catalan"), "eu": ("euskera", "Basque"),
-    "gl": ("gallego", "Galician"), "fr": ("francés", "French"), "de": ("alemán", "German"), "it": ("italiano", "Italian"),
-    "pt": ("portugués", "Portuguese"), "nl": ("neerlandés", "Dutch"), "pl": ("polaco", "Polish"), "ro": ("rumano", "Romanian"),
-    "ru": ("ruso", "Russian"), "uk": ("ucraniano", "Ukrainian"), "ar": ("árabe", "Arabic"), "zh": ("chino", "Chinese"),
-    "ja": ("japonés", "Japanese"), "ko": ("coreano", "Korean"), "hi": ("hindi", "Hindi"), "tr": ("turco", "Turkish"),
-}
 
 
 @dataclass
@@ -120,8 +113,8 @@ def load_model(settings: Settings, name: str, threads: int):
 # ——— Audio ———
 
 def decode_pcm(ctx: ToolContext, inp: InputFile, demuxer: str, duration: float, dst: Path, start: float = 0.0,
-               length: float | None = None) -> np.ndarray:
-    """La primera pista de audio en PCM de 16 bits, mono y 16 kHz, en el disco (se lee por tramos con memmap). Con
+               length: float | None = None, track: str = "0:a:0") -> np.ndarray:
+    """Una pista de audio (`track`, como la pide FFmpeg) en PCM de 16 bits, mono y 16 kHz, en el disco (se lee por tramos con memmap). Con
     `start` y `length` (segundos), solo ese tramo (traducir-subtitulos y resumir-reunion, F3-E).
 
     Nunca se decodifica más de lo que permite el plan (D-263): la duración del contenedor la escribe quien lo crea y
@@ -132,7 +125,7 @@ def decode_pcm(ctx: ToolContext, inp: InputFile, demuxer: str, duration: float, 
     cap = min(wanted, limit) + 1.0  # un segundo de margen: así se nota si había más audio que el permitido
     span = ["-ss", f"{start:.3f}"] if start > 0 else []
     max_mb = int(cap * RATE * 2 / (1024 * 1024)) + 2
-    run_engine([ffmpeg(), *BASE, *threads(ctx), *span, "-f", demuxer, "-i", str(inp.path), "-t", f"{cap:.3f}", "-map", "0:a:0", "-vn", "-sn", "-dn",
+    run_engine([ffmpeg(), *BASE, *threads(ctx), *span, "-f", demuxer, "-i", str(inp.path), "-t", f"{cap:.3f}", "-map", track, "-vn", "-sn", "-dn",
                 "-ac", "1", "-ar", str(RATE), "-c:a", "pcm_s16le", "-f", "s16le", "-threads", str(max(1, ctx.threads)), "-y",
                 str(dst)], cwd=ctx.work, timeout=int(max(120, cap + 120)), max_file_mb=max_mb, **LIMITS)
     if not dst.exists() or dst.stat().st_size < 2:
@@ -362,10 +355,11 @@ def pick_model(ctx: ToolContext, precision: str, notes: list[str]) -> str:
     return default
 
 
-def _prepare(ctx: ToolContext, n: int, inp: InputFile, language: str, model: str, words: bool) -> Transcript:
-    demuxer, duration, _ = checked_input(ctx, inp)
+def _prepare(ctx: ToolContext, n: int, inp: InputFile, language: str, model: str, words: bool) -> tuple[Transcript, str]:
+    """La transcripción y, si el vídeo tiene varias pistas de sonido, cuál se ha usado."""
+    demuxer, duration, stream = checked_input(ctx, inp, language)
     pcm_path = ctx.work / f"audio-{n}.pcm"
-    pcm = decode_pcm(ctx, inp, demuxer, duration, pcm_path)
+    pcm = decode_pcm(ctx, inp, demuxer, duration, pcm_path, track=stream["map"])
     try:
         share = (n / len(ctx.inputs), 1 / len(ctx.inputs))
         result = transcribe(ctx, pcm, None if language == "auto" else language, model, share, words)
@@ -374,7 +368,7 @@ def _prepare(ctx: ToolContext, n: int, inp: InputFile, language: str, model: str
         pcm_path.unlink(missing_ok=True)
     if not result.segments:
         raise ToolError(ErrorCode.NO_SPEECH)
-    return result
+    return result, stream["note"]
 
 
 def _summary(ctx: ToolContext, inp: InputFile, t: Transcript, detected: bool) -> str:
@@ -396,8 +390,8 @@ def run_transcribe(ctx: ToolContext) -> list[dict]:
     formats = ["txt", "docx", "srt"] if o.formato == "todos" else [o.formato]
     outputs: list[dict] = []
     for n, inp in enumerate(ctx.inputs):
-        t = _prepare(ctx, n, inp, o.idioma, model, words="srt" in formats)
-        note = " ".join([*notes, _summary(ctx, inp, t, o.idioma == "auto")])
+        t, track = _prepare(ctx, n, inp, o.idioma, model, words="srt" in formats)
+        note = " ".join([*notes, _summary(ctx, inp, t, o.idioma == "auto"), *([track] if track else [])])
         paras = paragraphs(t.segments)
         for fmt in formats:
             name = derived_name(inp.name, "", fmt)
@@ -422,8 +416,8 @@ def run_subtitles(ctx: ToolContext) -> list[dict]:
     formats = ["srt", "vtt"] if o.formato == "ambos" else [o.formato]
     outputs: list[dict] = []
     for n, inp in enumerate(ctx.inputs):
-        t = _prepare(ctx, n, inp, o.idioma, model, words=True)
-        note = " ".join([*notes, _summary(ctx, inp, t, o.idioma == "auto")])
+        t, track = _prepare(ctx, n, inp, o.idioma, model, words=True)
+        note = " ".join([*notes, _summary(ctx, inp, t, o.idioma == "auto"), *([track] if track else [])])
         items = cues(t.segments, max_chars=o.caracteres_por_linea)
         for fmt in formats:
             name = derived_name(inp.name, "", fmt)

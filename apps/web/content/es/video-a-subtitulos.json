@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "Vídeo a subtítulos escucha lo que se dice en un vídeo y crea el archivo de subtítulos con sus tiempos, listo para subirlo a una plataforma de vídeo, cargarlo en un reproductor como VLC o importarlo en tu programa de edición. Admite vídeos MP4, MOV, MKV, WebM y AVI.",
-    "Solo se lee la pista de audio: el vídeo no se recodifica ni se modifica, y los subtítulos no se queman en la imagen, sino que salen como un archivo aparte. El reconocimiento lo hace faster-whisper en nuestro servidor, sin servicios de IA externos ni peticiones de IA, y detecta el idioma entre veinte o usa el que elijas.",
+    "Solo se lee la pista de audio: el vídeo no se recodifica ni se modifica, y los subtítulos no se queman en la imagen, sino que salen como un archivo aparte. El reconocimiento lo hace faster-whisper en nuestro servidor, sin servicios de IA externos ni peticiones de IA, y detecta el idioma entre veinte o usa el que elijas. Si el vídeo tiene varias pistas de sonido, escucha la del idioma elegido o, si no eliges ninguno, la principal; el resultado te dice cuál, y puedes indicar otra en «Pista de sonido».",
     "Cada subtítulo tiene como mucho dos líneas, con un máximo de 42 caracteres por línea que puedes cambiar entre 30 y 60 en las opciones adicionales, y dura como mucho 7 segundos. Los cortes se hacen en las pausas y al final de las frases, y las dos líneas quedan equilibradas para que se lean con comodidad.",
     "Elige SRT, el formato más compatible, WebVTT (VTT), el que usan los reproductores web en HTML5, o los dos. La precisión alta usa un modelo más grande y más lento si está instalado en el servidor; si no, se usa el normal y se te avisa."
   ],

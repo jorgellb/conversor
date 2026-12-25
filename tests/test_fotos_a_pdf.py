@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -135,3 +136,12 @@ def test_a_photo_that_already_lost_quality_goes_in_as_jpg(make_ctx, tmp_path):
         with pikepdf.open(as_pdf(make_ctx, tmp_path / name)) as pdf:
             filters[name] = str(next(iter(pdf.pages[0].images.values())).get("/Filter"))
     assert "DCT" in filters["foto.webp"] and "Flate" in filters["dibujo.webp"] and "Flate" in filters["hueco.webp"]
+
+
+@pytest.mark.skipif(not (shutil.which("heif-dec") or shutil.which("heif-convert")), reason="libheif no instalado")
+def test_una_foto_heic_entra_como_jpg_y_no_como_png(make_ctx):
+    """En PNG, un PDF de fotos del iPhone pesaba varias veces lo que las fotos (D-434)."""
+    out = run("heic-a-pdf", make_ctx("heic-a-pdf", [Path(__file__).parent / "fixtures" / "movil.heic"]))
+    with pikepdf.open(out[0]["path"]) as pdf:
+        (image,) = [x for x in pdf.objects if isinstance(x, pikepdf.Stream) and x.get("/Subtype") == "/Image"]
+        assert image["/Filter"] == "/DCTDecode"

@@ -15,7 +15,7 @@
   "faq": [
     {
       "q": "¿Qué separador elijo?",
-      "a": "La coma es el estándar y lo que esperan la mayoría de programas. Si vas a abrir el CSV en un Excel configurado en español, el punto y coma con decimal en coma es lo que Excel espera."
+      "a": "La coma es el estándar y lo que esperan la mayoría de programas. Si vas a abrir el CSV en un Excel configurado en español, elige el punto y coma: los decimales salen entonces con coma, que es lo que Excel espera. Con punto tomaría 1.5 por el 1 de mayo."
     },
     {
       "q": "¿Y los archivos .xls antiguos?",

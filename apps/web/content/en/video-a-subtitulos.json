@@ -3,7 +3,7 @@
   "reviewed": false,
   "intro": [
     "Video to subtitles listens to what is said in a video and creates the subtitle file with its timings, ready to upload to a video platform, load in a player such as VLC or import into your editing software. It accepts MP4, MOV, MKV, WebM and AVI videos.",
-    "Only the audio track is read: the video is neither re-encoded nor modified, and the subtitles are not burned into the picture but come out as a separate file. Recognition is done by faster-whisper on our server, with no external AI services or AI requests, and it detects the language among twenty or uses the one you choose.",
+    "Only the audio track is read: the video is neither re-encoded nor modified, and the subtitles are not burned into the picture but come out as a separate file. Recognition is done by faster-whisper on our server, with no external AI services or AI requests, and it detects the language among twenty or uses the one you choose. If the video has several audio tracks, it listens to the one in the chosen language or, if you do not choose any, to the main one; the result tells you which, and you can set another one in “Audio track”.",
     "Each subtitle has at most two lines, with a maximum of 42 characters per line that you can change between 30 and 60 under more options, and lasts at most 7 seconds. Breaks are made at pauses and at the end of sentences, and the two lines are balanced so they are comfortable to read.",
     "Choose SRT, the most compatible format, WebVTT (VTT), the one used by HTML5 web players, or both. High accuracy uses a larger, slower model if it is installed on the server; if not, the normal one is used and you are told."
   ],

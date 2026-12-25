@@ -178,6 +178,7 @@ SEPARATORS = {"coma": ("Coma (,)", "Comma (,)"), "punto_y_coma": ("Punto y coma 
               "tabulador": ("Tabulador", "Tab")}
 DETECT_SEPARATORS = {"auto": ("Detectar", "Detect"), **SEPARATORS, "barra": ("Barra vertical (|)", "Pipe (|)")}
 DECIMALS = {"punto": ("Punto (1234.5)", "Point (1234.5)"), "coma": ("Coma (1234,5)", "Comma (1234,5)")}
+OUT_DECIMALS = {"auto": ("Coma si se separa con «;»; si no, punto", "Comma when separated by “;”, point otherwise"), **DECIMALS}
 OUT_ENCODINGS = {"utf-8": ("UTF-8", "UTF-8"), "utf-8-bom": ("UTF-8 con BOM (para Excel)", "UTF-8 with BOM (for Excel)"),
                  "windows-1252": ("Windows-1252 (Excel antiguo)", "Windows-1252 (old Excel)")}
 SHEETS = {"activa": ("La hoja activa", "The active sheet"), "todas": ("Todas (un archivo por hoja)", "All (one file per sheet)")}
@@ -186,12 +187,12 @@ SHAPES = {"objetos": ("Objetos con la primera fila como claves", "Objects with t
 
 
 class XlsxCsvOptions(BaseModel):
-    """xlsx-a-csv (D-213): hojas [la activa] | todas, separador [coma] | punto y coma | tabulador, decimal [punto] | coma
-    y codificación [UTF-8] | UTF-8 con BOM | Windows-1252."""
+    """xlsx-a-csv (D-213): hojas [la activa] | todas, separador [coma] | punto y coma | tabulador, decimal [el que va con el
+    separador, D-437] | punto | coma y codificación [UTF-8] | UTF-8 con BOM | Windows-1252."""
 
     hojas: Literal["activa", "todas"] = opt("activa", "Hojas", "Sheets", labels=SHEETS)
     separador: Literal["coma", "punto_y_coma", "tabulador"] = opt("coma", "Separador", "Separator", labels=SEPARATORS)
-    decimal: Literal["punto", "coma"] = opt("punto", "Separador decimal", "Decimal separator", labels=DECIMALS)
+    decimal: Literal["auto", "punto", "coma"] = opt("auto", "Separador decimal", "Decimal separator", labels=OUT_DECIMALS)
     codificacion: Literal["utf-8", "utf-8-bom", "windows-1252"] = opt("utf-8", "Codificación", "Encoding", labels=OUT_ENCODINGS)
 
 
@@ -246,9 +247,11 @@ class CsvJsonOptions(BaseModel):
 
 
 class JsonCsvOptions(BaseModel):
-    """json-a-csv (D-214): separador [coma] | punto y coma | tabulador y codificación [UTF-8] | UTF-8 con BOM."""
+    """json-a-csv (D-214): separador [coma] | punto y coma | tabulador, decimal [el que va con el separador, D-437] | punto | coma
+    y codificación [UTF-8] | UTF-8 con BOM."""
 
     separador: Literal["coma", "punto_y_coma", "tabulador"] = opt("coma", "Separador", "Separator", labels=SEPARATORS)
+    decimal: Literal["auto", "punto", "coma"] = opt("auto", "Separador decimal", "Decimal separator", labels=OUT_DECIMALS)
     codificacion: Literal["utf-8", "utf-8-bom"] = opt("utf-8", "Codificación", "Encoding", labels={
         "utf-8": ("UTF-8", "UTF-8"), "utf-8-bom": ("UTF-8 con BOM (para Excel)", "UTF-8 with BOM (for Excel)")})
 
