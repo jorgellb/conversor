@@ -7,6 +7,7 @@ import io
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
+from tools import word
 from tools.ai import comun
 from tools.base import ToolContext, derived_name
 
@@ -86,16 +87,9 @@ def csv_text(cards: list[dict], t: dict) -> str:
 
 def docx(dst: Path, cards: list[dict], t: dict, title: str, language: str, note: str) -> None:
     """Tabla de dos columnas (anverso y reverso) con bordes para recortar."""
-    from docx import Document
     from docx.shared import Pt, RGBColor
 
-    from tools.ai.salida import set_language
-
-    doc = Document()
-    doc.core_properties.title = title
-    doc.core_properties.author = ""
-    set_language(doc, language)
-    doc.add_heading(title, level=1)
+    doc = word.new(title, language)
     table = doc.add_table(rows=1, cols=2)
     table.style = "Table Grid"
     head = table.rows[0].cells
@@ -110,7 +104,7 @@ def docx(dst: Path, cards: list[dict], t: dict, title: str, language: str, note:
     run.italic = True
     run.font.size = Pt(9)
     run.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
-    doc.save(str(dst))
+    word.save(doc, dst)
 
 
 def run(ctx: ToolContext) -> list[dict]:

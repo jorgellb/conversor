@@ -21,7 +21,10 @@ import numpy as np
 
 from core.errors import ErrorCode, ToolError
 from core.settings import Settings
+from tools import word
+from tools.av import rotulos
 from tools.av.audio import BASE, LIMITS, checked_input, ffmpeg, threads
+from tools.av.rotulos import Cue, Word
 from tools.base import InputFile, ToolContext, derived_name, run_engine
 from tools.pdf.common import with_batch_zip
 
@@ -40,25 +43,11 @@ LANGUAGE_NAMES = {
 
 
 @dataclass
-class Word:
-    start: float
-    end: float
-    text: str
-
-
-@dataclass
 class Segment:
     start: float
     end: float
     text: str
     words: list[Word] = field(default_factory=list)
-
-
-@dataclass
-class Cue:
-    start: float
-    end: float
-    lines: list[str]
 
 
 @dataclass
@@ -68,6 +57,7 @@ class Transcript:
     probability: float
     duration: float
     model: str
+    others: list[str] = field(default_factory=list)  # otros idiomas que también se hablan
 
 
 # ——— Modelo ———
@@ -173,30 +163,92 @@ def chunk_bounds(samples: np.ndarray, rate: int = RATE, chunk: int = CHUNK_SECON
     return bounds
 
 
+def spoken_languages(model, pcm: np.ndarray, samples: int = 8) -> list[tuple[str, float]]:
+    """Los idiomas que se hablan, del que más al que menos, con su parte: se oyen varios momentos repartidos por la grabación.
+
+    Whisper solo oye el primer medio minuto de voz, y con una presentación en inglés traducía al inglés todo lo demás (D-428).
+    Vacía si la grabación dura poco o no se oye voz."""
+    from faster_whisper.vad import get_speech_timestamps
+
+    window = 30 * RATE
+    if len(pcm) < 3 * window:
+        return []
+    heard: dict[str, float] = {}
+    clear = set()
+    for start in np.linspace(0, len(pcm) - window, min(samples, len(pcm) // window), dtype=int):
+        audio = np.asarray(pcm[start:start + window], dtype=np.float32) / 32768.0
+        speech = [audio[c["start"]:c["end"]] for c in get_speech_timestamps(audio)]
+        seconds = sum(map(len, speech)) / RATE
+        if seconds < 2:
+            continue
+        code, sure, found = model.detect_language(np.concatenate(speech), language_detection_threshold=0.0)
+        if sure >= 0.8 and seconds >= 5:
+            clear.add(code)
+        for other, probability in found:
+            heard[other] = heard.get(other, 0.0) + probability * seconds
+    total = sum(heard.values())
+    ranked = sorted(((code, share / total) for code, share in heard.items()), key=lambda x: -x[1])
+    return [pair for i, pair in enumerate(ranked) if i == 0 or pair[0] in clear]
+
+
+def stuck_at(segments: list[Segment]) -> int | None:
+    """El segmento donde empieza una repetición en bucle («P. P. P. P.…»), o None: la misma palabra cinco veces seguidas, dos
+    palabras cuatro veces o una frase de hasta doce tres veces."""
+    words, owner = [], []
+    for i, segment in enumerate(segments):
+        for w in rotulos.split(segment.text):
+            for token in re.findall(r"\w+", w.text.lower()):
+                words.append(token)
+                owner.append(i)
+    for start in range(len(words)):
+        for n in range(1, 13):
+            times = {1: 5, 2: 4}.get(n, 3)
+            if start + n * times > len(words):
+                break
+            if all(words[start + k * n:start + (k + 1) * n] == words[start:start + n] for k in range(1, times)):
+                return owner[start]
+    return None
+
+
 def transcribe(ctx: ToolContext, pcm: np.ndarray, language: str | None, model_name: str, share: tuple[float, float] = (0.0, 1.0),
                words: bool = True) -> Transcript:
     """Transcribe las muestras con el filtro de silencios de Silero (y marcas por palabra si hacen falta para los
-    subtítulos) e informa del avance."""
+    subtítulos) e informa del avance.
+
+    El modelo recibe lo que acaba de escribir: así puntúa mejor y repite los nombres igual, pero a veces se atasca y repite lo mismo
+    hasta el final. Al notarlo se vuelve al principio del atasco y se sigue desde ahí sin ese texto (D-428). Si se atasca otra vez en
+    el mismo sitio, se da por bueno: una canción también repite."""
     model = load_model(ctx.settings, model_name, ctx.threads)
     total = len(pcm) / RATE
     segments: list[Segment] = []
-    detected: str | None = language
-    probability = 1.0 if language else 0.0
+    spoken = [(language, 1.0)] if language else spoken_languages(model, pcm)
+    detected, probability = spoken[0] if spoken else (None, 0.0)
     begin, span = share
     for a, b in chunk_bounds(pcm, chunk=CHUNK_SECONDS, search=SEARCH_SECONDS):
         audio = np.asarray(pcm[a:b], dtype=np.float32) / 32768.0
-        offset = a / RATE
-        parts, info = model.transcribe(audio, language=detected, task="transcribe", vad_filter=True, word_timestamps=words,
-                                       beam_size=5, condition_on_previous_text=True)
-        if detected is None:
-            detected, probability = info.language, float(info.language_probability)
-        for s in parts:
-            words = [Word(offset + float(w.start), offset + float(w.end), w.word.strip()) for w in (s.words or []) if w.word.strip()]
-            text = re.sub(r"\s+", " ", s.text).strip()
-            if text:
-                segments.append(Segment(offset + float(s.start), offset + float(s.end), text, words))
-            ctx.report(begin + span * min(0.99, (offset + float(s.end)) / max(total, 1e-6)), None)
-    return Transcript(segments, detected or "", probability, total, model_name)
+        start, checked = 0.0, 0.0  # segundos de este tramo: por dónde se sigue y hasta dónde ya se ha repetido
+        while start is not None:
+            offset = a / RATE + start
+            # Con varios idiomas, cada medio minuto en el suyo; si no, en uno solo, que entre lenguas parecidas se confundiría.
+            parts, info = model.transcribe(audio[int(start * RATE):], language=detected, multilingual=len(spoken) > 1, task="transcribe",
+                                           vad_filter=True, word_timestamps=words, beam_size=5, condition_on_previous_text=True)
+            if detected is None:
+                detected, probability = info.language, float(info.language_probability)
+            first, start = len(segments), None
+            for s in parts:
+                timed = rotulos.units((offset + float(w.start), offset + float(w.end), w.word) for w in s.words or [])
+                text = re.sub(r"\s+", " ", s.text).strip()
+                if text:
+                    segments.append(Segment(offset + float(s.start), offset + float(s.end), text, timed))
+                ctx.report(begin + span * min(0.99, (offset + float(s.end)) / max(total, 1e-6)), None)
+                recent = max(first, len(segments) - 12)
+                stuck = stuck_at(segments[recent:])
+                if stuck and segments[recent + stuck].start - a / RATE >= checked:
+                    checked = segments[-1].end - a / RATE
+                    start = segments[recent + stuck].start - a / RATE
+                    del segments[recent + stuck:]
+                    break
+    return Transcript(segments, detected or "", probability, total, model_name, [code for code, _ in spoken[1:]])
 
 
 # ——— Texto ———
@@ -216,6 +268,11 @@ def timestamp(seconds: float, sep: str = ",") -> str:
     return f"{h:02d}:{m:02d}:{s:02d}{sep}{ms:03d}"
 
 
+def _joined(texts: list[str]) -> str:
+    """Frases seguidas: con un espacio, salvo tras un signo chino o japonés, que ya lleva el suyo."""
+    return rotulos.join([Word(0, 0, t) for t in texts])
+
+
 def paragraphs(segments: list[Segment], pause: float = 1.5, max_chars: int = 700) -> list[tuple[float, str]]:
     """Párrafos: se empieza otro tras una pausa larga o cuando el párrafo ya es largo y acaba una frase."""
     out: list[tuple[float, str]] = []
@@ -224,9 +281,9 @@ def paragraphs(segments: list[Segment], pause: float = 1.5, max_chars: int = 700
     last_end = 0.0
     length = 0
     for s in segments:
-        sentence_end = bool(current) and current[-1][-1:] in ".?!…"
+        sentence_end = bool(current) and rotulos.ends_sentence(current[-1])
         if current and (s.start - last_end >= pause or (length >= max_chars and sentence_end)):
-            out.append((start, " ".join(current)))
+            out.append((start, _joined(current)))
             current, length = [], 0
         if not current:
             start = s.start
@@ -234,7 +291,7 @@ def paragraphs(segments: list[Segment], pause: float = 1.5, max_chars: int = 700
         length += len(s.text) + 1
         last_end = s.end
     if current:
-        out.append((start, " ".join(current)))
+        out.append((start, _joined(current)))
     return out
 
 
@@ -246,60 +303,18 @@ def words_of(segment: Segment) -> list[Word]:
     """Las palabras con su tiempo; si el modelo no las dio, se reparte el del segmento según la longitud de cada una."""
     if segment.words:
         return segment.words
-    tokens = segment.text.split()
-    if not tokens:
-        return []
-    total = sum(len(t) for t in tokens)
-    out, t = [], segment.start
-    for tok in tokens:
-        d = (segment.end - segment.start) * len(tok) / total
-        out.append(Word(t, t + d, tok))
-        t += d
-    return out
+    found = rotulos.split(segment.text)
+    total = sum(len(w.text) for w in found)
+    t = segment.start
+    for w in found:
+        w.start, t = t, t + (segment.end - segment.start) * len(w.text) / total
+        w.end = t
+    return found
 
 
-def _balance(words: list[str], max_chars: int) -> list[str]:
-    """Una o dos líneas; con dos, el corte más cercano a la mitad que deja las dos dentro del ancho."""
-    text = " ".join(words)
-    if len(text) <= max_chars:
-        return [text]
-    best: tuple[int, int] | None = None
-    for i in range(1, len(words)):
-        a, b = " ".join(words[:i]), " ".join(words[i:])
-        if len(a) <= max_chars and len(b) <= max_chars:
-            score = abs(len(a) - len(b))
-            if best is None or score < best[0]:
-                best = (score, i)
-    if best is None:
-        return [text]
-    return [" ".join(words[:best[1]]), " ".join(words[best[1]:])]
-
-
-def cues(segments: list[Segment], max_chars: int = 42, max_lines: int = 2, max_duration: float = 7.0,
-         min_duration: float = 1.0, pause: float = 1.0) -> list[Cue]:
-    """Subtítulos de hasta `max_lines` líneas de `max_chars` caracteres y `max_duration` segundos, cortados en pausas
-    y finales de frase; cada uno dura al menos `min_duration` si cabe antes del siguiente."""
-    groups: list[list[Word]] = []
-    current: list[Word] = []
-    capacity = max_chars * max_lines
-    for w in (w for s in segments for w in words_of(s)):
-        if current:
-            joined = len(" ".join(x.text for x in current)) + 1 + len(w.text)
-            too_long = joined > capacity or len(_balance([x.text for x in current] + [w.text], max_chars)) > max_lines
-            sentence = current[-1].text[-1:] in ".?!…" and (w.start - current[0].start) > 1.5
-            if too_long or w.start - current[-1].end >= pause or w.end - current[0].start > max_duration or sentence:
-                groups.append(current)
-                current = []
-        current.append(w)
-    if current:
-        groups.append(current)
-    out = [Cue(g[0].start, g[-1].end, _balance([w.text for w in g], max_chars)) for g in groups]
-    for i, c in enumerate(out):
-        # Al menos `min_duration`, sin pisar el siguiente (con 50 ms entre los dos).
-        want = max(c.end, c.start + min_duration)
-        nxt = out[i + 1].start - 0.05 if i + 1 < len(out) else None
-        c.end = min(want, nxt) if nxt is not None and nxt > c.start else want
-    return out
+def cues(segments: list[Segment], max_chars: int = 42) -> list[Cue]:
+    """Los subtítulos de la transcripción (tools/av/rotulos.py)."""
+    return rotulos.cues([w for s in segments for w in words_of(s)], max_chars)
 
 
 def as_srt(items: list[Cue]) -> str:
@@ -310,18 +325,11 @@ def as_vtt(items: list[Cue]) -> str:
     return "WEBVTT\n\n" + "".join(f"{timestamp(c.start, '.')} --> {timestamp(c.end, '.')}\n" + "\n".join(c.lines) + "\n\n" for c in items)
 
 
-def write_docx(dst: Path, title: str, paras: list[tuple[float, str]], stamps: bool, subtitle: str) -> None:
+def write_docx(dst: Path, title: str, paras: list[tuple[float, str]], stamps: bool, subtitle: str, language: str) -> None:
     """DOCX con un título, una línea con el idioma y la duración, y los párrafos (con su minuto, si se pide)."""
-    from docx import Document
     from docx.shared import Pt, RGBColor
 
-    doc = Document()
-    props = doc.core_properties
-    props.author = ""
-    props.last_modified_by = ""
-    props.comments = ""
-    props.title = title
-    doc.add_heading(title, level=1)
+    doc = word.new(title, language)
     info = doc.add_paragraph()
     run = info.add_run(subtitle)
     run.font.size = Pt(9)
@@ -332,7 +340,7 @@ def write_docx(dst: Path, title: str, paras: list[tuple[float, str]], stamps: bo
             r = p.add_run(f"[{clock(t)}] ")
             r.font.color.rgb = RGBColor(0x6B, 0x72, 0x80)
         p.add_run(text)
-    doc.save(str(dst))
+    word.save(doc, dst)
 
 
 # ——— Herramientas ———
@@ -370,10 +378,14 @@ def _prepare(ctx: ToolContext, n: int, inp: InputFile, language: str, model: str
 
 
 def _summary(ctx: ToolContext, inp: InputFile, t: Transcript, detected: bool) -> str:
+    spanish = ctx.locale == "es"
     lang = language_label(t.language, ctx.locale)
-    if ctx.locale == "es":
-        return f"{inp.name}: {lang}{f' (detectado, {t.probability:.0%})' if detected else ''}, {clock(t.duration)}."
-    return f"{inp.name}: {lang}{f' (detected, {t.probability:.0%})' if detected else ''}, {clock(t.duration)}."
+    if t.others:
+        rest = ", ".join(language_label(code, ctx.locale) for code in t.others)
+        lang += f" y también {rest} (detectados)" if spanish else f" and also {rest} (detected)"
+    elif detected:
+        lang += f" ({'detectado' if spanish else 'detected'}, {t.probability:.0%})"
+    return f"{inp.name}: {lang}, {clock(t.duration)}."
 
 
 def run_transcribe(ctx: ToolContext) -> list[dict]:
@@ -397,7 +409,7 @@ def run_transcribe(ctx: ToolContext) -> list[dict]:
             else:
                 subtitle = (f"Transcripción automática · {language_label(t.language, 'es')} · {clock(t.duration)}" if ctx.locale == "es"
                             else f"Automatic transcription · {language_label(t.language, 'en')} · {clock(t.duration)}")
-                write_docx(dst, Path(inp.name).stem, paras, o.marcas_de_tiempo, subtitle)
+                write_docx(dst, Path(inp.name).stem, paras, o.marcas_de_tiempo, subtitle, t.language)
             outputs.append({"path": str(dst), "name": name, "note": note})
     return with_batch_zip(ctx, outputs, "transcripciones.zip")
 

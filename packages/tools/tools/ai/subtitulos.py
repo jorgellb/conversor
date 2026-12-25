@@ -30,6 +30,7 @@ from core.ai.text import CHARS_PER_TOKEN
 from core.ai.translate import LLMTranslator
 from core.errors import ErrorCode, ToolError
 from tools.ai import comun, grabacion
+from tools.av.rotulos import wrap
 from tools.base import InputFile, ToolContext, derived_name
 
 TOOL = "traducir-subtitulos"
@@ -226,43 +227,6 @@ def items_of(subs, start_ms: int = 0, end_ms: int | None = None) -> tuple[list[I
         out.append(Item(i, kept_prefix, inner, kept_suffix, "\n".join(lines) if dialogue else " ".join(lines), dialogue,
                         bool(blocks(inner)), prefix, suffix))
     return out, outside
-
-
-def _balance(words: list[str], width: int) -> list[str] | None:
-    """Dos líneas lo más parecidas posible que quepan en el ancho (en tiempo lineal: longitudes acumuladas)."""
-    total = sum(len(w) for w in words) + len(words) - 1
-    best: tuple[int, int] | None = None
-    a = -1
-    for i in range(1, len(words)):
-        a += len(words[i - 1]) + 1  # longitud de las i primeras palabras unidas por espacios
-        b = total - a - 1
-        if a <= width and b <= width and (best is None or abs(a - b) < best[0]):
-            best = (abs(a - b), i)
-    return None if best is None else [" ".join(words[:best[1]]), " ".join(words[best[1]:])]
-
-
-def wrap(text: str, width: int) -> list[str]:
-    """Una línea si cabe; si no, dos equilibradas; si una traducción larga no cabe en dos, las que hagan falta (nunca
-    se corta texto ni se cambian los tiempos)."""
-    words = text.split()
-    if not words:
-        return []
-    joined = " ".join(words)
-    if len(joined) <= width:
-        return [joined]
-    two = _balance(words, width)
-    if two:
-        return two
-    lines, current = [], ""
-    for w in words:
-        if current and len(current) + 1 + len(w) > width:
-            lines.append(current)
-            current = w
-        else:
-            current = f"{current} {w}".strip()
-    if current:
-        lines.append(current)
-    return lines
 
 
 def safe(text: str) -> str:

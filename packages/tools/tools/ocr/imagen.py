@@ -12,6 +12,7 @@ import shutil
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
+from tools import word
 from tools.base import InputFile, ToolContext, derived_name, open_image, pixels_detail, run_engine
 from tools.modos import screen, to_8bit, upright
 from tools.pdf.common import with_batch_zip
@@ -229,26 +230,17 @@ def _ocr(ctx: ToolContext, pages: list[tuple[Path, int]], k: int, pdf: bool, sha
 
 
 def _docx(dst: Path, pages: list[str], title: str, language: str) -> None:
-    from docx import Document
     from docx.enum.text import WD_BREAK
 
-    from tools.ai.salida import set_language
-
-    doc = Document()
-    doc.core_properties.title = title
-    doc.core_properties.author = ""
-    set_language(doc, language)
+    doc = word.new("", language)
+    doc.core_properties.title = title[:255]
     for i, text in enumerate(pages):
         if i:
             doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
         for block in text.split("\n\n"):
             if block.strip():
                 doc.add_paragraph(" ".join(line.strip() for line in block.splitlines() if line.strip()))
-    doc.save(str(dst))
-
-
-WORD_LANG = {"spa": "es-ES", "eng": "en-GB", "fra": "fr-FR", "deu": "de-DE", "ita": "it-IT", "por": "pt-PT", "cat": "ca-ES",
-             "glg": "gl-ES", "eus": "eu-ES"}
+    word.save(doc, dst)
 
 
 def run(ctx: ToolContext) -> list[dict]:
@@ -278,7 +270,7 @@ def run(ctx: ToolContext) -> list[dict]:
         if o.salida == "txt":
             dst.write_text("\n\f\n".join(found).strip() + "\n", encoding="utf-8")
         elif o.salida == "docx":
-            _docx(dst, found, Path(name).stem, WORD_LANG.get(o.idiomas[0], "es-ES"))
+            _docx(dst, found, Path(name).stem, o.idiomas[0])
         else:
             shutil.copyfile(pdf, dst)
         outputs.append({"path": str(dst), "name": out_name, "note": note})

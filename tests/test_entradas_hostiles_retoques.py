@@ -3,6 +3,7 @@
 segundos para que un fallo no bloquee la batería."""
 from __future__ import annotations
 
+import gc
 import signal
 import time
 from pathlib import Path
@@ -22,10 +23,12 @@ class TooSlow(BaseException):
 
 
 def cpu(work) -> float:
-    """CPU que gasta `work`; si pasa del límite, se corta (las expresiones regulares atienden señales)."""
+    """CPU que gasta `work`; si pasa del límite, se corta (las expresiones regulares atienden señales). Sin el recolector de
+    basura: en la suite entera recorre un proceso de varios gigas, con parte en el disco, y eso no es cosa de `work`."""
     def stop(*_):
         raise TooSlow
 
+    gc.disable()
     before = signal.signal(signal.SIGVTALRM, stop)
     signal.setitimer(signal.ITIMER_VIRTUAL, 2 * LIMIT)
     start = time.process_time()
@@ -38,6 +41,7 @@ def cpu(work) -> float:
     finally:
         signal.setitimer(signal.ITIMER_VIRTUAL, 0)
         signal.signal(signal.SIGVTALRM, before)
+        gc.enable()
     return time.process_time() - start
 
 

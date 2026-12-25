@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
+from tools import word
 from tools.ai import comun
 from tools.base import ToolContext, derived_name
 
@@ -165,17 +166,9 @@ def plain(questions: list[dict], t: dict, title: str, with_solutions: bool) -> s
 
 
 def docx(dst: Path, questions: list[dict], t: dict, title: str, language: str, exam: bool, solutions: bool, note: str) -> None:
-    from docx import Document
     from docx.shared import Pt, RGBColor
 
-    doc = Document()
-    doc.core_properties.title = title
-    doc.core_properties.author = ""
-    doc.styles["Normal"].font.size = Pt(11)
-    from tools.ai.salida import set_language
-
-    set_language(doc, language)
-    doc.add_heading(title, level=1)
+    doc = word.new(title, language)
     if exam:
         doc.add_paragraph(f"{t['name']} {t['line']}")
         for i, q in enumerate(questions, start=1):
@@ -199,7 +192,7 @@ def docx(dst: Path, questions: list[dict], t: dict, title: str, language: str, e
     run.italic = True
     run.font.size = Pt(9)
     run.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
-    doc.save(str(dst))
+    word.save(doc, dst)
 
 
 def run(ctx: ToolContext) -> list[dict]:

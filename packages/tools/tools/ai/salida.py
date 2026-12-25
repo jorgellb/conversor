@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tools import word
+
 BULLET = re.compile(r"^\s*(?:[-*•·]|•)\s+(.*)$")
 NUMBERED = re.compile(r"^\s*\d+[.)]\s+(.*)$")
 HEADING = re.compile(r"^\s*(#{1,4})\s+(.*)$")
@@ -41,17 +43,9 @@ def write(dst: Path, fmt: str, title: str, body: str, note: str, language: str) 
     if fmt == "md":
         dst.write_text(f"# {title}\n\n{body.strip()}\n\n_{note}_\n", encoding="utf-8")
         return
-    from docx import Document
     from docx.shared import Pt, RGBColor
 
-    doc = Document()
-    styles = doc.styles
-    styles["Normal"].font.name = "Calibri"
-    styles["Normal"].font.size = Pt(11)
-    set_language(doc, language)
-    doc.core_properties.title = title
-    doc.core_properties.author = ""
-    doc.add_heading(title, level=1)
+    doc = word.new(title, language)
     for line in body.splitlines():
         if not line.strip():
             continue
@@ -68,16 +62,4 @@ def write(dst: Path, fmt: str, title: str, body: str, note: str, language: str) 
     run.italic = True
     run.font.size = Pt(9)
     run.font.color.rgb = RGBColor(0x55, 0x55, 0x55)
-    doc.save(str(dst))
-
-
-def set_language(doc, language: str) -> None:
-    """Idioma del texto para la corrección ortográfica de Word (estilo Normal)."""
-    from docx.oxml.ns import qn
-
-    rpr = doc.styles["Normal"].element.get_or_add_rPr()
-    lang = rpr.find(qn("w:lang"))
-    if lang is None:
-        lang = rpr.makeelement(qn("w:lang"), {})
-        rpr.append(lang)
-    lang.set(qn("w:val"), language)
+    word.save(doc, dst)

@@ -20,6 +20,7 @@ from pathlib import Path
 from core.ai.catalog import Needs
 from core.ai.text import CHARS_PER_TOKEN, estimate_tokens, input_budget, split_tokens
 from core.errors import ErrorCode, ToolError
+from tools import word
 from tools.ai import comun, grabacion
 from tools.base import ToolContext, derived_name
 
@@ -201,19 +202,10 @@ def as_text(title: str, info: str, acta: dict, sections: list[str], paragraphs: 
 
 def write_docx(dst: Path, title: str, info: str, acta: dict, sections: list[str], paragraphs: list | None, t: dict, note: str,
                language: str) -> None:
-    from docx import Document
     from docx.shared import Pt, RGBColor
 
-    from tools.ai.salida import set_language
-
     grey = RGBColor(0x6B, 0x72, 0x80)
-    doc = Document()
-    doc.styles["Normal"].font.name = "Calibri"
-    doc.styles["Normal"].font.size = Pt(11)
-    set_language(doc, language)
-    props = doc.core_properties
-    props.title, props.author, props.last_modified_by, props.comments = title, "", "", ""
-    doc.add_heading(title, level=1)
+    doc = word.new(title, language)
     run = doc.add_paragraph().add_run(info)
     run.font.size, run.font.color.rgb = Pt(9), grey
     doc.add_heading(t["summary"], level=2)
@@ -247,7 +239,7 @@ def write_docx(dst: Path, title: str, info: str, acta: dict, sections: list[str]
     end = doc.add_paragraph().add_run(note)
     end.italic = True
     end.font.size, end.font.color.rgb = Pt(9), RGBColor(0x55, 0x55, 0x55)
-    doc.save(str(dst))
+    word.save(doc, dst)
 
 
 # ——— Etapas ———
