@@ -1,6 +1,7 @@
 """F6-E (7.13, D-217): comprimidos con libarchive (16.4: ZIP con «../») y subtítulos con pysubs2."""
 from __future__ import annotations
 
+import base64
 import io
 import os
 import subprocess
@@ -136,6 +137,27 @@ def test_encrypted_zip_needs_password(make_ctx, tmp_path):
     assert err.value.code == "WRONG_PASSWORD"
     out = run("extraer-archivo-online", make_ctx("extraer-archivo-online", [seven], secrets={"contrasena": "clave"}))
     assert Path(out[0]["path"]).read_bytes() == b"secret"
+
+
+# Hecho con crear-zip (D-470), que cifra en el navegador: AES-256 como el de WinZip y 7-Zip.
+_AES_ZIP = (
+    "UEsDBDMAAQhjAABwsVwAAAAAMgAAACwBAAATABQAQcOxby9jdWVudGFzIMOxLmNzdlVUBQABwK0JagGZBwACAEFFAwgAHvuo5hXP0yzdPnTeF+ZowFjNvqES"
+    "RVaSHPbmF10JF9yqN2xgWYjvXRh6jLTW4Djpg9FQSwMEMwABCGMAAHCxXAAAAAAgAAAABAAAAAgAFABub3RhLnR4dFVUBQABwK0JagGZBwACAEFFAwAA9w4r"
+    "p3RiSZzRbdY+5S1OyQayCBfnOCAb2ZfzyMmVm7ZQSwECPwMzAAEIYwAAcLFcAAAAADIAAAAsAQAAEwAUAAAAAAAAAAAApIEAAAAAQcOxby9jdWVudGFzIMOx"
+    "LmNzdlVUBQABwK0JagGZBwACAEFFAwgAUEsBAj8DMwABCGMAAHCxXAAAAAAgAAAABAAAAAgAFAAAAAAAAAAAAKSBdwAAAG5vdGEudHh0VVQFAAHArQlqAZkH"
+    "AAIAQUUDAABQSwUGAAAAAAIAAgCfAAAA0QAAAAAA"
+)
+
+
+def test_the_zips_encrypted_by_crear_zip_open_here(make_ctx, tmp_path):
+    src = _write(tmp_path, "cifrado.zip", base64.b64decode(_AES_ZIP))
+    for secrets, code in (({}, "PASSWORD_REQUIRED"), ({"contrasena": "clave ñ €1"}, "WRONG_PASSWORD")):
+        with pytest.raises(ToolError) as err:
+            run("extraer-archivo-online", make_ctx("extraer-archivo-online", [src], secrets=secrets))
+        assert err.value.code == code
+    out = run("extraer-archivo-online", make_ctx("extraer-archivo-online", [src], secrets={"contrasena": "Clave ñ €1"}))
+    assert [o["name"] for o in out] == ["cuentas ñ.csv", "nota.txt", "cifrado-extraido.zip"]
+    assert Path(out[0]["path"]).read_text() == "nombre;importe\n" * 20 and Path(out[1]["path"]).read_text() == "hola"
 
 
 def test_bomb_and_corrupt(make_ctx, tmp_path, monkeypatch):

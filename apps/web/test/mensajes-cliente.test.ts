@@ -239,9 +239,12 @@ describe("mensajes que se mandan al navegador", () => {
       expect(page).toMatch(new RegExp(`"${from[ns][1]}": \\["${ns}"\\]`));
     }
     // Y los de una herramienta sin vista propia, igual: solo los lanza su archivo y solo van a su página.
-    const files: Record<string, string> = {
-      "poster-en-varias-hojas": "poster.ts",
-      "comprimir-office": "comprimiroffice.ts",
+    const office = ["officepackage.ts", "officecrypto.ts"];
+    const files: Record<string, string[]> = {
+      "poster-en-varias-hojas": ["poster.ts"],
+      "comprimir-office": office,
+      "desbloquear-office": office,
+      "proteger-office": [...office, "clavesoffice.ts"],
     };
     expect(Object.keys(files).sort()).toEqual(Object.keys(TOOL_DETAILS).sort());
     expect(page).toContain("tool={tool.slug_es}>");
@@ -250,7 +253,8 @@ describe("mensajes que se mandan al navegador", () => {
       for (const key of keys) {
         expect(got[key], key).toBe(all.errors.details[key]);
         const users = sources.filter(([, src]) => new RegExp(`["\`]${key}\\b`).test(src)).map(([p]) => p);
-        expect(users, key).toEqual([files[slug]]);
+        expect(users.length, key).toBeGreaterThan(0);
+        expect(files[slug], key).toEqual(expect.arrayContaining(users));
       }
     }
   });

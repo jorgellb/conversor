@@ -1,6 +1,6 @@
 # Herramientas (7, 7.24 y 17)
 
-Catálogo publicado en esta entrega: 341 herramientas (F1 45, F2 60, F3 10, F4 15, F5 67, F6 79, F7 65). Fases cerradas: F1, F2, F4 y F5 sin vídeo; en curso: F3. El orden y los lotes que faltan están en `docs/PLAN.md` y `docs/GOAL.md`. Generado por `scripts/gen_docs.py` desde `packages/registry/registry.json`, `config/tools-notes.yaml` y `config/pdf24.yaml`: no lo edites a mano.
+Catálogo publicado en esta entrega: 346 herramientas (F1 47, F2 60, F3 10, F4 15, F5 69, F6 80, F7 65). Fases cerradas: F1, F2, F4 y F5 sin vídeo; en curso: F3. El orden y los lotes que faltan están en `docs/PLAN.md` y `docs/GOAL.md`. Generado por `scripts/gen_docs.py` desde `packages/registry/registry.json`, `config/tools-notes.yaml` y `config/pdf24.yaml`: no lo edites a mano.
 
 «Estado» es el de un despliegue con los valores por defecto: `TOOL_<SLUG>_ENABLED=false` apaga cualquiera y la tabla `feature_flags` también (5.2). «Indexable» exige herramienta activa, pruebas en verde y contenido propio completo y revisado en el idioma (7.22); sin él, la página lleva `noindex`.
 
@@ -46,6 +46,7 @@ Catálogo publicado en esta entrega: 341 herramientas (F1 45, F2 60, F3 10, F4 1
 | `pdf-a-webp` / `pdf-to-webp` | híbrida | pdf | light | F2 | activa | pdf → webp, zip | redactado, sin revisar |
 | `pdf-a-imagenes` / `pdf-to-images` | híbrida | pdf | light | F1 | activa | pdf → zip | redactado, sin revisar |
 | `escaner-pdf` / `pdf-scanner` | navegador | — | light | F2 | activa | jpg, png, webp → pdf | redactado, sin revisar |
+| `crear-zip` / `create-zip` | navegador | — | light | F6 | activa | — → zip | redactado, sin revisar |
 | `generar-contrasena` / `password-generator` | navegador | — | light | F1 | activa | — → pantalla | redactado, sin revisar |
 | `png-a-jpg` / `png-to-jpg` | navegador | — | light | F5 | activa | png → jpg, zip | redactado, sin revisar |
 | `webp-a-jpg` / `webp-to-jpg` | navegador | — | light | F5 | activa | webp → jpg, zip | redactado, sin revisar |
@@ -53,6 +54,8 @@ Catálogo publicado en esta entrega: 341 herramientas (F1 45, F2 60, F3 10, F4 1
 | `redimensionar-imagen` / `resize-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `recortar-imagen` / `crop-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `comprimir-office` / `compress-office` | navegador | — | light | F1 | activa | docx, pptx, xlsx, odt, odp, ods → docx, pptx, xlsx, odt, odp, ods, zip | redactado, sin revisar |
+| `desbloquear-office` / `unlock-office` | navegador | — | light | F1 | activa | docx, xlsx, pptx → docx, xlsx, pptx, zip | redactado, sin revisar |
+| `proteger-office` / `protect-office` | navegador | — | light | F1 | activa | docx, xlsx, pptx → docx, xlsx, pptx, zip | redactado, sin revisar |
 | `dividir-imagen` / `split-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `girar-imagen` / `rotate-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
 | `ajustar-imagen` / `adjust-image` | navegador | — | light | F5 | activa | jpg, png, webp, gif → jpg, png, webp, gif, zip | redactado, sin revisar |
@@ -183,6 +186,8 @@ Catálogo publicado en esta entrega: 341 herramientas (F1 45, F2 60, F3 10, F4 1
 | `mp3-a-wav` / `mp3-to-wav` | servidor | av | light | F5 | activa | mp3 → wav, zip | redactado, sin revisar |
 | `cortar-audio` / `cut-audio` | servidor | av | light | F5 | activa | mp3, wav, ogg, opus, m4a, aac, flac, aiff, wma, amr → mp3, wav, ogg, opus, m4a, aac, flac, aiff, wma, amr, zip | redactado, sin revisar |
 | `unir-audios` / `merge-audio` | servidor | av | light | F5 | activa | mp3, wav, ogg, opus, m4a, aac, flac, aiff, wma, amr → mp3, wav, ogg, opus, m4a, aac, flac, aiff, wma, amr | redactado, sin revisar |
+| `convertir-audio` / `convert-audio` | servidor | av | light | F5 | activa | mp3, wav, ogg, opus, m4a, aac, flac, aiff, wma, amr, mp4, mov, m4v, mkv, webm, avi → mp3, m4a, wav, flac, ogg, opus, aiff, zip | redactado, sin revisar |
+| `comprimir-audio` / `compress-audio` | servidor | av | light | F5 | activa | mp3, wav, ogg, opus, m4a, aac, flac, aiff, wma, amr → mp3, wav, ogg, opus, m4a, aac, flac, aiff, wma, amr, zip | redactado, sin revisar |
 | `normalizar-volumen` / `normalize-audio` | servidor | av | light | F5 | activa | mp3, wav, ogg, opus, m4a, aac, flac, aiff, wma, amr → mp3, wav, ogg, opus, m4a, aac, flac, aiff, wma, amr, zip | redactado, sin revisar |
 | `cambiar-velocidad-audio` / `change-audio-speed` | servidor | av | light | F5 | activa | mp3, wav, ogg, opus, m4a, aac, flac, aiff, wma, amr → mp3, wav, ogg, opus, m4a, aac, flac, aiff, wma, amr, zip | redactado, sin revisar |
 | `pdf-a-audio` / `pdf-to-audio` | servidor | av | heavy | F3 | activa | pdf → mp3 | redactado, sin revisar |

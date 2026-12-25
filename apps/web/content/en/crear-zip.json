@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Create ZIP puts several files or whole folders into a single file, to send them all at once by email, upload them to a site that only lets you attach one or keep them tidy. It accepts any type of file and keeps the folders, accented names and dates.",
+    "It happens in your browser, without uploading anything: that is why there is no waiting for files to be sent, and why it also works for very large ones. Each file is compressed if that makes it smaller; photos, videos and PDFs, which are already compressed, are stored as they are.",
+    "If you set a password, the content is encrypted with 256-bit AES. The names of the files and folders remain visible, because the ZIP format does not encrypt them: if they are sensitive too, change them first."
+  ],
+  "steps": [
+    "Drag your files or folders, or press “Choose files” or “Choose folder”.",
+    "Change the name of the ZIP if you like and, if needed, type a password.",
+    "Press “Create ZIP” and download it. Your files do not change."
+  ],
+  "faq": [
+    {
+      "q": "Why does the ZIP take almost as much as my photos?",
+      "a": "Because JPG photos, videos and PDFs are already compressed and a ZIP cannot reduce them further. To make them lighter, use Compress image, Compress video or Compress PDF first."
+    },
+    {
+      "q": "How do I open a ZIP with a password?",
+      "a": "With 7-Zip, WinRAR, PeaZip or any program that supports AES. Windows File Explorer cannot: it gives an error even if the password is right. Extract archive online opens it too."
+    },
+    {
+      "q": "Is there a size limit?",
+      "a": "We do not set one. The limit is your device: the browser has to be able to keep the ZIP before you download it."
+    },
+    {
+      "q": "Are all the files in a folder included?",
+      "a": "Yes, also those in the folders inside it. Only empty folders and the hidden files the system creates, such as .DS_Store or Thumbs.db, are left out."
+    },
+    {
+      "q": "What if I forget the password?",
+      "a": "There is no way to recover it: nobody else has it, not even us. Keep the original files."
+    }
+  ]
+}

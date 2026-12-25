@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
+import { decryptOffice, encryptOffice, officeStreams } from "../../packages/client-tools/src/officecrypto";
 import { imageSize } from "../../packages/client-tools/src/sniff";
 import { downloadFrom } from "./descargar";
 
@@ -72,17 +73,21 @@ test("una presentación con fotos baja de peso: menos píxeles, el PNG pasa a JP
   expect(sent).toEqual([]);
 });
 
-test("un documento con contraseña lo dice, en inglés también", async ({ page }) => {
-  const locked = Buffer.alloc(4096);
-  locked.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
-  locked.write("EncryptedPackage", 1024, "utf16le");
-  for (const [path, start, text] of [
-    ["/es/comprimir-office", "Empezar", "«cuentas.xlsx» tiene contraseña: quítasela en Office o LibreOffice"],
-    ["/en/compress-office", "Start", "“cuentas.xlsx” has a password: remove it in Office or LibreOffice"],
-  ]) {
-    await page.goto(path);
-    await page.locator('input[type="file"]').setInputFiles({ name: "cuentas.xlsx", mimeType: "", buffer: locked });
-    await page.getByRole("button", { name: start, exact: true }).click();
-    await expect(page.getByText(text)).toBeVisible();
-  }
+test("un documento con contraseña: se pide, y el resultado sigue abriéndose solo con ella", async ({ page }) => {
+  const text = strToU8("<p>cuentas</p>".repeat(20_000));
+  const book = zipSync({ "[Content_Types].xml": strToU8("<Types/>"), "xl/worksheets/sheet1.xml": text }, { level: 0 });
+  await page.goto("/es/comprimir-office");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "cuentas.xlsx",
+    mimeType: "",
+    buffer: Buffer.from(encryptOffice(book, "secreta")),
+  });
+  await page.getByRole("button", { name: "Empezar", exact: true }).click();
+  await page.getByLabel("Contraseña de cuentas.xlsx").fill("secreta");
+  await page.getByLabel("Contraseña de cuentas.xlsx").press("Enter");
+  const file = await downloadFrom(page, page.getByRole("link", { name: /^Descargar/ }));
+  const bytes = new Uint8Array(readFileSync(await file.path()));
+  expect(bytes.length).toBeLessThan(20_000);
+  expect(decryptOffice(officeStreams(bytes)!, "otra")).toBeNull();
+  expect(unzipSync(decryptOffice(officeStreams(bytes)!, "secreta")!)["xl/worksheets/sheet1.xml"]).toEqual(text);
 });

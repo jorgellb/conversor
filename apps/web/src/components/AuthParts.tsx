@@ -2,8 +2,9 @@
 
 // Piezas comunes de entrar, crear cuenta y recuperar la contraseña (D-276, D-277).
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
+import { PasswordInput } from "@/components/PasswordInput";
 import { useHydrated } from "@/lib/early-input";
 
 /** El mismo mínimo que exige Better Auth (lib/auth.ts). */
@@ -36,27 +37,6 @@ export function MailMark() {
   );
 }
 
-function EyeMark({ off }: { off: boolean }) {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
-      <circle cx="12" cy="12" r="2.8" />
-      {off && <path d="m4 4 16 16" />}
-    </svg>
-  );
-}
-
 export function PasswordField({
   label,
   value,
@@ -71,38 +51,22 @@ export function PasswordField({
   id?: string;
 }) {
   const t = useTranslations("auth");
-  const [visible, setVisible] = useState(false);
   const filled = Math.min(value.length, MIN_PASSWORD);
-  const toggle = visible ? t("hidePassword") : t("showPassword");
   return (
     <div className="auth-field">
       <label htmlFor={id}>{label}</label>
-      <div className="auth-password">
-        <input
-          id={id}
-          className="field"
-          type={visible ? "text" : "password"}
-          required
-          minLength={isNew ? MIN_PASSWORD : undefined}
-          maxLength={128}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          autoComplete={isNew ? "new-password" : "current-password"}
-          autoCapitalize="none"
-          spellCheck={false}
-          aria-describedby={isNew ? `${id}-pista` : undefined}
-        />
-        <button
-          type="button"
-          className="auth-eye"
-          onClick={() => setVisible((v) => !v)}
-          aria-controls={id}
-          aria-label={toggle}
-          title={toggle}
-        >
-          <EyeMark off={visible} />
-        </button>
-      </div>
+      <PasswordInput
+        id={id}
+        show={t("showPassword")}
+        hide={t("hidePassword")}
+        required
+        minLength={isNew ? MIN_PASSWORD : undefined}
+        maxLength={128}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete={isNew ? "new-password" : "current-password"}
+        aria-describedby={isNew ? `${id}-pista` : undefined}
+      />
       {isNew && (
         <div className="auth-meter" data-ok={filled === MIN_PASSWORD}>
           <span className="auth-meter-bar" aria-hidden="true">

@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Convertir audio pasa cualquier canción, grabación o nota de voz al formato que necesites: MP3, M4A, WAV, FLAC, OGG, OPUS o AIFF. Admite también WMA, AAC y AMR, y vídeos MP4, MOV, MKV, WebM y AVI, de los que saca solo el sonido.",
+    "Cuando el sonido ya viene en la codificación que pides, se copia tal cual, sin perder nada: es lo que pasa al sacar un M4A de un vídeo MP4. En los demás casos se convierte con la calidad que elijas, sin inflar el archivo por encima de lo que traía. A WAV, FLAC y AIFF se pasa sin pérdida y con los mismos bits que el original.",
+    "Las canciones conservan su título, artista, álbum, carátula y capítulos si el formato nuevo los admite. Las grabaciones sin artista ni álbum salen sin sus datos, como el lugar donde se hicieron."
+  ],
+  "steps": [
+    "Sube uno o varios audios o vídeos.",
+    "Elige a qué formato quieres convertirlos y, si es MP3, M4A, OGG u OPUS, la calidad.",
+    "Pulsa «Empezar» y descarga cada audio o el ZIP con todos."
+  ],
+  "faq": [
+    {
+      "q": "¿Qué formato elijo?",
+      "a": "MP3 si quieres que se abra en cualquier sitio. M4A para el iPhone y programas de Apple. WAV para editar el audio en otro programa. FLAC para guardar música sin perder nada y ocupando más o menos la mitad que en WAV. OPUS si lo que importa es que ocupe poco."
+    },
+    {
+      "q": "¿Gano calidad al pasar un MP3 a WAV o a FLAC?",
+      "a": "No. Lo que se perdió al comprimirlo no vuelve: suena igual y ocupa más. Solo merece la pena si un programa te pide ese formato."
+    },
+    {
+      "q": "Mi vídeo tiene varios idiomas, ¿cuál sale?",
+      "a": "El principal, que es el que suena al abrirlo. En las opciones adicionales puedes escribir el número de otra pista."
+    },
+    {
+      "q": "¿Cuánto audio puedo convertir?",
+      "a": "Cada archivo puede durar hasta 10 minutos sin cuenta, 30 minutos con la cuenta gratuita y 4 horas con el pase de 24 horas, y en cada tarea entran 5, 20 o 100 archivos según el plan."
+    }
+  ]
+}

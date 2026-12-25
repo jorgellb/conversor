@@ -172,9 +172,9 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
     },
     {
       id: "reducir",
-      es: "Reducir su tamaño",
-      en: "Make them smaller",
-      tools: ["comprimir-office"],
+      es: "Tamaño y contraseña",
+      en: "Size and password",
+      tools: ["comprimir-office", "desbloquear-office", "proteger-office"],
     },
     {
       id: "entre-formatos",
@@ -289,13 +289,20 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
       id: "editar",
       es: "Editar audio",
       en: "Edit audio",
-      tools: ["cortar-audio", "unir-audios", "normalizar-volumen", "cambiar-velocidad-audio", "transcribir-audio"],
+      tools: [
+        "cortar-audio",
+        "unir-audios",
+        "comprimir-audio",
+        "normalizar-volumen",
+        "cambiar-velocidad-audio",
+        "transcribir-audio",
+      ],
     },
     {
       id: "wav-partituras",
-      es: "WAV y partituras",
-      en: "WAV and sheet music",
-      tools: ["mp3-a-wav", "ogg-a-wav", "midi-a-wav", "midi-a-pdf", "musicxml-a-pdf"],
+      es: "Otros formatos y partituras",
+      en: "Other formats and sheet music",
+      tools: ["convertir-audio", "mp3-a-wav", "ogg-a-wav", "midi-a-wav", "midi-a-pdf", "musicxml-a-pdf"],
     },
   ],
   video: [
@@ -399,7 +406,7 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
       id: "archivos",
       es: "Archivos comprimidos",
       en: "Archives",
-      tools: ["extraer-archivo-online", "rar-a-zip", "7z-a-zip", "tar-a-zip", "generar-contrasena"],
+      tools: ["crear-zip", "extraer-archivo-online", "rar-a-zip", "7z-a-zip", "tar-a-zip", "generar-contrasena"],
     },
     {
       id: "fuentes",

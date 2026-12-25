@@ -26,7 +26,7 @@
     },
     {
       "q": "¿Y si el documento está firmado o tiene contraseña?",
-      "a": "Una firma digital deja de ser válida al cambiar el archivo: te avisamos, y conviene guardar también el original. Si tiene contraseña para abrirlo, quítasela antes."
+      "a": "Una firma digital deja de ser válida al cambiar el archivo: te avisamos, y conviene guardar también el original. Si tiene contraseña para abrirlo, te la pediremos, y el resultado se abrirá con la misma."
     }
   ]
 }

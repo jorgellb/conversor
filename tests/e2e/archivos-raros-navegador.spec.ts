@@ -204,7 +204,7 @@ async function lockedPdf(pages: number): Promise<Buffer> {
 async function typePassword(page: Page, name: string, submit: string) {
   const box = page.getByRole("textbox", { name: `Contraseña de ${name}` });
   await expect(box).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("El PDF está protegido con contraseña.")).toBeVisible();
+  await expect(page.getByText("El archivo está protegido con contraseña.")).toBeVisible();
   await box.fill("mala");
   await page.getByRole("button", { name: submit, exact: true }).click();
   await expect(page.getByText("La contraseña no es correcta.")).toBeVisible({ timeout: 30_000 });

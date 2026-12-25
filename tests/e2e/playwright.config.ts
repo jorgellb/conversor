@@ -9,7 +9,7 @@ import { defineConfig } from "@playwright/test";
  * con una tolerancia pequeña para el suavizado de texto de cada versión de Chromium.
  */
 const OTHER_BROWSERS =
-  /\/(navegador|buscador-navegador|pestana-navegador|vista-previa-navegador|descargar-quieto-navegador|compartir-copiar-navegador|lista-archivos-navegador|vista-previa-opciones-navegador|vista-previa-imagen-navegador|recortar-imagen-navegador|censurar-imagen-navegador|girar-imagen-navegador|dividir-imagen-navegador|comprimir-office-navegador|marca-imagen-navegador|ajustar-imagen-navegador|leer-codigo-navegador|hidratacion-navegador|soltar-navegador|origenes-navegador|carga-lenta-navegador|categorias-navegador|editor|conversor-f5|imagenes-f5|letras-f5|tarjeta-f6|mermaid-f6|firmar-navegador-f4|formularios-f4)\.spec\.ts$/;
+  /\/(navegador|buscador-navegador|pestana-navegador|vista-previa-navegador|descargar-quieto-navegador|compartir-copiar-navegador|lista-archivos-navegador|vista-previa-opciones-navegador|vista-previa-imagen-navegador|recortar-imagen-navegador|censurar-imagen-navegador|girar-imagen-navegador|dividir-imagen-navegador|comprimir-office-navegador|claves-office-navegador|crear-zip-navegador|marca-imagen-navegador|ajustar-imagen-navegador|leer-codigo-navegador|hidratacion-navegador|soltar-navegador|origenes-navegador|carga-lenta-navegador|categorias-navegador|editor|conversor-f5|imagenes-f5|letras-f5|tarjeta-f6|mermaid-f6|firmar-navegador-f4|formularios-f4)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: ".",

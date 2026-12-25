@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Quitar contraseña a Word, Excel y PowerPoint te devuelve el documento sin la clave que pide al abrirlo, para no tener que escribirla cada vez. Admite DOCX, XLSX y PPTX. Todo se hace en tu navegador: ni el documento ni la contraseña se envían a ningún servidor.",
+    "También quita la protección que deja abrir el archivo pero no cambiarlo: hojas de Excel bloqueadas, libros en los que no se pueden añadir ni mover hojas, documentos de Word que solo dejan rellenar un formulario y archivos que piden otra clave para guardar. Esa protección no cifra nada, así que se quita sin saber la clave.",
+    "La contraseña de apertura es distinta: el documento está cifrado y sin ella no se puede leer. No la adivinamos ni probamos combinaciones. Usa esta herramienta solo con documentos que tengas derecho a abrir y a modificar."
+  ],
+  "steps": [
+    "Sube uno o varios documentos.",
+    "Pulsa «Empezar». Si alguno pide contraseña al abrirlo, escríbela en el cuadro que aparece.",
+    "Descarga el documento desbloqueado. El tuyo no cambia."
+  ],
+  "faq": [
+    {
+      "q": "He olvidado la contraseña para abrirlo, ¿puedo recuperarla?",
+      "a": "No. Office cifra el documento con esa contraseña y sin ella no hay forma de leerlo. Busca una copia anterior o pídesela a quien te lo envió."
+    },
+    {
+      "q": "¿Qué cambia en mi Excel al desproteger las hojas?",
+      "a": "Nada más que el bloqueo: las fórmulas, los datos y el formato son los mismos. Las celdas y fórmulas ocultas por la protección pasan a verse."
+    },
+    {
+      "q": "¿Sirve para archivos .doc, .xls o .ppt?",
+      "a": "No, son de un formato antiguo. Si sabes la contraseña, ábrelos en Office o LibreOffice y guárdalos como .docx, .xlsx o .pptx sin ella."
+    },
+    {
+      "q": "¿Quita la contraseña de las macros?",
+      "a": "No. El código de las macros tiene su propia protección y se queda como está."
+    }
+  ]
+}

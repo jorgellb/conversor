@@ -22,6 +22,10 @@ describe("convertir-archivo: rutas desde el registro (7.22)", () => {
     expect(find("mp3", "txt")).toMatchObject({ tool: "transcribir-audio", preset: { formato: "txt" } });
     expect(find("mp4", "srt")).toMatchObject({ tool: "video-a-subtitulos", preset: { formato: "srt" } });
     expect(find("mp4", "mp3")?.tool).toBe("mp4-a-mp3");
+    expect(find("wav", "flac")).toMatchObject({ tool: "convertir-audio", preset: { formato: "flac" } });
+    expect(find("mov", "wav")).toMatchObject({ tool: "convertir-audio", preset: { formato: "wav" } });
+    expect(find("mp3", "wav")?.tool).toBe("mp3-a-wav");
+    expect(find("flac", "mp3")?.tool).toBe("flac-a-mp3");
     expect(find("png", "base64")?.tool).toBe("imagen-a-base64");
     expect(find("heic", "jpg")?.tool).toBe("heic-a-jpg");
     // F3, lote C: el OCR de imágenes con su salida fijada; un PDF de una imagen sigue siendo jpg-a-pdf (en el navegador).

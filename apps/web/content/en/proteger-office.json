@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Password protect Word, Excel and PowerPoint encrypts your documents so that nobody can open them without the password: payslips, customer lists, exams or any file you are going to send by email. It accepts DOCX, XLSX and PPTX.",
+    "It uses the same encryption as Office when you choose Encrypt with Password, 256-bit AES, so the document opens normally in Word, Excel, PowerPoint and LibreOffice once the password is typed. It is encrypted in your browser: neither the document nor the password is sent to any server.",
+    "Choose a long password and send it another way, not in the same email as the document. Keep it safe: if it is lost, nobody can recover the content, not even us."
+  ],
+  "steps": [
+    "Upload one or more documents.",
+    "Type the password you want to set.",
+    "Press “Start” and download the protected documents. Yours do not change."
+  ],
+  "faq": [
+    {
+      "q": "Is it the same as protecting an Excel sheet?",
+      "a": "No. Protecting a sheet only prevents changes and can be removed without knowing the password. This password encrypts the whole document: nothing can be seen without it."
+    },
+    {
+      "q": "What makes a good password?",
+      "a": "A phrase of four or five words that have nothing to do with each other, or a random one of twelve characters or more made with the Password generator. Short ones, dates and names can be guessed by trial and error, however good the encryption is."
+    },
+    {
+      "q": "Can it be opened on a phone?",
+      "a": "Yes, with the Word, Excel and PowerPoint apps. The preview in your email or cloud storage will not open it, because it does not know the password."
+    },
+    {
+      "q": "How do I remove the password later?",
+      "a": "With Unlock Word, Excel and PowerPoint, typing the password, or in Office, under File, Info, Protect Document."
+    },
+    {
+      "q": "Can I protect several at once?",
+      "a": "Yes: they will all have the same password. If you want a different one for each, protect them one at a time."
+    }
+  ]
+}

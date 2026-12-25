@@ -9,6 +9,8 @@ export const PRE_HYDRATION_KEY = "__antesDeHidratar";
  * página con lo que tuviera a medias. Ahora van al campo de archivo que lleve este atributo (el de la herramienta, que solo
  * añade a su lista) como si se hubieran elegido en él, también antes de hidratar; donde no hay ninguno, no se pueden soltar.
  * Las zonas de React siguen mandando: este código va después de ellas y no toca lo que ya hayan atendido.
+ * Mientras React hidrata y aún no puede con la zona (le falta su código), detiene el aviso en `document` y no llegaba aquí: el
+ * navegador abría el archivo (D-471). Para enterarse hay que escuchar detrás de React, así que se apunta en cada suelta.
  */
 export const DROP_ANYWHERE = "data-drop-anywhere";
 
@@ -22,7 +24,9 @@ document.addEventListener("input",r,true);document.addEventListener("change",r,t
 function f(e){var d=e.dataTransfer;return!e.defaultPrevented&&d&&[].indexOf.call(d.types||[],"Files")>=0&&!(e.target&&e.target.type==="file")}\
 function z(){return document.querySelector("input[type=file][${DROP_ANYWHERE}]")}\
 window.addEventListener("dragover",function(e){if(!f(e))return;e.preventDefault();if(!z())e.dataTransfer.dropEffect="none"});\
-window.addEventListener("drop",function(e){if(!f(e))return;e.preventDefault();var i=z(),l=e.dataTransfer.files;\
-if(!i||!l.length)return;i.files=l;i.dispatchEvent(new Event("change",{bubbles:true}))});\
+function h(e){if(!f(e))return;e.preventDefault();var i=z(),l=e.dataTransfer.files;\
+if(!i||!l.length)return;i.files=l;i.dispatchEvent(new Event("change",{bubbles:true}))}\
+window.addEventListener("drop",h);window.addEventListener("drop",function(){\
+document.addEventListener("drop",function(e){if(e.cancelBubble)h(e)},{capture:true,once:true})},true);\
 window.${PRE_HYDRATION_KEY}={edits:m,stop:function(){document.removeEventListener("input",r,true);\
 document.removeEventListener("change",r,true)}}})();`;

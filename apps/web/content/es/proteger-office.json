@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Proteger Word, Excel y PowerPoint con contraseña cifra tus documentos para que nadie los abra sin la clave: nóminas, listados de clientes, exámenes o cualquier archivo que vayas a enviar por correo. Admite DOCX, XLSX y PPTX.",
+    "Usa el mismo cifrado que Office cuando eliges Cifrar con contraseña, AES de 256 bits, así que el documento se abre con normalidad en Word, Excel, PowerPoint y LibreOffice al escribir la clave. Se cifra en tu navegador: ni el documento ni la contraseña se envían a ningún servidor.",
+    "Elige una contraseña larga y mándala por otro camino, no en el mismo correo que el documento. Guárdala bien: si se pierde, nadie puede recuperar el contenido, tampoco nosotros."
+  ],
+  "steps": [
+    "Sube uno o varios documentos.",
+    "Escribe la contraseña que quieres ponerles.",
+    "Pulsa «Empezar» y descarga los documentos protegidos. Los tuyos no cambian."
+  ],
+  "faq": [
+    {
+      "q": "¿Es lo mismo que proteger una hoja de Excel?",
+      "a": "No. Proteger una hoja solo evita cambios y se puede quitar sin saber la clave. Esta contraseña cifra el documento entero: sin ella no se puede ver nada."
+    },
+    {
+      "q": "¿Qué contraseña es buena?",
+      "a": "Una frase de cuatro o cinco palabras que no tengan relación entre sí, o una de doce caracteres o más hecha al azar con Generar contraseña. Las cortas, las fechas y los nombres se adivinan probando, por bueno que sea el cifrado."
+    },
+    {
+      "q": "¿Se puede abrir en el móvil?",
+      "a": "Sí, con las aplicaciones de Word, Excel y PowerPoint. La vista previa del correo o de la nube no lo abre, porque no sabe la contraseña."
+    },
+    {
+      "q": "¿Cómo quito la contraseña después?",
+      "a": "Con Quitar contraseña a Word, Excel y PowerPoint, escribiendo la clave, o en Office, en Archivo, Información, Proteger documento."
+    },
+    {
+      "q": "¿Puedo proteger varios a la vez?",
+      "a": "Sí: todos llevarán la misma contraseña. Si quieres una distinta para cada uno, protégelos de uno en uno."
+    }
+  ]
+}

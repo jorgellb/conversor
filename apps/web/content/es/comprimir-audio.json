@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Comprimir audio reduce lo que ocupa una canción, un pódcast o una grabación para que quepa en un correo, en un formulario o en el móvil. Admite MP3, WAV, OGG, OPUS, M4A, AAC, FLAC, AIFF, WMA y AMR, y por defecto entrega un MP3, que se abre en cualquier sitio.",
+    "Puedes elegir un nivel o un tamaño. La compresión ligera deja la música casi igual; la media, recomendada, reduce una canción de 320 kbps a menos de un tercio; y la fuerte es solo para voz: pasa a mono y deja una hora de clase o de reunión en unos 14 MB. Si lo que tienes es un límite, por ejemplo 10 MB, elige «Que quepa en un tamaño» y se usa la mejor calidad que cabe.",
+    "El título, el artista, el álbum y los capítulos se conservan, y la carátula se reduce si es muy grande, porque a veces pesa tanto como la canción. Las grabaciones sin artista ni álbum salen sin sus datos, como el lugar donde se hicieron. Lo que ya venía comprimido no se vuelve a comprimir si no se gana nada: se te devuelve el original y te lo decimos."
+  ],
+  "steps": [
+    "Sube uno o varios audios.",
+    "Elige el nivel de compresión o el tamaño máximo que puede tener cada uno.",
+    "Pulsa «Empezar» y descarga el audio comprimido o el ZIP con todos."
+  ],
+  "faq": [
+    {
+      "q": "¿Se nota al escucharlo?",
+      "a": "Con la compresión ligera, apenas. Con la media se puede notar en música, sobre todo en platillos y en agudos, con unos buenos auriculares. La fuerte está pensada para voz: la música suena apagada."
+    },
+    {
+      "q": "¿Qué formato ocupa menos?",
+      "a": "OPUS, que suena igual de bien con bastante menos tamaño y es el que usa WhatsApp en las notas de voz. A cambio, hay programas y aparatos que no lo abren. Si no sabes dónde se va a escuchar, quédate con el MP3."
+    },
+    {
+      "q": "¿Y si no cabe en el tamaño que he puesto?",
+      "a": "Te damos el audio más pequeño que aún se entiende y te avisamos de lo que ocupa. En ese caso, córtalo en partes con Cortar audio."
+    },
+    {
+      "q": "¿Cuánto audio puedo comprimir?",
+      "a": "Cada archivo puede durar hasta 10 minutos sin cuenta, 30 minutos con la cuenta gratuita y 4 horas con el pase de 24 horas, y en cada tarea entran 5, 20 o 100 archivos según el plan."
+    }
+  ]
+}

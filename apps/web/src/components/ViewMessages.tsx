@@ -27,6 +27,7 @@ export const VIEW_NAMESPACES = [
   "mermaid",
   "tarjeta",
   "escribir",
+  "zip",
   "visor3d",
   // Las páginas de categoría (D-271) los leen en el servidor y pasan al navegador solo las etiquetas del buscador.
   "categoryPage",
@@ -123,10 +124,14 @@ export const VIEW_DETAILS: Partial<Record<(typeof VIEW_NAMESPACES)[number], read
   ],
 };
 
+const OFFICE_DETAILS = ["office_locked", "office_old", "office_big", "office_certificate", "office_cipher"];
+
 /** Lo mismo para las herramientas que no tienen vista ni textos propios: van solo a la página de esa herramienta (D-464). */
 export const TOOL_DETAILS: Readonly<Record<string, readonly string[]>> = {
   "poster-en-varias-hojas": ["poster_room", "poster_sheets"],
-  "comprimir-office": ["office_locked", "office_old", "office_big"],
+  "comprimir-office": OFFICE_DETAILS,
+  "desbloquear-office": OFFICE_DETAILS,
+  "proteger-office": [...OFFICE_DETAILS, "protect_empty", "protect_twice"],
 };
 
 export type ViewNamespace = (typeof VIEW_NAMESPACES)[number] | (typeof TOOL_NAMESPACES)[number];
@@ -156,6 +161,7 @@ export function pickMessages(all: Messages, extra: readonly string[] = [], tool?
       ...Object.entries(VIEW_DETAILS).flatMap(([ns, keys]) => (extra.includes(ns) ? [] : keys)),
       ...Object.entries(TOOL_DETAILS).flatMap(([slug, keys]) => (slug === tool ? [] : keys)),
     ]);
+    for (const key of (tool && TOOL_DETAILS[tool]) || []) others.delete(key); // una familia comparte los suyos
     const details = Object.fromEntries(Object.entries(errors.details).filter(([key]) => !others.has(key)));
     picked.errors = { ...errors, details };
   }

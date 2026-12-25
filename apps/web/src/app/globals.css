@@ -2361,6 +2361,11 @@ label.btn:has(input:focus-visible) {
   padding-right: 3rem;
 }
 
+/* Edge pone su propio ojo: con el nuestro, salían dos. */
+.auth-password .field::-ms-reveal {
+  display: none;
+}
+
 .auth-eye {
   position: absolute;
   inset: 0 0.25rem 0 auto;

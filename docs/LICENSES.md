@@ -22,6 +22,7 @@ que ninguna imagen trae `gs`, `mutool` ni PyMuPDF, y las imágenes se publican c
 | `@jsquash/avif` y `@jsquash/webp` (códecs de Squoosh en WebAssembly) | Apache-2.0; dentro, libavif y libaom BSD-2-Clause y libwebp BSD-3-Clause | AVIF y WebP en el navegador (servidos desde `public/codecs/`) |
 | `@resvg/resvg-wasm` | MPL-2.0 (sin modificar) | QR, collage y tarjetas; de reserva en svg-a-png, svg-a-jpg, convertir-imagen, crear-favicon y mermaid-a-png |
 | `utif2` con `pako` | MIT; MIT y Zlib | TIFF en el navegador |
+| `@noble/ciphers` y `@noble/hashes` | MIT | Contraseña de Word, Excel y PowerPoint en el navegador (D-467, D-468) |
 | `gifenc` | MIT | GIF en el navegador |
 | `wasm-feature-detect` | Apache-2.0 | Elegir el códec WebP con SIMD |
 | `zxing-wasm` (zxing-cpp en WebAssembly) | MIT; zxing-cpp Apache-2.0 | leer-codigo-qr y la comprobación de generar-codigo-qr (servido desde `public/codecs/`) |

@@ -1,7 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useId, useState, type Dispatch, type SetStateAction } from "react";
 
+import { PasswordInput } from "@/components/PasswordInput";
 import { formatListOption, isInvalidListValue, parseListOption } from "@/lib/list-option";
 import { pageDefault } from "@/lib/option-defaults";
 import type { JsonSchemaProp } from "@/lib/registry";
@@ -48,6 +50,7 @@ function Field({
   secret: boolean;
 }) {
   const id = useId();
+  const t = useTranslations("tool");
   // Lo escrito en un campo de lista, con el valor que dio: sin esto, la coma o el guion a medio escribir se borraban.
   const [draft, setDraft] = useState<{ text: string; value: unknown } | null>(null);
   const p = variants(prop);
@@ -209,24 +212,27 @@ function Field({
         onChange={(e) => onChange(e.target.value)}
       />
     );
+  } else if (secret) {
+    control = (
+      <PasswordInput
+        id={id}
+        show={t("showPassword")}
+        hide={t("hidePassword")}
+        value={String(value ?? "")}
+        maxLength={p.maxLength}
+        onChange={(e) => onChange(e.target.value === "" && isNullable(prop) ? null : e.target.value)}
+      />
+    );
   } else {
     const widget = prop["x-widget"];
     const url = name === "url" || widget === "url";
-    const type = secret
-      ? "password"
-      : url
-        ? "url"
-        : widget === "email" || widget === "tel" || widget === "datetime-local"
-          ? widget
-          : "text";
+    const type = url ? "url" : widget === "email" || widget === "tel" || widget === "datetime-local" ? widget : "text";
     control = (
       <input
         id={id}
         className="field"
         type={type}
-        autoComplete={
-          secret ? "off" : url ? "url" : widget === "email" ? "email" : widget === "tel" ? "tel" : undefined
-        }
+        autoComplete={url ? "url" : widget === "email" ? "email" : widget === "tel" ? "tel" : undefined}
         inputMode={url ? "url" : widget === "email" ? "email" : widget === "tel" ? "tel" : undefined}
         placeholder={url ? "https://" : undefined}
         value={String(value ?? "")}

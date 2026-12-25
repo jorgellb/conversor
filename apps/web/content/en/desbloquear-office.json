@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Unlock Word, Excel and PowerPoint gives you the document back without the password it asks for when opening, so that you do not have to type it every time. It accepts DOCX, XLSX and PPTX. Everything happens in your browser: neither the document nor the password is sent to any server.",
+    "It also removes the protection that lets you open the file but not change it: locked Excel sheets, workbooks where sheets cannot be added or moved, Word documents that only let you fill in a form and files that ask for another password to save. That protection does not encrypt anything, so it is removed without knowing the password.",
+    "The password to open is different: the document is encrypted and cannot be read without it. We do not guess it or try combinations. Use this tool only with documents you have the right to open and modify."
+  ],
+  "steps": [
+    "Upload one or more documents.",
+    "Press “Start”. If any of them asks for a password when opening, type it in the box that appears.",
+    "Download the unlocked document. Yours does not change."
+  ],
+  "faq": [
+    {
+      "q": "I have forgotten the password to open it, can I recover it?",
+      "a": "No. Office encrypts the document with that password and there is no way to read it without it. Look for an earlier copy or ask whoever sent it to you."
+    },
+    {
+      "q": "What changes in my Excel file when the sheets are unprotected?",
+      "a": "Only the lock: the formulas, the data and the formatting are the same. Cells and formulas hidden by the protection become visible."
+    },
+    {
+      "q": "Does it work with .doc, .xls or .ppt files?",
+      "a": "No, they are in an old format. If you know the password, open them in Office or LibreOffice and save them as .docx, .xlsx or .pptx without it."
+    },
+    {
+      "q": "Does it remove the password from macros?",
+      "a": "No. Macro code has its own protection and is left as it is."
+    }
+  ]
+}

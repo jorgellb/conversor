@@ -7396,6 +7396,45 @@
       }
     },
     {
+      "slug_es": "crear-zip",
+      "slug_en": "create-zip",
+      "name_es": "Crear ZIP",
+      "name_en": "Create ZIP",
+      "summary_es": "Junta archivos y carpetas en un ZIP para enviarlos de una vez, con contraseña si quieres y sin subirlos.",
+      "summary_en": "Put files and folders in one ZIP to send them all at once, with a password if you like and without uploading them.",
+      "category": "data",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [],
+      "outputs": [
+        "zip"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "extraer-archivo-online",
+        "generar-contrasena",
+        "comprimir-imagen"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "Herramienta sin opciones propias.",
+        "properties": {},
+        "title": "NoOptions",
+        "type": "object"
+      }
+    },
+    {
       "slug_es": "generar-contrasena",
       "slug_en": "password-generator",
       "name_es": "Generar contraseña",
@@ -8247,6 +8286,120 @@
           }
         },
         "title": "ComprimirOfficeOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "desbloquear-office",
+      "slug_en": "unlock-office",
+      "name_es": "Quitar contraseña a Word, Excel y PowerPoint",
+      "name_en": "Unlock Word, Excel and PowerPoint",
+      "summary_es": "Quita la contraseña que pide al abrirlo, si la sabes, y la protección que no deja editar hojas, libros y documentos.",
+      "summary_en": "Remove the password it asks for when opening, if you know it, and the protection that stops you editing sheets, workbooks and documents.",
+      "category": "office",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "docx",
+        "xlsx",
+        "pptx"
+      ],
+      "outputs": [
+        "docx",
+        "xlsx",
+        "pptx",
+        "zip"
+      ],
+      "phase": "F1",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "proteger-office",
+        "comprimir-office",
+        "desbloquear-pdf"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "Herramienta sin opciones propias.",
+        "properties": {},
+        "title": "NoOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "proteger-office",
+      "slug_en": "protect-office",
+      "name_es": "Proteger Word, Excel y PowerPoint con contraseña",
+      "name_en": "Password protect Word, Excel and PowerPoint",
+      "summary_es": "Cifra tus documentos con una contraseña, con el mismo cifrado que usa Office y sin subirlos.",
+      "summary_en": "Encrypt your documents with a password, with the same encryption Office uses and without uploading them.",
+      "category": "office",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "docx",
+        "xlsx",
+        "pptx"
+      ],
+      "outputs": [
+        "docx",
+        "xlsx",
+        "pptx",
+        "zip"
+      ],
+      "phase": "F1",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [
+        "contrasena"
+      ],
+      "related": [
+        "desbloquear-office",
+        "comprimir-office",
+        "proteger-pdf"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "proteger-office (D-468). desbloquear-office no tiene opciones: la página pide la contraseña del archivo que la lleva.",
+        "properties": {
+          "contrasena": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Contraseña para abrirlo",
+            "x-title": {
+              "en": "Password to open it",
+              "es": "Contraseña para abrirlo"
+            },
+            "writeOnly": true,
+            "format": "password"
+          }
+        },
+        "title": "ProtegerOfficeOptions",
         "type": "object"
       }
     },
@@ -26499,6 +26652,349 @@
           }
         },
         "title": "UnirAudiosOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "convertir-audio",
+      "slug_en": "convert-audio",
+      "name_es": "Convertir audio",
+      "name_en": "Convert audio",
+      "summary_es": "Convierte cualquier audio, o el sonido de un vídeo, a MP3, M4A, WAV, FLAC, OGG, OPUS o AIFF.",
+      "summary_en": "Convert any audio file, or the sound of a video, to MP3, M4A, WAV, FLAC, OGG, OPUS or AIFF.",
+      "category": "audio",
+      "where": "server",
+      "worker_group": "av",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "mp3",
+        "wav",
+        "ogg",
+        "opus",
+        "m4a",
+        "aac",
+        "flac",
+        "aiff",
+        "wma",
+        "amr",
+        "mp4",
+        "mov",
+        "m4v",
+        "mkv",
+        "webm",
+        "avi"
+      ],
+      "outputs": [
+        "mp3",
+        "m4a",
+        "wav",
+        "flac",
+        "ogg",
+        "opus",
+        "aiff",
+        "zip"
+      ],
+      "phase": "F5",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "comprimir-audio",
+        "mp4-a-mp3"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "convertir-audio (D-466).",
+        "properties": {
+          "formato": {
+            "default": "mp3",
+            "enum": [
+              "mp3",
+              "m4a",
+              "wav",
+              "flac",
+              "ogg",
+              "opus",
+              "aiff"
+            ],
+            "title": "Convertir a",
+            "type": "string",
+            "x-labels": {
+              "aiff": {
+                "en": "AIFF (uncompressed, for Mac)",
+                "es": "AIFF (sin comprimir, de Mac)"
+              },
+              "flac": {
+                "en": "FLAC (lossless)",
+                "es": "FLAC (sin pérdida)"
+              },
+              "m4a": {
+                "en": "M4A (AAC, the iPhone one)",
+                "es": "M4A (AAC, el del iPhone)"
+              },
+              "mp3": {
+                "en": "MP3 (opens everywhere)",
+                "es": "MP3 (se abre en todas partes)"
+              },
+              "ogg": {
+                "en": "OGG (Vorbis)",
+                "es": "OGG (Vorbis)"
+              },
+              "opus": {
+                "en": "OPUS (the smallest)",
+                "es": "OPUS (el que menos ocupa)"
+              },
+              "wav": {
+                "en": "WAV (uncompressed, for editing)",
+                "es": "WAV (sin comprimir, para editar)"
+              }
+            },
+            "x-title": {
+              "en": "Convert to",
+              "es": "Convertir a"
+            }
+          },
+          "calidad": {
+            "default": "normal",
+            "enum": [
+              "alta",
+              "normal",
+              "baja"
+            ],
+            "title": "Calidad",
+            "type": "string",
+            "x-labels": {
+              "alta": {
+                "en": "High",
+                "es": "Alta"
+              },
+              "baja": {
+                "en": "Low (small file)",
+                "es": "Baja (ocupa poco)"
+              },
+              "normal": {
+                "en": "Normal (recommended)",
+                "es": "Normal (recomendada)"
+              }
+            },
+            "x-show-if": {
+              "formato": [
+                "mp3",
+                "m4a",
+                "ogg",
+                "opus"
+              ]
+            },
+            "x-title": {
+              "en": "Quality",
+              "es": "Calidad"
+            }
+          },
+          "canales": {
+            "default": "original",
+            "enum": [
+              "original",
+              "mono",
+              "estereo"
+            ],
+            "title": "Canales",
+            "type": "string",
+            "x-advanced": true,
+            "x-labels": {
+              "estereo": {
+                "en": "Stereo",
+                "es": "Estéreo"
+              },
+              "mono": {
+                "en": "Mono",
+                "es": "Mono"
+              },
+              "original": {
+                "en": "As original",
+                "es": "Como el original"
+              }
+            },
+            "x-title": {
+              "en": "Channels",
+              "es": "Canales"
+            }
+          },
+          "normalizar": {
+            "default": false,
+            "title": "Normalizar volumen",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Normalize volume",
+              "es": "Normalizar volumen"
+            }
+          },
+          "pista": {
+            "anyOf": [
+              {
+                "maximum": 99,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pista de sonido, si hay varias (vacío: la principal)",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Audio track, if there are several (empty: the main one)",
+              "es": "Pista de sonido, si hay varias (vacío: la principal)"
+            }
+          }
+        },
+        "title": "ConvertirAudioOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "comprimir-audio",
+      "slug_en": "compress-audio",
+      "name_es": "Comprimir audio",
+      "name_en": "Compress audio",
+      "summary_es": "Reduce lo que ocupa un audio, por niveles o hasta que quepa en el tamaño que digas, para enviarlo por correo o subirlo.",
+      "summary_en": "Reduce the size of an audio file, by levels or until it fits in the size you say, to send it by email or upload it.",
+      "category": "audio",
+      "where": "server",
+      "worker_group": "av",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "mp3",
+        "wav",
+        "ogg",
+        "opus",
+        "m4a",
+        "aac",
+        "flac",
+        "aiff",
+        "wma",
+        "amr"
+      ],
+      "outputs": [
+        "mp3",
+        "wav",
+        "ogg",
+        "opus",
+        "m4a",
+        "aac",
+        "flac",
+        "aiff",
+        "wma",
+        "amr",
+        "zip"
+      ],
+      "phase": "F5",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "cortar-audio",
+        "comprimir-video"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "comprimir-audio (D-465): por niveles o hasta que quepa en un tamaño.",
+        "properties": {
+          "nivel": {
+            "default": "media",
+            "enum": [
+              "ligera",
+              "media",
+              "fuerte",
+              "tamano"
+            ],
+            "title": "Compresión",
+            "type": "string",
+            "x-labels": {
+              "fuerte": {
+                "en": "Strong (voice only: classes, meetings, notes)",
+                "es": "Fuerte (solo para voz: clases, reuniones, notas)"
+              },
+              "ligera": {
+                "en": "Light (music sounds almost the same)",
+                "es": "Ligera (la música suena casi igual)"
+              },
+              "media": {
+                "en": "Medium (recommended)",
+                "es": "Media (recomendada)"
+              },
+              "tamano": {
+                "en": "Fit in a given size",
+                "es": "Que quepa en un tamaño"
+              }
+            },
+            "x-title": {
+              "en": "Compression",
+              "es": "Compresión"
+            }
+          },
+          "tamano_mb": {
+            "default": 10,
+            "maximum": 1000,
+            "minimum": 0.1,
+            "title": "Tamaño máximo de cada audio (MB)",
+            "type": "number",
+            "x-show-if": {
+              "nivel": [
+                "tamano"
+              ]
+            },
+            "x-title": {
+              "en": "Maximum size of each audio file (MB)",
+              "es": "Tamaño máximo de cada audio (MB)"
+            }
+          },
+          "formato": {
+            "default": "mp3",
+            "enum": [
+              "mp3",
+              "m4a",
+              "opus"
+            ],
+            "title": "Formato de salida",
+            "type": "string",
+            "x-advanced": true,
+            "x-labels": {
+              "m4a": {
+                "en": "M4A (somewhat better than MP3 at low kbps)",
+                "es": "M4A (algo mejor que el MP3 con pocos kbps)"
+              },
+              "mp3": {
+                "en": "MP3 (opens everywhere)",
+                "es": "MP3 (se abre en todas partes)"
+              },
+              "opus": {
+                "en": "OPUS (the smallest; not everything opens it)",
+                "es": "OPUS (el que menos ocupa; no se abre en todas partes)"
+              }
+            },
+            "x-title": {
+              "en": "Output format",
+              "es": "Formato de salida"
+            }
+          }
+        },
+        "title": "ComprimirAudioOptions",
         "type": "object"
       }
     },

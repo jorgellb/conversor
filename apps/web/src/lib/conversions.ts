@@ -17,15 +17,28 @@ export interface Route {
 const FORMAT_OPTION: Record<string, string> = {
   "convertir-imagen": "formato",
   "convertir-desde-pdf": "formato",
+  "convertir-audio": "formato",
   "transcribir-audio": "formato",
   "video-a-subtitulos": "formato",
   "imagen-a-texto": "salida",
   "imagen-a-excel": "formato",
 };
 /** Menos concretas: solo se usan si no hay otra. */
-const GENERIC = new Set(["convertir-imagen", "convertir-desde-pdf", "convertir-a-pdf", "imagenes-a-pdf"]);
+const GENERIC = new Set([
+  "convertir-imagen",
+  "convertir-audio",
+  "convertir-desde-pdf",
+  "convertir-a-pdf",
+  "imagenes-a-pdf",
+]);
 /** Conversores que no se llaman «x-a-y». */
-const NAMED = new Set(["convertir-imagen", "convertir-desde-pdf", "convertir-a-pdf", "transcribir-audio"]);
+const NAMED = new Set([
+  "convertir-imagen",
+  "convertir-audio",
+  "convertir-desde-pdf",
+  "convertir-a-pdf",
+  "transcribir-audio",
+]);
 /** Sin archivo de entrada (web-a-pdf), con salida solo en ZIP (pdf-a-imagenes, cubierta por pdf-a-jpg y demás) o que
  * solo sirven para un tipo de imagen concreto (ticket-a-excel: tickets de compra, no cualquier imagen a Excel). */
 const NOT_CONVERTERS = new Set(["web-a-pdf", "pdf-a-imagenes", "ticket-a-excel"]);
@@ -123,7 +136,7 @@ export const GROUPS: Record<Group, string[]> = {
     "odp",
   ],
   image: ["jpg", "png", "webp", "avif", "gif", "bmp", "tiff", "ico", "svg"],
-  audio: ["mp3", "wav"],
+  audio: ["mp3", "m4a", "wav", "flac", "ogg", "opus", "aiff"],
   subtitles: ["srt", "vtt"],
   other: ["base64"],
 };

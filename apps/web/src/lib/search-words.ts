@@ -74,6 +74,14 @@ const SAID: Record<string, [es: string, en: string]> = {
     "comprimir word|comprimir docx|comprimir powerpoint|comprimir pptx|comprimir excel|comprimir xlsx|comprimir presentacion|comprimir diapositivas|comprimir documento|reducir tamaño powerpoint|reducir tamaño word|bajar peso powerpoint|bajar peso word|presentacion pesa mucho|reducir imagenes de word|comprimir odt|comprimir odp",
     "compress word|compress docx|compress powerpoint|compress pptx|compress excel|compress presentation|compress slides|compress document|reduce powerpoint size|reduce word size|reduce word file size|reduce file size powerpoint|presentation too big",
   ],
+  "desbloquear-office": [
+    "quitar contraseña word|quitar contraseña excel|quitar contraseña powerpoint|quitar clave excel|quitar clave word|desbloquear word|desbloquear excel|desbloquear powerpoint|desbloquear hoja|desproteger excel|desproteger hoja|desproteger hoja de excel|desproteger libro|desproteger word|quitar proteccion excel|quitar proteccion hoja|quitar proteccion word|excel protegido|word protegido",
+    "remove password word|remove password excel|remove password powerpoint|remove excel password|remove word password|unlock word|unlock excel|unlock powerpoint|unlock sheet|unprotect excel|unprotect sheet|unprotect workbook|unprotect word|remove sheet protection|protected excel|protected word",
+  ],
+  "proteger-office": [
+    "poner contraseña word|poner contraseña excel|poner contraseña powerpoint|poner clave excel|poner clave word|proteger word|proteger excel|proteger powerpoint|cifrar word|cifrar excel|encriptar excel|encriptar word|bloquear excel|bloquear word",
+    "add password word|add password excel|add password powerpoint|password protect word|password protect excel|protect word|protect excel|protect powerpoint|encrypt word|encrypt excel|lock excel|lock word",
+  ],
   "comprimir-pdf": [
     "bajar peso|reducir tamaño|mas pequeño|pesa mucho|menos megas|aligerar|optimizar|achicar",
     "smaller|reduce size|too big|fewer megabytes|lighter|shrink",
@@ -267,6 +275,14 @@ const SAID: Record<string, [es: string, en: string]> = {
     "juntar canciones|unir musica|pegar audios|mezclar|notas de voz",
     "join songs|combine music|voice notes",
   ],
+  "convertir-audio": [
+    "convertir musica|convertir cancion|cambiar formato audio|mp3 a m4a|mp3 a aac|mp3 a ogg|mp3 a opus|mp3 a flac|wav a flac|wav a ogg|wav a m4a|wav a aac|wav a opus|m4a a wav|m4a a flac|m4a a ogg|flac a wav|flac a m4a|flac a aac|flac a ogg|aac a wav|wma a wav|opus a wav|aiff a wav|wav a aiff|mp4 a wav|mp4 a m4a|mp4 a aac|video a wav|mov a wav",
+    "convert music|convert song|change audio format|mp3 to m4a|mp3 to aac|mp3 to ogg|mp3 to opus|mp3 to flac|wav to flac|wav to ogg|wav to m4a|wav to aac|wav to opus|m4a to wav|m4a to flac|m4a to ogg|flac to wav|flac to m4a|flac to aac|flac to ogg|aac to wav|wma to wav|opus to wav|aiff to wav|wav to aiff|mp4 to wav|mp4 to m4a|mp4 to aac|video to wav|mov to wav",
+  ],
+  "comprimir-audio": [
+    "comprimir mp3|comprimir wav|comprimir cancion|comprimir musica|comprimir grabacion|comprimir nota de voz|reducir tamaño audio|reducir mp3|bajar peso audio|bajar peso mp3|audio pesa mucho|audio mas pequeño|enviar audio por correo",
+    "compress mp3|compress wav|compress song|compress music|compress recording|reduce audio size|reduce mp3 size|smaller audio|shrink audio|audio too big|send audio by email",
+  ],
   "normalizar-volumen": ["subir volumen|se oye bajo|mas alto|igualar", "increase volume|too quiet|louder"],
   "cambiar-velocidad-audio": ["acelerar|ralentizar|mas rapido|mas lento", "speed up|slow down|faster|slower"],
   "opus-a-mp3": ["nota de voz|whatsapp", "voice note|whatsapp"],
@@ -312,6 +328,10 @@ const SAID: Record<string, [es: string, en: string]> = {
   "csv-a-ics": ["importar calendario|eventos", "import calendar|events"],
   "rar-a-zip": ["abrir rar|descomprimir rar", "open rar"],
   "7z-a-zip": ["abrir 7z|descomprimir 7z", "open 7z"],
+  "crear-zip": [
+    "comprimir archivos|comprimir carpeta|comprimir varios archivos|comprimir ficheros|comprimir en zip|comprimir a zip|comprimir zip|hacer un zip|hacer zip|generar zip|juntar archivos|empaquetar archivos|archivo comprimido|zip con contraseña|poner contraseña zip|proteger zip|cifrar archivos|encriptar archivos|proteger carpeta|winzip",
+    "compress files|compress folder|zip files|zip folder|zip a folder|make a zip|make zip|zip up files|zip with password|password protect zip|encrypt files|encrypt zip|password protect folder|winzip",
+  ],
   "extraer-archivo-online": ["descomprimir|abrir zip|abrir rar|unzip|winrar", "unzip|decompress|open zip|winrar"],
   "ttf-a-woff2": ["tipografia|letra para la web", "typeface|web font"],
   "gpx-a-kml": ["ruta|google earth|senderismo", "route|google earth|hiking"],

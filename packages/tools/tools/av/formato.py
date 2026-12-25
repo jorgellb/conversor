@@ -17,10 +17,14 @@ LOSSLESS = {"flac", "alac", "wmalossless", "ape", "tta", "wavpack"}
 
 def bits_of(stream: dict) -> int:
     """Bits por muestra de un audio sin pérdida; 0 si viene comprimido con pérdida, donde no significan nada."""
-    codec = str(stream.get("codec_name") or "")
-    if codec not in LOSSLESS and not codec.startswith("pcm_"):
+    if not is_lossless(stream):
         return 0
     return max(int(stream.get(k) or 0) for k in ("bits_per_raw_sample", "bits_per_sample"))
+
+
+def is_lossless(stream: dict) -> bool:
+    codec = str(stream.get("codec_name") or "")
+    return codec in LOSSLESS or codec.startswith("pcm_")
 
 
 def _pcm(stream: dict, order: str) -> list[str]:
@@ -34,7 +38,7 @@ def _pcm(stream: dict, order: str) -> list[str]:
     return ["-c:a", f"pcm_{kind}{order}"]
 
 
-def _rate(stream: dict, low: int, high: int) -> int | None:
+def rate_for(stream: dict, low: int, high: int) -> int | None:
     """Los kbps de salida: un escalón por encima de los del original, entre `low` por canal y `high`. None si no se saben o el
     original es sin pérdida, cuya tasa no dice nada."""
     kbps = float(stream.get("kbps") or 0)
@@ -47,7 +51,7 @@ def _rate(stream: dict, low: int, high: int) -> int | None:
 
 def mp3(stream: dict) -> Format:
     rate = int(stream.get("sample_rate") or 44100)
-    kbps = _rate(stream, 48, 64 if rate <= 12000 else 160 if rate <= 24000 else 320)  # lo más que admite el MP3 a esa frecuencia
+    kbps = rate_for(stream, 48, 64 if rate <= 12000 else 160 if rate <= 24000 else 320)  # lo más que admite el MP3 a esa frecuencia
     return "mp3", ["-c:a", "libmp3lame", *(["-b:a", f"{kbps}k"] if kbps else ["-q:a", "2"])], "mp3"
 
 
@@ -56,17 +60,21 @@ def wav(stream: dict) -> Format:
 
 
 def _aac(stream: dict) -> list[str]:
-    return ["-c:a", "aac", "-b:a", f"{_rate(stream, 64, 320) or 192}k"]
+    return ["-c:a", "aac", "-b:a", f"{rate_for(stream, 64, 320) or 192}k"]
+
+
+def vorbis_quality(kbps: float, stream: dict, channels: int) -> int:
+    kbps *= (2 if channels == 1 else 1) * (44100 / int(stream.get("sample_rate") or 44100)) ** 0.5
+    return next((q for k, q in VORBIS if kbps <= k), 9)
 
 
 def _ogg(stream: dict) -> list[str]:
     codec = stream.get("codec_name")
     if codec == "opus":
-        return ["-c:a", "libopus", "-b:a", f"{_rate(stream, 24, 256) or 96}k"]
+        return ["-c:a", "libopus", "-b:a", f"{rate_for(stream, 24, 256) or 96}k"]
     if codec == "flac":
         return _flac(stream)
-    kbps = (_rate(stream, 48, 320) or 160) * (2 if stream.get("channels") == 1 else 1) * (44100 / int(stream.get("sample_rate") or 44100)) ** 0.5
-    return ["-c:a", "libvorbis", "-q:a", str(next((q for k, q in VORBIS if kbps <= k), 9))]
+    return ["-c:a", "libvorbis", "-q:a", str(vorbis_quality(rate_for(stream, 48, 320) or 160, stream, int(stream.get("channels") or 2)))]
 
 
 def _flac(stream: dict) -> list[str]:
@@ -90,9 +98,9 @@ def same(ext: str, stream: dict) -> Format | None:
     if ext == "aac":
         return "adts", _aac(stream), "aac"
     if ext in ("ogg", "opus"):
-        return "ogg", ["-c:a", "libopus", "-b:a", f"{_rate(stream, 24, 256) or 96}k"] if ext == "opus" else _ogg(stream), ext
+        return "ogg", ["-c:a", "libopus", "-b:a", f"{rate_for(stream, 24, 256) or 96}k"] if ext == "opus" else _ogg(stream), ext
     if ext == "wma":
-        return "asf", ["-c:a", "wmav2", "-b:a", f"{_rate(stream, 64, 320) or 192}k"], "wma"
+        return "asf", ["-c:a", "wmav2", "-b:a", f"{rate_for(stream, 64, 320) or 192}k"], "wma"
     return None
 
 

@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Compress audio reduces the size of a song, a podcast or a recording so that it fits in an email, a form or your phone. It accepts MP3, WAV, OGG, OPUS, M4A, AAC, FLAC, AIFF, WMA and AMR, and by default it gives you an MP3, which opens anywhere.",
+    "You can choose a level or a size. Light compression leaves music almost the same; medium, the recommended one, brings a 320 kbps song down to less than a third; and strong is for voice only: it switches to mono and leaves an hour of a class or a meeting at about 14 MB. If what you have is a limit, 10 MB for example, choose “Fit in a given size” and the best quality that fits is used.",
+    "The title, artist, album and chapters are kept, and the cover picture is reduced if it is very large, because it sometimes weighs as much as the song. Recordings with no artist or album come out without their data, such as the place where they were made. Audio that was already compressed is not compressed again if nothing is gained: you get the original back and we tell you."
+  ],
+  "steps": [
+    "Upload one or more audio files.",
+    "Choose the compression level or the maximum size each one can have.",
+    "Press “Start” and download the compressed audio or the ZIP with all of them."
+  ],
+  "faq": [
+    {
+      "q": "Can you hear the difference?",
+      "a": "With light compression, hardly. With medium you may notice it in music, especially in cymbals and high notes, with good headphones. Strong is meant for voice: music sounds dull."
+    },
+    {
+      "q": "Which format is the smallest?",
+      "a": "OPUS, which sounds just as good at a much smaller size and is what WhatsApp uses for voice notes. In return, some programs and devices do not open it. If you do not know where it will be played, stay with MP3."
+    },
+    {
+      "q": "What if it does not fit in the size I entered?",
+      "a": "We give you the smallest audio that can still be understood and tell you how much it takes up. In that case, cut it into parts with Cut audio."
+    },
+    {
+      "q": "How much audio can I compress?",
+      "a": "Each file can last up to 10 minutes without an account, 30 minutes with the free account and 4 hours with the 24-hour pass, and each task takes 5, 20 or 100 files depending on the plan."
+    }
+  ]
+}

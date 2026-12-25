@@ -1,0 +1,32 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Convert audio turns any song, recording or voice note into the format you need: MP3, M4A, WAV, FLAC, OGG, OPUS or AIFF. It also accepts WMA, AAC and AMR, and MP4, MOV, MKV, WebM and AVI videos, from which it takes only the sound.",
+    "When the sound is already encoded the way you ask, it is copied as it is, losing nothing: that is what happens when you take an M4A out of an MP4 video. In all other cases it is converted at the quality you choose, without inflating the file beyond what it had. WAV, FLAC and AIFF are lossless and keep the same bits as the original.",
+    "Songs keep their title, artist, album, cover picture and chapters if the new format supports them. Recordings with no artist or album come out without their data, such as the place where they were made."
+  ],
+  "steps": [
+    "Upload one or more audio files or videos.",
+    "Choose the format you want and, for MP3, M4A, OGG or OPUS, the quality.",
+    "Press “Start” and download each audio file or the ZIP with all of them."
+  ],
+  "faq": [
+    {
+      "q": "Which format should I choose?",
+      "a": "MP3 if you want it to open anywhere. M4A for the iPhone and Apple programs. WAV to edit the audio in another program. FLAC to keep music without losing anything, at roughly half the size of WAV. OPUS if what matters is a small file."
+    },
+    {
+      "q": "Do I gain quality by turning an MP3 into WAV or FLAC?",
+      "a": "No. What was lost when it was compressed does not come back: it sounds the same and takes more space. It is only worth it if a program asks you for that format."
+    },
+    {
+      "q": "My video has several languages, which one do I get?",
+      "a": "The main one, which is the one that plays when you open it. In the additional options you can enter the number of another track."
+    },
+    {
+      "q": "How much audio can I convert?",
+      "a": "Each file can last up to 10 minutes without an account, 30 minutes with the free account and 4 hours with the 24-hour pass, and each task takes 5, 20 or 100 files depending on the plan."
+    }
+  ]
+}

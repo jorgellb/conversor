@@ -1,5 +1,14 @@
 // Avisos de resultado de las herramientas de navegador en el idioma de la página (D-42, D-86 y D-151).
 // Las herramientas de 7.11 y 7.23 llevan sus textos en su propio módulo; aquí van los de las herramientas de PDF de F1 y F2.
+/** Lo que se ha quitado de un documento de Office: la contraseña de apertura y cuántas protecciones de cada clase. */
+export interface OfficeUnlock {
+  opened: boolean;
+  sheets: number;
+  structure: number;
+  editing: number;
+  saving: number;
+}
+
 export type Locale = "es" | "en";
 
 const oneDecimal = (n: number, locale: Locale) => n.toLocaleString(locale, { maximumFractionDigits: 1 });
@@ -17,6 +26,20 @@ export const NOTES = {
       n === 0
         ? `${file}: no llevaba imágenes que reducir; pesa menos por estar mejor comprimido.`
         : `${file}: ${n === 1 ? "1 imagen aligerada" : `${n} imágenes aligeradas`}; el texto y el diseño no han cambiado.`,
+    officeUnlocked: (file: string, u: OfficeUnlock) => {
+      const done = [
+        u.opened && "se abre sin contraseña",
+        u.sheets && (u.sheets === 1 ? "1 hoja desprotegida" : `${u.sheets} hojas desprotegidas`),
+        u.structure && "ya se pueden añadir, mover y borrar hojas",
+        u.editing && "se puede editar entero",
+        u.saving && "se puede guardar sin contraseña de escritura",
+      ].filter(Boolean);
+      return done.length
+        ? `${file}: ${done.join("; ")}.`
+        : `${file}: no tenía contraseña ni protección que quitar, así que sale igual.`;
+    },
+    officeProtected:
+      "Guarda bien la contraseña: sin ella no se puede abrir, y nadie puede recuperarla, tampoco nosotros.",
     officeFilm: (file: string, mb: number) =>
       `${file}: lleva ${oneDecimal(mb, "es")} MB de vídeo o sonido, que se quedan como estaban.`,
     posterSize: (width: number, height: number, cols: number, rows: number) =>
@@ -76,6 +99,20 @@ export const NOTES = {
       n === 0
         ? `${file}: it had no pictures to reduce; it is smaller because it is better compressed.`
         : `${file}: ${n === 1 ? "1 picture made lighter" : `${n} pictures made lighter`}; the text and the design have not changed.`,
+    officeUnlocked: (file: string, u: OfficeUnlock) => {
+      const done = [
+        u.opened && "it opens without a password",
+        u.sheets && (u.sheets === 1 ? "1 sheet unprotected" : `${u.sheets} sheets unprotected`),
+        u.structure && "sheets can be added, moved and deleted again",
+        u.editing && "all of it can be edited",
+        u.saving && "it can be saved without a write password",
+      ].filter(Boolean);
+      return done.length
+        ? `${file}: ${done.join("; ")}.`
+        : `${file}: it had no password or protection to remove, so it comes out the same.`;
+    },
+    officeProtected:
+      "Keep the password safe: without it the file cannot be opened, and nobody can recover it, not even us.",
     officeFilm: (file: string, mb: number) =>
       `${file}: it has ${oneDecimal(mb, "en")} MB of video or sound, which are left as they were.`,
     posterSize: (width: number, height: number, cols: number, rows: number) =>

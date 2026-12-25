@@ -160,6 +160,36 @@ class UnirAudiosOptions(BaseModel):
                                                  labels={**OUTPUTS, "mismo": ("Mismo formato que el primero", "Same format as the first")})
 
 
+class ConvertirAudioOptions(BaseModel):
+    """convertir-audio (D-466)."""
+
+    formato: Literal["mp3", "m4a", "wav", "flac", "ogg", "opus", "aiff"] = opt("mp3", "Convertir a", "Convert to", labels={
+        "mp3": ("MP3 (se abre en todas partes)", "MP3 (opens everywhere)"), "m4a": ("M4A (AAC, el del iPhone)", "M4A (AAC, the iPhone one)"),
+        "wav": ("WAV (sin comprimir, para editar)", "WAV (uncompressed, for editing)"), "flac": ("FLAC (sin pérdida)", "FLAC (lossless)"),
+        "ogg": ("OGG (Vorbis)", "OGG (Vorbis)"), "opus": ("OPUS (el que menos ocupa)", "OPUS (the smallest)"),
+        "aiff": ("AIFF (sin comprimir, de Mac)", "AIFF (uncompressed, for Mac)")})
+    calidad: Literal["alta", "normal", "baja"] = opt("normal", "Calidad", "Quality", show_if={"formato": ("mp3", "m4a", "ogg", "opus")}, labels={
+        "alta": ("Alta", "High"), "normal": ("Normal (recomendada)", "Normal (recommended)"), "baja": ("Baja (ocupa poco)", "Low (small file)")})
+    canales: Literal["original", "mono", "estereo"] = opt("original", "Canales", "Channels", labels=CHANNELS, advanced=True)
+    normalizar: bool = opt(False, "Normalizar volumen", "Normalize volume", advanced=True)
+    pista: int | None = sound_track()
+
+
+class ComprimirAudioOptions(BaseModel):
+    """comprimir-audio (D-465): por niveles o hasta que quepa en un tamaño."""
+
+    nivel: Literal["ligera", "media", "fuerte", "tamano"] = opt("media", "Compresión", "Compression", labels={
+        "ligera": ("Ligera (la música suena casi igual)", "Light (music sounds almost the same)"),
+        "media": ("Media (recomendada)", "Medium (recommended)"),
+        "fuerte": ("Fuerte (solo para voz: clases, reuniones, notas)", "Strong (voice only: classes, meetings, notes)"),
+        "tamano": ("Que quepa en un tamaño", "Fit in a given size")})
+    tamano_mb: float = opt(10, "Tamaño máximo de cada audio (MB)", "Maximum size of each audio file (MB)", ge=0.1, le=1000, show_if={"nivel": ("tamano",)})
+    formato: Literal["mp3", "m4a", "opus"] = opt("mp3", "Formato de salida", "Output format", advanced=True, labels={
+        "mp3": ("MP3 (se abre en todas partes)", "MP3 (opens everywhere)"),
+        "m4a": ("M4A (algo mejor que el MP3 con pocos kbps)", "M4A (somewhat better than MP3 at low kbps)"),
+        "opus": ("OPUS (el que menos ocupa; no se abre en todas partes)", "OPUS (the smallest; not everything opens it)")})
+
+
 class NormalizarOptions(BaseModel):
     objetivo: Literal["-16", "-14", "-23"] = opt(
         "-16", "Volumen objetivo", "Target loudness",
@@ -346,6 +376,15 @@ SPECS: list[ToolSpec] = [
           "Une varios audios en uno, en el orden que elijas, con silencio o fundido entre pistas.",
           "Join several audio files into one, in the order you choose, with silence or a crossfade between tracks.",
           options=UnirAudiosOptions, outputs=AUDIO_INPUTS, impl="tools.av.edicion:run_join", related=("cortar-audio",)),
+    audio("convertir-audio", "convert-audio", "Convertir audio", "Convert audio", (*AUDIO_INPUTS, "mp4", "mov", "m4v", "mkv", "webm", "avi"),
+          "Convierte cualquier audio, o el sonido de un vídeo, a MP3, M4A, WAV, FLAC, OGG, OPUS o AIFF.",
+          "Convert any audio file, or the sound of a video, to MP3, M4A, WAV, FLAC, OGG, OPUS or AIFF.",
+          options=ConvertirAudioOptions, outputs=("mp3", "m4a", "wav", "flac", "ogg", "opus", "aiff", "zip"), impl="tools.av.conversion:run",
+          related=("comprimir-audio", "mp4-a-mp3")),
+    audio("comprimir-audio", "compress-audio", "Comprimir audio", "Compress audio", AUDIO_INPUTS,
+          "Reduce lo que ocupa un audio, por niveles o hasta que quepa en el tamaño que digas, para enviarlo por correo o subirlo.",
+          "Reduce the size of an audio file, by levels or until it fits in the size you say, to send it by email or upload it.",
+          options=ComprimirAudioOptions, outputs=(*AUDIO_INPUTS, "zip"), impl="tools.av.compresion:run", related=("cortar-audio", "comprimir-video")),
     audio("normalizar-volumen", "normalize-audio", "Normalizar volumen", "Normalize audio volume", AUDIO_INPUTS,
           "Iguala el volumen de tus audios al nivel de la web, las plataformas de música o la radio (EBU R128).",
           "Even out the loudness of your audio to the level of the web, music platforms or radio (EBU R128).",

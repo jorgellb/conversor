@@ -3,6 +3,7 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
 import { describe, expect, it } from "vitest";
 
 import type { ComprimirOfficeOptions } from "../src/comprimiroffice";
+import { writeCfb } from "../src/cfb";
 import { exifOrientation, extractExif, insertExif } from "../src/exif";
 import { runClientTool } from "../src/index";
 import { orientationOnlyExif } from "../src/metadata";
@@ -249,14 +250,8 @@ describe("el documento", () => {
     expect(after["ppt/media/b.jpg"].length).toBeLessThan(good.length / 2);
   });
 
-  it("con contraseña, de un formato antiguo, dañado o que no cabe: lo dice", async () => {
-    const old = new Uint8Array(3000);
-    old.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
-    const locked = old.slice();
-    locked.set(
-      [..."EncryptedPackage"].flatMap((c) => [c.charCodeAt(0), 0]),
-      1200,
-    );
+  it("de un formato antiguo, dañado o que no cabe: lo dice", async () => {
+    const old = writeCfb([["WordDocument", new Uint8Array(5000)]]);
     // Dice ocupar 1,9 GB al abrirse, como una bomba ZIP: se corta sin abrirla.
     const noise = new Uint8Array(2_000_000);
     for (let i = 0; i < noise.length; i += 65_536) crypto.getRandomValues(noise.subarray(i, i + 65_536));
@@ -266,7 +261,6 @@ describe("el documento", () => {
     );
     huge.set([0, 0, 0, 0x70], central + 24);
     for (const [bytes, detail] of [
-      [locked, "office_locked:a.docx"],
       [old, "office_old:a.docx"],
       [strToU8("hola"), "file_damaged:a.docx"],
       [zipSync({ "foto.txt": strToU8("x") }), "file_damaged:a.docx"],

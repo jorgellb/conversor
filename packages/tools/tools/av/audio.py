@@ -126,6 +126,7 @@ class Music:
     """Lo que identifica una canción: sus etiquetas y la pista que lleva la carátula."""
     tags: dict[str, str] = field(default_factory=dict)
     cover: int | None = None
+    cover_side: int = 0  # el lado largo de la carátula, en píxeles
 
 
 def _music(info: dict, stream: dict) -> Music:
@@ -139,9 +140,9 @@ def _music(info: dict, stream: dict) -> Music:
             tags[tag] = value[:500]
     if not {"artist", "album", "album_artist"} & tags.keys():
         return Music()
-    cover = next((s["index"] for s in info.get("streams", []) if (s.get("disposition") or {}).get("attached_pic") == 1
+    cover = next((s for s in info.get("streams", []) if (s.get("disposition") or {}).get("attached_pic") == 1
                   and s.get("codec_name") in ("mjpeg", "png") and s.get("width") and s.get("height")), None)
-    return Music(tags, cover)
+    return Music(tags, cover["index"], max(int(cover["width"]), int(cover["height"]))) if cover else Music(tags)
 
 
 def follow(ctx: ToolContext, args: list[str], seconds: float, share: float | None = None, span: tuple[float, float] = (0, 0.95), **limits):
@@ -156,21 +157,22 @@ def follow(ctx: ToolContext, args: list[str], seconds: float, share: float | Non
 
 
 def run_audio(ctx: ToolContext, args: list[str], codec: list[str], dst: Path, ext: str, seconds: float, music: Music | None = None,
-              share: float | None = None, chapters: list[Chapter] = (), start: float = 0) -> None:
-    """Ejecuta FFmpeg con esa salida y, si es una canción, con sus etiquetas y su carátula. `start`: la parte ya hecha."""
+              share: float | None = None, chapters: list[Chapter] = (), start: float = 0, cover: list[str] | None = None) -> None:
+    """Ejecuta FFmpeg con esa salida y, si es una canción, con sus etiquetas y su carátula (tal cual o como diga `cover`).
+    `start`: la parte ya hecha."""
     tags = [x for k, v in music.tags.items() for x in ("-metadata", f"{k}={v}")] if music and ext in TAGGED else []
     extra, chapter_map = _chapter_args(ctx, args, chapters, ext)
     if (tags or extra) and ext in ("mp3", "aiff"):
         tags += ["-id3v2_version", "3", *(["-write_id3v2", "1"] if ext == "aiff" else [])]  # la 2.3, que entiende también Windows
-    cover = music.cover if music and ext in WITH_COVER else None
+    picture = music.cover if music and ext in WITH_COVER else None
     end = [*threads(ctx), "-y", str(dst)]
     limits = {"span": (start, 0.95), "cwd": ctx.work, "timeout": int(max(120, seconds * 3 + 60)), **LIMITS}
     # Las etiquetas del archivo y de la pista, fuera; los títulos de los capítulos se quedan.
     at = max((i for i, a in enumerate(args) if a == "-i"), default=-2) + 2
     base = [ffmpeg(), *BASE, *threads(ctx), *args[:at], *extra, *args[at:], "-sn", "-dn", "-map_metadata:g", "-1", "-map_metadata:s", "-1", *chapter_map]
-    if cover is not None:
+    if picture is not None:
         try:
-            follow(ctx, [*base, "-map", f"0:{cover}", "-c:v", "copy", "-disposition:v:0", "attached_pic", *codec, *tags, *end], seconds, share, **limits)
+            follow(ctx, [*base, "-map", f"0:{picture}", *(cover or ["-c:v", "copy"]), "-disposition:v:0", "attached_pic", *codec, *tags, *end], seconds, share, **limits)
             return
         except ToolError as exc:
             if exc.transient:

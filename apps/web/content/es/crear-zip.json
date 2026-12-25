@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Crear ZIP junta varios archivos o carpetas enteras en un solo archivo, para mandarlos de una vez por correo, subirlos a una web que solo deja adjuntar uno o guardarlos ordenados. Admite cualquier tipo de archivo y conserva las carpetas, los nombres con tildes y las fechas.",
+    "Se hace en tu navegador, sin subir nada: por eso no hay que esperar a que se envíen los archivos y sirve también para los que pesan mucho. Cada uno se comprime si así ocupa menos; las fotos, los vídeos y los PDF, que ya van comprimidos, se guardan tal cual.",
+    "Si pones una contraseña, el contenido se cifra con AES de 256 bits. Los nombres de los archivos y de las carpetas quedan a la vista, porque el formato ZIP no los cifra: si también son delicados, cámbialos antes."
+  ],
+  "steps": [
+    "Arrastra tus archivos o carpetas, o pulsa «Elegir archivos» o «Elegir carpeta».",
+    "Cambia el nombre del ZIP si quieres y, si hace falta, escribe una contraseña.",
+    "Pulsa «Crear ZIP» y descárgalo. Tus archivos no cambian."
+  ],
+  "faq": [
+    {
+      "q": "¿Por qué el ZIP ocupa casi lo mismo que mis fotos?",
+      "a": "Porque las fotos JPG, los vídeos y los PDF ya están comprimidos y un ZIP no puede reducirlos más. Para que pesen menos, usa antes Comprimir imagen, Comprimir vídeo o Comprimir PDF."
+    },
+    {
+      "q": "¿Cómo se abre un ZIP con contraseña?",
+      "a": "Con 7-Zip, WinRAR, PeaZip o cualquier programa que admita AES. El Explorador de Windows no puede: da un error aunque la contraseña sea correcta. También lo abre Extraer archivo online."
+    },
+    {
+      "q": "¿Hay un límite de tamaño?",
+      "a": "No ponemos ninguno. El límite lo pone tu dispositivo: el navegador tiene que poder guardar el ZIP antes de que lo descargues."
+    },
+    {
+      "q": "¿Se guardan todos los archivos de una carpeta?",
+      "a": "Sí, también los de las carpetas de dentro. Solo se dejan fuera las carpetas vacías y los archivos ocultos que crea el sistema, como .DS_Store o Thumbs.db."
+    },
+    {
+      "q": "¿Y si olvido la contraseña?",
+      "a": "No hay forma de recuperarla: nadie más la tiene, tampoco nosotros. Guarda los archivos originales."
+    }
+  ]
+}

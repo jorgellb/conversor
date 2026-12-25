@@ -16,6 +16,7 @@ import {
   CompareView,
   MermaidView,
   WriterView,
+  ZipView,
   CopyView,
   FormDesigner,
   PdfEditor,
@@ -104,6 +105,7 @@ const VIEW_OF: Record<string, readonly ViewNamespace[]> = {
   "mermaid-a-svg": ["mermaid"],
   "crear-tarjeta": ["tarjeta", "collage"],
   "escribir-pdf": ["escribir"],
+  "crear-zip": ["zip"],
   "mermaid-a-png": ["mermaid"],
   "visor-3d": ["visor3d"],
   "visor-gcode": ["visor3d"],
@@ -323,6 +325,8 @@ export default async function SlugPage({ params, searchParams }: Params) {
               <CollageView spec={clientSpec(tool, locale)} />
             ) : tool.slug_es === "escribir-pdf" && !disabledByEnv(tool.slug_es) ? (
               <WriterView spec={clientSpec(tool, locale)} />
+            ) : tool.slug_es === "crear-zip" && !disabledByEnv(tool.slug_es) ? (
+              <ZipView spec={clientSpec(tool, locale)} />
             ) : tool.slug_es === "crear-tarjeta" && !disabledByEnv(tool.slug_es) ? (
               <CardView spec={clientSpec(tool, locale)} />
             ) : (tool.slug_es === "mermaid-a-svg" || tool.slug_es === "mermaid-a-png") &&

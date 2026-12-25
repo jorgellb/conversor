@@ -243,6 +243,8 @@
     "sent": "Recibido, gracias.",
     "disabled": "Esta herramienta no está disponible ahora mismo.",
     "passwordFor": "Contraseña de {name}",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
     "turnstile": "Comprobando que no eres un robot…",
     "tooBigForBrowser": "El archivo pasa de {mb} MB; en el navegador puede fallar. Prueba con un archivo más pequeño o usa una cuenta.",
     "notIndexed": "Página en preparación.",
@@ -442,7 +444,7 @@
     "copyFailed": "No se ha podido copiar. Descárgalo y ábrelo para copiar lo que necesites."
   },
   "errors": {
-    "PASSWORD_REQUIRED": "El PDF está protegido con contraseña.",
+    "PASSWORD_REQUIRED": "El archivo está protegido con contraseña.",
     "WRONG_PASSWORD": "La contraseña no es correcta.",
     "CORRUPT_FILE": "El archivo está dañado o no es válido: vuelve a descargarlo o a exportarlo.",
     "INVALID_OPTIONS": "Revisa las opciones: hay algún valor no válido.",
@@ -537,9 +539,13 @@
       "poster_room": "Con ese borde y ese solape no queda sitio en la hoja: redúcelos.",
       "split_one": "Con estas opciones la imagen sale entera, en una sola parte: pon más columnas o filas, o trozos más pequeños.",
       "split_many": "Saldrían {need} partes y el máximo es {max}. Elige menos partes o trozos más grandes.",
-      "office_locked": "«{pages}» tiene contraseña: quítasela en Office o LibreOffice y vuelve a intentarlo.",
+      "office_locked": "«{pages}» tiene contraseña: quítasela en LibreOffice y vuelve a intentarlo.",
       "office_old": "«{pages}» es de un formato antiguo de Office: guárdalo como .docx, .pptx o .xlsx y vuelve a intentarlo.",
-      "office_big": "«{pages}» ocupa más de 1 GB una vez abierto y no cabe en la memoria del navegador."
+      "office_big": "«{pages}» ocupa más de 1 GB una vez abierto y no cabe en la memoria del navegador.",
+      "office_certificate": "«{pages}» está cifrado con un certificado o con los permisos de una empresa, no con una contraseña: solo puede abrirlo quien los tenga, con Office.",
+      "office_cipher": "«{pages}» usa un cifrado antiguo que no se puede abrir aquí: ábrelo en Office, guárdalo como .docx, .pptx o .xlsx y vuelve a intentarlo.",
+      "protect_empty": "Escribe la contraseña que quieres ponerle.",
+      "protect_twice": "«{pages}» ya tiene contraseña: quítasela antes con «Quitar contraseña a Word, Excel y PowerPoint»."
     }
   },
   "pricing": {
@@ -1317,6 +1323,27 @@
     "needBoth": "Elige los dos PDF, el original (A) y el nuevo (B): la comparación empieza sola al tener los dos.",
     "needA": "Elige también el archivo A (original): la comparación empieza sola al tener los dos.",
     "needB": "Elige también el archivo B (nuevo): la comparación empieza sola al tener los dos."
+  },
+  "zip": {
+    "dropTitle": "Arrastra aquí tus archivos o carpetas",
+    "chooseFolder": "Elegir carpeta",
+    "nothing": "Ahí no hay ningún archivo.",
+    "hidden": "{count, plural, one {Se ha dejado fuera # archivo oculto} other {Se han dejado fuera # archivos ocultos}} que el sistema guarda en las carpetas (.DS_Store, Thumbs.db).",
+    "summary": "{count, plural, one {# archivo} other {# archivos}}, {size}",
+    "clear": "Quitar todos",
+    "remove": "Quitar {name}",
+    "more": "{count, plural, one {y # archivo más} other {y # archivos más}}",
+    "name": "Nombre del ZIP",
+    "defaultName": "archivos",
+    "password": "Contraseña (opcional)",
+    "passwordHint": "El Explorador de Windows no abre los ZIP con contraseña de este tipo: hace falta 7-Zip, WinRAR u otro programa. Los nombres de los archivos se ven sin ella.",
+    "create": "Crear ZIP",
+    "download": "Descargar el ZIP",
+    "smaller": "Ocupa {size}, un {percent} % menos que los archivos sueltos.",
+    "same": "Ocupa {size}. Los archivos ya iban comprimidos por dentro, así que juntos ocupan lo mismo.",
+    "locked": "Para sacar los archivos hará falta la contraseña.",
+    "unreadable": "No se ha podido leer «{name}»: se ha movido, borrado o cambiado. Quítalo de la lista o vuelve a elegirlo.",
+    "failed": "No se ha podido crear el ZIP. Puede que al navegador le falte memoria o espacio: prueba con menos archivos."
   },
   "search": {
     "files": "{count, plural, one {# archivo} other {# archivos}}",

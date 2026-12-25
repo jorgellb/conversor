@@ -112,7 +112,7 @@ test("generar-codigo-qr: WiFi en SVG, transferencia SEPA en PDF vectorial y modo
     await expect(page.getByLabel("Nombre de la red (SSID)")).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
   await page.getByLabel("Nombre de la red (SSID)").fill("Casa");
-  await page.getByLabel("Contraseña").fill("clave;secreta");
+  await page.getByLabel("Contraseña", { exact: true }).fill("clave;secreta");
   await page.getByLabel("Formato").selectOption("svg");
   const svg = await generate(page);
   expect(svg.toString("utf-8")).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"[^>]*width="500"/);

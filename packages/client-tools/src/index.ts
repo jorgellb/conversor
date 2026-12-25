@@ -36,6 +36,7 @@ import { exportarMermaid } from "./mermaid";
 import { crearTarjeta } from "./tarjeta/tool";
 import { exportarQr, leerCodigoQr } from "./qrtools";
 import { censurarImagen } from "./censurarimagen";
+import { desbloquearOffice, protegerOffice } from "./clavesoffice";
 import { comprimirOffice } from "./comprimiroffice";
 import { dividirImagen } from "./dividirimagen";
 import { girarImagen } from "./girarimagen";
@@ -162,6 +163,8 @@ export const CLIENT_TOOLS = [
   "girar-imagen",
   "dividir-imagen",
   "comprimir-office",
+  "desbloquear-office",
+  "proteger-office",
   "marca-de-agua-imagen",
   "ajustar-imagen",
   "editar-pdf",
@@ -403,7 +406,11 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
     case "censurar-imagen":
       return censurarImagen(files, options, need(codec, "códec"), p, env.locale);
     case "comprimir-office":
-      return comprimirOffice(files, options, need(codec, "códec"), env.renderer, p, env.locale);
+      return comprimirOffice(files, options, need(codec, "códec"), env.renderer, p, env.locale, env.passwords);
+    case "desbloquear-office":
+      return desbloquearOffice(files, env.passwords, p, env.locale);
+    case "proteger-office":
+      return protegerOffice(files, options, p, env.locale);
     case "dividir-imagen":
       return dividirImagen(files, options, need(codec, "códec"), p, env.locale);
     case "girar-imagen":

@@ -497,6 +497,12 @@ class ComprimirOfficeOptions(BaseModel):
     fotos_png: bool = opt(True, "Pasar a JPG las fotos guardadas en PNG", "Turn photos saved as PNG into JPG", advanced=True)
 
 
+class ProtegerOfficeOptions(BaseModel):
+    """proteger-office (D-468). desbloquear-office no tiene opciones: la página pide la contraseña del archivo que la lleva."""
+
+    contrasena: str | None = opt(None, "Contraseña para abrirlo", "Password to open it", max_length=255)
+
+
 class DividirImagenOptions(BaseModel):
     """dividir-imagen (D-462)."""
 
@@ -1060,6 +1066,10 @@ SPECS: list[ToolSpec] = [
            "Escanea documentos con la cámara del móvil: detecta los bordes, endereza la foto y crea el PDF en tu dispositivo.",
            "Scan documents with your phone camera: it finds the edges, straightens the photo and creates the PDF on your device.",
            phase="F2", related=("ocr-pdf", "imagenes-a-pdf", "comprimir-pdf")),
+    client("crear-zip", "create-zip", "Crear ZIP", "Create ZIP", NoOptions, (), ("zip",),
+           "Junta archivos y carpetas en un ZIP para enviarlos de una vez, con contraseña si quieres y sin subirlos.",
+           "Put files and folders in one ZIP to send them all at once, with a password if you like and without uploading them.",
+           category="data", phase="F6", related=("extraer-archivo-online", "generar-contrasena", "comprimir-imagen")),
     client("generar-contrasena", "password-generator", "Generar contraseña", "Password generator", ContrasenaOptions, (), (),
            "Crea contraseñas seguras en tu navegador; nada sale del dispositivo.", "Create strong passwords in your browser; nothing leaves your device.",
            category="data", related=("proteger-pdf",)),
@@ -1086,6 +1096,16 @@ SPECS: list[ToolSpec] = [
            "Reduce el tamaño de documentos y presentaciones aligerando sus fotos, sin tocar el texto ni el diseño y sin subirlos.",
            "Make documents and presentations smaller by lightening their photos, leaving the text and design alone and without uploading them.",
            category="office", related=("comprimir-pdf", "comprimir-imagen", "ppt-a-pdf")),
+    client("desbloquear-office", "unlock-office", "Quitar contraseña a Word, Excel y PowerPoint", "Unlock Word, Excel and PowerPoint", NoOptions,
+           ("docx", "xlsx", "pptx"), ("docx", "xlsx", "pptx", "zip"),
+           "Quita la contraseña que pide al abrirlo, si la sabes, y la protección que no deja editar hojas, libros y documentos.",
+           "Remove the password it asks for when opening, if you know it, and the protection that stops you editing sheets, workbooks and documents.",
+           category="office", related=("proteger-office", "comprimir-office", "desbloquear-pdf")),
+    client("proteger-office", "protect-office", "Proteger Word, Excel y PowerPoint con contraseña", "Password protect Word, Excel and PowerPoint",
+           ProtegerOfficeOptions, ("docx", "xlsx", "pptx"), ("docx", "xlsx", "pptx", "zip"),
+           "Cifra tus documentos con una contraseña, con el mismo cifrado que usa Office y sin subirlos.",
+           "Encrypt your documents with a password, with the same encryption Office uses and without uploading them.",
+           category="office", secret_fields=("contrasena",), related=("desbloquear-office", "comprimir-office", "proteger-pdf")),
     image("dividir-imagen", "split-image", "Dividir imagen", "Split image", DividirImagenOptions, ("jpg", "png", "webp", "gif"),
           ("jpg", "png", "webp", "gif", "zip"), "Corta una foto en partes iguales para una cuadrícula o un carrusel, o en trozos de una medida, sin subirla.",
           "Cut a photo into equal parts for a grid or a carousel, or into pieces of a set size, without uploading it.",

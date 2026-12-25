@@ -243,6 +243,8 @@
     "sent": "Received, thank you.",
     "disabled": "This tool is not available right now.",
     "passwordFor": "Password for {name}",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "turnstile": "Checking you are not a robot…",
     "tooBigForBrowser": "The file is larger than {mb} MB and may fail in the browser. Try a smaller file or use an account.",
     "notIndexed": "Page in preparation.",
@@ -442,7 +444,7 @@
     "copyFailed": "Could not copy it. Download it and open it to copy what you need."
   },
   "errors": {
-    "PASSWORD_REQUIRED": "The PDF is password protected.",
+    "PASSWORD_REQUIRED": "The file is password protected.",
     "WRONG_PASSWORD": "The password is not correct.",
     "CORRUPT_FILE": "The file is damaged or not valid: download or export it again.",
     "INVALID_OPTIONS": "Check the options: some value is not valid.",
@@ -537,9 +539,13 @@
       "poster_room": "With that edge and overlap there is no room left on the sheet: reduce them.",
       "split_one": "With these options the image comes out whole, in a single part: set more columns or rows, or smaller pieces.",
       "split_many": "It would make {need} parts and the maximum is {max}. Choose fewer parts or larger pieces.",
-      "office_locked": "“{pages}” has a password: remove it in Office or LibreOffice and try again.",
+      "office_locked": "“{pages}” has a password: remove it in LibreOffice and try again.",
       "office_old": "“{pages}” is in an old Office format: save it as .docx, .pptx or .xlsx and try again.",
-      "office_big": "“{pages}” takes up more than 1 GB once open and does not fit in the browser's memory."
+      "office_big": "“{pages}” takes up more than 1 GB once open and does not fit in the browser's memory.",
+      "office_certificate": "“{pages}” is encrypted with a certificate or with a company's permissions, not with a password: only someone who has them can open it, with Office.",
+      "office_cipher": "“{pages}” uses an old kind of encryption that cannot be opened here: open it in Office, save it as .docx, .pptx or .xlsx and try again.",
+      "protect_empty": "Type the password you want to set.",
+      "protect_twice": "“{pages}” already has a password: remove it first with “Unlock Word, Excel and PowerPoint”."
     }
   },
   "pricing": {
@@ -1317,6 +1323,27 @@
     "needBoth": "Choose both PDFs, the original (A) and the new one (B): the comparison starts as soon as you have both.",
     "needA": "Also choose file A (original): the comparison starts as soon as you have both.",
     "needB": "Also choose file B (new): the comparison starts as soon as you have both."
+  },
+  "zip": {
+    "dropTitle": "Drag your files or folders here",
+    "chooseFolder": "Choose folder",
+    "nothing": "There are no files there.",
+    "hidden": "{count, plural, one {# hidden file} other {# hidden files}} that the system keeps in folders left out (.DS_Store, Thumbs.db).",
+    "summary": "{count, plural, one {# file} other {# files}}, {size}",
+    "clear": "Remove all",
+    "remove": "Remove {name}",
+    "more": "{count, plural, one {and # more file} other {and # more files}}",
+    "name": "ZIP name",
+    "defaultName": "files",
+    "password": "Password (optional)",
+    "passwordHint": "Windows File Explorer does not open ZIP files with this kind of password: 7-Zip, WinRAR or another program is needed. File names can be seen without it.",
+    "create": "Create ZIP",
+    "download": "Download the ZIP",
+    "smaller": "It takes {size}, {percent}% less than the separate files.",
+    "same": "It takes {size}. The files were already compressed inside, so together they take the same.",
+    "locked": "The password will be needed to take the files out.",
+    "unreadable": "“{name}” could not be read: it has been moved, deleted or changed. Remove it from the list or choose it again.",
+    "failed": "The ZIP could not be created. The browser may be short of memory or space: try with fewer files."
   },
   "search": {
     "files": "{count, plural, one {# file} other {# files}}",

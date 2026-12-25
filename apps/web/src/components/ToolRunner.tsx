@@ -53,6 +53,7 @@ import { PreviewNote, PreviewWait } from "./extras/PreviewNote";
 import { ResultActions } from "./extras/ResultActions";
 import { FileList } from "./FileList";
 import { defaultsOf, OptionsForm, visible } from "./OptionsForm";
+import { PasswordInput } from "./PasswordInput";
 import { solveTurnstile } from "./turnstile";
 
 // Extras de unas pocas herramientas o que solo salen con el resultado: se cargan al mostrarse, no al abrir la página,
@@ -1031,20 +1032,22 @@ export function ToolRunner({
           <p role="alert" className="w-full text-sm">
             {askPassword.wrong ? te("WRONG_PASSWORD") : te("PASSWORD_REQUIRED")}
           </p>
-          <label className="flex flex-1 flex-col gap-1">
-            <span className="text-sm font-medium">{t("passwordFor", { name: askPassword.name })}</span>
+          <div className="flex flex-1 flex-col gap-1">
+            <label htmlFor="contrasena-archivo" className="text-sm font-medium">
+              {t("passwordFor", { name: askPassword.name })}
+            </label>
             {/* El cuadro sale al pedir la contraseña: se escribe en él directamente. */}
-            <input
-              className="field"
-              type="password"
-              autoComplete="off"
+            <PasswordInput
+              id="contrasena-archivo"
+              show={t("showPassword")}
+              hide={t("hidePassword")}
               // oxlint-disable-next-line jsx-a11y/no-autofocus
               autoFocus
               aria-invalid={askPassword.wrong || undefined}
               value={passwordValue}
               onChange={(e) => setPasswordValue(e.target.value)}
             />
-          </label>
+          </div>
           <button className="btn" type="submit">
             {t("run")}
           </button>

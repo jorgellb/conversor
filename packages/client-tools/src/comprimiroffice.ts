@@ -1,23 +1,14 @@
 // comprimir-office (D-464): Word, PowerPoint, Excel y LibreOffice con menos peso. Lo que pesa son las fotos: cada una se deja
 // con los píxeles que se ven en su sitio y se vuelve a comprimir. El texto, el diseño y lo demás no se tocan.
-import { unzipSync, zipSync, type Zippable } from "fflate";
-
-import {
-  ToolError,
-  derivedName,
-  extOf,
-  withBatchZip,
-  type InFile,
-  type OutFile,
-  type Progress,
-  type ToolResult,
-} from "./common";
+import { derivedName, extOf, withBatchZip, type InFile, type OutFile, type Progress, type ToolResult } from "./common";
 import { exifOrientation, extractExif, insertExif } from "./exif";
 import type { ImageCodec } from "./imagetools";
 import { DECODE_MAX_PIXELS } from "./inputs";
 import { jpegLayout, orientationOnlyExif, removeMetadata } from "./metadata";
 import { notesFor, type Locale } from "./notes";
 import { attribute, drawingUses, eachTag, neededScale, odfUses, pageInches, type Uses } from "./officeimages";
+import { encryptOffice } from "./officecrypto";
+import { OFFICE_MIME, openPackage, pack, unlockOffice, type Package } from "./officepackage";
 import { hasAlpha } from "./rasters";
 import type { PdfRenderer } from "./render";
 import { imageSize, isAnimated, sniffImage } from "./sniff";
@@ -36,66 +27,12 @@ const LEVELS: Record<ComprimirOfficeOptions["nivel"], { dpi: number; quality: nu
   correo: { dpi: 96, quality: 0.7 },
 };
 
-export const OFFICE_MIME: Record<string, string> = {
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  odt: "application/vnd.oasis.opendocument.text",
-  odp: "application/vnd.oasis.opendocument.presentation",
-  ods: "application/vnd.oasis.opendocument.spreadsheet",
-};
-
-/** Lo que puede ocupar un documento abierto: más no cabe en una pestaña, y es lo que hace una bomba ZIP. */
-const MAX_INFLATED = 1024 ** 3;
 /** Por debajo no compensa: iconos y viñetas. */
 const LEAST_BYTES = 8 * 1024;
-const PACKED = /\.(jpe?g|png|gif|webp|tiff?|mp4|m4[av]|mov|wmv|avi|mp3|wma|zip|docx|xlsx|pptx|bin|wdp|emz|wmz)$/i;
 const FILM = /\.(mp4|m4[av]|mov|wmv|avi|mpe?g|mp3|wma|wav|aiff?)$/i;
 
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
-
-interface Package {
-  files: Record<string, Uint8Array>;
-  /** Lo que ocupaba cada parte dentro del archivo, ya comprimida. */
-  packed: Map<string, number>;
-  /** El nombre de cada parte por su nombre en minúsculas: en Office da igual cómo se escriba. */
-  names: Map<string, string>;
-  odf: boolean;
-}
-
-const locked = (file: InFile) => new ToolError("UNSUPPORTED_FORMAT", `office_locked:${file.name}`);
-const utf16 = (s: string) => [...s].map((c) => `${c}\0`).join("");
-
-function openPackage(file: InFile): Package {
-  const packed = new Map<string, number>();
-  let total = 0;
-  let files: Record<string, Uint8Array>;
-  try {
-    files = unzipSync(file.bytes, {
-      filter: (f) => {
-        total += f.originalSize;
-        if (total > MAX_INFLATED) throw new ToolError("LIMIT_EXCEEDED", `office_big:${file.name}`);
-        packed.set(f.name, f.size);
-        return true;
-      },
-    });
-  } catch (err) {
-    if (err instanceof ToolError) throw err;
-    // Con contraseña, Office guarda un contenedor antiguo con el documento cifrado dentro.
-    const head = String.fromCharCode(...file.bytes.subarray(0, 8));
-    if (head.startsWith("\u00d0\u00cf\u0011\u00e0")) {
-      if (new TextDecoder("latin1").decode(file.bytes).includes(utf16("EncryptedPackage"))) throw locked(file);
-      throw new ToolError("UNSUPPORTED_FORMAT", `office_old:${file.name}`);
-    }
-    throw new ToolError("CORRUPT_FILE", `file_damaged:${file.name}`);
-  }
-  const odf = Boolean(files.mimetype && files["META-INF/manifest.xml"]);
-  if (!odf && !files["[Content_Types].xml"]) throw new ToolError("CORRUPT_FILE", `file_damaged:${file.name}`);
-  if (odf && decoder.decode(files["META-INF/manifest.xml"]).includes("encryption-data")) throw locked(file);
-  const names = new Map(Object.keys(files).map((name) => [name.toLowerCase(), name]));
-  return { files, packed, names, odf };
-}
 
 interface Relation {
   id: string;
@@ -269,20 +206,6 @@ function rename(doc: Package, renamed: Map<string, string>): void {
   });
 }
 
-function pack({ files, odf }: Package): Uint8Array {
-  const tree: Zippable = {};
-  const mtime = new Date(1980, 0, 1);
-  // En los de LibreOffice, «mimetype» va el primero y sin comprimir: así se reconoce el archivo.
-  const names = Object.keys(files);
-  if (odf) names.sort((a, b) => Number(b === "mimetype") - Number(a === "mimetype"));
-  for (const name of names) {
-    const data = files[name];
-    const level = name === "mimetype" || !data.length || PACKED.test(name) ? 0 : data.length > 20 * 1024 * 1024 ? 6 : 9;
-    tree[name] = [data, { level, mtime }];
-  }
-  return zipSync(tree);
-}
-
 export async function comprimirOffice(
   files: InFile[],
   o: ComprimirOfficeOptions,
@@ -290,13 +213,16 @@ export async function comprimirOffice(
   renderer?: PdfRenderer,
   progress?: Progress,
   locale: Locale = "es",
+  passwords?: Record<string, string>,
 ): Promise<ToolResult> {
   const t = notesFor(locale);
   const outputs: OutFile[] = [];
   const notes: string[] = [];
   const signed: string[] = [];
   for (const [i, file] of files.entries()) {
-    const doc = openPackage(file);
+    // Con contraseña, se abre con ella y el resultado la conserva.
+    const { open, password } = unlockOffice(file, passwords);
+    const doc = openPackage(open);
     const names = Object.keys(doc.files);
     const { uses, page } = imageUses(doc);
     const images = [...uses].filter(([path]) => (doc.files[path]?.length ?? 0) >= LEAST_BYTES);
@@ -336,7 +262,7 @@ export async function comprimirOffice(
     const ext = OFFICE_MIME[extOf(file.name)] ? extOf(file.name) : "docx";
     const base = { name: derivedName(file.name, "-comprimido", ext), mime: OFFICE_MIME[ext] };
     if (bytes.length < file.bytes.length * 0.98) {
-      outputs.push({ ...base, bytes });
+      outputs.push({ ...base, bytes: password === undefined ? bytes : encryptOffice(bytes, password) });
       notes.push(t.officeShrunk(file.name, count));
       if (names.some((name) => /^_xmlsignatures\/.*\.xml$|^META-INF\/documentsignatures\.xml$/i.test(name)))
         signed.push(file.name);

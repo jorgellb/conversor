@@ -40,7 +40,7 @@ describe("contraseña de un PDF en las vistas propias", () => {
   it("la etiqueta nombra el archivo, el cuadro es de contraseña y no se autocompleta", () => {
     const html = render("es", form());
     expect(html).toContain("Contraseña de acta.pdf");
-    expect(html).toContain("El PDF está protegido con contraseña.");
+    expect(html).toContain("El archivo está protegido con contraseña.");
     const input = html.match(/<input[^>]*>/)![0];
     expect(input).toContain('type="password"');
     expect(input).toContain('autoComplete="off"');

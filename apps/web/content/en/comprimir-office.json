@@ -26,7 +26,7 @@
     },
     {
       "q": "What if the document is signed or has a password?",
-      "a": "A digital signature stops being valid when the file changes: we tell you, and it is best to keep the original too. If it needs a password to open, remove it first."
+      "a": "A digital signature stops being valid when the file changes: we tell you, and it is best to keep the original too. If it needs a password to open, we will ask you for it, and the result will open with the same one."
     }
   ]
 }

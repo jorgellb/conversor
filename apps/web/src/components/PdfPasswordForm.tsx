@@ -4,8 +4,9 @@
 // plantilla común (D-17, D-326): la etiqueta dice siempre de qué archivo es y la contraseña solo vive en la memoria de la
 // vista, sin guardarse ni subirse (D-330).
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 
+import { PasswordInput } from "@/components/PasswordInput";
 import type { ErrorParts } from "@/lib/error-text";
 
 /** El archivo que pide contraseña y si la escrita no valía; `null` si el error es otro. */
@@ -31,6 +32,7 @@ export function PdfPasswordForm({
 }) {
   const t = useTranslations("tool");
   const te = useTranslations("errors");
+  const id = useId();
   const [value, setValue] = useState("");
   return (
     <form
@@ -45,20 +47,22 @@ export function PdfPasswordForm({
       <p role="alert" className="w-full text-sm">
         {wrong ? te("WRONG_PASSWORD") : te("PASSWORD_REQUIRED")}
       </p>
-      <label className="flex flex-1 flex-col gap-1">
-        <span className="text-sm font-medium">{t("passwordFor", { name })}</span>
+      <div className="flex flex-1 flex-col gap-1">
+        <label htmlFor={id} className="text-sm font-medium">
+          {t("passwordFor", { name })}
+        </label>
         {/* El cuadro sale al pedir la contraseña: se escribe en él directamente. */}
-        <input
-          className="field"
-          type="password"
-          autoComplete="off"
+        <PasswordInput
+          id={id}
+          show={t("showPassword")}
+          hide={t("hidePassword")}
           // oxlint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
           aria-invalid={wrong || undefined}
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
-      </label>
+      </div>
       <button className="btn" type="submit">
         {submitLabel}
       </button>

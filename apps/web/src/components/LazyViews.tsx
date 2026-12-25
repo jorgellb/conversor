@@ -34,6 +34,7 @@ export const SearchView = dynamic(() => import("./f2/SearchView").then((m) => ea
 export const QrGeneratorView = dynamic(() => import("./f5/QrGeneratorView").then((m) => early(m.QrGeneratorView)));
 export const CollageView = dynamic(() => import("./f5/collage/CollageView").then((m) => early(m.CollageView)));
 export const MermaidView = dynamic(() => import("./f6/MermaidView").then((m) => early(m.MermaidView)));
+export const ZipView = dynamic(() => import("./f6/ZipView").then((m) => early(m.ZipView)));
 export const CardView = dynamic(() => import("./f6/tarjeta/CardView").then((m) => early(m.CardView)));
 // Los visores 3D se pintan en el servidor como las demás vistas: su código no importa three.js, que llega con import()
 // al elegir un modelo (D-257; test/paginas.test.ts). Antes iban con `ssr: false` y un hueco del mismo alto mientras

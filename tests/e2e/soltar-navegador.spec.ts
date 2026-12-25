@@ -74,6 +74,32 @@ test("soltado antes de hidratar, el archivo espera a que la herramienta esté li
   await expect(page.locator("main").getByText("pronto.pdf", { exact: true })).toBeVisible();
 });
 
+test("soltado mientras React hidrata, cuando ya escucha pero le falta el código de la herramienta (D-471)", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/_next\/static\/chunks\/.+\.js(\?.*)?$/, async (route) => {
+    const response = await route.fetch();
+    if ((await response.text()).includes("data-drop-anywhere")) await gate;
+    await route.fulfill({ response });
+  });
+  await page.goto("/es/unir-pdf", { waitUntil: "commit" });
+  await page.waitForFunction(() => Object.keys(document).some((k) => k.startsWith("_reactListening")));
+  const input = page.locator("input[data-drop-anywhere]");
+  expect(await input.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))).toBe(false);
+  expect(await dropOn(page, "main .dropzone", [{ name: "a-medias.pdf", bytes: await pdf() }])).toEqual({
+    dragover: true,
+    drop: true,
+  });
+  release();
+  await expect(page.locator("main").getByText("a-medias.pdf", { exact: true })).toHaveCount(1);
+  // Puede quedar código llegando (el de las páginas enlazadas) cuando la prueba termina.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("en un editor el navegador no abre el archivo soltado fuera del recuadro", async ({ page }) => {
   await page.goto("/es/marcadores-pdf");
   await waitHydrated(page, "main input[type=file]");
