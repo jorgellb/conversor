@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import hashlib
 import posixpath
+import re
 import shutil
 import zipfile
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 from lxml import etree
@@ -90,6 +92,12 @@ class Package:
             found[e.get("Id", "")] = Rel(e.get("Type", "").rsplit("/", 1)[-1], e.get("Type", ""), target, external)
         return found
 
+    @cached_property
+    def from_2007(self) -> bool:
+        """Si lo guardó Office 2007, que en los gráficos no escribe lo que está apagado (`spell_out_chart`)."""
+        app = "docProps/app.xml"
+        return app in self.names and re.search(rb"<AppVersion>\s*12\.", self.zf.read(app)) is not None
+
     def type_of(self, part: str) -> str:
         return self.overrides.get(part) or self.defaults.get(part.rsplit(".", 1)[-1].lower(), "application/octet-stream")
 
@@ -137,6 +145,54 @@ def untheme_drawing(root, own: Theme, base: Theme) -> None:
         if value := own.colors.get(e.get("val", "")):
             e.tag = f"{{{A}}}srgbClr"
             e.set("val", value)
+
+
+C = "http://schemas.openxmlformats.org/drawingml/2006/chart"
+SHOWN = ("showLegendKey", "showVal", "showCatName", "showSerName", "showPercent", "showBubbleSize")
+BARS, AXES = ("bar", "bar3D"), ("cat", "val", "date", "ser")
+VARIED = (*BARS, "line", "line3D", "pie", "pie3D", "area", "area3D", "radar", "scatter", "bubble", "doughnut", "ofPie")
+AFTER_TICKS = ("tickLblPos", "spPr", "txPr", "crossAx", "crosses", "crossesAt")
+# Lo que un gráfico puede callar: el camino hasta el padre, el dato, su valor si no está y los hermanos que lo siguen (o, con «<»,
+# los que lo preceden), porque el orden es obligatorio.
+SILENT = [("chartSpace", "roundedCorners", "0", ("<", "date1904", "lang")), ("chart", "autoTitleDeleted", "0", ("<", "title")),
+          ("chart", "plotVisOnly", "0", ("dispBlanksAs", "showDLblsOverMax", "extLst")), ("chart", "dispBlanksAs", "gap", ("showDLblsOverMax", "extLst")),
+          ("title", "overlay", "0", ("spPr", "txPr", "extLst")), ("legend", "overlay", "0", ("spPr", "txPr", "extLst")),
+          ("view3D", "rAngAx", "0", ("perspective", "extLst")), ("trendline", "dispRSqr", "0", ("dispEq", "trendlineLbl", "extLst")),
+          ("trendline", "dispEq", "0", ("trendlineLbl", "extLst")), ("lineChart", "marker", "0", ("smooth", "axId", "extLst")),
+          ("lineChart/ser", "smooth", "0", ("extLst",)), ("scatterChart/ser", "smooth", "0", ("extLst",)),
+          ("bubbleChart/ser", "bubble3D", "0", ("extLst",)), ("surfaceChart", "wireframe", "0", ("<",)), ("surface3DChart", "wireframe", "0", ("<",)),
+          *[(f"{kind}Chart/ser", "invertIfNegative", "0", ("<", "idx", "order", "tx", "spPr")) for kind in (*BARS, "bubble")],
+          *[(f"{kind}Chart", "varyColors", "0", ("<", "barDir", "grouping", "radarStyle", "scatterStyle", "ofPieType")) for kind in VARIED],
+          *[(f"{kind}Ax", "delete", "0", ("<", "axId", "scaling")) for kind in AXES],
+          *[(f"{kind}Ax", "majorTickMark", "out", ("minorTickMark", *AFTER_TICKS)) for kind in AXES],
+          *[(f"{kind}Ax", "minorTickMark", "none", AFTER_TICKS) for kind in AXES],
+          *[(f"{kind}Ax", "auto", "0", ("lblAlgn", "lblOffset", "baseTimeUnit", "majorUnit", "majorTimeUnit", "minorUnit", "minorTimeUnit",
+                                        "tickLblSkip", "tickMarkSkip", "noMultiLvlLbl", "extLst")) for kind in ("cat", "date")],
+          ("catAx", "noMultiLvlLbl", "0", ("extLst",)),
+          *[(owner, name, "0", (*SHOWN[n + 1:], "separator", "showLeaderLines", "leaderLines", "extLst"))
+            for owner in ("dLbls", "dLbl") for n, name in enumerate(SHOWN)]]
+
+
+def spell_out_chart(root) -> None:
+    """Escribe en un gráfico de Office 2007 lo que calla. Según la norma, casi todo lo que falta vale «sí», y los programas lo toman
+    como «no» solo si el archivo es de 2007: dentro de otro más nuevo, cada barra salía con su serie, su categoría y su valor
+    encima, y las negativas, hacia arriba."""
+    def tag(name: str) -> str:
+        return f"{{{C}}}{name}"
+
+    def local(e) -> str:
+        return etree.QName(e).localname if isinstance(e.tag, str) else ""
+
+    for path, name, value, beside in SILENT:
+        owners = root.iter(tag(path)) if "/" not in path else root.iterfind(".//" + "/".join(tag(n) for n in path.split("/")))
+        for owner in list(owners):
+            if owner.find(tag(name)) is not None or (name in SHOWN and owner.find(tag("delete")) is not None):
+                continue
+            if beside[0] == "<":
+                at = max((i + 1 for i, e in enumerate(owner) if local(e) in beside), default=0)
+            else:
+                at = next((i for i, e in enumerate(owner) if local(e) in beside), len(owner))
+            owner.insert(at, etree.Element(tag(name), val=value))
 
 
 class Bundle:
@@ -216,7 +272,7 @@ class Bundle:
         for ext, kind in {**base.defaults, "rels": RELS_TYPE}.items():
             etree.SubElement(types, f"{{{TYPES}}}Default", Extension=ext, ContentType=kind)
         for part, kind in {**base.overrides, **{p: t for p, t in self.types.items() if base.defaults.get(p.rsplit(".", 1)[-1].lower()) != t}}.items():
-            if part not in self.dropped:
+            if part not in self.dropped and (part in base.names or part in self.changed or part in self.copied):  # hay libros que declaran partes que no tienen
                 etree.SubElement(types, f"{{{TYPES}}}Override", PartName=f"/{part}", ContentType=kind)
         ready = {"[Content_Types].xml": written(types), **self.changed}
         for owner, rels in self.rels.items():

@@ -40,6 +40,7 @@ import type { Locale } from "@/i18n/routing";
 import { toolContent } from "@/lib/content";
 import { jsonLdHtml, toolJsonLd } from "@/lib/json-ld";
 import { slugMetadata } from "@/lib/page-metadata";
+import { OFFICE_LOCKABLE } from "@/lib/locked-office";
 import { needsPass } from "@/lib/pass";
 import { FileSourcesProvider } from "@/components/extras/FileSourcesProvider";
 import { fileSources } from "@/lib/cloud-config";
@@ -363,11 +364,17 @@ export default async function SlugPage({ params, searchParams }: Params) {
                 nextTools={nextTools}
                 enabled={!disabledByEnv(tool.slug_es)}
                 pdfaHref={tool.slug_es === "validar-pdfa" ? toolPath(locale, toolBySlugEs("pdf-a-pdfa")!) : undefined}
-                fixTools={
-                  tool.inputs.includes("pdf")
-                    ? { repair: fixTool("reparar-pdf"), unlock: fixTool("desbloquear-pdf") }
-                    : undefined
-                }
+                fixTools={{
+                  ...(tool.inputs.includes("pdf") && {
+                    repair: fixTool("reparar-pdf"),
+                    unlock: fixTool("desbloquear-pdf"),
+                  }),
+                  // Los de Office con contraseña de apertura se la quitan en el navegador (D-480).
+                  ...(tool.where !== "client" &&
+                    tool.inputs.some((e) => OFFICE_LOCKABLE.includes(e)) && {
+                      unlockOffice: fixTool("desbloquear-office"),
+                    }),
+                }}
               />
             )}
             {HEVC_TOOLS.includes(tool.slug_es) && disabledByEnv(tool.slug_es) && (

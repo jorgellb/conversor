@@ -1,0 +1,45 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Dividir Excel saca varios archivos de un solo libro. Puedes separar las hojas, cada una en su .xlsx, o repartir las filas de una hoja: cada cierto número, en partes iguales o un archivo por cada valor de una columna, como la provincia, el vendedor o el mes.",
+    "Al separar las hojas, cada una sale como estaba, con sus formatos, anchos de columna, gráficos, imágenes, tablas y comentarios. Las fórmulas que solo usan su hoja siguen funcionando; las que usaban otra se quedan con el resultado que tenían.",
+    "Lo que no va en un archivo no se queda escondido dentro. Si repartes una lista de clientes entre varias personas, en el libro de cada una no están los textos, los nombres de las hojas ni los datos de las tablas dinámicas de los demás."
+  ],
+  "steps": [
+    "Sube el libro (.xlsx, .xls u .ods).",
+    "Elige si quieres separar las hojas o repartir las filas de una.",
+    "Si repartes filas, escribe cuántas o el título de la columna, y pulsa «Empezar».",
+    "Descarga los archivos uno a uno o todos juntos en un ZIP."
+  ],
+  "faq": [
+    {
+      "q": "¿Qué hoja se reparte si el libro tiene varias?",
+      "a": "La que estaba abierta al guardarlo. Para repartir otra, ábrela en Excel, guarda el libro y súbelo otra vez."
+    },
+    {
+      "q": "¿Cómo indico la columna?",
+      "a": "Escribe su título, como «Provincia». También vale su letra (B) o su número (2). Los valores que solo cambian en las mayúsculas van juntos, y las filas sin nada en esa columna salen en un archivo llamado «sin valor»."
+    },
+    {
+      "q": "¿Se repiten los títulos?",
+      "a": "Sí, en todos los archivos, junto con lo que haya encima. Se toman los de la tabla, el filtro, las filas que se repiten al imprimir o las inmovilizadas; si el libro no tiene nada de eso, se buscan solos."
+    },
+    {
+      "q": "¿Qué pasa con las fórmulas al repartir las filas?",
+      "a": "Llevan su resultado, porque muchas usan filas que ahora están en otro archivo. La fila de totales de una tabla no se incluye: sumaría algo distinto."
+    },
+    {
+      "q": "¿Y con las hojas ocultas?",
+      "a": "Al separar las hojas no se incluyen, y el resultado te dice cuáles son. Si las necesitas, muéstralas en Excel antes de subir el libro."
+    },
+    {
+      "q": "¿Hay algo que no pase al repartir las filas?",
+      "a": "Las imágenes, los gráficos, los comentarios y las tablas dinámicas, que están colocados sobre unas filas concretas. Los formatos, las celdas combinadas, los enlaces y las reglas de color sí van."
+    },
+    {
+      "q": "¿Puedo volver a juntarlos?",
+      "a": "Sí, con Unir Excel: en pestañas o en una sola tabla."
+    }
+  ]
+}

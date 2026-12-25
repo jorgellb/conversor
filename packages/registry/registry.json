@@ -37129,6 +37129,7 @@
       "secret_fields": [],
       "related": [
         "unir-excel",
+        "unir-powerpoint",
         "unir-pdf",
         "word-a-pdf",
         "comprimir-office"
@@ -37243,10 +37244,11 @@
       "needs_video": false,
       "secret_fields": [],
       "related": [
+        "dividir-excel",
         "unir-word",
+        "unir-powerpoint",
         "csv-a-xlsx",
-        "xlsx-a-csv",
-        "comprimir-office"
+        "xlsx-a-csv"
       ],
       "canonical_of": null,
       "ai": false,
@@ -37335,6 +37337,216 @@
           }
         },
         "title": "UnirExcelOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "dividir-excel",
+      "slug_en": "split-excel",
+      "name_es": "Dividir Excel",
+      "name_en": "Split Excel",
+      "summary_es": "Divide un libro de Excel en varios: cada hoja en su archivo, o las filas de una hoja cada tantas o según el valor de una columna.",
+      "summary_en": "Split an Excel workbook into several: each sheet in its own file, or a sheet's rows every so many or by the value in a column.",
+      "category": "office",
+      "where": "server",
+      "worker_group": "office",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "xlsx",
+        "xls",
+        "ods"
+      ],
+      "outputs": [
+        "xlsx",
+        "zip"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 1,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "unir-excel",
+        "dividir-csv",
+        "xlsx-a-csv",
+        "comprimir-office"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "dividir-excel (D-484).",
+        "properties": {
+          "modo": {
+            "default": "hojas",
+            "enum": [
+              "hojas",
+              "filas",
+              "partes",
+              "columna"
+            ],
+            "title": "Dividir",
+            "type": "string",
+            "x-labels": {
+              "columna": {
+                "en": "One file for each value in a column",
+                "es": "Un archivo por cada valor de una columna"
+              },
+              "filas": {
+                "en": "The rows of a sheet, every so many",
+                "es": "Las filas de una hoja, cada cierto número"
+              },
+              "hojas": {
+                "en": "Each sheet into its own file",
+                "es": "Cada hoja en un archivo"
+              },
+              "partes": {
+                "en": "The rows of a sheet, into equal parts",
+                "es": "Las filas de una hoja, en partes iguales"
+              }
+            },
+            "x-title": {
+              "en": "Split",
+              "es": "Dividir"
+            }
+          },
+          "filas": {
+            "default": 1000,
+            "maximum": 1048576,
+            "minimum": 1,
+            "title": "Filas en cada archivo",
+            "type": "integer",
+            "x-show-if": {
+              "modo": [
+                "filas"
+              ]
+            },
+            "x-title": {
+              "en": "Rows in each file",
+              "es": "Filas en cada archivo"
+            }
+          },
+          "partes": {
+            "default": 2,
+            "maximum": 500,
+            "minimum": 2,
+            "title": "Número de archivos",
+            "type": "integer",
+            "x-show-if": {
+              "modo": [
+                "partes"
+              ]
+            },
+            "x-title": {
+              "en": "Number of files",
+              "es": "Número de archivos"
+            }
+          },
+          "columna": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Columna (su título o su letra)",
+            "type": "string",
+            "x-show-if": {
+              "modo": [
+                "columna"
+              ]
+            },
+            "x-title": {
+              "en": "Column (its heading or its letter)",
+              "es": "Columna (su título o su letra)"
+            }
+          },
+          "encabezado": {
+            "default": true,
+            "title": "La primera fila son los títulos: repetirla en cada archivo",
+            "type": "boolean",
+            "x-show-if": {
+              "modo": [
+                "filas",
+                "partes",
+                "columna"
+              ]
+            },
+            "x-title": {
+              "en": "The first row has the headings: repeat it in each file",
+              "es": "La primera fila son los títulos: repetirla en cada archivo"
+            }
+          }
+        },
+        "title": "DividirExcelOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "unir-powerpoint",
+      "slug_en": "merge-powerpoint",
+      "name_es": "Unir PowerPoint",
+      "name_en": "Merge PowerPoint files",
+      "summary_es": "Une varias presentaciones de PowerPoint en una, en el orden que elijas: cada una con su diseño o todas con el de la primera.",
+      "summary_en": "Merge several PowerPoint presentations into one, in the order you choose: each with its own design or all with the first one's.",
+      "category": "office",
+      "where": "server",
+      "worker_group": "office",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "pptx",
+        "ppt",
+        "odp"
+      ],
+      "outputs": [
+        "pptx"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 20,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "unir-word",
+        "unir-excel",
+        "unir-pdf",
+        "comprimir-office"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "unir-powerpoint (D-479).",
+        "properties": {
+          "aspecto": {
+            "default": "propio",
+            "enum": [
+              "propio",
+              "primero"
+            ],
+            "title": "Diseño",
+            "type": "string",
+            "x-labels": {
+              "primero": {
+                "en": "All with the first one's",
+                "es": "Todas con el de la primera"
+              },
+              "propio": {
+                "en": "Each presentation keeps its own",
+                "es": "Cada presentación conserva el suyo"
+              }
+            },
+            "x-title": {
+              "en": "Design",
+              "es": "Diseño"
+            }
+          }
+        },
+        "title": "UnirPowerpointOptions",
         "type": "object"
       }
     },
@@ -37454,6 +37666,7 @@
       "needs_video": false,
       "secret_fields": [],
       "related": [
+        "dividir-csv",
         "unir-excel",
         "csv-a-xlsx",
         "arreglar-codificacion-csv"
@@ -37554,6 +37767,173 @@
           }
         },
         "title": "UnirCsvOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "dividir-csv",
+      "slug_en": "split-csv",
+      "name_es": "Dividir CSV",
+      "name_en": "Split CSV",
+      "summary_es": "Divide un CSV grande en varios: cada tantas filas, en partes iguales o uno por cada valor de una columna, con los títulos en todos.",
+      "summary_en": "Split a large CSV into several: every so many rows, into equal parts or one per value in a column, with the headings in each.",
+      "category": "data",
+      "where": "server",
+      "worker_group": "utils",
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "csv",
+        "txt"
+      ],
+      "outputs": [
+        "csv",
+        "zip"
+      ],
+      "phase": "F6",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 1,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "unir-csv",
+        "csv-a-xlsx",
+        "arreglar-codificacion-csv"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "dividir-csv (D-483): las filas se copian tal como están; en cada archivo se repite lo que hay encima.",
+        "properties": {
+          "modo": {
+            "default": "filas",
+            "enum": [
+              "filas",
+              "partes",
+              "columna"
+            ],
+            "title": "Dividir",
+            "type": "string",
+            "x-labels": {
+              "columna": {
+                "en": "One file for each value in a column",
+                "es": "Un archivo por cada valor de una columna"
+              },
+              "filas": {
+                "en": "Every so many rows",
+                "es": "Cada cierto número de filas"
+              },
+              "partes": {
+                "en": "Into equal parts",
+                "es": "En partes iguales"
+              }
+            },
+            "x-title": {
+              "en": "Split",
+              "es": "Dividir"
+            }
+          },
+          "filas": {
+            "default": 10000,
+            "maximum": 10000000,
+            "minimum": 1,
+            "title": "Filas en cada archivo",
+            "type": "integer",
+            "x-show-if": {
+              "modo": [
+                "filas"
+              ]
+            },
+            "x-title": {
+              "en": "Rows in each file",
+              "es": "Filas en cada archivo"
+            }
+          },
+          "partes": {
+            "default": 2,
+            "maximum": 500,
+            "minimum": 2,
+            "title": "Número de archivos",
+            "type": "integer",
+            "x-show-if": {
+              "modo": [
+                "partes"
+              ]
+            },
+            "x-title": {
+              "en": "Number of files",
+              "es": "Número de archivos"
+            }
+          },
+          "columna": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Columna (su título o su letra)",
+            "type": "string",
+            "x-show-if": {
+              "modo": [
+                "columna"
+              ]
+            },
+            "x-title": {
+              "en": "Column (its heading or its letter)",
+              "es": "Columna (su título o su letra)"
+            }
+          },
+          "encabezado": {
+            "default": true,
+            "title": "La primera fila son los títulos: repetirla en cada archivo",
+            "type": "boolean",
+            "x-title": {
+              "en": "The first row has the headings: repeat it in each file",
+              "es": "La primera fila son los títulos: repetirla en cada archivo"
+            }
+          },
+          "separador": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "coma",
+              "punto_y_coma",
+              "tabulador",
+              "barra"
+            ],
+            "title": "Separador",
+            "type": "string",
+            "x-advanced": true,
+            "x-labels": {
+              "auto": {
+                "en": "Detect",
+                "es": "Detectar"
+              },
+              "barra": {
+                "en": "Pipe (|)",
+                "es": "Barra vertical (|)"
+              },
+              "coma": {
+                "en": "Comma (,)",
+                "es": "Coma (,)"
+              },
+              "punto_y_coma": {
+                "en": "Semicolon (;)",
+                "es": "Punto y coma (;)"
+              },
+              "tabulador": {
+                "en": "Tab",
+                "es": "Tabulador"
+              }
+            },
+            "x-title": {
+              "en": "Separator",
+              "es": "Separador"
+            }
+          }
+        },
+        "title": "DividirCsvOptions",
         "type": "object"
       }
     },

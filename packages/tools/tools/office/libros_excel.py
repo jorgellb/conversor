@@ -18,7 +18,7 @@ from openpyxl.styles.colors import COLOR_INDEX
 from openpyxl.styles.numbers import BUILTIN_FORMATS
 
 from core.errors import ErrorCode, ToolError, file_detail
-from tools.office.opc import Bundle, Package, R, Rel, Theme, parse, theme_of, untheme_drawing, written
+from tools.office.opc import Bundle, Package, R, Rel, Theme, parse, spell_out_chart, theme_of, untheme_drawing, written
 
 S = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 SML = "application/vnd.openxmlformats-officedocument.spreadsheetml"
@@ -681,6 +681,8 @@ class Books(Bundle):
             if not m.formulas and pkg.theme == self.theme and first:
                 return None
             root = parse(pkg.zf.read(part))
+            if not first and kind.endswith("drawingml.chart+xml") and pkg.from_2007:
+                spell_out_chart(root)
             untheme_drawing(root, pkg.theme, self.theme)
             for e in root.iter(etree.Element):
                 if etree.QName(e).localname == "f" and e.text:

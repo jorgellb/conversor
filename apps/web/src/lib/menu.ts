@@ -172,9 +172,9 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
     },
     {
       id: "juntar",
-      es: "Juntar documentos",
-      en: "Merge documents",
-      tools: ["unir-word", "unir-excel"],
+      es: "Juntar y dividir",
+      en: "Merge and split",
+      tools: ["unir-word", "unir-excel", "unir-powerpoint", "dividir-excel"],
     },
     {
       id: "reducir",
@@ -393,6 +393,7 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
         "yaml-a-json",
         "json-a-yaml",
         "unir-csv",
+        "dividir-csv",
         "arreglar-codificacion-csv",
       ],
     },

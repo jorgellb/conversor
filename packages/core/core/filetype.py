@@ -13,6 +13,8 @@ EBML = bytes.fromhex("1A45DFA3")
 
 # Formatos que comparten contenedor: se confía en la extensión declarada solo dentro de su familia.
 OLE2_FAMILY = {"doc", "xls", "ppt", "pps", "msg", "pub", "vsd"}
+# Con contraseña de apertura, Office los cifra enteros y los guarda dentro de un OLE2: no parecen lo que son (D-480).
+LOCKABLE = {"docx", "xlsx", "pptx"}
 TEXT_FAMILY = {"txt", "mmd", "csv", "md", "markdown", "html", "htm", "svg", "xml", "json", "yaml", "srt", "vtt", "ass", "eml", "fb2", "dxf",
                "xsig", "csig", "p7m", "p7s", "gpx", "kml", "geojson", "tcx", "vcf", "ics", "mbox", "drawio", "tex", "musicxml", "mhtml",
                # Mallas de texto (F7-A, D-244): STL ASCII y OBJ.
@@ -243,6 +245,35 @@ def _wide_text(head: bytes) -> bool:
     return False
 
 
+def office_locked(path: Path) -> bool:
+    """Si es un DOCX, XLSX o PPTX con contraseña de apertura: un OLE2 con el flujo «EncryptedPackage» ([MS-OFFCRYPTO] 2.3.4).
+    Se lee solo el índice de flujos, sector a sector por la tabla FAT; el de uno de estos ocupa tres o cuatro."""
+    def number(data: bytes, at: int) -> int:
+        return int.from_bytes(data[at:at + 4], "little")
+
+    with open(path, "rb") as f:
+        head = f.read(512)
+        size = 1 << min(head[30], 12) if len(head) == 512 and head.startswith(OLE2) else 0
+        if size not in (512, 4096):
+            return False
+        sector = number(head, 48)
+        for _ in range(32):
+            f.seek((sector + 1) * size)
+            entries = f.read(size)
+            for at in range(0, len(entries), 128):
+                name = entries[at:at + max(0, int.from_bytes(entries[at + 64:at + 66], "little") - 2)]
+                if name == "EncryptedPackage".encode("utf-16-le"):
+                    return True
+            table, place = divmod(sector, size // 4)
+            if table >= 109 or number(head, 76 + 4 * table) >= 0xFFFFFFFA:
+                return False
+            f.seek((number(head, 76 + 4 * table) + 1) * size + 4 * place)
+            sector = int.from_bytes(f.read(4).ljust(4, b"\xff"), "little")
+            if sector >= 0xFFFFFFFA:
+                return False
+    return False
+
+
 def detect(path: Path, declared_ext: str = "") -> Detected | None:
     with open(path, "rb") as f:
         head = f.read(8192)
@@ -355,6 +386,8 @@ def detect(path: Path, declared_ext: str = "") -> Detected | None:
     if head.startswith(b"AutoCAD Binary DXF"):
         return Detected("dxf", "cad")
     if head.startswith(OLE2):
+        if declared in LOCKABLE and office_locked(path):
+            return Detected(declared, "locked")
         return Detected(declared if declared in OLE2_FAMILY else "ole2", "ole2")
     if head.lstrip(b"\xef\xbb\xbf").startswith(b"{\\rtf"):
         return Detected("rtf", "text")

@@ -31,6 +31,7 @@ const NAMES = new Set([
   "fecha_modificacion",
   "creador",
   "productor",
+  "columna",
   "columna_latitud",
   "columna_longitud",
   "variables",

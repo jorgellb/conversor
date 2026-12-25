@@ -1,0 +1,45 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Split Excel gets several files out of a single workbook. You can separate the sheets, each into its own .xlsx, or share out the rows of a sheet: every so many, into equal parts or one file for each value in a column, such as the region, the salesperson or the month.",
+    "When you separate the sheets, each one comes out as it was, with its formats, column widths, charts, pictures, tables and comments. Formulas that only use their own sheet keep working; those that used another one keep the result they had.",
+    "What does not go in a file is not left hidden inside it. If you share out a list of customers among several people, each workbook does not contain the text, the sheet names or the pivot table data of the others."
+  ],
+  "steps": [
+    "Upload the workbook (.xlsx, .xls or .ods).",
+    "Choose whether to separate the sheets or share out the rows of one.",
+    "If you are splitting rows, write how many or the heading of the column, and press “Start”.",
+    "Download the files one by one or all together in a ZIP."
+  ],
+  "faq": [
+    {
+      "q": "Which sheet is split if the workbook has several?",
+      "a": "The one that was open when it was saved. To split another one, open it in Excel, save the workbook and upload it again."
+    },
+    {
+      "q": "How do I say which column?",
+      "a": "Write its heading, such as “Region”. Its letter (B) or its number (2) also work. Values that differ only in upper and lower case go together, and rows with nothing in that column come out in a file called “no value”."
+    },
+    {
+      "q": "Are the headings repeated?",
+      "a": "Yes, in every file, together with anything above them. They are taken from the table, the filter, the rows repeated when printing or the frozen rows; if the workbook has none of that, they are found automatically."
+    },
+    {
+      "q": "What happens to formulas when the rows are split?",
+      "a": "They carry their result, because many use rows that are now in another file. The total row of a table is not included: it would add up something else."
+    },
+    {
+      "q": "And hidden sheets?",
+      "a": "When you separate the sheets they are not included, and the result tells you which ones they are. If you need them, unhide them in Excel before uploading the workbook."
+    },
+    {
+      "q": "Is anything left out when the rows are split?",
+      "a": "Pictures, charts, comments and pivot tables, which are placed over particular rows. Formats, merged cells, links and colour rules do go."
+    },
+    {
+      "q": "Can I put them back together?",
+      "a": "Yes, with Merge Excel files: in tabs or in a single table."
+    }
+  ]
+}

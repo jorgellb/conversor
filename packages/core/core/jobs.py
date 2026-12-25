@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from core import disk, queueguard, quotas
 from core.errors import AppError, ErrorCode, file_detail, mb_detail
-from core.filetype import Detected, family_of, matches, normalize_ext
+from core.filetype import LOCKABLE, Detected, family_of, matches, normalize_ext, office_locked
 from core.flags import is_tool_enabled
 from core.models import FeatureFlag, Job, JobInput, JobOutput, Plan, Profile, Upload
 from core.plans import PlanLimits, load_plans_file, pass_helps
@@ -204,6 +204,11 @@ def create_job(
         detected = Detected(up.detected_ext or "", family_of(up.detected_ext or ""))
         if not matches(detected, declared, spec.inputs):
             raise _rejected(up, Store(settings.FILESTORE_PATH).upload_path(up.id))
+        if up.detected_ext in LOCKABLE and "contrasena" not in spec.secret_fields:
+            # Sin sitio donde escribir la contraseña, se dice ya y con su nombre, no después de la cola (D-480).
+            path = Store(settings.FILESTORE_PATH).upload_path(up.id)
+            if path.exists() and office_locked(path):
+                raise AppError(ErrorCode.PASSWORD_REQUIRED, status=422, detail=file_detail("file_locked", up.original_name))
         if up.size > plan.max_file_bytes:
             raise AppError(ErrorCode.FILE_TOO_LARGE, status=413, detail=mb_detail("upload_mb", up.size, plan.max_file_bytes))
         ordered.append(up)

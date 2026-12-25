@@ -10,6 +10,7 @@ import { cancelBrowser, ClientToolError, prepareBrowser, runInBrowser } from "@/
 import { errorText } from "@/lib/error-text";
 import { useEarlyInput } from "@/lib/early-input";
 import { handOff, takeHandOff } from "@/lib/handoff";
+import { lockedOfficeFiles } from "@/lib/locked-office";
 import { CLIENT_MAX_MB, runHybrid, runsInBrowser, serverCanTake } from "@/lib/hybrid";
 import { acceptOf, extOf, formatSize, nameParts } from "@/lib/file-name";
 import { existingToken, hasSession, identityToken } from "@/lib/identity";
@@ -173,6 +174,8 @@ type State =
       detail?: string;
       server?: boolean;
       serverHint?: boolean;
+      /** Los DOCX, XLSX y PPTX con contraseña de apertura que se han enviado (D-480). */
+      lockedOffice?: File[];
       /** El pase amplía el límite que ha parado la tarea (D-300, D-426). */
       pass?: boolean;
     };
@@ -240,7 +243,7 @@ export function ToolRunner({
   /** validar-pdfa: «Convertir a PDF/A» lleva los mismos archivos a pdf-a-pdfa (A.6). */
   pdfaHref?: string;
   /** Herramientas que arreglan un PDF que no ha podido procesarse (D-300): reparar-pdf y desbloquear-pdf. */
-  fixTools?: { repair?: string; unlock?: string };
+  fixTools?: { repair?: string; unlock?: string; unlockOffice?: string };
   /** convertir-archivo (7.22): opciones fijadas por la conversión elegida (p. ej., el formato); no se muestran ni se recuerdan. */
   preset?: Record<string, string>;
 }) {
@@ -482,7 +485,13 @@ export function ToolRunner({
           return;
         }
         const result = stateOf(job, inputs);
-        const next = result.kind === "done" ? { ...result, locked: Boolean(cleanOptions.contrasena_apertura) } : result;
+        const next =
+          result.kind === "done"
+            ? { ...result, locked: Boolean(cleanOptions.contrasena_apertura) }
+            : result.kind === "error" && result.code === "PASSWORD_REQUIRED"
+              ? { ...result, lockedOffice: await lockedOfficeFiles(files) }
+              : result;
+        if (runRef.current !== run) return;
         // Se dice que el archivo ha ido al servidor: el aviso de la página promete el navegador «siempre que se puede».
         show(outcome.retried && next.kind === "done" ? { ...next, notes: [t("movedToServer")] } : next);
         if (job.status !== "succeeded") return;
@@ -507,7 +516,9 @@ export function ToolRunner({
       // Sin conexión no se ha podido repetir en el servidor algo que allí sí cabe: se dice.
       const serverHint = err instanceof ClientToolError && serverCanTake(spec, code, detail);
       const server = err instanceof ApiError;
-      show({ kind: "error", code, message, detail, server, serverHint, pass: server && err.pass });
+      const lockedOffice = server && code === "PASSWORD_REQUIRED" ? await lockedOfficeFiles(files) : undefined;
+      if (runRef.current !== run) return;
+      show({ kind: "error", code, message, detail, server, serverHint, lockedOffice, pass: server && err.pass });
     }
   }
 
@@ -619,28 +630,31 @@ export function ToolRunner({
   const failure = state.kind === "error" && state.code !== "PASS_REQUIRED" ? state : null;
   const pdfFiles = files.filter((f) => extOf(f.name) === "pdf");
   const passwordOption = "contrasena" in properties;
-  const goFix = (href: string) => {
-    handOff(pdfFiles);
+  const goFix = (href: string, which = pdfFiles) => {
+    handOff(which);
     router.push(href);
   };
+  const lockedOffice = failure?.lockedOffice ?? [];
   const remedy = !failure
     ? null
     : failure.server && (failure.code === "PASSWORD_REQUIRED" || failure.code === "WRONG_PASSWORD") && passwordOption
       ? { label: t("fixPassword"), run: focusPassword }
-      : failure.server && failure.code === "PASSWORD_REQUIRED" && fixTools?.unlock && pdfFiles.length
-        ? { label: t("fixUnlock"), run: () => goFix(fixTools.unlock!) }
-        : failure.code === "CORRUPT_FILE" &&
-            fixTools?.repair &&
-            pdfFiles.length &&
-            !UNREPAIRABLE.test(failure.detail ?? "")
-          ? { label: t("fixRepair"), run: () => goFix(fixTools.repair!) }
-          : failure.code === "NETWORK" || failure.serverHint
-            ? { label: t("fixRetry"), run: () => void start() }
-            : null;
-  // El servidor pide «escribe su contraseña»; donde no hay campo para escribirla, se dice solo que está protegido.
+      : lockedOffice.length && fixTools?.unlockOffice
+        ? { label: t("fixUnlock"), run: () => goFix(fixTools.unlockOffice!, lockedOffice) }
+        : failure.server && failure.code === "PASSWORD_REQUIRED" && fixTools?.unlock && pdfFiles.length
+          ? { label: t("fixUnlock"), run: () => goFix(fixTools.unlock!) }
+          : failure.code === "CORRUPT_FILE" &&
+              fixTools?.repair &&
+              pdfFiles.length &&
+              !UNREPAIRABLE.test(failure.detail ?? "")
+            ? { label: t("fixRepair"), run: () => goFix(fixTools.repair!) }
+            : failure.code === "NETWORK" || failure.serverHint
+              ? { label: t("fixRetry"), run: () => void start() }
+              : null;
+  // De un PDF, el servidor pide «escribe su contraseña»; donde no hay campo para escribirla, se dice solo que está protegido.
   const failureText = !failure
     ? ""
-    : failure.code === "PASSWORD_REQUIRED" && !passwordOption
+    : failure.code === "PASSWORD_REQUIRED" && !passwordOption && pdfFiles.length && !lockedOffice.length
       ? te("PASSWORD_REQUIRED")
       : errorText(te, failure.code, failure.detail, failure.message);
 

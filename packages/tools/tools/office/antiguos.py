@@ -8,11 +8,12 @@ from __future__ import annotations
 import re
 import shutil
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 
 import olefile
 
-from core.errors import ErrorCode, ToolError
+from core.errors import ErrorCode, ToolError, file_detail
 from core.zipguard import check_zip
 from tools.base import InputFile, ToolContext, derived_name
 from tools.entradas import ZIP_CONTAINERS
@@ -109,8 +110,56 @@ def convert(ctx: ToolContext, inp: InputFile, n: int, target: str) -> tuple[Path
     return produced, macros
 
 
-def to_docx(ctx: ToolContext, inp: InputFile, n: int) -> Path:
-    return convert(ctx, inp, n, TARGETS["doc-a-docx"][1])[0]
+MODERN = {"docx": ("wordprocessingml", "document", "word/document.xml"), "xlsx": ("spreadsheetml", "sheet", "xl/workbook.xml"),
+          "pptx": ("presentationml", "presentation", "ppt/presentation.xml")}
+
+
+def ordinary(path: Path, ext: str) -> bool:
+    """Si es un DOCX, XLSX o PPTX de los normales: el «estricto» de ISO usa otras direcciones para todo y se pasa antes por LibreOffice."""
+    language, main, usual = MODERN[ext]
+    try:
+        with zipfile.ZipFile(path) as zf:
+            found = re.search(rf'PartName="/([^"]+)"[^>]*{language}\.{main}\.main\+xml'.encode(), zf.read("[Content_Types].xml"))
+            with zf.open(found[1].decode() if found else usual) as data:
+                return f"http://schemas.openxmlformats.org/{language}/2006/main".encode() in data.read(1 << 16)
+    except (KeyError, zipfile.BadZipFile, OSError):
+        return False
+
+
+def modern(ctx: ToolContext, inp: InputFile, n: int, ext: str) -> Path:
+    """El archivo tal cual si ya es de los de ahora, para no perder nada por el camino; si no, convertido."""
+    if (inp.ext or Path(inp.name).suffix.lstrip(".")).lower() == ext:
+        check_zip(inp.path)
+        if ordinary(inp.path, ext):
+            return inp.path
+    return convert(ctx, inp, n, dict(TARGETS.values())[ext])[0]
+
+
+def to_merge(ctx: ToolContext, make: Callable[[InputFile, int], Path], share: float, limit: int,
+             counts: Callable[[str], bool] = lambda name: "/embeddings/" not in name) -> list[Path]:
+    """Los archivos que se van a unir, todos en el formato de ahora, hechos por `make`.
+
+    Se preparan antes de leer ninguno, porque LibreOffice y los textos no caben a la vez en la memoria; `limit` es cuánto XML (del
+    que cuenta) se lee entero. Si uno falla, el error dice cuál: entre veinte no se encuentra.
+    """
+    if len(ctx.inputs) < 2:
+        raise ToolError(ErrorCode.INVALID_OPTIONS, "merge_one")
+    ctx.work.mkdir(parents=True, exist_ok=True)
+    paths, total = [], 0
+    for n, inp in enumerate(ctx.inputs):
+        ctx.report(share * n / len(ctx.inputs), None)
+        try:
+            path = make(inp, n)
+            with zipfile.ZipFile(path) as zf:
+                total += sum(i.file_size for i in zf.infolist() if i.filename.endswith(".xml") and counts(i.filename))
+        except ToolError as exc:
+            key = {ErrorCode.CORRUPT_FILE: "file_damaged", ErrorCode.ENGINE_FAILED: "file_damaged", ErrorCode.PASSWORD_REQUIRED: "file_locked"}.get(exc.code)
+            raise (ToolError(exc.code, file_detail(key, inp.name)) if key else exc) from exc
+        if total > limit:
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "merge_text")
+        paths.append(path)
+    ctx.report(share, None)
+    return paths
 
 
 def run(ctx: ToolContext) -> list[dict]:

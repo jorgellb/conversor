@@ -21,7 +21,7 @@ from contexto import make_ctx, run  # noqa: F401  (fixture)
 
 import cfb
 from core.errors import ErrorCode, ToolError, file_detail, message
-from core.filetype import detect
+from core.filetype import detect, matches, office_locked
 from tools.base import InputFile, open_image
 from tools.entradas import check_input, named_damage, ole2_truncated
 
@@ -99,6 +99,36 @@ def test_cut_ole2_document_is_caught_before_libreoffice(tmp_path):
         assert _err(lambda: check_input(cut, "Acta.doc", "doc")).detail == "file_damaged:Acta.doc"
 
 
+# --- Office con contraseña de apertura: un OLE2 con el documento cifrado dentro (D-480) ---------------------------------
+
+
+def _locked(path: Path) -> Path:
+    path.write_bytes(cfb.build({"EncryptionInfo": b"i" * 1200, "EncryptedPackage": b"p" * 9000, "\x06DataSpaces": {"Version": b"v" * 76}}))
+    return path
+
+
+@pytest.mark.parametrize("ext", ["docx", "xlsx", "pptx"])
+def test_a_locked_office_file_is_what_its_name_says(tmp_path, ext):
+    """Se rechazaba al subirlo («es en realidad un archivo Office 97-2003») y el campo de la contraseña no servía de nada."""
+    path = _locked(tmp_path / f"nómina.{ext}")
+    found = detect(path, f".{ext}")
+    assert (found.ext, found.family) == (ext, "locked") and matches(found, ext, (ext,)) and office_locked(path)
+    check_input(path, path.name, ext, password=True)
+    err = _err(lambda: check_input(path, path.name, ext))
+    assert (err.code, err.detail) == (ErrorCode.PASSWORD_REQUIRED, f"file_locked:nómina.{ext}")
+    assert message(err.code, "es", err.detail).startswith(f"«nómina.{ext}» está protegido con contraseña")
+    path.write_bytes(path.read_bytes()[:3000])
+    assert _err(lambda: check_input(path, path.name, ext, password=True)).detail == f"file_damaged:nómina.{ext}"
+
+
+def test_an_old_document_with_a_new_extension_is_still_refused(tmp_path):
+    path = tmp_path / "vieja.docx"
+    path.write_bytes(cfb.build({"WordDocument": b"w" * 9000, "1Table": b"t" * 5000}))
+    assert not office_locked(path) and detect(path, ".docx").ext == "ole2"
+    path.write_bytes(path.read_bytes()[:512])
+    assert not office_locked(path), "sin índice no se queda dando vueltas"
+
+
 def test_generic_damage_gets_the_file_name_when_there_is_one_input():
     pdf = [InputFile(Path("/x/000-a.pdf"), "Contrato.pdf", "pdf", 10, "")]
     img = [InputFile(Path("/x/000-a.png"), "foto.png", "png", 10, "")]
@@ -158,6 +188,17 @@ def test_api_names_the_file_of_the_wrong_type(api, anon_token, tus_upload, fixtu
     assert resp.status_code == 415
     assert resp.json()["error"] == {"code": "UNSUPPORTED_FORMAT",
                                     "message": "«foto.pdf» es en realidad un archivo PNG: elige el archivo correcto o conviértelo antes."}
+
+
+@pytest.mark.integration
+def test_api_takes_a_locked_document_only_where_the_password_can_be_written(api, anon_token, tus_upload, tmp_path):
+    token, path = anon_token(), _locked(tmp_path / "acta.docx")
+    for tool, status in (("word-a-pdf", 201), ("docx-a-odt", 422)):
+        uid, fin = tus_upload(token, tool, path)
+        assert fin["HTTPResponse"]["Header"]["Upload-State"] == "ready"
+        resp = api.post("/v1/jobs", json={"tool": tool, "upload_ids": [uid]}, headers={"Authorization": f"Bearer {token}"})
+        assert resp.status_code == status, resp.text
+    assert resp.json()["error"]["code"] == "PASSWORD_REQUIRED" and "«acta.docx»" in resp.json()["error"]["message"]
 
 
 @pytest.mark.integration

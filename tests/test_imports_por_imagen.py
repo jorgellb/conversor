@@ -7,9 +7,12 @@ import re
 import sys
 import tomllib
 from functools import lru_cache
+from importlib.metadata import PackageNotFoundError, packages_distributions, requires
 from pathlib import Path
 
+import librerias
 import pytest
+from packaging.requirements import Requirement
 
 from core.registry import load_registry
 
@@ -33,6 +36,25 @@ def _extras() -> dict[str, set[str]]:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     common = {_name(r) for r in project["dependencies"]}
     return {k: common | {_name(r) for r in v} for k, v in project["optional-dependencies"].items()}
+
+
+def _brought(group: str) -> set[str]:
+    """Todo lo que instala ese grupo, también de rebote, según lo que declara cada paquete."""
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    pending = [Requirement(r) for r in project["dependencies"] + project["optional-dependencies"][group]]
+    seen: set[tuple[str, frozenset[str]]] = set()
+    while pending:
+        wanted = pending.pop()
+        key = (_name(wanted.name), frozenset(wanted.extras))
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            needs = [Requirement(r) for r in requires(wanted.name) or ()]
+        except PackageNotFoundError:
+            continue
+        pending += [n for n in needs if n.marker is None or any(n.marker.evaluate({"extra": e}) for e in ("", *wanted.extras))]
+    return {name for name, _ in seen}
 
 
 def _file(module: str) -> Path | None:
@@ -103,3 +125,14 @@ def test_each_tool_loads_with_the_libraries_of_its_image(group):
             if dist not in installed and not BROUGHT_BY.get(dist, set()) & installed and any(dist in extra for extra in _extras().values()):
                 missing.add(f"{spec.slug_es}: {lib} ({where})")
     assert not missing
+
+
+@pytest.mark.parametrize("group", sorted({s.worker_group for s in SPECS}))
+def test_each_image_has_what_its_code_may_ask_for_later(group):
+    """Lo mismo que se comprueba dentro de cada imagen (D-420), también lo que se importa dentro de una función: antes solo salía allí."""
+    installed, known = _brought(group), packages_distributions()
+
+    def has(library: str) -> bool:
+        return library not in known or any(_name(d) in installed for d in known[library])
+
+    assert not librerias.missing(group, has)

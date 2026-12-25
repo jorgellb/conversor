@@ -4,7 +4,7 @@ Pegar un documento detrás de otro en Word cambia letras, márgenes y numeracion
 cosas distintas («Normal», la lista 1, el encabezado). Aquí cada documento entra como una sección propia y todo lo que choca se
 renombra: estilos, listas, notas, comentarios, marcadores, imágenes y encabezados. Lo que es idéntico se comparte.
 
-Los DOC, ODT y RTF pasan antes por LibreOffice (`antiguos.to_docx`); un DOCX se lee tal cual y no pierde nada por el camino.
+Los DOC, ODT y RTF pasan antes por LibreOffice (`antiguos.modern`); un DOCX se lee tal cual y no pierde nada por el camino.
 """
 from __future__ import annotations
 
@@ -12,18 +12,14 @@ import copy
 import hashlib
 import posixpath
 import re
-import zipfile
 from dataclasses import dataclass, field
 from functools import cache
-from pathlib import Path
 
 from lxml import etree
 
-from core.errors import ErrorCode, ToolError
-from core.zipguard import check_zip
 from tools.base import ToolContext
-from tools.office.antiguos import to_docx
-from tools.office.opc import MC, Bundle, Package, R, Rel, Theme, parse, theme_of, untheme_drawing, written
+from tools.office.antiguos import modern, to_merge
+from tools.office.opc import MC, Bundle, Package, R, Rel, Theme, parse, spell_out_chart, theme_of, untheme_drawing, written
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 WML = "application/vnd.openxmlformats-officedocument.wordprocessingml"
@@ -251,10 +247,13 @@ class Merger(Bundle):
         self._start_first()
 
     def edited(self, pkg: Document, part: str, kind: str) -> bytes | None:
-        """Los gráficos y dibujos con los colores de su tema escritos, si no es el del primero."""
-        if pkg.theme == self.theme or not kind.endswith("+xml") or ("drawingml" not in kind and "ms-office" not in kind):
+        """Los gráficos y dibujos con los colores de su tema escritos, si no es el del primero, y los gráficos de Office 2007 sin sobrentendidos."""
+        old_chart = kind.endswith("drawingml.chart+xml") and pkg.from_2007
+        if (pkg.theme == self.theme and not old_chart) or not kind.endswith("+xml") or ("drawingml" not in kind and "ms-office" not in kind):
             return None
         root = parse(pkg.zf.read(part))
+        if old_chart:
+            spell_out_chart(root)
         _unthemed(root, pkg.theme, self.theme)
         return written(root)
 
@@ -943,38 +942,8 @@ class Merger(Bundle):
         pr.append(section)
         _sorted(pr, PPR)
 
-def _readable(path: Path) -> bool:
-    """Si es un DOCX de los normales: el «estricto» de ISO usa otras direcciones para todo y se pasa antes por LibreOffice."""
-    try:
-        with zipfile.ZipFile(path) as zf:
-            types = zf.read("[Content_Types].xml")
-            main = re.search(rb'PartName="/([^"]+)"[^>]*wordprocessingml\.document\.main\+xml', types)
-            name = main[1].decode() if main else "word/document.xml"
-            with zf.open(name) as data:
-                return W.encode() in data.read(1 << 16)
-    except (KeyError, zipfile.BadZipFile, OSError):
-        return False
-
-
 def run(ctx: ToolContext) -> list[dict]:
-    if len(ctx.inputs) < 2:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "merge_one")
-    ctx.work.mkdir(parents=True, exist_ok=True)
-    paths, total = [], 0
-    for n, inp in enumerate(ctx.inputs):  # antes de leer ninguno: LibreOffice y los textos no caben a la vez en la memoria
-        ctx.report(0.7 * n / len(ctx.inputs), None)
-        ext = (inp.ext or Path(inp.name).suffix.lstrip(".")).lower()
-        path = inp.path
-        if ext == "docx":
-            check_zip(path)
-        if ext != "docx" or not _readable(path):
-            path = to_docx(ctx, inp, n)
-        with zipfile.ZipFile(path) as zf:
-            total += sum(i.file_size for i in zf.infolist() if i.filename.endswith(".xml") and "/embeddings/" not in i.filename)
-        if total > MAX_XML:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "merge_text")
-        paths.append(path)
-    ctx.report(0.7, None)
+    paths = to_merge(ctx, lambda inp, n: modern(ctx, inp, n, "docx"), 0.7, MAX_XML)
     packages = [Document(path, inp.name) for path, inp in zip(paths, ctx.inputs, strict=True)]
     merger = Merger(packages[0], ctx.options)
     merger.merge(packages[1:])

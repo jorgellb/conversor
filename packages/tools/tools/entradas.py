@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError, file_detail
-from core.filetype import OLE2, OLE2_FAMILY, family_of
+from core.filetype import LOCKABLE, OLE2, OLE2_FAMILY, family_of, office_locked
 
 # Contenedores ZIP por su extensión: si el índice del final no está, el archivo está cortado.
 ZIP_CONTAINERS = {"docx", "xlsx", "pptx", "odt", "ods", "odp", "odg", "epub", "vsdx", "3mf", "cbz", "kmz", "usdz", "mxl"}
@@ -79,14 +79,18 @@ def pdf_pages(path: Path) -> tuple[int | None, bool]:
         return None, False
 
 
-def check_input(path: Path, name: str, ext: str, repair: bool = False, keeps_xfa: bool = False) -> None:
+def check_input(path: Path, name: str, ext: str, repair: bool = False, keeps_xfa: bool = False, password: bool = False) -> None:
     """Lanza `ToolError` con el nombre del archivo si está vacío, cortado, sin páginas o con las de un XFA dinámico. Con
-    `repair`, un PDF sin páginas sigue adelante: recuperarlas es el trabajo de reparar-pdf."""
+    `repair`, un PDF sin páginas sigue adelante: recuperarlas es el trabajo de reparar-pdf. Con `password`, también un documento
+    de Office cifrado: la herramienta sabe abrirlo o decir que falta la contraseña."""
     ext = (ext or Path(name).suffix.lstrip(".")).lower()
     if path.stat().st_size == 0:
         raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("file_empty", name))
     if ext in ZIP_CONTAINERS or (family_of(ext) == "zip" and ext != "zip"):
-        if not zipfile.is_zipfile(path):
+        if ext in LOCKABLE and office_locked(path) and not ole2_truncated(path):  # con contraseña de apertura (D-480)
+            if not password:
+                raise ToolError(ErrorCode.PASSWORD_REQUIRED, file_detail("file_locked", name))
+        elif not zipfile.is_zipfile(path):
             raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("file_damaged", name))
     elif ext in OLE2_FAMILY or ext == "ole2":
         if ole2_truncated(path):
@@ -105,8 +109,12 @@ def check_input(path: Path, name: str, ext: str, repair: bool = False, keeps_xfa
 
 
 def check_inputs(ctx) -> None:
+    from core.registry import load_registry
+
+    spec = load_registry().get(ctx.tool)
+    password = spec is not None and "contrasena" in spec.secret_fields
     for inp in ctx.inputs:
-        check_input(inp.path, inp.name, inp.ext, repair=ctx.tool == "reparar-pdf", keeps_xfa=ctx.tool in KEEPS_XFA)
+        check_input(inp.path, inp.name, inp.ext, repair=ctx.tool == "reparar-pdf", keeps_xfa=ctx.tool in KEEPS_XFA, password=password)
 
 
 def named_damage(code: str, detail: str | None, inputs, path: Path | None = None) -> str | None:

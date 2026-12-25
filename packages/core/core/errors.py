@@ -519,6 +519,15 @@ DETAILS: dict[str, dict[str, str]] = {
     "ocr_language_missing": {"es": "Estos idiomas no están disponibles para el OCR: {pages}.", "en": "These languages are not available for OCR: {pages}."},
     "rotate_90": {"es": "El giro tiene que ser de 90, 180 o 270 grados.", "en": "The rotation must be 90, 180 or 270 degrees."},
     "audio_cut_range": {"es": "El inicio tiene que quedar dentro del audio y antes del final.", "en": "The start must be inside the audio and before the end."},
+    "split_empty": {"es": "El archivo no tiene ninguna fila que repartir.", "en": "The file has no rows to split."},
+    "split_column_missing": {"es": "Escribe el título de la columna por la que quieres repartir las filas.",
+                             "en": "Write the heading of the column you want to split the rows by."},
+    "split_column": {"es": "No hay ninguna columna «{need}». Las de este archivo son: {max}.", "en": "There is no “{need}” column. The ones in this file are: {max}."},
+    "split_parts": {"es": "Saldrían {need} archivos y se admiten {max}: pon más filas en cada uno o elige otra columna.",
+                    "en": "That would make {need} files and {max} are allowed: put more rows in each one or choose another column."},
+    "split_one_sheet": {"es": "El libro solo tiene una hoja con datos: elige cómo repartir sus filas.",
+                        "en": "The workbook has only one sheet with data: choose how to split its rows."},
+    "split_big": {"es": "El libro tiene demasiados estilos, tablas o dibujos para dividirlo.", "en": "The workbook has too many styles, tables or drawings to split it."},
     "merge_one": {"es": "Sube al menos dos documentos para unirlos.", "en": "Upload at least two documents to merge them."},
     "merge_text": {"es": "Entre todos tienen demasiado texto para unirlos de una vez: une menos documentos.",
                    "en": "Together they hold too much text to merge at once: merge fewer documents."},
@@ -584,9 +593,19 @@ DETAILS: dict[str, dict[str, str]] = {
     # Gotenberg dice que el documento de Office tiene contraseña de apertura (D-351).
     "office_password": {"es": "El documento está protegido con contraseña: escríbela en «Contraseña» o guárdalo sin ella en Word, Excel o LibreOffice.",
                         "en": "The document is password-protected: enter it in “Password” or save it without one in Word, Excel or LibreOffice."},
+    # Lo que no se abre con una contraseña, o no con esa (D-482).
+    "office_wrong_password": {"es": "La contraseña no abre «{pages}». Si cada documento tiene la suya, súbelos por separado.",
+                              "en": "The password does not open “{pages}”. If each document has its own, upload them separately."},
+    "office_rights": {"es": "«{pages}» está cifrado con un certificado o con los permisos de una empresa, no con una contraseña: solo puede abrirlo quien los tenga, con Office. Pide una copia sin cifrar.",
+                      "en": "“{pages}” is encrypted with a certificate or a company's permissions, not with a password: only someone who has them can open it, in Office. Ask for an unencrypted copy."},
+    "office_old_cipher": {"es": "«{pages}» usa un cifrado que no se puede abrir aquí: ábrelo en Office, guárdalo sin contraseña y vuelve a intentarlo.",
+                          "en": "“{pages}” uses a cipher that cannot be opened here: open it in Office, save it without a password and try again."},
     # Las herramientas que no piden contraseña (D-474).
     "office_password_save": {"es": "El documento está protegido con contraseña: ábrelo con ella en Word, Excel, PowerPoint o LibreOffice y guárdalo sin contraseña.",
                              "en": "The document is password-protected: open it with the password in Word, Excel, PowerPoint or LibreOffice and save it without one."},
+    # Donde no hay campo para la contraseña (D-480): hay que decir cuál es, que pueden ser veinte.
+    "file_locked": {"es": "«{pages}» está protegido con contraseña: ábrelo con ella en Word, Excel, PowerPoint o LibreOffice y guárdalo sin contraseña.",
+                    "en": "“{pages}” is password-protected: open it with the password in Word, Excel, PowerPoint or LibreOffice and save it without one."},
     # «Una sola imagen» con todas las páginas (pdf-a-tiff y pdf-a-imagenes): los mismos textos que en el navegador.
     "stack_pixels": {"es": "Las páginas juntas suman {need} megapíxeles y se admiten {max}: elige menos páginas, menos ppp o una imagen por página.",
                      "en": "The pages together add up to {need} megapixels and {max} are allowed: choose fewer pages, a lower DPI or one image per page."},

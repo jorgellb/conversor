@@ -177,6 +177,14 @@ describe("buscador de la cabecera (D-312)", () => {
     ["unir docx", "unir-word"],
     ["varios word en uno", "unir-word"],
     ["unir documentos", "unir-word"],
+    ["unir powerpoint", "unir-powerpoint"],
+    ["juntar presentaciones", "unir-powerpoint"],
+    ["unir diapositivas de varios ppt", "unir-powerpoint"],
+    ["dividir excel", "dividir-excel"],
+    ["separar hojas de excel", "dividir-excel"],
+    ["guardar cada hoja en un archivo", "dividir-excel"],
+    ["dividir csv", "dividir-csv"],
+    ["partir un csv muy grande", "dividir-csv"],
     ["unir excel", "unir-excel"],
     ["juntar varios excel en uno", "unir-excel"],
     ["combinar hojas de excel", "unir-excel"],
@@ -249,7 +257,7 @@ describe("buscador de la cabecera (D-312)", () => {
         .map((t) => t.id),
     ).toEqual(["crear-gif", "video-a-gif"]));
   it("no promete lo que no hay, y el nombre sigue mandando", () => {
-    for (const query of ["grabar pantalla", "dividir excel", "tarjeta de visita"])
+    for (const query of ["grabar pantalla", "dividir powerpoint", "tarjeta de visita"])
       expect(find(query).tools).toEqual([]);
     expect(find("pdf a word").tools[0].id).toBe("pdf-a-word");
     expect(find("word a pdf").tools[0].id).toBe("word-a-pdf");

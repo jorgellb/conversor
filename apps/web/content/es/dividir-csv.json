@@ -1,0 +1,41 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Dividir CSV reparte las filas de un archivo grande en varios más pequeños. Sirve cuando un programa o una página web no admite más de cierto número de filas, cuando Excel no puede abrirlo entero (su tope son 1.048.576 filas) o cuando cada persona solo tiene que recibir las suyas.",
+    "Puedes cortar cada cierto número de filas, hacer partes iguales o sacar un archivo por cada valor de una columna: uno por provincia, por cliente o por mes. En todos se repiten los títulos y, si las había, las líneas que van encima de la tabla.",
+    "Cada fila se copia tal como está escrita. No cambian los ceros a la izquierda, las fechas, las comillas, el separador ni la codificación, y una celda con saltos de línea no se parte por la mitad."
+  ],
+  "steps": [
+    "Sube el archivo CSV.",
+    "Elige cómo dividirlo: cada tantas filas, en partes iguales o según una columna.",
+    "Escribe el número de filas o de archivos, o el título de la columna, y pulsa «Empezar».",
+    "Descarga los archivos uno a uno o todos juntos en un ZIP."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo indico la columna?",
+      "a": "Escribe su título, como «Provincia». También vale su letra, como en Excel (B), o su número (2). Si no existe, el error te dice qué columnas tiene el archivo."
+    },
+    {
+      "q": "¿Se distinguen mayúsculas y minúsculas al dividir por una columna?",
+      "a": "No. «Madrid», «MADRID» y «madrid» van al mismo archivo, porque en Windows y en Mac tendrían el mismo nombre. Las tildes sí cuentan. Las filas sin nada en esa columna van a un archivo llamado «sin valor»."
+    },
+    {
+      "q": "¿Cuántos archivos pueden salir?",
+      "a": "Hasta 500. Con más de 20 se entrega solo el ZIP, para no descargarlos de uno en uno."
+    },
+    {
+      "q": "Mi archivo no tiene títulos, ¿qué hago?",
+      "a": "Desmarca «La primera fila son los títulos». Así no se repite la primera fila y cuenta como una más."
+    },
+    {
+      "q": "¿Puedo volver a juntarlos?",
+      "a": "Sí, con Unir CSV: quita los títulos repetidos y deja las filas una detrás de otra."
+    },
+    {
+      "q": "¿Y si lo que tengo es un Excel?",
+      "a": "Usa Dividir Excel. También puede sacar cada hoja en su archivo."
+    }
+  ]
+}

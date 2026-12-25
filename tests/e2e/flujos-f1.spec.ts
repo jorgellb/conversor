@@ -5,6 +5,8 @@ import { PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
 import { zipSync, strToU8 } from "fflate";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { encryptOffice } from "../../packages/client-tools/src/officecrypto";
+
 // 16.1 en el proyecto navegador: los flujos de servidor de comprimir, word-a-pdf, pdf-a-word y ogg-a-mp3, y el
 // pago con FakePaymentProvider, con el servidor simulado (subida tus, trabajo con eventos, descarga firmada y
 // /v1/billing). Comprueban lo que hace la web: qué sube, con qué metadatos, qué opciones manda (las del registro, que son
@@ -278,6 +280,23 @@ test("un PDF dañado ofrece repararlo y reparar-pdf recibe el mismo archivo (D-3
   await page.getByRole("button", { name: "Reparar el PDF" }).click();
   await page.waitForURL(/\/es\/reparar-pdf$/);
   await expect(page.getByRole("region", { name: "Archivos elegidos" }).getByText("roto.pdf")).toBeVisible();
+});
+
+test("un Word con contraseña lleva a quitársela con el mismo archivo donde no hay campo para escribirla (D-480)", async ({
+  page,
+}) => {
+  await mockServer(page, { name: "x.odt", mime: "application/zip", body: Buffer.from("x") }, "PASSWORD_REQUIRED");
+  await page.goto("/es/docx-a-odt");
+  const open = zipSync({ "[Content_Types].xml": strToU8("<Types/>"), "word/document.xml": strToU8("<w:p/>") });
+  await page.locator('input[type="file"]').setInputFiles([
+    { name: "abierto.docx", mimeType: "", buffer: Buffer.from(open) },
+    { name: "acta.docx", mimeType: "", buffer: Buffer.from(encryptOffice(open, "secreta")) },
+  ]);
+  await page.getByRole("button", { name: "Empezar" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "protegido" })).toBeVisible();
+  await page.getByRole("button", { name: "Quitar la contraseña" }).click();
+  await page.waitForURL(/\/es\/desbloquear-office$/);
+  await expect(page.locator(".file-row-name")).toHaveText(["acta.docx"]);
 });
 
 test("en el navegador, un PDF sin árbol de páginas también dice «dañado» y ofrece repararlo", async ({ page }) => {

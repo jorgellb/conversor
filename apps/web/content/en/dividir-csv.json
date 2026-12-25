@@ -1,0 +1,41 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Split CSV shares out the rows of a large file into several smaller ones. Use it when a program or a website does not take more than a certain number of rows, when Excel cannot open the whole file (its limit is 1,048,576 rows) or when each person should only receive their own.",
+    "You can cut every so many rows, make equal parts or get one file for each value in a column: one per region, per customer or per month. The headings are repeated in all of them, and so are any lines above the table.",
+    "Each row is copied as it is written. Leading zeros, dates, quotes, the separator and the encoding do not change, and a cell with line breaks is not cut in half."
+  ],
+  "steps": [
+    "Upload the CSV file.",
+    "Choose how to split it: every so many rows, into equal parts or by a column.",
+    "Write the number of rows or files, or the heading of the column, and press “Start”.",
+    "Download the files one by one or all together in a ZIP."
+  ],
+  "faq": [
+    {
+      "q": "How do I say which column?",
+      "a": "Write its heading, such as “Region”. Its letter, as in Excel (B), or its number (2) also work. If it does not exist, the error tells you which columns the file has."
+    },
+    {
+      "q": "Is splitting by a column case-sensitive?",
+      "a": "No. “London”, “LONDON” and “london” go to the same file, because on Windows and Mac they would have the same name. Accents do count. Rows with nothing in that column go to a file called “no value”."
+    },
+    {
+      "q": "How many files can I get?",
+      "a": "Up to 500. With more than 20, only the ZIP is handed over, so you do not have to download them one by one."
+    },
+    {
+      "q": "My file has no headings. What do I do?",
+      "a": "Untick “The first row has the headings”. The first row is then not repeated and counts as one more."
+    },
+    {
+      "q": "Can I put them back together?",
+      "a": "Yes, with Merge CSV files: it removes the repeated headings and leaves the rows one after another."
+    },
+    {
+      "q": "What if I have an Excel file?",
+      "a": "Use Split Excel. It can also put each sheet into its own file."
+    }
+  ]
+}

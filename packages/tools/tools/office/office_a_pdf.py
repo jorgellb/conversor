@@ -178,8 +178,14 @@ def libreoffice_pdf(ctx: ToolContext, path: Path, ext: str, fields: dict[str, st
                     keep_structure: bool, fit_width: bool = True) -> Path:
     """Convierte con Gotenberg y aplica el rango. Con `keep_structure` (PDF/A y PDF/UA), el rango lo aplica LibreOffice
     en una segunda conversión (`nativePageRanges`), para no perder las etiquetas ni los metadatos de la norma."""
+    from tools.office.cifrado import opened  # olefile solo está en la imagen de office, y de este módulo se sirven otras
+
     if keep_structure:
         check_native_spec(spec)
+    original = path
+    path, ext = opened(ctx, path, ext, fields.get("password"))
+    if path != original:
+        fields = {k: v for k, v in fields.items() if k != "password"}
     if zipfile.is_zipfile(path):
         check_zip(path)
     path, ext = readable(ctx, path, ext)

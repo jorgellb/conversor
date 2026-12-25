@@ -23,12 +23,14 @@ ALSO = {
 }
 _OCR = "el OCR y el PDF/A se hacen en `ocr`, adonde pasa el trabajo"
 _MARKDOWN = "solo lo usan markdown-a-pdf y compañía, en `office`"
+_CIFRADO = "abrir un DOCX, XLSX o PPTX con contraseña para pasarlo a PDF (D-482): `office`"
 _MALLAS = "las usan otras herramientas de mallas, en `mesh`"
 # Lo que se ve en el código pero no se ejecuta en esa imagen, con el motivo.
 ELSEWHERE = {
     "ai": {"faster_whisper": "la transcripción se hace en `av`", "ocrmypdf": _OCR},
     "av": {"charset_normalizer": "textos y CSV sueltos: `office`", "img2pdf": "webs e imágenes a PDF: `office`", "openpyxl": "CSV y hojas: `office`",
-           "markdown_it": _MARKDOWN, "mdit_py_plugins": _MARKDOWN, "pygments": _MARKDOWN, "ocrmypdf": _OCR},
+           "markdown_it": _MARKDOWN, "mdit_py_plugins": _MARKDOWN, "pygments": _MARKDOWN, "ocrmypdf": _OCR,
+           "olefile": _CIFRADO},
     "cad": {"fast_simplification": _MALLAS, "manifold3d": _MALLAS, "pxr": _MALLAS, "pyassimp": _MALLAS, "svgelements": _MALLAS, "vtracer": _MALLAS},
     "convert": {"img2pdf": _OCR, "ocrmypdf": _OCR},
     "media": {"docx": _OCR, "ocrmypdf": _OCR, "signxml": "comprobar facturas: `utils`", "markdown_it": _MARKDOWN, "mdit_py_plugins": _MARKDOWN,
@@ -38,7 +40,8 @@ ELSEWHERE = {
     "office": {"docx": _OCR, "ocrmypdf": _OCR},
     "pdf": {"ocrmypdf": _OCR, "pkcs11": "el sello se pone en `sign`"},
     "sign": {"docx": _OCR, "img2pdf": _OCR, "ocrmypdf": _OCR, "numpy": "muestras de los TIFF: `verificar-firma` no abre imágenes"},
-    "utils": {"docx": _OCR, "img2pdf": _OCR, "ocrmypdf": _OCR, "markdown_it": _MARKDOWN, "mdit_py_plugins": _MARKDOWN, "pygments": _MARKDOWN},
+    "utils": {"docx": _OCR, "img2pdf": _OCR, "ocrmypdf": _OCR, "markdown_it": _MARKDOWN, "mdit_py_plugins": _MARKDOWN, "pygments": _MARKDOWN,
+              "olefile": _CIFRADO},
 }
 
 

@@ -282,6 +282,34 @@ class UnirCsvOptions(BaseModel):
     codificacion: Literal["utf-8-bom", "utf-8", "windows-1252"] = opt("utf-8-bom", "Codificación", "Encoding", labels=OUT_ENCODINGS)
 
 
+class DividirCsvOptions(BaseModel):
+    """dividir-csv (D-483): las filas se copian tal como están; en cada archivo se repite lo que hay encima."""
+
+    modo: Literal["filas", "partes", "columna"] = opt("filas", "Dividir", "Split", labels={
+        "filas": ("Cada cierto número de filas", "Every so many rows"), "partes": ("En partes iguales", "Into equal parts"),
+        "columna": ("Un archivo por cada valor de una columna", "One file for each value in a column")})
+    filas: int = opt(10_000, "Filas en cada archivo", "Rows in each file", show_if={"modo": ("filas",)}, ge=1, le=10_000_000)
+    partes: int = opt(2, "Número de archivos", "Number of files", show_if={"modo": ("partes",)}, ge=2, le=500)
+    columna: str = opt("", "Columna (su título o su letra)", "Column (its heading or its letter)", show_if={"modo": ("columna",)}, max_length=200)
+    encabezado: bool = opt(True, "La primera fila son los títulos: repetirla en cada archivo", "The first row has the headings: repeat it in each file")
+    separador: Literal["auto", "coma", "punto_y_coma", "tabulador", "barra"] = opt("auto", "Separador", "Separator", advanced=True, labels=DETECT_SEPARATORS)
+
+
+class DividirExcelOptions(BaseModel):
+    """dividir-excel (D-484)."""
+
+    modo: Literal["hojas", "filas", "partes", "columna"] = opt("hojas", "Dividir", "Split", labels={
+        "hojas": ("Cada hoja en un archivo", "Each sheet into its own file"),
+        "filas": ("Las filas de una hoja, cada cierto número", "The rows of a sheet, every so many"),
+        "partes": ("Las filas de una hoja, en partes iguales", "The rows of a sheet, into equal parts"),
+        "columna": ("Un archivo por cada valor de una columna", "One file for each value in a column")})
+    filas: int = opt(1000, "Filas en cada archivo", "Rows in each file", show_if={"modo": ("filas",)}, ge=1, le=1_048_576)
+    partes: int = opt(2, "Número de archivos", "Number of files", show_if={"modo": ("partes",)}, ge=2, le=500)
+    columna: str = opt("", "Columna (su título o su letra)", "Column (its heading or its letter)", show_if={"modo": ("columna",)}, max_length=200)
+    encabezado: bool = opt(True, "La primera fila son los títulos: repetirla en cada archivo", "The first row has the headings: repeat it in each file",
+                           show_if={"modo": ("filas", "partes", "columna")})
+
+
 class UnirWordOptions(BaseModel):
     """unir-word (D-476)."""
 
@@ -293,6 +321,14 @@ class UnirWordOptions(BaseModel):
     numeracion: Literal["seguida", "propia"] = opt("seguida", "Números de página", "Page numbers", labels={
         "seguida": ("Seguidos en todo el documento", "Continuous throughout"),
         "propia": ("Cada documento empieza en 1", "Each document starts at 1")})
+
+
+class UnirPowerpointOptions(BaseModel):
+    """unir-powerpoint (D-479)."""
+
+    aspecto: Literal["propio", "primero"] = opt("propio", "Diseño", "Design", labels={
+        "propio": ("Cada presentación conserva el suyo", "Each presentation keeps its own"),
+        "primero": ("Todas con el de la primera", "All with the first one's")})
 
 
 class UnirExcelOptions(BaseModel):
@@ -540,14 +576,28 @@ SPECS: list[ToolSpec] = [
              cost_class="light", impl="tools.office.unir_word:run", launch=True, phase="F6", max_files=20,
              summary_es="Une varios documentos de Word en uno solo, en el orden que elijas y cada uno con su aspecto, sus encabezados y sus notas.",
              summary_en="Merge several Word documents into one, in the order you choose, each with its own look, headers and notes.",
-             related=("unir-excel", "unir-pdf", "word-a-pdf", "comprimir-office")),
+             related=("unir-excel", "unir-powerpoint", "unir-pdf", "word-a-pdf", "comprimir-office")),
     # Varios libros de Excel en uno, por hojas o en una sola tabla (D-477).
     ToolSpec(slug_es="unir-excel", slug_en="merge-excel", name_es="Unir Excel", name_en="Merge Excel files", category="office", where="server",
              inputs=("xlsx", "xls", "ods", "csv"), outputs=("xlsx",), options=UnirExcelOptions, worker_group="office", queue_kind="light",
              cost_class="light", impl="tools.office.unir_excel:run", launch=True, phase="F6", max_files=20,
              summary_es="Une varios libros de Excel en uno: cada hoja en su pestaña tal como está, o las filas de todos en una sola tabla.",
              summary_en="Merge several Excel workbooks into one: each sheet in its own tab as it is, or the rows of all of them in a single table.",
-             related=("unir-word", "csv-a-xlsx", "xlsx-a-csv", "comprimir-office")),
+             related=("dividir-excel", "unir-word", "unir-powerpoint", "csv-a-xlsx", "xlsx-a-csv")),
+    # Y al revés: cada hoja en su libro, o las filas de una repartidas en varios (D-484).
+    ToolSpec(slug_es="dividir-excel", slug_en="split-excel", name_es="Dividir Excel", name_en="Split Excel", category="office", where="server",
+             inputs=("xlsx", "xls", "ods"), outputs=("xlsx", "zip"), options=DividirExcelOptions, worker_group="office", queue_kind="light",
+             cost_class="light", impl="tools.office.dividir_excel:run", launch=True, phase="F6", max_files=1,
+             summary_es="Divide un libro de Excel en varios: cada hoja en su archivo, o las filas de una hoja cada tantas o según el valor de una columna.",
+             summary_en="Split an Excel workbook into several: each sheet in its own file, or a sheet's rows every so many or by the value in a column.",
+             related=("unir-excel", "dividir-csv", "xlsx-a-csv", "comprimir-office")),
+    # Varias presentaciones en una (D-479).
+    ToolSpec(slug_es="unir-powerpoint", slug_en="merge-powerpoint", name_es="Unir PowerPoint", name_en="Merge PowerPoint files", category="office",
+             where="server", inputs=("pptx", "ppt", "odp"), outputs=("pptx",), options=UnirPowerpointOptions, worker_group="office",
+             queue_kind="light", cost_class="light", impl="tools.office.unir_powerpoint:run", launch=True, phase="F6", max_files=20,
+             summary_es="Une varias presentaciones de PowerPoint en una, en el orden que elijas: cada una con su diseño o todas con el de la primera.",
+             summary_en="Merge several PowerPoint presentations into one, in the order you choose: each with its own design or all with the first one's.",
+             related=("unir-word", "unir-excel", "unir-pdf", "comprimir-office")),
     datos("excel-a-json", "excel-to-json", "Excel a JSON", "Excel to JSON", ("xlsx",), ("json",),
           "Convierte hojas de Excel en JSON: una lista de objetos con la primera fila como claves, o de filas, con sus tipos.",
           "Turn Excel sheets into JSON: a list of objects keyed by the first row, or of rows, keeping their types.",
@@ -558,7 +608,14 @@ SPECS: list[ToolSpec] = [
              impl="tools.utils.datos:run", launch=True, phase="F6", max_files=20,
              summary_es="Une varios CSV en uno, una fila detrás de otra: empareja las columnas por su título y quita las filas repetidas si quieres.",
              summary_en="Merge several CSV files into one, row after row: columns are matched by their heading and duplicate rows can be removed.",
-             related=("unir-excel", "csv-a-xlsx", "arreglar-codificacion-csv")),
+             related=("dividir-csv", "unir-excel", "csv-a-xlsx", "arreglar-codificacion-csv")),
+    # Y al revés: un CSV en varios, con cada fila copiada tal como está (D-483).
+    ToolSpec(slug_es="dividir-csv", slug_en="split-csv", name_es="Dividir CSV", name_en="Split CSV", category="data", where="server",
+             inputs=("csv", "txt"), outputs=("csv", "zip"), options=DividirCsvOptions, worker_group="utils", queue_kind="light", cost_class="light",
+             impl="tools.utils.dividir_csv:run", launch=True, phase="F6", max_files=1,
+             summary_es="Divide un CSV grande en varios: cada tantas filas, en partes iguales o uno por cada valor de una columna, con los títulos en todos.",
+             summary_en="Split a large CSV into several: every so many rows, into equal parts or one per value in a column, with the headings in each.",
+             related=("unir-csv", "csv-a-xlsx", "arreglar-codificacion-csv")),
     datos("arreglar-codificacion-csv", "fix-csv-encoding", "Arreglar codificación de CSV", "Fix CSV encoding", ("csv", "txt"),
           ("csv",), "Recupera las tildes y las eñes de un CSV: lo pasa de Windows-1252 y otras codificaciones a UTF-8 y corrige el «Ã±».",
           "Recover the accents in a CSV: convert it from Windows-1252 and other encodings to UTF-8 and fix mojibake like “Ã±”.",

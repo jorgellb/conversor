@@ -1,0 +1,41 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Unir PowerPoint junta varias presentaciones en un solo .pptx, en el orden que elijas. Las diapositivas pasan enteras: textos, imágenes, gráficos con sus datos, tablas, SmartArt, vídeos, animaciones, transiciones, notas del orador y comentarios. Se siguen pudiendo editar como en el original.",
+    "Por defecto, cada presentación conserva su diseño: sus colores, sus letras y sus fondos. Es lo mismo que «Mantener formato de origen» al pegar en PowerPoint, pero para todas las diapositivas a la vez. Si varias usan la misma plantilla, solo se guarda una vez y el archivo no crece sin motivo.",
+    "Con «Todas con el de la primera», las demás toman los colores, las letras y el fondo de la primera presentación, y cada diapositiva usa el diseño de esa plantilla que más se parece al suyo. Va bien para reunir las partes que ha preparado cada persona de un equipo. Lo que alguien coloreó a mano se queda como estaba."
+  ],
+  "steps": [
+    "Sube dos o más presentaciones de PowerPoint (.pptx, .ppt) u OpenDocument (.odp).",
+    "Colócalas en el orden en que quieres que aparezcan.",
+    "Elige si cada una conserva su diseño o todas toman el de la primera, y pulsa «Empezar».",
+    "Descarga la presentación unida."
+  ],
+  "faq": [
+    {
+      "q": "¿Qué pasa si unas son panorámicas y otras no?",
+      "a": "Una presentación solo puede tener un tamaño de diapositiva, y manda el de la primera. Las demás se ajustan a él sin deformarse: el contenido se amplía o se reduce y queda centrado, con el fondo cubriendo toda la diapositiva. El resultado te dice cuáles se han ajustado."
+    },
+    {
+      "q": "¿Cómo encuentro luego cada presentación?",
+      "a": "Cada una queda en su propia sección, con el nombre del archivo. Las ves en el panel de la izquierda de PowerPoint, donde puedes plegarlas o moverlas enteras. Si una presentación ya tenía secciones, se conservan las suyas."
+    },
+    {
+      "q": "¿Hay algo que no pase de las demás?",
+      "a": "Las presentaciones personalizadas (las listas de diapositivas para un público concreto) y los ajustes de la presentación entera, como la repetición en bucle: se conservan los de la primera. El número de diapositiva sigue de corrido."
+    },
+    {
+      "q": "¿Los archivos .ppt y .odp quedan igual?",
+      "a": "Se convierten antes a .pptx, y en ese paso puede cambiar algún detalle, como una animación antigua. Los .pptx no se convierten: se copian tal como están."
+    },
+    {
+      "q": "¿Y si solo quiero algunas diapositivas?",
+      "a": "Une las presentaciones y borra las que sobren en PowerPoint. Con las secciones es rápido: puedes eliminar una sección con todas sus diapositivas."
+    },
+    {
+      "q": "¿Y si un archivo tiene contraseña?",
+      "a": "Quítasela antes con la herramienta para desbloquear Word, Excel y PowerPoint. Necesitas saberla."
+    }
+  ]
+}

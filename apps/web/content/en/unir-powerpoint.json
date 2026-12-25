@@ -1,0 +1,41 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Merge PowerPoint files puts several presentations into a single .pptx, in the order you choose. Slides come across whole: text, pictures, charts with their data, tables, SmartArt, videos, animations, transitions, speaker notes and comments. They can still be edited just as in the original.",
+    "By default, each presentation keeps its own design: its colours, fonts and backgrounds. It is the same as “Keep Source Formatting” when you paste in PowerPoint, but for all the slides at once. If several use the same template, it is only stored once, so the file does not grow for no reason.",
+    "With “All with the first one's”, the others take the colours, fonts and background of the first presentation, and each slide uses the layout of that template that is closest to its own. It works well for putting together the parts prepared by each person in a team. Anything coloured by hand stays as it was."
+  ],
+  "steps": [
+    "Upload two or more PowerPoint (.pptx, .ppt) or OpenDocument (.odp) presentations.",
+    "Put them in the order you want them to appear.",
+    "Choose whether each one keeps its design or all take the first one's, and press “Start”.",
+    "Download the merged presentation."
+  ],
+  "faq": [
+    {
+      "q": "What if some are widescreen and others are not?",
+      "a": "A presentation can only have one slide size, and the first one decides it. The others are fitted to it without being distorted: the content is enlarged or reduced and centred, with the background covering the whole slide. The result tells you which ones were fitted."
+    },
+    {
+      "q": "How do I find each presentation afterwards?",
+      "a": "Each one is in its own section, named after the file. You can see them in PowerPoint's left-hand panel, where you can collapse them or move them as a whole. If a presentation already had sections, its own are kept."
+    },
+    {
+      "q": "Is anything left out of the other presentations?",
+      "a": "Custom shows (lists of slides for a particular audience) and settings for the whole presentation, such as looping: the first one's are kept. Slide numbers run on."
+    },
+    {
+      "q": "Do .ppt and .odp files come out the same?",
+      "a": "They are converted to .pptx first, and a detail may change in that step, such as an old animation. The .pptx files are not converted: they are copied as they are."
+    },
+    {
+      "q": "What if I only want some of the slides?",
+      "a": "Merge the presentations and delete the ones you do not need in PowerPoint. Sections make it quick: you can remove a section together with all its slides."
+    },
+    {
+      "q": "What if a file has a password?",
+      "a": "Remove it first with the tool to unlock Word, Excel and PowerPoint. You need to know the password."
+    }
+  ]
+}

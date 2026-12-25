@@ -318,6 +318,14 @@ const SAID: Record<string, [es: string, en: string]> = {
     "juntar excel|combinar excel|fusionar excel|unir xlsx|unir xls|unir hojas de calculo|unir libros|juntar hojas|combinar hojas|varios excel en uno|consolidar|juntar tablas|unir tablas|apilar",
     "join excel|combine excel|merge xlsx|merge xls|merge spreadsheets|merge workbooks|combine sheets|merge sheets|several excel files into one|consolidate|merge tables|append rows",
   ],
+  "dividir-excel": [
+    "separar excel|partir excel|dividir xlsx|separar hojas|dividir hojas|cada hoja en un archivo|guardar hojas por separado|separar pestañas|extraer hojas de excel|un excel por cliente|repartir filas|dividir libro",
+    "separate excel|split xlsx|split workbook|split sheets|separate sheets|each sheet into a file|save sheets as separate files|separate tabs|extract sheets|one excel per customer|split rows",
+  ],
+  "unir-powerpoint": [
+    "juntar powerpoint|combinar presentaciones|fusionar powerpoint|unir pptx|unir ppt|unir presentaciones|unir diapositivas|juntar diapositivas|varios powerpoint en uno|copiar diapositivas a otra presentacion",
+    "join powerpoint|combine presentations|merge pptx|merge ppt|merge presentations|merge slides|combine slides|several powerpoint files into one|copy slides to another presentation",
+  ],
   "unir-word": [
     "juntar word|combinar documentos de word|unir documentos|unir docx|unir doc|fusionar word|pegar un word detras de otro|varios word en uno|juntar capitulos",
     "join word|combine word documents|merge documents|merge docx|merge doc|several word files into one|join chapters",
@@ -342,6 +350,10 @@ const SAID: Record<string, [es: string, en: string]> = {
   "unir-csv": [
     "juntar csv|combinar csv|fusionar csv|varios csv en uno|quitar filas repetidas|quitar duplicados|eliminar duplicados",
     "join csv|combine csv|concatenate csv|several csv files into one|remove duplicate rows|remove duplicates",
+  ],
+  "dividir-csv": [
+    "separar csv|partir csv|trocear csv|cortar csv|csv demasiado grande|csv muy grande|excel no abre todas las filas|mas de un millon de filas|un csv por cliente|repartir filas",
+    "separate csv|cut csv|chunk csv|csv too large|csv too big|more than a million rows|one csv per customer|split rows",
   ],
   "arreglar-codificacion-csv": [
     "acentos raros|simbolos raros|ñ|caracteres extraños",

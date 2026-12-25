@@ -13,11 +13,10 @@ from types import SimpleNamespace
 
 from openpyxl.utils import column_index_from_string
 
-from core.errors import ErrorCode, ToolError
-from core.zipguard import check_zip
+from core.errors import ErrorCode, ToolError, file_detail
 from tools.base import InputFile, ToolContext
-from tools.office.antiguos import TARGETS, convert
-from tools.office.libros_excel import CHUNK, Book, Books, S
+from tools.office.antiguos import modern, to_merge
+from tools.office.libros_excel import CHUNK, Book, Books
 from tools.office.vista import keep_view
 
 # Lo que se lee entero en memoria: estilos, tablas y dibujos. Las hojas y sus textos van por trozos y no cuentan.
@@ -49,18 +48,6 @@ NOTES = {
 }
 
 
-def _readable(path: Path) -> bool:
-    """Si es un XLSX de los normales: el «estricto» de ISO usa otras direcciones para todo y se pasa antes por LibreOffice."""
-    try:
-        with zipfile.ZipFile(path) as zf:
-            types = zf.read("[Content_Types].xml")
-            main = re.search(rb'PartName="/([^"]+)"[^>]*spreadsheetml\.sheet\.main\+xml', types)
-            with zf.open(main[1].decode() if main else "xl/workbook.xml") as data:
-                return S.encode() in data.read(1 << 16)
-    except (KeyError, zipfile.BadZipFile, OSError):
-        return False
-
-
 def _from_csv(ctx: ToolContext, inp: InputFile, n: int, header: bool) -> Path:
     import openpyxl
 
@@ -79,14 +66,10 @@ def _as_xlsx(ctx: ToolContext, inp: InputFile, n: int, header: bool) -> Path:
     ext = (inp.ext or Path(inp.name).suffix.lstrip(".")).lower()
     if ext in ("csv", "txt"):
         return _from_csv(ctx, inp, n, header)
-    if ext == "xlsx":
-        check_zip(inp.path)
-        if _readable(inp.path):
-            return inp.path
-    produced, _ = convert(ctx, inp, n, TARGETS["xls-a-xlsx"][1])
-    if ext != "xls":  # de un XLS la vista la pasa el propio LibreOffice (D-475)
-        keep_view(ctx.work / f"documento-{n}.{ext}", produced)
-    return produced
+    path = modern(ctx, inp, n, "xlsx")
+    if path != inp.path and ext != "xls":  # de un XLS la vista la pasa el propio LibreOffice (D-475)
+        keep_view(ctx.work / f"documento-{n}.{ext}", path)
+    return path
 
 
 # --- Una sola tabla ---------------------------------------------------------------------------------------------------
@@ -131,7 +114,7 @@ def _table(ctx: ToolContext, paths: list[Path]) -> list[dict]:
         try:
             book = openpyxl.load_workbook(path, read_only=True, data_only=True)
         except (zipfile.BadZipFile, KeyError, ValueError, OSError, TypeError) as exc:
-            raise ToolError(ErrorCode.CORRUPT_FILE, "xlsx") from exc
+            raise ToolError(ErrorCode.CORRUPT_FILE, file_detail("file_damaged", inp.name)) from exc
         books.append(book)
         sheets = [ws for ws in book.worksheets if hasattr(ws, "iter_rows")]
         if o.hojas == "activa":
@@ -237,19 +220,8 @@ def _name(ctx: ToolContext) -> str:
 
 
 def run(ctx: ToolContext) -> list[dict]:
-    if len(ctx.inputs) < 2:
-        raise ToolError(ErrorCode.INVALID_OPTIONS, "merge_one")
-    ctx.work.mkdir(parents=True, exist_ok=True)
     table = ctx.options.resultado == "tabla"
-    paths, total = [], 0
-    for n, inp in enumerate(ctx.inputs):  # antes de leer ninguno: LibreOffice y los textos no caben a la vez en la memoria
-        ctx.report(0.3 * n / len(ctx.inputs), None)
-        path = _as_xlsx(ctx, inp, n, ctx.options.encabezado or not table)
-        with zipfile.ZipFile(path) as zf:
-            total += sum(i.file_size for i in zf.infolist() if i.filename.endswith(".xml") and not STREAMED.search(i.filename))
-        if total > MAX_XML:
-            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "merge_text")
-        paths.append(path)
+    paths = to_merge(ctx, lambda inp, n: _as_xlsx(ctx, inp, n, ctx.options.encabezado or not table), 0.3, MAX_XML, lambda name: not STREAMED.search(name))
     if table:
         return _table(ctx, paths)
     books = [Book(path, inp.name) for path, inp in zip(paths, ctx.inputs, strict=True)]
