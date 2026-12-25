@@ -190,11 +190,12 @@ def osd_rotation(ctx: ToolContext, image: Path, sure: float = 2.0) -> int:
     return int(rotate.group(1)) % 360
 
 
-def _ocr(ctx: ToolContext, pages: list[tuple[Path, int]], k: int, pdf: bool) -> tuple[list[str], Path | None]:
+def _ocr(ctx: ToolContext, pages: list[tuple[Path, int]], k: int, pdf: bool, share: float) -> tuple[list[str], Path | None]:
     """OCRmyPDF sobre las páginas: texto de cada una y, si se pide, el PDF con capa de texto."""
     import img2pdf
-    import ocrmypdf
     from ocrmypdf import exceptions as ocr_exc
+
+    from tools.ocr import avance
 
     o = ctx.options
     src = ctx.work / f"entrada-{k}.pdf"
@@ -216,9 +217,9 @@ def _ocr(ctx: ToolContext, pages: list[tuple[Path, int]], k: int, pdf: bool) -> 
     sidecar = ctx.work / f"texto-{k}.txt"
     dst = ctx.work / f"salida-{k}.pdf" if pdf else None
     try:
-        ocrmypdf.ocr(str(src), str(dst) if dst else "-", language=o.idiomas, mode="force", output_type="pdf" if pdf else "none", sidecar=str(sidecar), rasterizer="pypdfium",
-                     pdfa_backend="internal", jobs=max(1, ctx.threads), progress_bar=False,
-                     max_image_mpixels=ctx.settings.IMAGE_MAX_PIXELS / 1_000_000)
+        avance.ocr(str(src), str(dst) if dst else "-", lambda done: ctx.inside(done, share), language=o.idiomas, mode="force",
+                   output_type="pdf" if pdf else "none", sidecar=str(sidecar), rasterizer="pypdfium", pdfa_backend="internal",
+                   jobs=max(1, ctx.threads), max_image_mpixels=ctx.settings.IMAGE_MAX_PIXELS / 1_000_000)
     except ocr_exc.ExitCodeException as exc:
         raise ToolError(ErrorCode.ENGINE_FAILED, type(exc).__name__) from exc
     chunks = sidecar.read_text(encoding="utf-8", errors="replace").split("\f")
@@ -270,7 +271,7 @@ def run(ctx: ToolContext) -> list[dict]:
         ctx.report(k / len(groups), None)
         if o.enderezar or o.autorrotar:
             pages = [straighten(ctx, page, o.autorrotar, o.enderezar) for page in pages]
-        found, pdf = _ocr(ctx, pages, k, o.salida == "pdf")
+        found, pdf = _ocr(ctx, pages, k, o.salida == "pdf", 1 / len(groups))
         note = None if any(found) else t["empty"].format(name=name)
         out_name = derived_name(name, "-ocr" if o.salida == "pdf" else "", ext)
         dst = ctx.output(out_name)

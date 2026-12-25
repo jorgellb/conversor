@@ -35,6 +35,7 @@ from tools.entradas import check_inputs, named_damage
 
 log = logging.getLogger("worker")
 HEARTBEAT_SECONDS = 30
+PROGRESS_SECONDS = 3  # cada cuánto se guarda el progreso, si ha cambiado (D-427)
 # Con menos sitio que esto en el almacén, un motor que falla falla por eso, aunque diga que el archivo está dañado.
 DISK_FULL_BYTES = 64 * 1024 ** 2
 OUTAGE_PAUSE = 5.0
@@ -75,12 +76,22 @@ class _Heartbeat(threading.Thread):
         self.stop_event = threading.Event()
         self.progress: float | None = None
         self.message: str | None = None
+        self.news = False
+        self.sent = time.monotonic()
+
+    def tell(self, progress: float, message: str | None) -> None:
+        """El progreso de la herramienta. No retrocede, aunque un motor empiece otra pasada."""
+        progress = max(progress, self.progress or 0.0)
+        self.news = self.news or message != self.message or round(progress, 2) != round(self.progress or 0.0, 2)
+        self.progress, self.message = progress, message
 
     def run(self) -> None:
-        while not self.stop_event.wait(HEARTBEAT_SECONDS):
-            self.flush()
+        while not self.stop_event.wait(PROGRESS_SECONDS):
+            if self.news or time.monotonic() - self.sent >= HEARTBEAT_SECONDS:
+                self.flush()
 
     def flush(self) -> None:
+        self.news, self.sent = False, time.monotonic()
         try:
             with session_scope() as s:
                 heartbeat(s, self.job_id, self.progress, self.message)
@@ -121,9 +132,6 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
     work.mkdir(exist_ok=True)
     hb = _Heartbeat(job_id)
 
-    def report(progress: float, message: str | None = None) -> None:
-        hb.progress, hb.message = progress, message
-
     def charge(cost_class: str) -> None:
         """Tarea extra para el dueño cuando la herramienta descubre que hace un trabajo más caro (A.9)."""
         try:
@@ -136,7 +144,7 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
         job_id=job_id, tool=spec.slug_es, inputs=inputs, work=work, out=store.out_dir(job_id),
         options=options, secrets=open_sealed(settings.JOB_SECRETS_KEY, sealed) if sealed else {},
         plan=plan, settings=settings, store=store, threads=int(os.environ.get("THREADS", settings.THREADS)), locale=locale,
-        report=report, charge=charge, owner=owner, expires_at=expires_at, stage=stage, home_queue=spec.queue,
+        report=hb.tell, charge=charge, owner=owner, expires_at=expires_at, stage=stage, home_queue=spec.queue,
     )
     ai_budget = None
     if spec.ai is not None and spec.ai.used_by(options.model_dump()):

@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 import re
 import shutil
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 
@@ -73,17 +74,30 @@ def _ocr_words(pages) -> tuple[dict[int, list[Word]], dict[int, list[Word]]]:
     return good, noise
 
 
-def convert(src: Path, ocr: bool, languages: list[str] | None = None, pictures: bool = True, scale: float = 2.0):
+PAGES_SHARE = 0.9  # las páginas son casi todo el tiempo; lo que queda, para montar el resultado
+
+
+def _page_progress(tell: Callable[[float], None] | None):
+    """Los avisos de Docling, página a página (D-427): un libro tarda minutos y antes no se movía del 0 %."""
+    if tell is None:
+        return None
+    return lambda event: tell(PAGES_SHARE * event.completed_pages / max(1, event.total_pages)) if hasattr(event, "completed_pages") else None
+
+
+def convert(src: Path, ocr: bool, languages: list[str] | None = None, pictures: bool = True, scale: float = 2.0,
+            tell: Callable[[float], None] | None = None):
     """DoclingDocument del PDF. Cualquier fallo del modelo se da como ENGINE_FAILED, sin detalles internos."""
-    return convert_with_words(src, ocr, languages, pictures, scale)[0]
+    return convert_with_words(src, ocr, languages, pictures, scale, tell)[0]
 
 
-def convert_with_words(src: Path, ocr: bool, languages: list[str] | None = None, pictures: bool = True, scale: float = 2.0):
+def convert_with_words(src: Path, ocr: bool, languages: list[str] | None = None, pictures: bool = True, scale: float = 2.0,
+                       tell: Callable[[float], None] | None = None):
     """Como `convert`, con las palabras del OCR, que `docx_from_document` usa en las páginas escaneadas."""
     from docling.datamodel.base_models import ConversionStatus
 
     try:
-        result = _converter(ocr, tuple(languages or ("spa",)), pictures, scale).convert(str(src), raises_on_error=False)
+        result = _converter(ocr, tuple(languages or ("spa",)), pictures, scale).convert(
+            str(src), raises_on_error=False, progress_callback=_page_progress(tell))
     except Exception as exc:  # noqa: BLE001 - errores internos de Docling o de sus modelos
         raise ToolError(ErrorCode.ENGINE_FAILED, "Docling") from exc
     if result.status not in (ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS):

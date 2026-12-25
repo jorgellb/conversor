@@ -134,7 +134,7 @@ def run(ctx: ToolContext) -> list[dict]:
     inp = ctx.inputs[0]
     src, pages = subset_pdf(ctx, inp.path, "todas", 0)
     ctx.report(0.05, None)
-    doc = convert(src, o.ocr_si_no_hay_texto, o.idiomas, pictures=False)
+    doc = convert(src, o.ocr_si_no_hay_texto, o.idiomas, pictures=False, tell=lambda done: ctx.inside(done, 0.75))
     ctx.report(0.8, None)
     blocks = blocks_from_document(doc)
     stem = Path(inp.name).stem or "documento"

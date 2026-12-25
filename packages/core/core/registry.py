@@ -21,6 +21,11 @@ class NoOptions(BaseModel):
     """Herramienta sin opciones propias."""
 
 
+# Segundos para las herramientas que leen cada página (Docling, OCR): las 2.000 del pase, a los ritmos de
+# tests/test_limites_tiempo.py, y con margen para un servidor más lento (D-427).
+LONG_DOCUMENT = 2 * 3600
+
+
 @dataclass(frozen=True)
 class AiSpec:
     """Lo que una herramienta de IA pide al modelo (6.2) y cuántas peticiones reserva al encolar (6.3).

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pasa las pruebas de las herramientas dentro de la imagen de su worker, con el mismo encierro que en Compose: sin red, raíz de
-# solo lectura, sin privilegios y con usuario propio (D-376), y con su memoria, sus procesos y su /tmp (D-424): los lee de
+# solo lectura, sin privilegios y con usuario propio (D-376), y con su memoria (y 256 MB más, los de pytest), sus procesos y su /tmp (D-424): los lee de
 # docker-compose.coolify.yml. Falla si falla una prueba o si el proceso muere.
 # Uso: scripts/test_en_imagen.sh [-c] <imagen de un worker>… [-- argumentos de pytest]
 #   -c  monta el código de esta copia encima del de la imagen (para probar cambios sin construirla).
@@ -35,10 +35,11 @@ chmod -R a+rX "$work" "$samples"
 limit_of() {
   python3 - "$1" <<'PY'
 import re, sys
+PYTEST_MB = 256  # lo que ocupan pytest y las pruebas cargadas, que en el worker no están: medido en la imagen de la firma
 text = open("docker-compose.coolify.yml", encoding="utf-8").read()
 found = [int(n) * (1024 if unit == "g" else 1) for body in re.findall(r"^  worker\w+:\n(.*?)(?=^  \w|\Z)", text, re.S | re.M)
          if f"conversor-worker-{sys.argv[1]}:" in body for n, unit in re.findall(r"mem_limit: \$\{\w+:-(\d+)([mg])\}", body)]
-print(f"{max(found)}m")
+print(f"{max(found) + PYTEST_MB}m")
 PY
 }
 status=0
@@ -52,6 +53,8 @@ for image in "${images[@]}"; do
     -e "GRUPO_WORKER=$group" -e MUESTRAS_DIR=/muestras -e APP_ENV=development -e SERVICE_ROLE=test -e GOTENBERG_URL=http://gotenberg.test \
     -e PYTHONPATH=/app/packages/core:/app/packages/tools:/app/apps/api:/repo/tests -e DEPS_PRUEBAS=/deps -w /repo --entrypoint python "$image" \
     -X faulthandler -c 'import sys; sys.path.append("/deps"); import pytest; sys.exit(pytest.main(sys.argv[1:]))' -c /dev/null --rootdir /repo --confcutdir /repo -p en_imagen -p no:cacheprovider -q --no-header --tb=short \
-    -W ignore --basetemp /srv/files/pt "${extra[@]}" || { status=1; echo "FALLA $image"; }
+    -W ignore --basetemp /srv/files/pt "${extra[@]}" || {
+    [ $? -eq 137 ] && echo "Muerto a la fuerza: seguramente no le ha bastado la memoria ($memory)"
+    status=1; echo "FALLA $image"; }
 done
 exit $status

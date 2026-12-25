@@ -249,7 +249,7 @@ def run_markdown(ctx: ToolContext) -> list[dict]:
         ocr, languages = _ocr(ctx)
         src = straighten(src, ctx.work) if ocr else src
         with_images = o.imagenes == "incluidas"
-        doc = convert(src, ocr, languages, pictures=with_images, scale=2.0)
+        doc = convert(src, ocr, languages, pictures=with_images, scale=2.0, tell=ctx.inside)
         join_tables(doc)
         stem = Path(inp.name).stem or "documento"
         layers = _layers(o.quitar_encabezados)
@@ -292,7 +292,7 @@ def run_html(ctx: ToolContext) -> list[dict]:
         else:
             ocr, languages = _ocr(ctx)
             src = straighten(src, ctx.work) if ocr else src
-            doc = convert(src, ocr, languages, pictures=True, scale=2.0)
+            doc = convert(src, ocr, languages, pictures=True, scale=2.0, tell=ctx.inside)
             join_tables(doc)
             page = with_lang(doc.export_to_html(image_mode=ImageRefMode.EMBEDDED, html_lang=ctx.locale,
                                                 included_content_layers=_layers(True)), ctx.locale)
@@ -327,7 +327,7 @@ def run_epub(ctx: ToolContext) -> list[dict]:
         else:
             ocr, languages = _ocr(ctx)
             src = straighten(src, ctx.work) if ocr else src
-            doc = convert(src, ocr, languages, pictures=True, scale=2.0)
+            doc = convert(src, ocr, languages, pictures=True, scale=2.0, tell=ctx.inside)
             join_tables(doc)
             flowing_epub(doc.export_to_html(image_mode=ImageRefMode.EMBEDDED, html_lang=ctx.locale,
                                             included_content_layers=_layers(True)), epub, stem, ctx.locale)

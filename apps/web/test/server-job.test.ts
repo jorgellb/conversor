@@ -121,3 +121,26 @@ test("cancelar durante un corte termina enseguida y para la tarea en el servidor
   expect(await pending).toMatchObject({ error: { code: "CANCELLED" } });
   expect(calls).toContain("DELETE");
 });
+
+test("mientras se procesa, dice los minutos que faltan cuando ya se puede saber (D-427)", async () => {
+  const at = (progress: number) => () => json({ ...job("running"), progress });
+  reads = [
+    at(0.1),
+    ...Array.from({ length: 15 }, (_, i) => at(0.1 + (i + 1) / 100)),
+    () => json(job("succeeded", OUT)),
+  ];
+  const minutes: (number | undefined)[] = [];
+  const done = runServerJob(
+    "web-a-pdf",
+    [],
+    {},
+    "t",
+    (p) => p.kind === "running" && minutes.push(p.minutes),
+    new AbortController().signal,
+  );
+  await vi.advanceTimersByTimeAsync(60_000);
+  await done;
+  // Un 1 % cada dos segundos: a los veinte segundos, con un 20 % hecho, faltan casi tres minutos.
+  expect(minutes.slice(0, 10)).toEqual(Array(10).fill(undefined));
+  expect(minutes[10]).toBe(3);
+});

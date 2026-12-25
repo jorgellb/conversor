@@ -124,7 +124,7 @@ def _rasterize_heavy_vector_pages(src: Path, pdf: pikepdf.Pdf, dpi: int, quality
     return done
 
 
-def _lighten_images(pdf: pikepdf.Pdf, work: Path, dpi: int | None, quality: int | None, o, stats: dict) -> None:
+def _lighten_images(pdf: pikepdf.Pdf, work: Path, dpi: int | None, quality: int | None, o, stats: dict, tell) -> None:
     images = vistas.images(pdf)
     if not images:
         return
@@ -134,13 +134,14 @@ def _lighten_images(pdf: pikepdf.Pdf, work: Path, dpi: int | None, quality: int 
     with tempfile.TemporaryDirectory(dir=work, prefix="comprimir-") as folder:
         target = aligerar.Target(dpi, quality, o.imagenes_gris, o.compresion_moderna, int(side * dpi) if dpi else None, detail, work=Path(folder))
         seen = vistas.shown_inches(pdf) if dpi else {}
-        for xobj in images:
+        for k, xobj in enumerate(images):
+            tell(0.9 * k / len(images))
             if aligerar.recompress(xobj, target, seen.get(xobj.objgen)):
                 stats["images"] += 1
                 stats["requested"] += o.imagenes_gris
 
 
-def compress_one(src: Path, dst: Path, o, password: str | None, max_pages: int) -> dict:
+def compress_one(src: Path, dst: Path, o, password: str | None, max_pages: int, tell=lambda done: None) -> dict:
     dpi, quality = _settings(o)
     stats = {"images": 0, "dedup": 0, "raster_pages": 0, "requested": 0}
     with open_pdf(src, password, max_pages) as pdf:
@@ -201,7 +202,7 @@ def compress_one(src: Path, dst: Path, o, password: str | None, max_pages: int) 
             stats["raster_pages"] = _rasterize_heavy_vector_pages(src, pdf, dpi, quality or 75, password)
         if quality:
             stats["private"] = _drop_private_data(pdf)
-        _lighten_images(pdf, dst.parent, dpi, quality, o, stats)
+        _lighten_images(pdf, dst.parent, dpi, quality, o, stats, tell)
         if o.deduplicar or o.reducir_fuentes:
             stats["dedup"] = _dedupe(pdf, o.reducir_fuentes, o.deduplicar)
         pdf.remove_unreferenced_resources()
@@ -239,7 +240,7 @@ def run(ctx: ToolContext) -> list[dict]:
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / max(1, len(ctx.inputs)), None)
         dst = ctx.output(derived_name(inp.name, "-comprimido", "pdf"))
-        stats = compress_one(inp.path, dst, o, password, ctx.plan.pdf_pages)
+        stats = compress_one(inp.path, dst, o, password, ctx.plan.pdf_pages, ctx.inside)
         before, after = inp.size, dst.stat().st_size
         if after >= before and not stats["requested"]:
             shutil.copyfile(inp.path, dst)

@@ -562,7 +562,9 @@ export function ToolRunner({
         : state.phase.kind === "queued"
           ? t("queued")
           : progressValue > 0 && progressValue < 1
-            ? t("runningPercent", { percent: Math.round(progressValue * 100) })
+            ? state.phase.kind === "running" && state.phase.minutes
+              ? t("runningLeft", { percent: Math.round(progressValue * 100), minutes: state.phase.minutes })
+              : t("runningPercent", { percent: Math.round(progressValue * 100) })
             : t("running")
       : "";
 

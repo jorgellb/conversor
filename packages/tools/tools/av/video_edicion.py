@@ -19,11 +19,11 @@ from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
 from core.flags import thematic_enabled
-from tools.av.audio import BASE, ffmpeg
+from tools.av.audio import BASE, ffmpeg, follow
 from tools.av.specs import parse_time
 from tools.av.video import (AV1_PAD, EVEN, FFMPEG_STACK_MB, TEXTS as VIDEO_TEXTS, audio_args, av1 as av1_args, cap, checked, ensure_time,
                             h264_encoder, memory_mb, sdr, surround, threads)
-from tools.base import InputFile, ToolContext, derived_name, run_engine
+from tools.base import InputFile, ToolContext, derived_name
 from tools.pdf.common import with_batch_zip
 
 SAME = {"mp4": "mp4", "m4v": "mp4", "mov": "mov", "mkv": "mkv", "webm": "webm", "avi": "avi"}
@@ -102,7 +102,7 @@ def _run(ctx: ToolContext, args: list[str], duration: float, recode: bool, video
     ensure_time(ctx, duration, video, recode)
     # Memoria de datos y no virtual (SVT-AV1 y libvpx reservan mucho espacio de direcciones, D-237), más por encima de
     # 1080p (D-245).
-    run_engine(args, cwd=ctx.work, timeout=int(max(300, duration * (8 if recode else 2) + 120)), mem_mb=memory_mb(video),
+    follow(ctx, args, duration, cwd=ctx.work, timeout=int(max(300, duration * (8 if recode else 2) + 120)), mem_mb=memory_mb(video),
                limit_data=True, stack_mb=FFMPEG_STACK_MB, max_file_mb=4096)
 
 

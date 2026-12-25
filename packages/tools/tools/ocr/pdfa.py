@@ -47,13 +47,14 @@ def set_conformance(path: Path, conformance: str) -> None:
 
 
 def _convert(ctx: ToolContext, src: Path, dst: Path, part: str, force: bool) -> None:
-    import ocrmypdf
     from ocrmypdf import exceptions as ocr_exc
 
+    from tools.ocr import avance
+
     try:
-        ocrmypdf.ocr(str(src), str(dst), language=ctx.options.idiomas, mode="force" if force else "skip",
-                     output_type=f"pdfa-{part}", pdfa_backend="internal", rasterizer="pypdfium", jobs=max(1, ctx.threads),
-                     progress_bar=False, max_image_mpixels=ctx.settings.IMAGE_MAX_PIXELS / 1_000_000)
+        avance.ocr(str(src), str(dst), ctx.inside, language=ctx.options.idiomas, mode="force" if force else "skip",
+                   output_type=f"pdfa-{part}", pdfa_backend="internal", rasterizer="pypdfium", jobs=max(1, ctx.threads),
+                   max_image_mpixels=ctx.settings.IMAGE_MAX_PIXELS / 1_000_000)
     except ocr_exc.EncryptedPdfError as exc:
         raise ToolError(ErrorCode.PASSWORD_REQUIRED) from exc
     except ocr_exc.DigitalSignatureError as exc:

@@ -332,7 +332,7 @@ def test_ffmpeg_calls_with_data_limit_set_small_stack():
     checked = 0
     for f in [root / "av/video.py", root / "av/video_edicion.py", root / "office/diapositivas.py"]:
         for node in ast.walk(ast.parse(f.read_text())):
-            if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "run_engine":
+            if isinstance(node, ast.Call) and getattr(node.func, "id", None) in ("run_engine", "follow"):
                 kw = {k.arg for k in node.keywords}
                 if "limit_data" in kw:
                     checked += 1

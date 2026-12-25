@@ -69,7 +69,7 @@ def _document(ctx: ToolContext, src: Path, pictures: bool = True, scale: float =
 
 def _document_with_words(ctx: ToolContext, src: Path, pictures: bool = True, scale: float = 1.0):
     o = ctx.options
-    return convert_with_words(src, o.ocr_si_no_hay_texto, getattr(o, "idiomas", None), pictures=pictures, scale=scale)
+    return convert_with_words(src, o.ocr_si_no_hay_texto, getattr(o, "idiomas", None), pictures=pictures, scale=scale, tell=ctx.inside)
 
 
 # --- ODT y RTF ----------------------------------------------------------------------------------------------------

@@ -42,7 +42,7 @@ def has_headers(doc) -> bool:
 
 def editable_with_docling(ctx: ToolContext, src: Path, out_name: str, images_for_vectors: bool, ocr: bool) -> tuple[Path, bool]:
     src = straighten(src, ctx.work) if ocr else src
-    doc, words = convert_with_words(src, ocr, getattr(ctx.options, "idiomas", None), pictures=False)
+    doc, words = convert_with_words(src, ocr, getattr(ctx.options, "idiomas", None), pictures=False, tell=ctx.inside)
     return docx_from_document(doc, ctx.output(out_name), src, 300 if images_for_vectors else 150, words), has_headers(doc)
 
 

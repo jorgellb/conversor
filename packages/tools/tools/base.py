@@ -86,6 +86,21 @@ class ToolContext:
     # Cola propia de la herramienta (a la que vuelve un trabajo tras pasar por otra, p. ej., `ai.embed` tras el OCR).
     home_queue: str | None = None
 
+    def __post_init__(self) -> None:
+        self._at, self._send = 0.0, self.report
+
+        def report(progress: float, message: str | None = None) -> None:
+            self._at = progress
+            self._send(progress, message)
+
+        self.report = report
+
+    def inside(self, done: float, share: float | None = None) -> None:
+        """Cuánto lleva del archivo de ahora, de 0 a 1 (D-427): `report(n / total)` ya ha dicho en cuál va. `share` es la
+        parte de la tarea que ocupa, si no es un archivo entre todos."""
+        share = 1 / max(1, len(self.inputs)) if share is None else share
+        self._send(min(0.99, self._at + share * max(0.0, min(1.0, done))), None)
+
     def output(self, display_name: str) -> Path:
         return self.store.safe_output(self.job_id, display_name)
 
@@ -350,7 +365,8 @@ class _TooMuchOutput(Exception):
     pass
 
 
-def _collect(proc: subprocess.Popen, timeout: float, max_stdout: int) -> tuple[bytes, bytes]:
+def _collect(proc: subprocess.Popen, timeout: float, max_stdout: int,
+             on_stdout: Callable[[bytes], None] | None = None) -> tuple[bytes, bytes]:
     """Lee stdout y stderr a la vez, con plazo: stdout hasta `max_stdout`; de stderr, el principio y el final (D-230)."""
     deadline = time.monotonic() + timeout
     out = bytearray()
@@ -371,6 +387,8 @@ def _collect(proc: subprocess.Popen, timeout: float, max_stdout: int) -> tuple[b
                     continue
                 if key.data == "out":
                     out += chunk
+                    if on_stdout is not None:
+                        on_stdout(chunk)
                     if len(out) > max_stdout:
                         raise _TooMuchOutput
                 elif len(head) < STDERR_KEEP:
@@ -424,6 +442,7 @@ def run_engine(
     max_file_mb: int | None = None,
     max_stdout: int = MAX_STDOUT,
     stack_mb: int | None = None,
+    on_stdout: Callable[[bytes], None] | None = None,
 ) -> subprocess.CompletedProcess:
     """Ejecuta un motor externo con entorno vacío (12.1): solo PATH, HOME y TMPDIR del trabajo.
 
@@ -436,7 +455,7 @@ def run_engine(
     direcciones sin usarlo y con RLIMIT_AS no arrancan (D-52). `ok_codes`: códigos de salida que no son un fallo (veraPDF
     devuelve 1 cuando el archivo no cumple). `stack_mb` fija RLIMIT_STACK, que glibc usa también como pila de cada hilo:
     las pilas cuentan en RLIMIT_DATA (Linux 4.7+), y un motor con muchos hilos, como SVT-AV1, agota el límite de datos
-    con las 8 MB por hilo de serie (D-269).
+    con las 8 MB por hilo de serie (D-269). `on_stdout` recibe la salida según llega: así se sabe por dónde va un motor.
     """
     env = {"PATH": SAFE_PATH, "HOME": str(cwd), "TMPDIR": str(cwd), "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
     killed_before = oom_kills()
@@ -456,7 +475,7 @@ def run_engine(
             raise ToolError(ErrorCode.ENGINE_FAILED, "sandbox") from exc
         raise
     try:
-        out, err = _collect(proc, timeout, max_stdout)
+        out, err = _collect(proc, timeout, max_stdout, on_stdout)
     except subprocess.TimeoutExpired:
         _kill(proc)
         raise ToolError(ErrorCode.TIMEOUT, f"{Path(args[0]).name} superó {timeout} s") from None

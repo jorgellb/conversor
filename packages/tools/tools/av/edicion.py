@@ -51,9 +51,9 @@ def _labels(ctx: ToolContext) -> dict[str, str]:
 
 
 def _encode(ctx: ToolContext, args: list[str], spec: tuple[str, list[str], str], dst: Path, seconds: float,
-            music: Music | None = None) -> None:
+            music: Music | None = None, share: float | None = None) -> None:
     muxer, codec, ext = spec
-    run_audio(ctx, args, [*codec, "-f", muxer], dst, ext, seconds, music)
+    run_audio(ctx, args, [*codec, "-f", muxer], dst, ext, seconds, music, share)
 
 
 def _deliver(ctx: ToolContext, tmp: Path, name: str, notes: list[str]) -> dict:
@@ -146,7 +146,7 @@ def run_join(ctx: ToolContext) -> list[dict]:
         final = "out"
     spec, as_mp3 = output_spec(ctx.inputs[0].ext, o.salida)
     tmp = ctx.work / f"unido.{spec[2]}"
-    _encode(ctx, [*args, "-filter_complex", ";".join(graph), "-map", f"[{final}]"], spec, tmp, total)
+    _encode(ctx, [*args, "-filter_complex", ";".join(graph), "-map", f"[{final}]"], spec, tmp, total, share=1.0)
     notes = [_labels(ctx)["as_mp3"].format(fmt=ctx.inputs[0].ext.upper())] if as_mp3 else []
     return [_deliver(ctx, tmp, f"{Path(ctx.inputs[0].name).stem or 'audio'}-unido.{spec[2]}", notes)]
 

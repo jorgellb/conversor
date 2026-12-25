@@ -44,9 +44,11 @@ def _rgb(array: np.ndarray) -> tuple[bytes, dict]:
 def _photo(width: int, height: int) -> np.ndarray:
     """Con el grano de una foto: sin pérdida apenas se comprime."""
     rng = np.random.default_rng(1)
-    y, x = np.mgrid[0:height, 0:width]
-    base = np.stack([128 + 90 * np.sin(x / 90), 128 + 90 * np.cos(y / 70), 128 + 60 * np.sin((x + y) / 110)], axis=-1)
-    return np.clip(base + rng.normal(0, 6, base.shape), 0, 255).astype(np.uint8)
+    x, out = np.arange(width), np.empty((height, width, 3), np.uint8)
+    for y in range(height):  # fila a fila: de una vez pasaba de la memoria que tiene la imagen de la firma (D-427)
+        base = np.stack([128 + 90 * np.sin(x / 90), np.full(width, 128 + 90 * np.cos(y / 70)), 128 + 60 * np.sin((x + y) / 110)], axis=-1)
+        out[y] = np.clip(base + rng.normal(0, 6, base.shape), 0, 255)
+    return out
 
 
 def _images(path) -> list[tuple[str, int, int]]:

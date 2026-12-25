@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, field_validator
 
 from core.options import opt
-from core.registry import ToolSpec
+from core.registry import LONG_DOCUMENT, ToolSpec
 
 
 class ComprimirOptions(BaseModel):
@@ -235,7 +235,7 @@ SPECS: list[ToolSpec] = [
         slug_es="comprimir-pdf", slug_en="compress-pdf", name_es="Comprimir PDF", name_en="Compress PDF",
         category="pdf", where="server", inputs=("pdf",), outputs=("pdf", "zip"), options=ComprimirOptions,
         worker_group="pdf", cost_class="light", impl="tools.pdf.comprimir_pdf:run", launch=True,
-        secret_fields=("contrasena",), time_limit=900,
+        secret_fields=("contrasena",), time_limit=1800,
         summary_es="Reduce el tamaño de tus PDF recomprimiendo imágenes y limpiando lo que sobra.",
         summary_en="Make your PDFs smaller by recompressing images and removing what is not needed.",
         related=("unir-pdf", "pdf-a-jpg", "proteger-pdf"),
@@ -297,5 +297,5 @@ SPECS: list[ToolSpec] = [
     pdf_tool("pdf-a-txt", "pdf-to-txt", "PDF a TXT", "PDF to TXT", PdfATxtOptions, "tools.pdf.texto:run",
              "Saca el texto del PDF a un archivo TXT, con OCR para las páginas escaneadas.",
              "Extract the text of a PDF to a TXT file, with OCR for scanned pages.",
-             outputs=("txt", "zip"), related=("ocr-pdf", "pdf-a-word"), route=_txt_route, secret_fields=("contrasena",)),
+             outputs=("txt", "zip"), related=("ocr-pdf", "pdf-a-word"), route=_txt_route, secret_fields=("contrasena",), time_limit=LONG_DOCUMENT),
 ]

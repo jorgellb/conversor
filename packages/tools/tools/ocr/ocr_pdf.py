@@ -32,8 +32,9 @@ SURE_TURN = 3.0
 
 
 def _ocr_one(ctx: ToolContext, src: Path, dst: Path, sidecar: Path | None, force: bool) -> None:
-    import ocrmypdf
     from ocrmypdf import exceptions as ocr_exc
+
+    from tools.ocr import avance
 
     o = ctx.options
     kwargs = dict(
@@ -45,7 +46,6 @@ def _ocr_one(ctx: ToolContext, src: Path, dst: Path, sidecar: Path | None, force
         pdfa_backend="internal",
         rasterizer="pypdfium",
         jobs=max(1, ctx.threads),
-        progress_bar=False,
         max_image_mpixels=ctx.settings.IMAGE_MAX_PIXELS / 1_000_000,
     )
     for key, value in (("title", o.titulo), ("author", o.autor), ("subject", o.asunto), ("keywords", o.palabras_clave)):
@@ -59,7 +59,7 @@ def _ocr_one(ctx: ToolContext, src: Path, dst: Path, sidecar: Path | None, force
     if sidecar is not None:
         kwargs["sidecar"] = str(sidecar)
     try:
-        ocrmypdf.ocr(str(src), str(dst), **kwargs)
+        avance.ocr(str(src), str(dst), ctx.inside, **kwargs)
     except ocr_exc.EncryptedPdfError as exc:
         raise ToolError(ErrorCode.PASSWORD_REQUIRED) from exc
     except ocr_exc.DigitalSignatureError as exc:

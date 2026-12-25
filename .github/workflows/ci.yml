@@ -160,7 +160,8 @@ jobs:
         # Todas las que se omiten sin Docling (tests/test_dockerfile.py lo comprueba): en el job python no se ejecutan.
         run: |
           .venv/bin/pytest -q -rs -p no:cacheprovider tests/test_desde_pdf_docling.py tests/test_imagen_excel_docling.py tests/test_pdf_a_word_calidad.py \
-            tests/test_pdf_a_word_diapositivas.py tests/test_pdf_a_ppt_calidad.py tests/test_pdf_a_excel_calidad.py tests/test_entradas_hostiles_retoques.py
+            tests/test_pdf_a_word_diapositivas.py tests/test_pdf_a_ppt_calidad.py tests/test_pdf_a_excel_calidad.py tests/test_entradas_hostiles_retoques.py \
+            tests/test_progreso.py
 
   web:
     runs-on: ubuntu-24.04

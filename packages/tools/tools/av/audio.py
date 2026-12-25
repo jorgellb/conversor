@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -93,7 +94,18 @@ def _music(info: dict, stream: dict) -> Music:
     return Music(tags, cover)
 
 
-def run_audio(ctx: ToolContext, args: list[str], codec: list[str], dst: Path, ext: str, seconds: float, music: Music | None = None) -> None:
+def follow(ctx: ToolContext, args: list[str], seconds: float, share: float | None = None, **limits):
+    """FFmpeg diciendo cuánto lleva escrito de los `seconds` que va a durar el resultado (D-427)."""
+    def heard(chunk: bytes) -> None:
+        found = re.findall(rb"out_time_us=(\d+)", chunk)
+        if found and seconds > 0:
+            ctx.inside(0.95 * int(found[-1]) / 1_000_000 / seconds, share)
+
+    return run_engine([args[0], "-progress", "pipe:1", "-stats_period", "2", *args[1:]], on_stdout=heard, **limits)
+
+
+def run_audio(ctx: ToolContext, args: list[str], codec: list[str], dst: Path, ext: str, seconds: float, music: Music | None = None,
+              share: float | None = None) -> None:
     """Ejecuta FFmpeg con esa salida y, si es una canción, con sus etiquetas y su carátula."""
     tags = [x for k, v in music.tags.items() for x in ("-metadata", f"{k}={v}")] if music and ext in TAGGED else []
     if tags and ext in ("mp3", "aiff"):
@@ -104,13 +116,13 @@ def run_audio(ctx: ToolContext, args: list[str], codec: list[str], dst: Path, ex
     base = [ffmpeg(), *BASE, *threads(ctx), *args, "-sn", "-dn", "-map_metadata", "-1"]
     if cover is not None:
         try:
-            run_engine([*base, "-map", f"0:{cover}", "-c:v", "copy", "-disposition:v:0", "attached_pic", *codec, *tags, *end], **limits)
+            follow(ctx, [*base, "-map", f"0:{cover}", "-c:v", "copy", "-disposition:v:0", "attached_pic", *codec, *tags, *end], seconds, share, **limits)
             return
         except ToolError as exc:
             if exc.transient:
                 raise
             log.warning("Carátula que no se puede copiar: %s", exc)  # la canción importa más que su imagen
-    run_engine([*base, "-vn", *codec, *tags, *end], **limits)
+    follow(ctx, [*base, "-vn", *codec, *tags, *end], seconds, share, **limits)
 
 
 def threads(ctx: ToolContext) -> list[str]:

@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, create_model, field_validator
 
 from core.options import opt
-from core.registry import ToolSpec
+from core.registry import LONG_DOCUMENT, ToolSpec
 
 # «editable_imagenes» solo cambia la resolución con que Docling recorta las imágenes y figuras (2 frente a 1): la etiqueta
 # dice eso. El valor se queda como estaba porque lo usan los enlaces, la API y las pruebas.
@@ -144,7 +144,7 @@ def _office_route(options: dict) -> tuple[str, str]:
 def convert_tool(slug_es, slug_en, name_es, name_en, options, impl, outputs, summary_es, summary_en, **kw) -> ToolSpec:
     return ToolSpec(slug_es=slug_es, slug_en=slug_en, name_es=name_es, name_en=name_en, category="pdf", where="server",
                     inputs=("pdf",), outputs=outputs, options=options, worker_group="convert", cost_class="heavy", impl=impl,
-                    launch=True, phase="F2", time_limit=3600, summary_es=summary_es, summary_en=summary_en, **kw)
+                    launch=True, phase="F2", time_limit=LONG_DOCUMENT, summary_es=summary_es, summary_en=summary_en, **kw)
 
 
 SPECS: list[ToolSpec] = [
@@ -185,7 +185,7 @@ SPECS: list[ToolSpec] = [
                  related=("pdf-a-csv",)),
     ToolSpec(slug_es="copiar-de-pdf", slug_en="copy-from-pdf", name_es="Copiar de PDF", name_en="Copy from PDF", category="pdf",
              where="hybrid", inputs=("pdf",), outputs=("json", "md", "xlsx"), options=CopiarOptions, worker_group="convert",
-             cost_class="heavy", impl="tools.convert.copiar:run", launch=True, phase="F2", time_limit=1800, max_files=1,
+             cost_class="heavy", impl="tools.convert.copiar:run", launch=True, phase="F2", time_limit=LONG_DOCUMENT, max_files=1,
              summary_es="Copia párrafos, títulos, listas y tablas de un PDF con un clic, con formato para Word, Excel o correo.",
              summary_en="Copy paragraphs, headings, lists and tables from a PDF with one click, formatted for Word, Excel or email.",
              related=("pdf-a-word", "pdf-a-excel", "ocr-pdf")),
@@ -282,7 +282,7 @@ SPECS.append(ToolSpec(
     slug_es="convertir-desde-pdf", slug_en="convert-from-pdf", name_es="Convertir desde PDF", name_en="Convert from PDF", category="pdf",
     where="server", inputs=("pdf",), outputs=(*sorted({"pdf" if f == "pdfa" else f for f in FORMATS}), "zip"), options=DesdePdfOptions,
     worker_group="convert", cost_class="light",
-    impl="tools.convert.hub:run", launch=True, phase="F2", time_limit=3600,
+    impl="tools.convert.hub:run", launch=True, phase="F2", time_limit=LONG_DOCUMENT,
     summary_es="Convierte un PDF a Word, Excel, PowerPoint, ODT, imágenes, HTML, EPUB, Markdown, CSV, JSON o PDF/A desde una sola página.",
     summary_en="Convert a PDF to Word, Excel, PowerPoint, ODT, images, HTML, EPUB, Markdown, CSV, JSON or PDF/A from one page.",
     related=("pdf-a-word", "pdf-a-excel", "pdf-a-imagenes"), route=_hub_route, cost=_hub_cost,

@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, field_validator
 
 from core.options import opt
-from core.registry import ToolSpec
+from core.registry import LONG_DOCUMENT, ToolSpec
 
 TESSERACT_CODE = r"^[a-z]{3}(_[a-z]+)?$"
 # Imágenes que leen imagen-a-texto, imagen-a-excel y ticket-a-excel (HEIC no: necesita HEVC_DECODE_ENABLED, 11).
@@ -104,7 +104,7 @@ SPECS: list[ToolSpec] = [
     ToolSpec(
         slug_es="ocr-pdf", slug_en="ocr-pdf", name_es="OCR de PDF", name_en="OCR PDF", category="pdf", where="server",
         inputs=("pdf",), outputs=("pdf", "txt", "zip"), options=OcrOptions, worker_group="ocr", cost_class="heavy",
-        impl="tools.ocr.ocr_pdf:run", launch=True, phase="F2", time_limit=3600,
+        impl="tools.ocr.ocr_pdf:run", launch=True, phase="F2", time_limit=LONG_DOCUMENT,
         summary_es="Reconoce el texto de PDF escaneados para poder buscarlo y copiarlo.",
         summary_en="Recognize text in scanned PDFs so you can search and copy it.",
         related=("pdf-a-word", "comprimir-pdf"),
@@ -112,7 +112,7 @@ SPECS: list[ToolSpec] = [
     ToolSpec(
         slug_es="pdf-a-pdfa", slug_en="pdf-to-pdfa", name_es="PDF a PDF/A", name_en="PDF to PDF/A", category="pdf", where="server",
         inputs=("pdf",), outputs=("pdf", "html", "zip"), options=PdfaOptions, worker_group="ocr", cost_class="heavy",
-        impl="tools.ocr.pdfa:run_pdfa", launch=True, phase="F2", time_limit=3600,
+        impl="tools.ocr.pdfa:run_pdfa", launch=True, phase="F2", time_limit=LONG_DOCUMENT,
         summary_es="Convierte un PDF a PDF/A para archivo y lo valida con veraPDF, sin Ghostscript.",
         summary_en="Convert a PDF to PDF/A for archiving and validate it with veraPDF, without Ghostscript.",
         related=("validar-pdfa", "ocr-pdf"),
@@ -130,7 +130,7 @@ SPECS: list[ToolSpec] = [
         slug_es="imagen-a-texto", slug_en="image-to-text", name_es="Imagen a texto", name_en="Image to text", category="ai",
         where="server", inputs=IMAGE_INPUTS, outputs=("txt", "docx", "pdf", "zip"),
         options=ImagenTextoOptions, worker_group="ocr", cost_class="heavy", impl="tools.ocr.imagen:run", launch=True,
-        phase="F3", time_limit=1800,
+        phase="F3", time_limit=LONG_DOCUMENT,
         summary_es="Saca el texto de fotos, capturas y escaneos con OCR, sin enviarlo a ninguna IA externa.",
         summary_en="Extract the text from photos, screenshots and scans with OCR, without sending it to any external AI.",
         related=("ocr-pdf", "imagen-a-excel", "imagenes-a-pdf"),

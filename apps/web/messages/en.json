@@ -266,6 +266,7 @@
     "rejectedMax": "This tool takes at most {max, plural, one {# file} other {# files}}; the rest were not added.",
     "sendFailed": "It could not be sent. Check your connection and try again.",
     "runningPercent": "Processing… {percent}%",
+    "runningLeft": "Processing… {percent}%. About {minutes, plural, one {a minute} other {# minutes}} left",
     "tabPercent": "{percent}%",
     "tabQueued": "Queued",
     "tabWorking": "Processing",

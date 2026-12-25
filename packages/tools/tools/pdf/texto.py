@@ -29,8 +29,9 @@ def _pages_list(indexes: list[int]) -> str:
 
 def ocr_pages(ctx: ToolContext, src: Path, indexes: list[int], languages: list[str], password: str | None = None) -> dict[int, str]:
     """Texto de esas páginas con OCRmyPDF (rasterizador pypdfium2, sin Ghostscript) y su archivo de texto lateral."""
-    import ocrmypdf
     from ocrmypdf import exceptions as ocr_exc
+
+    from tools.ocr import avance
 
     subset = ctx.work / f"ocr-{src.stem}.pdf"
     # El subconjunto se guarda sin cifrar: OCRmyPDF no abre PDF con contraseña.
@@ -40,9 +41,9 @@ def ocr_pages(ctx: ToolContext, src: Path, indexes: list[int], languages: list[s
     sidecar = subset.with_suffix(".txt")
     try:
         # Solo interesa el texto lateral: con output_type «none» la salida tiene que ser «-» (OCRmyPDF no escribe nada).
-        ocrmypdf.ocr(str(subset), "-", language=languages, mode="force",
-                     output_type="none", sidecar=str(sidecar), rasterizer="pypdfium", jobs=max(1, ctx.threads), progress_bar=False,
-                     max_image_mpixels=ctx.settings.IMAGE_MAX_PIXELS / 1_000_000)
+        avance.ocr(str(subset), "-", lambda done: ctx.inside(done, 0.5 / max(1, len(ctx.inputs))), language=languages, mode="force",
+                   output_type="none", sidecar=str(sidecar), rasterizer="pypdfium", jobs=max(1, ctx.threads),
+                   max_image_mpixels=ctx.settings.IMAGE_MAX_PIXELS / 1_000_000)
     except ocr_exc.ExitCodeException as exc:
         raise ToolError(ErrorCode.ENGINE_FAILED, type(exc).__name__) from exc
     chunks = sidecar.read_text(encoding="utf-8", errors="replace").split("\f")

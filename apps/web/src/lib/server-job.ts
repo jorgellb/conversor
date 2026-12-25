@@ -2,6 +2,7 @@
 
 import { api, ApiError, type Rejection } from "./api-client";
 import { renewedToken } from "./identity";
+import { pace } from "./remaining";
 import { getConfig } from "./runtime";
 
 export interface JobOutput {
@@ -25,7 +26,11 @@ export interface JobView {
   outputs: JobOutput[];
 }
 
-export type Phase = { kind: "upload"; percent: number } | { kind: "queued" } | { kind: "running"; progress: number };
+export type Phase =
+  | { kind: "upload"; percent: number }
+  | { kind: "queued" }
+  /** `minutes`: los que faltan, si ya se sabe (D-427). */
+  | { kind: "running"; progress: number; minutes?: number };
 
 /** El motivo del servidor, si la respuesta lo trae. */
 function rejection(body: string | undefined): Rejection | undefined {
@@ -232,6 +237,8 @@ async function follow(
   let job = started;
   // Cancelar también en el servidor: si no, el trabajo seguía y la cola se llenaba de tareas que nadie espera (D-277).
   const id = job.id;
+  const minutesLeft = pace();
+  const tell = (p: Phase) => onPhase(p.kind === "running" ? { ...p, minutes: minutesLeft(p.progress) } : p);
   const cancel = () =>
     void renewedToken(token)
       .then((t) => api(`/v1/jobs/${id}`, { method: "DELETE", token: t }))
@@ -242,15 +249,15 @@ async function follow(
   }
   signal.addEventListener("abort", cancel, { once: true });
   if (!DONE.includes(job.status)) {
-    onPhase({ kind: "queued" });
-    const final = await followEvents(job.id, token, onPhase, signal).catch(() => null);
+    tell({ kind: "queued" });
+    const final = await followEvents(job.id, token, tell, signal).catch(() => null);
     job = final && DONE.includes(final.status) ? final : job;
     // Si el flujo se corta (proxy, red), se consulta el estado hasta que termine.
     while (!DONE.includes(job.status)) {
       if (signal.aborted) throw new ApiError("CANCELLED", "", 0);
       await pause(2000, signal);
       job = await patiently(() => readJob(id, token), signal, OUTAGE_MS);
-      onPhase(job.status === "queued" ? { kind: "queued" } : { kind: "running", progress: job.progress ?? 0 });
+      tell(job.status === "queued" ? { kind: "queued" } : { kind: "running", progress: job.progress ?? 0 });
     }
   }
   signal.removeEventListener("abort", cancel);

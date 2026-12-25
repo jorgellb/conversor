@@ -305,6 +305,48 @@ test("un PDF con contraseña lleva al campo de la contraseña de la herramienta 
   await expect(field).toBeFocused();
 });
 
+test("un trabajo largo dice por dónde va y los minutos que faltan (D-427)", async ({ page }) => {
+  await page.clock.install();
+  await mockServer(page, { name: "x.pdf", mime: "application/pdf", body: Buffer.from("x") });
+  let asked = 0;
+  const job = () => ({
+    id: "j1",
+    tool: "comprimir-pdf",
+    status: "running",
+    progress: 0.1 + asked / 100, // un 1 % cada dos segundos
+    message: null,
+    error: null,
+    expires_at: null,
+    inputs: [],
+    outputs: [],
+  });
+  await page.route(`${API}/v1/jobs/j1**`, (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (route.request().url().includes("/events")) return route.fulfill({ status: 503, headers: cors });
+    asked += 1;
+    return route.fulfill({
+      status: 200,
+      headers: { ...cors, "Content-Type": "application/json" },
+      body: JSON.stringify(job()),
+    });
+  });
+  await page.goto("/es/comprimir-pdf");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "libro.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+  await page.getByRole("button", { name: "Empezar" }).click();
+  const status = page.getByText(/^Procesando… \d+ %/);
+  await expect(async () => {
+    await page.clock.runFor(2_000);
+    await expect(status).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(status).not.toContainText("minuto");
+  await expect(async () => {
+    await page.clock.runFor(2_000);
+    await expect(status).toHaveText(/^Procesando… \d+ %\. Quedan unos [23] minutos$/, { timeout: 500 });
+  }).toPass();
+});
+
 test("se ofrece el pase a quien no lo tiene, y solo si amplía el límite (D-300, D-426)", async ({ browser }) => {
   const day = { code: "QUOTA_EXCEEDED", message: "Has llegado al límite diario.", pass: true };
   const tool = { code: "LIMIT_EXCEEDED", message: "Este archivo necesita más memoria de la que hay para una tarea." };
