@@ -48,6 +48,9 @@ export const VIEW_NAMESPACES = [
   // en los comunes (test/mensajes-cliente.test.ts).
   "board",
   "search",
+  // El recuadro de recortar-pdf y el de recortar-imagen (D-447), cada uno en su página.
+  "crop",
+  "cropImage",
 ] as const;
 
 /**
@@ -83,7 +86,6 @@ export const TOOL_NAMESPACES = [
   "linkShare",
   "mail",
   "metadata",
-  "crop",
   "booklet",
 ] as const;
 

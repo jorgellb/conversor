@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "Will the image be distorted?",
-      "a": "No. Every mode keeps the original aspect ratio: you only choose one measurement, or a box to fit it in, and the other is calculated. If you need an exact crop to a different ratio, crop it in your editor first."
+      "a": "No. Every mode keeps the original aspect ratio: you only choose one measurement, or a box to fit it in, and the other is calculated. If you need an exact crop to a different ratio, crop it first with Crop image."
     },
     {
       "q": "Can I enlarge a small photo?",

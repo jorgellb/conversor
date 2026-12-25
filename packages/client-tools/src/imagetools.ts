@@ -39,6 +39,8 @@ export interface DrawTarget {
   fit?: Fit;
   /** Margen en píxeles a cada lado, dentro del lienzo (iconos de Apple y «maskable»). */
   inset?: number;
+  /** Trozo de la imagen que se dibuja, en píxeles de ella; con él, `fit` e `inset` no cuentan (recortar-imagen). */
+  crop?: { x: number; y: number; width: number; height: number };
 }
 
 export interface ImageCodec {
@@ -155,7 +157,7 @@ export function targetSize(w: number, h: number, o: RedimensionarOptions): { wid
   return { width, height };
 }
 
-function sourceFormat(file: InFile): ImageFormat {
+export function sourceFormat(file: InFile): ImageFormat {
   const ext = extOf(file.name);
   if (ext === "jpg" || ext === "png" || ext === "webp") return ext;
   const kind = sniffImage(file.bytes); // una foto guardada como .gif
@@ -259,16 +261,22 @@ export async function imagenAJpg(
   return { outputs: withBatchZip(outputs, "imagenes-jpg.zip"), notes: [] };
 }
 
-const IMAGE_NOTES = {
+export const IMAGE_NOTES = {
   es: {
     notSmaller: (f: string) => `${f}: ya estaba optimizada; se devuelve sin cambios.`,
     firstFrame: (f: string) => `${f}: era una animación; el resultado es solo el primer fotograma.`,
+    cropWhole: (f: string) => `${f}: ya tenía esa forma y sale entera.`,
+    cropScaled: (f: string) =>
+      `${f}: no mide lo mismo que la primera, así que se ha recortado la misma parte en proporción.`,
     animationKept: (f: string) =>
       `${f}: es una animación en WEBP o PNG, que no se puede comprimir sin perderla; se devuelve sin cambios.`,
   },
   en: {
     notSmaller: (f: string) => `${f}: it was already optimised; it is returned unchanged.`,
     firstFrame: (f: string) => `${f}: it was an animation; the result is only the first frame.`,
+    cropWhole: (f: string) => `${f}: it already had that shape, so it is kept whole.`,
+    cropScaled: (f: string) =>
+      `${f}: it is not the same size as the first one, so the same part was cropped in proportion.`,
     animationKept: (f: string) =>
       `${f}: it is a WEBP or PNG animation, which cannot be compressed without losing it; it is returned unchanged.`,
   },

@@ -10,7 +10,7 @@
   "faq": [
     {
       "q": "¿Se deforma la imagen?",
-      "a": "No. Todos los modos mantienen la proporción original: solo eliges una medida, o una caja en la que encajarla, y la otra se calcula sola. Si necesitas un recorte exacto a otra proporción, recórtala antes en tu editor."
+      "a": "No. Todos los modos mantienen la proporción original: solo eliges una medida, o una caja en la que encajarla, y la otra se calcula sola. Si necesitas otra proporción, recórtala antes con Recortar imagen."
     },
     {
       "q": "¿Puedo ampliar una foto pequeña?",

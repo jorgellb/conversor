@@ -232,7 +232,14 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
       id: "editar",
       es: "Editar y optimizar",
       en: "Edit and optimise",
-      tools: ["comprimir-imagen", "redimensionar-imagen", "quitar-fondo", "quitar-metadatos-foto", "imagen-a-base64"],
+      tools: [
+        "comprimir-imagen",
+        "redimensionar-imagen",
+        "recortar-imagen",
+        "quitar-fondo",
+        "quitar-metadatos-foto",
+        "imagen-a-base64",
+      ],
     },
     {
       id: "crear",

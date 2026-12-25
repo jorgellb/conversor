@@ -89,6 +89,8 @@ const FORM_DESIGNERS = ["hacer-pdf-rellenable", "crear-formulario-pdf"];
 const VIEW_OF: Record<string, readonly ViewNamespace[]> = {
   "montar-pdf": ["board"],
   "buscar-en-pdf": ["search"],
+  "recortar-imagen": ["cropImage"],
+  "recortar-pdf": ["crop"],
   "marcadores-pdf": ["bookmarks"],
   "comparar-pdf": ["compare"],
   "escaner-pdf": ["scanner"],

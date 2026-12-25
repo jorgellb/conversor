@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/routing";
 import { disabledByEnv } from "./flags";
 import { nameOf, slugOf, summaryOf, TOOLS } from "./registry";
 import type { Searchable } from "./search";
+import { saidOf } from "./search-words";
 import { toolPath } from "./site";
 
 export type SearchTool = Searchable & { id: string; href: string; client: boolean };
@@ -39,6 +40,7 @@ export function searchIndex(locale: Locale): { tools: SearchTool[]; popular: str
         (aliases.has(tool.slug_es) ? ` ${aliases.get(tool.slug_es)!.join(" ")}` : "") +
         // Su nombre de antes, para quien lo busca por él (y según lo escribe).
         (tool.path_es ? ` ${tool.slug_es}` : ""),
+      said: saidOf(tool.slug_es, locale),
       client: tool.where === "client",
     }));
   const ids = new Set(tools.map((t) => t.id));

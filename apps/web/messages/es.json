@@ -514,6 +514,7 @@
       "redact_none": "Marca al menos un área para tapar.",
       "regex_invalid": "La expresión regular no es válida: revísala.",
       "gif_work": "El GIF tiene demasiados fotogramas para su tamaño: pásalo a MP4.",
+      "crop_whole": "Elige qué parte de la foto quieres conservar: arrastra sobre ella, elige una proporción o escribe las medidas en píxeles.",
       "resize_side": "El resultado mediría más de {max} píxeles de lado: elige un tamaño menor.",
       "rotate_90": "El giro tiene que ser de 90, 180 o 270 grados.",
       "split_all_blank": "Todas las páginas están en blanco: no queda nada que separar.",
@@ -1140,6 +1141,13 @@
     "label": "Vista previa para recortar",
     "loading": "Cargando la vista previa…",
     "noPreview": "No se puede mostrar la vista previa de este PDF."
+  },
+  "cropImage": {
+    "hint": "Arrastra sobre la foto para marcar lo que quieres conservar. El recuadro se mueve desde el centro y se ajusta por los bordes; también puedes escribir las medidas.",
+    "label": "Foto con el recuadro de recorte",
+    "size": "Se conservan {w} × {h} px de {tw} × {th}.",
+    "loading": "Cargando la foto…",
+    "noPreview": "Tu navegador no puede enseñar esta foto: escribe las medidas en píxeles."
   },
   "mail": {
     "title": "Enviar por correo",

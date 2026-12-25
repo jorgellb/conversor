@@ -1,0 +1,28 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Recortar imagen se queda con la parte de una foto que te interesa y descarta el resto. Sirve para quitar lo que sobra a los lados, encuadrar mejor a una persona, sacar un trozo de una captura de pantalla o dejar una foto con la forma que pide una red social, una tienda o un trámite. Admite JPG, PNG, WEBP y GIF, también los animados, y todo se hace en tu navegador, sin subir las fotos a ningún servidor.",
+    "Arrastra sobre la foto para dibujar el recuadro. Después puedes moverlo cogiéndolo por el centro y ajustarlo por los bordes y las esquinas; lo que queda fuera se ve oscurecido y debajo se lee el tamaño exacto en píxeles. Si prefieres precisión, o no usas el ratón, escribe en las opciones la distancia desde la izquierda y desde arriba, el ancho y el alto.",
+    "Con una proporción fija, el recuadro mantiene su forma mientras lo mueves y lo estiras: cuadrada, 4:5 y 9:16 para redes, 3:2 para imprimir a 15 × 10, 16:9, la de la propia foto, 26 × 32 mm para carné y 35 × 45 mm para pasaporte. Si eliges la proporción y no dibujas nada, se recorta el trozo más grande que quepa, centrado.",
+    "El trozo conserva los píxeles del original: no se amplía ni se reduce. Las fotos JPG y WEBP se guardan con una calidad del 92 %, que puedes cambiar en las opciones adicionales junto con el formato, y las PNG y los GIF, sin pérdida. La foto sale con la orientación correcta y sin los metadatos de la cámara."
+  ],
+  "faq": [
+    {
+      "q": "¿Puedo recortar varias fotos a la vez?",
+      "a": "Sí. El recuadro se dibuja sobre la primera y se aplica a todas. Si alguna no mide lo mismo, se recorta la misma parte en proporción y te lo decimos al terminar. Las descargas juntas en un ZIP."
+    },
+    {
+      "q": "¿Sirve para la foto del DNI o del pasaporte?",
+      "a": "Te da la proporción: 26 × 32 mm para el carné y 35 × 45 mm para el pasaporte, que es la medida más extendida. El encuadre de la cara, el fondo y la resolución que exige cada trámite tienes que comprobarlos tú. Para dejar el fondo liso, usa antes Quitar fondo."
+    },
+    {
+      "q": "¿Se puede recortar un GIF animado?",
+      "a": "Sí: se recortan todos los fotogramas y se conservan los tiempos, las repeticiones, la transparencia y los colores. En la vista previa lo verás moverse. De las animaciones en WEBP o PNG sale solo el primer fotograma."
+    },
+    {
+      "q": "¿Cómo dejo la foto a unas medidas exactas, por ejemplo 1080 × 1080?",
+      "a": "Recorta aquí con la proporción cuadrada y pasa el resultado por Redimensionar imagen con un ancho fijo de 1080 píxeles."
+    }
+  ]
+}

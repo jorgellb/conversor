@@ -106,6 +106,30 @@ describe("GIF animado", () => {
     expect(readGif(repeated).blocks.map((b) => b.delay)).toEqual([60, 10]);
   });
 
+  it("recortar-imagen: el mismo trozo de cada fotograma, con sus tiempos y sus colores (D-447)", async () => {
+    const moving = Array.from({ length: 8 }, (_, i) => ({ index: square(i * 5, 2 + (i % 3)), delay: 70, dispose: 2 }));
+    const source = gifOf(moving, 2);
+    const options = {
+      proporcion: "libre",
+      izquierda: 12,
+      superior: 6,
+      ancho: 30,
+      alto: 21,
+      formato: "mismo",
+      calidad: 92,
+    };
+    const res = await runClientTool("recortar-imagen", [{ name: "a.gif", bytes: source }], options, { codec });
+    expect(res.outputs[0].name).toBe("a-recortada.gif");
+    const out = readGif(res.outputs[0].bytes);
+    expect(out).toMatchObject({ width: 30, height: 21, loops: 2 });
+    const [before, after] = [film(source), film(res.outputs[0].bytes)];
+    for (let t = 0; t < 8 * 7; t += 1) {
+      const [big, small] = [shownAt(before, t), shownAt(after, t)];
+      for (let y = 0; y < 21; y += 1)
+        for (let x = 0; x < 30; x += 1) expect(small[y * 30 + x]).toBe(big[(y + 6) * WIDTH + x + 12]);
+    }
+  });
+
   it("guarda solo el trozo que cambia y conserva las repeticiones", async () => {
     const list = [0, 4].map((x) => ({ index: square(x, 2, 1), delay: 100, transparent: false }));
     const gif = readGif(await rewriteGif(gifOf(list, 3), { quality: 100 }));

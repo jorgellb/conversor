@@ -139,3 +139,18 @@ test("en el móvil es una lupa con nombre, el diálogo ocupa el ancho y no hay f
   });
   expect(violations).toEqual([]);
 });
+
+test("entiende cómo se piden las cosas, en la cabecera, en la portada y en el apartado (D-446)", async ({ page }) => {
+  await page.goto("/es");
+  const dialog = await shortcut(page, "/");
+  await dialog.getByRole("combobox", { name: "Buscar una herramienta" }).fill("poner contraseña");
+  await expect(dialog.getByRole("option").first()).toContainText("Proteger PDF");
+  await page.keyboard.press("Escape");
+
+  await page.locator("#buscar").fill("sacar audio de video");
+  await expect(page.getByRole("link", { name: /MP4 a MP3/ }).first()).toBeVisible();
+
+  await page.goto("/es/herramientas-imagen");
+  await page.getByRole("searchbox").first().fill("foto carnet");
+  await expect(page.getByRole("link", { name: /Recortar imagen/ }).first()).toBeVisible();
+});

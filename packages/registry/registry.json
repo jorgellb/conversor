@@ -7550,6 +7550,7 @@
       "needs_video": false,
       "secret_fields": [],
       "related": [
+        "recortar-imagen",
         "comprimir-imagen"
       ],
       "canonical_of": null,
@@ -7688,6 +7689,227 @@
           }
         },
         "title": "RedimensionarOptions",
+        "type": "object"
+      }
+    },
+    {
+      "slug_es": "recortar-imagen",
+      "slug_en": "crop-image",
+      "name_es": "Recortar imagen",
+      "name_en": "Crop image",
+      "summary_es": "Recorta fotos y GIF animados marcando el trozo que quieres, libre o con una proporción fija, sin subirlos.",
+      "summary_en": "Crop photos and animated GIFs by marking the part you want, freely or with a fixed aspect ratio, without uploading them.",
+      "category": "image",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif"
+      ],
+      "outputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif",
+        "zip"
+      ],
+      "phase": "F5",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": null,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "redimensionar-imagen",
+        "comprimir-imagen",
+        "quitar-fondo"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "properties": {
+          "proporcion": {
+            "default": "libre",
+            "enum": [
+              "libre",
+              "original",
+              "1:1",
+              "4:5",
+              "5:4",
+              "3:4",
+              "4:3",
+              "2:3",
+              "3:2",
+              "9:16",
+              "16:9",
+              "26:32",
+              "35:45"
+            ],
+            "title": "Proporción",
+            "type": "string",
+            "x-labels": {
+              "16:9": {
+                "en": "16:9 (widescreen)",
+                "es": "16:9 (panorámica)"
+              },
+              "1:1": {
+                "en": "Square (1:1)",
+                "es": "Cuadrada (1:1)"
+              },
+              "26:32": {
+                "en": "Spanish ID photo (26 × 32 mm)",
+                "es": "Foto de carné (26 × 32 mm)"
+              },
+              "2:3": {
+                "en": "2:3",
+                "es": "2:3"
+              },
+              "35:45": {
+                "en": "Passport photo (35 × 45 mm)",
+                "es": "Foto de pasaporte (35 × 45 mm)"
+              },
+              "3:2": {
+                "en": "3:2 (6 × 4 in print)",
+                "es": "3:2 (foto de 15 × 10)"
+              },
+              "3:4": {
+                "en": "3:4",
+                "es": "3:4"
+              },
+              "4:3": {
+                "en": "4:3",
+                "es": "4:3"
+              },
+              "4:5": {
+                "en": "4:5 (social portrait)",
+                "es": "4:5 (retrato en redes)"
+              },
+              "5:4": {
+                "en": "5:4",
+                "es": "5:4"
+              },
+              "9:16": {
+                "en": "9:16 (stories)",
+                "es": "9:16 (historias)"
+              },
+              "libre": {
+                "en": "Free",
+                "es": "Libre"
+              },
+              "original": {
+                "en": "Same as the photo",
+                "es": "La de la foto"
+              }
+            },
+            "x-title": {
+              "en": "Aspect ratio",
+              "es": "Proporción"
+            }
+          },
+          "izquierda": {
+            "default": 0,
+            "maximum": 100000,
+            "minimum": 0,
+            "title": "Desde la izquierda (px)",
+            "type": "integer",
+            "x-title": {
+              "en": "From the left (px)",
+              "es": "Desde la izquierda (px)"
+            }
+          },
+          "superior": {
+            "default": 0,
+            "maximum": 100000,
+            "minimum": 0,
+            "title": "Desde arriba (px)",
+            "type": "integer",
+            "x-title": {
+              "en": "From the top (px)",
+              "es": "Desde arriba (px)"
+            }
+          },
+          "ancho": {
+            "default": 0,
+            "maximum": 100000,
+            "minimum": 0,
+            "title": "Ancho (px; 0, todo el que quepa)",
+            "type": "integer",
+            "x-title": {
+              "en": "Width (px; 0 for all that fits)",
+              "es": "Ancho (px; 0, todo el que quepa)"
+            }
+          },
+          "alto": {
+            "default": 0,
+            "maximum": 100000,
+            "minimum": 0,
+            "title": "Alto (px; 0, todo el que quepa)",
+            "type": "integer",
+            "x-show-if": {
+              "proporcion": [
+                "libre"
+              ]
+            },
+            "x-title": {
+              "en": "Height (px; 0 for all that fits)",
+              "es": "Alto (px; 0, todo el que quepa)"
+            }
+          },
+          "formato": {
+            "default": "mismo",
+            "enum": [
+              "mismo",
+              "jpg",
+              "png",
+              "webp"
+            ],
+            "title": "Formato de salida",
+            "type": "string",
+            "x-advanced": true,
+            "x-labels": {
+              "jpg": {
+                "en": "JPG",
+                "es": "JPG"
+              },
+              "mismo": {
+                "en": "Same",
+                "es": "El mismo"
+              },
+              "png": {
+                "en": "PNG",
+                "es": "PNG"
+              },
+              "webp": {
+                "en": "WEBP",
+                "es": "WEBP"
+              }
+            },
+            "x-title": {
+              "en": "Output format",
+              "es": "Formato de salida"
+            }
+          },
+          "calidad": {
+            "default": 92,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Calidad (%)",
+            "type": "integer",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Quality (%)",
+              "es": "Calidad (%)"
+            }
+          }
+        },
+        "title": "RecortarImagenOptions",
         "type": "object"
       }
     },

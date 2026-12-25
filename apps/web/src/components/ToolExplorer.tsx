@@ -5,7 +5,7 @@ import { PageLink } from "@/components/PageLink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useEarlyInput } from "@/lib/early-input";
-import { findTools, vocabulary } from "@/lib/search";
+import { findTools, type Searchable, vocabulary } from "@/lib/search";
 import { loadSearchIndex } from "@/lib/search-client";
 import { favorites, frequent, recent, toggleFavorite } from "@/lib/prefs";
 
@@ -45,7 +45,7 @@ export function FavoriteStar({ slug, name }: { slug: string; name: string }) {
 }
 
 /** Lo que el buscador de la portada necesita de cada herramienta (`slug` es el español: el de las listas guardadas). */
-type ExplorerTool = Pick<ToolLink, "slug" | "href" | "name" | "summary">;
+type ExplorerTool = Pick<ToolLink, "slug" | "href" | "name" | "summary"> & Pick<Searchable, "extra" | "said">;
 
 function List({ title, items }: { title: string; items: ExplorerTool[] }) {
   if (!items.length) return null;
@@ -90,7 +90,15 @@ export function ToolExplorer() {
     loadSearchIndex(locale).then(
       (index) =>
         setTools(
-          index.tools.map((tool) => ({ slug: tool.id, href: tool.href, name: tool.name, summary: tool.summary })),
+          // Con los formatos y las otras maneras de pedirla: sin ellos encontraba menos que el de la cabecera (D-446).
+          index.tools.map(({ id, href, name, summary, extra, said }) => ({
+            slug: id,
+            href,
+            name,
+            summary,
+            extra,
+            said,
+          })),
         ),
       () => setFailed(true),
     );

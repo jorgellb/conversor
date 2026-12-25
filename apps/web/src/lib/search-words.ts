@@ -1,0 +1,300 @@
+// Cómo pide la gente cada herramienta cuando no usa las palabras de su nombre (D-446): «poner contraseña», «sacar páginas»,
+// «bajar peso». Las que valen para muchas a la vez (excel → xlsx) van en los sinónimos de `search.ts`.
+import type { Locale } from "@/i18n/routing";
+
+/** Frases separadas por «|», en español y en inglés. */
+const SAID: Record<string, [es: string, en: string]> = {
+  // PDF: organizar
+  "unir-pdf": [
+    "juntar pdf|combinar|pegar|fusionar varios archivos en uno|mezclar|agrupar",
+    "join|combine files into one|put together",
+  ],
+  "dividir-pdf": ["separar|partir|trocear|cortar pdf en partes|desunir", "separate|cut pdf into parts|break up"],
+  "girar-pdf": ["voltear|enderezar pagina|poner derecho|dar la vuelta", "turn pages|straighten|flip"],
+  "eliminar-paginas-pdf": ["quitar hojas|borrar pagina|suprimir hoja", "remove sheets|erase page"],
+  "extraer-paginas-pdf": [
+    "sacar paginas|guardar una pagina|separar hojas|coger una hoja",
+    "take out pages|save one page|pull pages",
+  ],
+  "organizar-pdf": ["ordenar hojas|reordenar|mover paginas|intercalar", "reorder|sort|move pages|rearrange"],
+  "montar-pdf": ["insertar pagina|añadir hojas|mezclar paginas de varios", "insert page|add pages|mix pages"],
+  "numerar-paginas-pdf": ["poner numero de pagina|paginar|foliar", "page numbering|paginate"],
+  "marca-de-agua-pdf": ["poner sello|texto de fondo|logo encima|copia|borrador", "stamp|logo on top|draft"],
+  "recortar-pdf": ["quitar margenes|bordes|margen", "trim margins|remove borders"],
+  "cambiar-tamano-pagina-pdf": ["a4|a3|carta|formato de hoja|escalar", "a4|letter size|paper size|scale"],
+  "varias-paginas-por-hoja": [
+    "dos paginas por hoja|2 paginas|4 diapositivas por hoja|ahorrar papel",
+    "two pages per sheet|2 up|handouts|save paper",
+  ],
+  "folleto-pdf": ["librito|cuadernillo|revista|triptico|imprimir folleto", "brochure|zine|leaflet|print as a book"],
+  "cortar-paginas-por-la-mitad": [
+    "pagina doble|libro escaneado|dividir hoja en dos",
+    "double page|scanned book|two pages in one",
+  ],
+  "marcadores-pdf": ["indice|tabla de contenido|esquema|capitulos", "outline|table of contents|index|chapters"],
+  "superponer-pdf": [
+    "membrete|papel con membrete|plantilla de fondo|poner encima",
+    "letterhead|background template|put on top",
+  ],
+  "imprimir-pdf": ["impresora|doble cara", "printer|double sided"],
+  // PDF: editar y rellenar
+  "editar-pdf": ["modificar|escribir encima|añadir texto|poner imagen", "modify|write on|add text|add image|type on"],
+  "anotar-pdf": ["subrayar|resaltar|comentar|notas|dibujar|marcar", "highlight|underline|comment|notes|draw|mark up"],
+  "rellenar-pdf": ["completar formulario|cumplimentar|escribir en un formulario|impreso", "complete form|type in form"],
+  "crear-formulario-pdf": ["hacer formulario|campos|casillas", "make form|fields|checkboxes"],
+  "hacer-pdf-rellenable": ["formulario editable|campos rellenables", "fillable form|editable form"],
+  "aplanar-pdf": ["bloquear campos|fijar anotaciones", "lock fields"],
+  "redactar-pdf": [
+    "tapar datos|ocultar datos personales|tachar|anonimizar|dni|borrar texto|proteccion de datos|rgpd",
+    "black out|hide personal data|anonymise|gdpr",
+  ],
+  "escribir-pdf": [
+    "crear pdf|pdf en blanco|documento nuevo|carta|procesador de textos|editor de texto|presupuesto|curriculum|acta|informe",
+    "create pdf|blank pdf|new document|letter|word processor|text editor|quote|resume|report",
+  ],
+  "lector-pdf": ["abrir pdf|ver pdf|visor|leer pdf", "open pdf|view pdf|viewer"],
+  "comparar-pdf": [
+    "diferencias entre documentos|comparar documentos|que ha cambiado|versiones|contratos",
+    "differences between documents|compare documents|what changed|versions|diff",
+  ],
+  "buscar-en-pdf": ["encontrar palabra|buscar texto", "find word|find text"],
+  "copiar-de-pdf": [
+    "copiar texto|copiar tabla|seleccionar texto|extraer texto",
+    "copy text|copy table|select text|extract text",
+  ],
+  // PDF: peso, seguridad y estado
+  "comprimir-pdf": [
+    "bajar peso|reducir tamaño|mas pequeño|pesa mucho|menos megas|aligerar|optimizar|achicar",
+    "smaller|reduce size|too big|fewer megabytes|lighter|shrink",
+  ],
+  "proteger-pdf": [
+    "poner contraseña|poner clave|cifrar|encriptar|bloquear|candado|que no se pueda editar",
+    "add password|set password|encrypt|lock|secure|prevent editing",
+  ],
+  "desbloquear-pdf": [
+    "quitar contraseña|quitar clave|desproteger|abrir pdf protegido|desencriptar|descifrar|sin permisos",
+    "remove password|decrypt|open protected|unprotect",
+  ],
+  "reparar-pdf": [
+    "arreglar|dañado|corrupto|no se abre|recuperar|roto",
+    "fix|damaged|corrupt|will not open|recover|broken",
+  ],
+  "optimizar-pdf-web": ["linealizar|carga rapida|vista rapida", "linearize|fast web view"],
+  "pdf-escala-de-grises": [
+    "blanco y negro|sin color|quitar color|gris|ahorrar tinta",
+    "black and white|no colour|no color|remove colour|gray|save ink",
+  ],
+  "pdf-modo-oscuro": [
+    "fondo negro|invertir colores|leer de noche",
+    "black background|invert colours|invert colors|night reading",
+  ],
+  "extraer-imagenes-pdf": ["sacar imagenes|sacar fotos|guardar fotos", "get images|save pictures|get photos"],
+  "metadatos-pdf": ["autor|titulo|propiedades", "author|title|properties"],
+  "eliminar-metadatos-pdf": [
+    "borrar autor|quitar datos ocultos|limpiar propiedades|privacidad",
+    "clear author|hidden data|clean properties|privacy",
+  ],
+  "rasterizar-pdf": ["convertir paginas en imagen|que no se pueda copiar", "turn pages into images|not copyable"],
+  "pdf-a-pdfa": [
+    "archivo definitivo|registro|sede electronica|juzgado|lexnet|largo plazo",
+    "archive|long term|archival",
+  ],
+  "ocr-pdf": [
+    "pdf escaneado|escaneado a texto|reconocer texto|hacer buscable|pdf editable",
+    "scanned pdf|recognise text|recognize text|searchable",
+  ],
+  "escaner-pdf": [
+    "escanear con la camara|escanear documento|foto de un documento|movil",
+    "scan with camera|scan document|phone scanner|scan to pdf",
+  ],
+  "compartir-pdf": ["enviar enlace|mandar pdf|link", "send link|send pdf"],
+  // PDF desde y hacia otros
+  "pdf-a-word": [
+    "editable|pdf escaneado a word|cambiar texto|modificar texto",
+    "editable|scanned pdf to word|change text|edit text",
+  ],
+  "pdf-a-excel": [
+    "extraer tablas|sacar tabla|extracto del banco|hoja de calculo",
+    "extract tables|get table|bank statement|spreadsheet",
+  ],
+  "pdf-a-txt": ["extraer texto|sacar texto|solo texto", "extract text|plain text"],
+  "pdf-a-jpg": ["pdf a foto|pdf a imagen|guardar como imagen", "pdf to picture|pdf to image|save as image"],
+  "jpg-a-pdf": ["foto a pdf|fotos en un pdf|dni en pdf|imagen a pdf", "photo to pdf|pictures into pdf|image to pdf"],
+  "imagenes-a-pdf": ["fotos en un pdf|album", "photos in one pdf|album"],
+  "pdf-a-ppt": ["diapositivas|presentacion", "slides|presentation"],
+  "pdf-a-epub": ["libro electronico|leer en kindle|ebook", "ebook|read on kindle"],
+  "web-a-pdf": [
+    "pagina web|sitio web|url|enlace|guardar pagina|articulo",
+    "website|web page|url|link|save page|article",
+  ],
+  "html-a-pdf": ["pagina guardada|codigo", "saved page|code"],
+  "captura-web": ["captura de pantalla|pantallazo|screenshot|pagina entera", "screen capture|full page"],
+  "word-a-pdf": ["documento a pdf|guardar word como pdf", "document to pdf|save word as pdf"],
+  "excel-a-pdf": ["hoja de calculo a pdf|tabla a pdf", "spreadsheet to pdf"],
+  "ppt-a-pdf": ["presentacion a pdf|diapositivas a pdf", "slides to pdf|presentation to pdf"],
+  "publisher-a-pdf": ["abrir archivo pub", "open pub file"],
+  "pages-a-pdf": ["abrir pages|mac|apple|pages a word", "open pages|mac|apple"],
+  "numbers-a-pdf": ["abrir numbers|mac|apple", "open numbers|mac|apple"],
+  "keynote-a-pdf": ["abrir keynote|mac|apple", "open keynote|mac|apple"],
+  "visio-a-pdf": ["abrir vsdx|diagrama", "open vsdx|diagram"],
+  "udf-a-pdf": ["abogados turquia|uyap", "uyap"],
+  "solicitud-de-empleo-pdf": ["curriculum|cv|carta de presentacion|trabajo", "cv|resume|cover letter|apply for a job"],
+  "epub-a-pdf": ["libro electronico|ebook|kindle", "ebook|kindle"],
+  "mobi-a-pdf": ["libro electronico|ebook|kindle", "ebook|kindle"],
+  "azw3-a-pdf": ["libro electronico|ebook|kindle", "ebook|kindle"],
+  "djvu-a-pdf": ["libro escaneado", "scanned book"],
+  "cbz-a-pdf": ["comic|manga", "comic|manga"],
+  "cbr-a-pdf": ["comic|manga", "comic|manga"],
+  "eml-a-pdf": ["correo|email|mensaje|imprimir correo|mail", "email|mail|message|print email"],
+  "msg-a-pdf": ["correo de outlook|email|abrir msg|mail", "outlook email|open msg|mail"],
+  "mbox-a-pdf": ["correos|copia de gmail|takeout", "emails|gmail backup|takeout"],
+  "pst-a-pdf": ["correos de outlook|copia de outlook", "outlook backup|outlook emails"],
+  "musicxml-a-pdf": ["partitura", "sheet music|score"],
+  "midi-a-pdf": ["partitura", "sheet music|score"],
+  "latex-a-pdf": ["compilar tex|overleaf", "compile tex|overleaf"],
+  "drawio-a-pdf": ["diagrama", "diagram"],
+  // Firma y facturas
+  "firmar-pdf": [
+    "firmar documento|poner firma|firma electronica|certificado digital|autofirma|fnmt|dni electronico",
+    "sign document|add signature|e sign|electronic signature|esign|certificate",
+  ],
+  "solicitar-firmas": ["enviar a firmar|que me firmen|contrato", "send to sign|get signatures|contract"],
+  "verificar-firmas-pdf": [
+    "comprobar firma|es valida la firma|validar firma",
+    "check signature|is the signature valid|validate signature",
+  ],
+  "verificar-firma": ["comprobar firma|validar firma", "check signature|validate signature"],
+  "p7m-a-pdf": ["abrir p7m|ver archivo firmado", "open p7m|view signed file"],
+  "crear-factura": ["hacer factura|autonomo", "make invoice|freelancer"],
+  "crear-factura-electronica": ["hacer factura electronica", "make e-invoice"],
+  "validar-factura-electronica": ["comprobar factura", "check invoice"],
+  "factura-electronica-a-pdf": ["ver factura xml|abrir xml|leer factura", "view xml invoice|open xml|read invoice"],
+  "facturae-a-pdf": ["ver factura xml|abrir xsig|face", "view xml invoice|open xsig"],
+  // Imagen
+  "comprimir-imagen": [
+    "bajar peso foto|reducir foto|foto mas pequeña|pesa mucho|aligerar",
+    "smaller photo|reduce photo size|lighter",
+  ],
+  "redimensionar-imagen": [
+    "cambiar tamaño|agrandar|ampliar|pixeles|medidas",
+    "change size|enlarge|pixels|dimensions|scale",
+  ],
+  "recortar-imagen": [
+    "recortar foto|foto carnet|foto de pasaporte|foto dni|cortar imagen|cuadrada|quitar bordes|encuadrar|historia de instagram",
+    "crop photo|passport photo|id photo|cut picture|square|trim edges|instagram story",
+  ],
+  "quitar-fondo": [
+    "fondo transparente|fondo blanco|borrar fondo|recortar persona|silueta",
+    "transparent background|white background|erase background|cut out",
+  ],
+  "convertir-imagen": ["cambiar formato|pasar foto", "change format"],
+  "quitar-metadatos-foto": ["exif|gps|ubicacion|localizacion|privacidad", "exif|gps|location|privacy"],
+  "crear-collage": [
+    "juntar fotos|unir fotos|mosaico|varias fotos en una|montaje",
+    "join photos|combine pictures|mosaic|several photos in one",
+  ],
+  "imagen-a-texto": [
+    "leer texto de una foto|copiar texto de imagen|foto a texto|reconocer|captura",
+    "read text from photo|copy text from image|photo to text",
+  ],
+  "manuscrito-a-texto": ["letra a mano|apuntes|escrito a mano", "handwritten|notes"],
+  "imagen-a-excel": ["foto de una tabla|tabla en imagen", "photo of a table|table picture"],
+  "ticket-a-excel": ["recibo|gastos|compra", "expenses|shopping"],
+  "png-a-svg": ["vectorizar|logo a vector|trazar", "vectorize|logo to vector|trace"],
+  "jpg-a-svg": ["vectorizar|logo a vector|trazar", "vectorize|logo to vector|trace"],
+  "crear-favicon": ["icono de la web|ico", "website icon|ico"],
+  "png-a-ico": ["icono de windows", "windows icon"],
+  "raw-a-jpg": ["camara|canon|nikon|sony|revelar", "camera|canon|nikon|sony|develop"],
+  "psd-a-png": ["photoshop|abrir psd", "photoshop|open psd"],
+  "generar-codigo-qr": ["crear qr|hacer qr|wifi", "create qr|make qr|wifi"],
+  "leer-codigo-qr": ["escanear qr|descifrar qr|que pone", "scan qr|decode qr"],
+  "crear-tarjeta": ["invitacion|felicitacion|cumpleaños|boda|tarjeton", "invitation|greeting|birthday|wedding"],
+  "generar-contrasena": ["clave segura|crear contraseña|aleatoria", "secure password|create password|random"],
+  // Audio y vídeo
+  "mp4-a-mp3": [
+    "sacar audio de video|extraer audio|video a audio|sacar musica|video a mp3",
+    "extract audio|video to audio|get music|video to mp3",
+  ],
+  "comprimir-video": [
+    "bajar peso video|video mas pequeño|whatsapp|reducir video",
+    "smaller video|whatsapp|reduce video size",
+  ],
+  "recortar-video": ["cortar video|quitar trozo|partir video", "cut video|clip"],
+  "rotar-video": ["girar video|video tumbado|voltear|enderezar", "turn video|sideways|flip"],
+  "quitar-audio-video": ["silenciar|sin sonido|mudo", "mute|no sound|silent"],
+  "video-a-gif": ["hacer gif|animacion", "make gif|animation"],
+  "mov-a-mp4": ["video del iphone|convertir video", "iphone video|convert video"],
+  "avi-a-mp4": ["convertir video", "convert video"],
+  "mkv-a-mp4": ["convertir video", "convert video"],
+  "webm-a-mp4": ["convertir video", "convert video"],
+  "cortar-audio": ["recortar cancion|tono de llamada|trozo|partir audio", "trim song|ringtone|clip"],
+  "unir-audios": [
+    "juntar canciones|unir musica|pegar audios|mezclar|notas de voz",
+    "join songs|combine music|voice notes",
+  ],
+  "normalizar-volumen": ["subir volumen|se oye bajo|mas alto|igualar", "increase volume|too quiet|louder"],
+  "cambiar-velocidad-audio": ["acelerar|ralentizar|mas rapido|mas lento", "speed up|slow down|faster|slower"],
+  "opus-a-mp3": ["nota de voz|whatsapp", "voice note|whatsapp"],
+  "ogg-a-mp3": ["nota de voz|whatsapp|telegram", "voice note|whatsapp|telegram"],
+  "m4a-a-mp3": ["grabacion del iphone|notas de voz", "iphone recording|voice memo"],
+  "transcribir-audio": [
+    "audio a texto|voz a texto|pasar a texto|entrevista|dictado",
+    "audio to text|speech to text|interview|dictation",
+  ],
+  "video-a-subtitulos": [
+    "poner subtitulos|crear subtitulos|transcribir video",
+    "add subtitles|captions|transcribe video",
+  ],
+  "resumir-reunion": ["acta|notas de la reunion", "minutes|meeting notes"],
+  "pdf-a-audio": [
+    "texto a voz|leer en voz alta|escuchar pdf|audiolibro",
+    "text to speech|read aloud|listen to pdf|audiobook",
+  ],
+  "pptx-a-video": ["presentacion a video|diapositivas a video", "presentation to video|slides to video"],
+  // Inteligencia artificial
+  "resumir-pdf": ["resumen|puntos clave|sintetizar", "summary|key points|tldr"],
+  "chat-pdf": ["preguntar a un pdf|inteligencia artificial|ia", "ask a pdf|artificial intelligence|ai"],
+  "generador-de-preguntas": ["examen|test|cuestionario|estudiar", "exam|quiz|test|study"],
+  "pdf-a-fichas": ["tarjetas de estudio|flashcards|anki|estudiar", "anki|study cards"],
+  "traducir-pdf": ["al ingles|al español|idioma", "into english|into spanish|language"],
+  "traducir-word": ["al ingles|al español|docx", "into english|into spanish|docx"],
+  // Oficina y datos
+  "docx-a-odt": ["word a libreoffice|openoffice", "word to libreoffice|openoffice"],
+  "odt-a-docx": ["libreoffice a word|openoffice|abrir odt", "libreoffice to word|openoffice|open odt"],
+  "markdown-a-docx": ["md a word", "md to word"],
+  "xlsx-a-csv": ["exportar excel", "export excel"],
+  "csv-a-xlsx": ["abrir csv|todo en una columna", "open csv|everything in one column"],
+  "arreglar-codificacion-csv": [
+    "acentos raros|simbolos raros|ñ|caracteres extraños",
+    "strange characters|broken accents|encoding",
+  ],
+  "json-a-csv": ["json a excel|abrir json", "json to excel|open json"],
+  "vcf-a-excel": ["contactos|agenda|telefonos", "contacts|address book|phone numbers"],
+  "vcf-a-csv": ["contactos|agenda", "contacts|address book"],
+  "csv-a-vcf": ["importar contactos|contactos al movil", "import contacts|contacts to phone"],
+  "ics-a-excel": ["calendario|eventos", "calendar|events"],
+  "ics-a-csv": ["calendario|eventos", "calendar|events"],
+  "csv-a-ics": ["importar calendario|eventos", "import calendar|events"],
+  "rar-a-zip": ["abrir rar|descomprimir rar", "open rar"],
+  "7z-a-zip": ["abrir 7z|descomprimir 7z", "open 7z"],
+  "extraer-archivo-online": ["descomprimir|abrir zip|abrir rar|unzip|winrar", "unzip|decompress|open zip|winrar"],
+  "ttf-a-woff2": ["tipografia|letra para la web", "typeface|web font"],
+  "gpx-a-kml": ["ruta|google earth|senderismo", "route|google earth|hiking"],
+  "fit-a-gpx": ["garmin|strava|entrenamiento", "garmin|strava|workout"],
+  // Planos y 3D
+  "dwg-a-pdf": ["autocad|plano|abrir dwg", "autocad|drawing|blueprint|open dwg"],
+  "dwg-a-dxf": ["autocad|plano|abrir dwg", "autocad|drawing|open dwg"],
+  "dxf-a-pdf": ["autocad|plano", "autocad|drawing|blueprint"],
+  "visor-3d": ["ver stl|abrir stl|ver modelo|abrir obj|abrir glb", "view stl|open stl|view model|open obj|open glb"],
+  "visor-gcode": ["ver gcode|abrir gcode|impresora 3d", "view gcode|open gcode|3d printer"],
+  "reparar-stl": ["arreglar malla|agujeros|impresion 3d", "fix mesh|holes|3d printing"],
+  litofania: ["foto en 3d|foto en relieve|lampara", "photo in 3d|relief photo|lamp"],
+  "texto-a-stl": ["letras en 3d|llavero|cartel", "3d letters|keychain|sign"],
+};
+
+export function saidOf(slugEs: string, locale: Locale): string {
+  const said = SAID[slugEs];
+  return said ? (locale === "es" ? said[0] : said[1]) : "";
+}
+
+export const SAID_SLUGS = Object.keys(SAID);

@@ -452,6 +452,24 @@ class RedimensionarOptions(BaseModel):
     calidad: int = opt(90, "Calidad (%)", "Quality (%)", ge=1, le=100, advanced=True)
 
 
+class RecortarImagenOptions(BaseModel):
+    proporcion: Literal["libre", "original", "1:1", "4:5", "5:4", "3:4", "4:3", "2:3", "3:2", "9:16", "16:9", "26:32", "35:45"] = opt(
+        "libre", "Proporción", "Aspect ratio",
+        labels={"libre": ("Libre", "Free"), "original": ("La de la foto", "Same as the photo"), "1:1": ("Cuadrada (1:1)", "Square (1:1)"),
+                "4:5": ("4:5 (retrato en redes)", "4:5 (social portrait)"), "5:4": ("5:4", "5:4"), "3:4": ("3:4", "3:4"), "4:3": ("4:3", "4:3"),
+                "2:3": ("2:3", "2:3"), "3:2": ("3:2 (foto de 15 × 10)", "3:2 (6 × 4 in print)"), "9:16": ("9:16 (historias)", "9:16 (stories)"),
+                "16:9": ("16:9 (panorámica)", "16:9 (widescreen)"), "26:32": ("Foto de carné (26 × 32 mm)", "Spanish ID photo (26 × 32 mm)"),
+                "35:45": ("Foto de pasaporte (35 × 45 mm)", "Passport photo (35 × 45 mm)")})
+    izquierda: int = opt(0, "Desde la izquierda (px)", "From the left (px)", ge=0, le=100000)
+    superior: int = opt(0, "Desde arriba (px)", "From the top (px)", ge=0, le=100000)
+    ancho: int = opt(0, "Ancho (px; 0, todo el que quepa)", "Width (px; 0 for all that fits)", ge=0, le=100000)
+    alto: int = opt(0, "Alto (px; 0, todo el que quepa)", "Height (px; 0 for all that fits)", ge=0, le=100000,
+                    show_if={"proporcion": ("libre",)})
+    formato: Literal["mismo", "jpg", "png", "webp"] = opt("mismo", "Formato de salida", "Output format", advanced=True,
+                                                          labels={"mismo": ("El mismo", "Same"), "jpg": ("JPG", "JPG"), "png": ("PNG", "PNG"), "webp": ("WEBP", "WEBP")})
+    calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, advanced=True)
+
+
 # ——— Imágenes en el navegador (7.11 y A.10) ———
 
 IcoSize = Literal[16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
@@ -949,7 +967,11 @@ SPECS: list[ToolSpec] = [
     client("redimensionar-imagen", "resize-image", "Redimensionar imagen", "Resize image", RedimensionarOptions, ("jpg", "png", "webp", "gif"),
            ("jpg", "png", "webp", "gif", "zip"), "Cambia el tamaño de tus imágenes en el navegador, también de los GIF animados.",
            "Resize your images in the browser, animated GIFs included.", category="image", phase="F5",
-           related=("comprimir-imagen",)),
+           related=("recortar-imagen", "comprimir-imagen")),
+    image("recortar-imagen", "crop-image", "Recortar imagen", "Crop image", RecortarImagenOptions, ("jpg", "png", "webp", "gif"),
+          ("jpg", "png", "webp", "gif", "zip"), "Recorta fotos y GIF animados marcando el trozo que quieres, libre o con una proporción fija, sin subirlos.",
+          "Crop photos and animated GIFs by marking the part you want, freely or with a fixed aspect ratio, without uploading them.",
+          related=("redimensionar-imagen", "comprimir-imagen", "quitar-fondo")),
     image("jpg-a-png", "jpg-to-png", "JPG a PNG", "JPG to PNG", ImagenAPngOptions, ("jpg",), ("png", "zip"),
           "Convierte fotos JPG a PNG en tu navegador, sin subirlas.", "Convert JPG photos to PNG in your browser, without uploading them.",
           related=("png-a-jpg", "convertir-imagen")),

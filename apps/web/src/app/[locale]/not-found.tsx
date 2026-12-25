@@ -10,6 +10,7 @@ import { disabledByEnv } from "@/lib/flags";
 import { notFoundMetadata } from "@/lib/page-text";
 import { CATEGORIES, nameOf, slugOf, summaryOf, TOOLS } from "@/lib/registry";
 import { suggestFromPath } from "@/lib/search";
+import { saidOf } from "@/lib/search-words";
 import { CATEGORY_PAGES, categoryPath, toolPath } from "@/lib/site";
 
 // El título de una página que no existe (D-279): sin esto salía el de la portada. Lo da también la ruta que llama a
@@ -35,6 +36,7 @@ export default async function LocaleNotFound() {
     name: nameOf(tool, locale),
     summary: summaryOf(tool, locale),
     extra: `${nameOf(tool, other)} ${slugOf(tool, other)}`,
+    said: saidOf(tool.slug_es, locale),
   }));
   const path = (await headers()).get("x-pathname") ?? "";
   const similar = suggestFromPath(path, tools, 6);

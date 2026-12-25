@@ -1,0 +1,28 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Crop image keeps the part of a photo you care about and discards the rest. Use it to remove what is not needed at the sides, frame a person better, take a piece out of a screenshot, or give a photo the shape a social network, a shop or an application form asks for. It accepts JPG, PNG, WEBP and GIF, animated ones included, and everything happens in your browser, without uploading the photos to any server.",
+    "Drag over the photo to draw the frame. You can then move it by its centre and adjust it by its edges and corners; what is left out is darkened, and the exact size in pixels is shown below. If you want precision, or do not use a mouse, type the distance from the left and from the top, the width and the height in the options.",
+    "With a fixed aspect ratio, the frame keeps its shape while you move and stretch it: square, 4:5 and 9:16 for social networks, 3:2 for 6 × 4 in prints, 16:9, the ratio of the photo itself, 26 × 32 mm for Spanish ID cards and 35 × 45 mm for passports. If you choose a ratio and draw nothing, the largest centred area that fits is cropped.",
+    "The cropped part keeps the pixels of the original: it is neither enlarged nor reduced. JPG and WEBP photos are saved at 92% quality, which you can change under more options together with the format, and PNG and GIF images are saved losslessly. The photo comes out the right way up and without the camera's metadata."
+  ],
+  "faq": [
+    {
+      "q": "Can I crop several photos at once?",
+      "a": "Yes. You draw the frame over the first one and it is applied to all of them. If one of them has a different size, the same part is cropped in proportion and we tell you when it finishes. You can download them together in a ZIP."
+    },
+    {
+      "q": "Does it work for ID card or passport photos?",
+      "a": "It gives you the aspect ratio: 26 × 32 mm for the Spanish ID card and 35 × 45 mm for passports, the most common size. You still have to check how the face must be framed, the background and the resolution each application requires. For a plain background, use Remove background first."
+    },
+    {
+      "q": "Can I crop an animated GIF?",
+      "a": "Yes: every frame is cropped, and the timing, loops, transparency and colours are kept. You will see it move in the preview. For animations in WEBP or PNG, only the first frame comes out."
+    },
+    {
+      "q": "How do I get an exact size, such as 1080 × 1080?",
+      "a": "Crop here with the square ratio and then run the result through Resize image with a fixed width of 1080 pixels."
+    }
+  ]
+}

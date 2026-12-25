@@ -146,6 +146,11 @@ function drawTo(img: Decoded, t: DrawTarget): OffscreenCanvas {
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
+  if (t.crop) {
+    const { x, y, width, height } = t.crop;
+    ctx.drawImage(img.source as ImageBitmap, x, y, width, height, 0, 0, t.width, t.height);
+    return canvas;
+  }
   const inset = t.inset ?? 0;
   const bw = t.width - 2 * inset;
   const bh = t.height - 2 * inset;

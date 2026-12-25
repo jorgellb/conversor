@@ -514,6 +514,7 @@
       "redact_none": "Mark at least one area to redact.",
       "regex_invalid": "The regular expression is not valid: check it.",
       "gif_work": "The GIF has too many frames for its size: turn it into MP4.",
+      "crop_whole": "Choose which part of the photo to keep: drag over it, pick an aspect ratio or type the measurements in pixels.",
       "resize_side": "The result would be over {max} pixels on a side: choose a smaller size.",
       "rotate_90": "The rotation must be 90, 180 or 270 degrees.",
       "split_all_blank": "All pages are blank: there is nothing left to split.",
@@ -1140,6 +1141,13 @@
     "label": "Crop preview",
     "loading": "Loading the preview…",
     "noPreview": "The preview of this PDF cannot be shown."
+  },
+  "cropImage": {
+    "hint": "Drag over the photo to mark what you want to keep. Move the frame from its centre and adjust it by its edges; you can also type the measurements.",
+    "label": "Photo with the crop frame",
+    "size": "Keeping {w} × {h} px of {tw} × {th}.",
+    "loading": "Loading the photo…",
+    "noPreview": "Your browser cannot show this photo: type the measurements in pixels."
   },
   "mail": {
     "title": "Send by email",

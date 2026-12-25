@@ -44,6 +44,15 @@ const STOP = new Set([
   "convert",
   "change",
   "make",
+  "que",
+  "se",
+  "me",
+  "su",
+  "varios",
+  "varias",
+  "with",
+  "your",
+  "several",
 ]);
 /** Lo que escribe la gente → lo que dice el catálogo, en los dos idiomas. */
 const SYNONYMS: Record<string, string[]> = {
@@ -101,7 +110,13 @@ export interface Searchable {
   slug: string;
   summary: string;
   extra?: string;
+  /** Cómo la pide la gente con otras palabras: frases separadas por «|» (D-446, `search-words.ts`). */
+  said?: string;
 }
+
+/** Sin la marca del plural: «hojas» encuentra «hoja» y «pdfs», «pdf». */
+const single = (w: string) => (w.length > 3 ? w.replace(/(?<=[^aeiou\d]e)s$|(?<=[^s])s$/, "") : w);
+const split = (s: string) => s.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 function words(query: string): string[] {
   const all = norm(query)
@@ -119,16 +134,27 @@ export function matchScore(query: string, tool: Searchable): number {
   const slug = norm(tool.slug);
   if (name.startsWith(q) || slug.startsWith(q)) return 1000;
   const body = norm(`${tool.summary} ${tool.extra ?? ""}`);
-  const nameWords = `${name} ${slug.replaceAll("-", " ")}`.split(/[^\p{L}\p{N}]+/u);
+  const nameWords = split(`${name} ${slug}`);
+  const singles = new Set(nameWords.map(single));
+  const phrases = norm(tool.said ?? "")
+    .split("|")
+    .map((phrase) => split(phrase).map(single));
+  const said = phrases.flat();
   let score = name.includes(q) ? 500 : 0;
+  // Una frase entera, tal como la dice la gente: «sacar páginas de un pdf», «poner contraseña», «hacer gif».
+  const asked = new Set(split(norm(query)).map(single));
+  const whole = phrases.filter((phrase) => phrase.length && phrase.every((w) => asked.has(w)));
+  if (whole.length) score += 40 + 40 * Math.max(...whole.map((phrase) => phrase.filter((w) => !STOP.has(w)).length));
   for (const word of words(query)) {
     let best = 0;
     for (const option of [word, ...(SYNONYMS[word] ?? [])]) {
       const weight = option === word ? 1 : 0.8;
-      if (nameWords.includes(option)) best = Math.max(best, 100 * weight);
+      if (singles.has(single(option))) best = Math.max(best, 100 * weight);
+      else if (option === word && said.includes(single(word))) best = Math.max(best, 60);
       else if (option.length > 1 && nameWords.some((w) => w.startsWith(option))) best = Math.max(best, 70 * weight);
       else if (option.length > 2 && `${name} ${slug}`.includes(option)) best = Math.max(best, 50 * weight);
       else if (option.length > 2 && body.includes(option)) best = Math.max(best, 20 * weight);
+      else if (option === word && word.length > 3 && said.some((w) => w.startsWith(word))) best = Math.max(best, 20);
     }
     if (!best) return 0;
     score += best;
@@ -189,7 +215,9 @@ function distance(a: string, b: string, max: number): number {
 export function vocabulary(tools: Searchable[]): Set<string> {
   return new Set(
     tools
-      .flatMap((tool) => norm(`${tool.name} ${tool.slug} ${tool.extra ?? ""}`).split(/[^\p{L}\p{N}]+/u))
+      .flatMap((tool) =>
+        norm(`${tool.name} ${tool.slug} ${tool.extra ?? ""} ${tool.said ?? ""}`).split(/[^\p{L}\p{N}]+/u),
+      )
       .filter((w) => w.length > 1),
   );
 }
@@ -258,7 +286,9 @@ export function suggestFromPath<T extends Searchable>(path: string, tools: T[], 
   // Solo cuentan las palabras del catálogo (después de corregir erratas) o con sinónimo. Una dirección no se escribe letra
   // a letra como el buscador: «/es/no-existe» proponía «Normalizar volumen» («no» como principio de palabra) y
   // «/en/does-not-exist», «Anotar PDF» («not» dentro de «annotate»).
-  const vocab = vocabulary(tools);
+  const vocab = vocabulary(tools.map((tool) => ({ ...tool, said: undefined })));
+  // De las frases de la gente (D-446), solo las palabras con sustancia: «no se abre» no es de «/es/no-existe».
+  for (const { said } of tools) for (const w of split(norm(said ?? ""))) if (w.length > 3) vocab.add(w);
   const fixed = correctWords(raw, vocab).filter((w) => vocab.has(w) || SYNONYMS[w]);
   if (!fixed.length) return [];
   const query = fixed.join(" ");
@@ -266,7 +296,7 @@ export function suggestFromPath<T extends Searchable>(path: string, tools: T[], 
   const top = (found: { tool: T; s: number }[]) => {
     const best = Math.max(0, ...found.map((x) => x.s));
     return found
-      .filter((x) => x.s >= best / 2)
+      .filter((x) => x.s >= best * 0.65)
       .sort((a, b) => b.s - a.s)
       .slice(0, limit)
       .map((x) => x.tool);

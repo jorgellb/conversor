@@ -1,11 +1,13 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
 import { CategoryIcon, categoryColor } from "./art/CategoryIcon";
 import { PageLink } from "./PageLink";
 import { useEarlyInput } from "@/lib/early-input";
 import { matchScore } from "@/lib/search";
+import { loadSearchIndex } from "@/lib/search-client";
 
 import { FavoriteStar } from "./ToolExplorer";
 
@@ -38,13 +40,32 @@ export function CategoryTools({
   const [query, setQuery] = useState("");
   useEarlyInput();
   const [active, setActive] = useState(sections[0]?.id);
+  // Cómo pide la gente cada herramienta (D-446): llega con el índice del buscador al empezar a escribir, no en el HTML.
+  const locale = useLocale();
+  const [said, setSaid] = useState<Map<string, string | undefined> | null>(null);
+  const typing = Boolean(query.trim());
+  useEffect(() => {
+    if (!typing || said) return;
+    let alive = true;
+    loadSearchIndex(locale).then(
+      (index) => alive && setSaid(new Map(index.tools.map((tool) => [tool.id, tool.said]))),
+      () => undefined, // sin él se filtra por el nombre y la descripción
+    );
+    return () => {
+      alive = false;
+    };
+  }, [typing, said, locale]);
   const shown = useMemo(() => {
     if (!query.trim()) return null;
     const all = sections.flatMap((s) => s.tools);
     return new Set(
-      all.filter((tool) => matchScore(query, { ...tool, extra: `${tool.from} ${tool.to}` }) > 0).map((t) => t.slug),
+      all
+        .filter(
+          (tool) => matchScore(query, { ...tool, extra: `${tool.from} ${tool.to}`, said: said?.get(tool.slug) }) > 0,
+        )
+        .map((t) => t.slug),
     );
-  }, [query, sections]);
+  }, [query, sections, said]);
 
   // Índice: la sección activa es la última cuyo título ya ha pasado por debajo de la barra fija.
   useEffect(() => {

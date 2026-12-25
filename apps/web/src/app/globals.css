@@ -3606,6 +3606,63 @@ progress:indeterminate::-moz-progress-bar {
   }
 }
 
+/* recortar-imagen (D-447): la foto entera, con sitio alrededor para pasar la página con el dedo, y el trozo que se queda. */
+.crop-image {
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: repeating-conic-gradient(var(--line) 0% 25%, var(--paper) 0% 50%) 50% / 16px 16px;
+}
+
+.crop-image > img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(60vh, 32rem);
+}
+
+.crop-image-wait {
+  height: 18rem;
+}
+
+/* Con sitio, las opciones al lado de la foto: se ve el recuadro mientras se escriben sus medidas. */
+.crop-image-layout {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 56rem) {
+  .crop-image-layout {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    align-items: start;
+  }
+
+  .crop-image-layout .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.crop-image-area {
+  position: absolute;
+  pointer-events: none;
+  outline: 2px solid #fff;
+  outline-offset: -1px;
+  /* Lo que se quita, oscurecido; el borde negro se ve también sobre una foto blanca. */
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.7),
+    0 0 0 100vmax rgb(0 0 0 / 0.5);
+}
+
+.crop-image-handle {
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid rgb(0 0 0 / 0.7);
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+
 /* Vista previa en vivo de las imágenes (D-319): original y resultado superpuestos, con la barra para comparar. */
 .live-image {
   display: flex;

@@ -63,6 +63,10 @@ const BookletPreview = dynamic(() => optional(() => import("./extras/BookletPrev
 const CropPicker = dynamic(() => optional(() => import("./extras/CropPicker").then((m) => m.CropPicker)), {
   loading: () => null,
 });
+const ImageCropPicker = dynamic(
+  () => optional(() => import("./extras/ImageCropPicker").then((m) => m.ImageCropPicker)),
+  { loading: () => <div className="crop-image-wait" /> },
+);
 // Su línea está desde el principio y con el mismo alto que tendrá (`min-h-6` en MailShare): con varios archivos, empujaba las
 // filas de debajo.
 const MailShare = dynamic(() => optional(() => import("./extras/MailShare").then((m) => m.MailShare)), {
@@ -644,6 +648,7 @@ export function ToolRunner({
       : 0;
   // Lo que no se va a rehacer por su tamaño se sabe al elegirlo: en vez del recuadro, una línea (D-318, D-319).
   const liveFiles = liveInputs(files);
+  const cropsImage = spec.slug === "recortar-imagen" && files.length > 0;
   const livePreview = LIVE_PREVIEW.has(spec.slug) && liveFiles.length > 0;
   const liveTooBig = livePreview && tooBigForLive(liveFiles, LIVE_PREVIEW_MAX_MB);
   const liveImage = LIVE_IMAGE_PREVIEW.has(spec.slug) && files.length > 0;
@@ -797,7 +802,24 @@ export function ToolRunner({
         <section aria-label={t("options")}>
           <h2 className="mb-2 font-semibold">{t("options")}</h2>
           {/* Con vista previa en vivo (D-318), la página va al lado de las opciones; en el móvil, debajo. */}
-          <div className={livePreview && !liveTooBig ? "options-with-preview" : undefined}>
+          <div
+            className={
+              livePreview && !liveTooBig ? "options-with-preview" : cropsImage ? "crop-image-layout" : undefined
+            }
+          >
+            {cropsImage && (
+              <ImageCropPicker
+                file={files[0]}
+                region={{
+                  proporcion: String(values.proporcion ?? "libre"),
+                  izquierda: Number(values.izquierda) || 0,
+                  superior: Number(values.superior) || 0,
+                  ancho: Number(values.ancho) || 0,
+                  alto: Number(values.alto) || 0,
+                }}
+                onChange={(r) => setValues((v) => ({ ...v, ...r }))}
+              />
+            )}
             <OptionsForm
               properties={properties}
               values={values}

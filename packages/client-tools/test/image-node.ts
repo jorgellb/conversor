@@ -27,7 +27,16 @@ export function init(): Promise<void> {
 }
 
 /** Dibuja `src` en un lienzo del tamaño pedido (estirada, entera o recortada, con margen y fondo), como el lienzo 2D. */
-export function draw(src: Rgba, t: DrawTarget): Rgba {
+export function draw(whole: Rgba, t: DrawTarget): Rgba {
+  let src = whole;
+  if (t.crop) {
+    const { x, y, width, height } = t.crop;
+    src = rgba(width, height);
+    for (let row = 0; row < height; row += 1) {
+      const from = ((y + row) * whole.width + x) * 4;
+      src.data.set(whole.data.subarray(from, from + width * 4), row * width * 4);
+    }
+  }
   const out = rgba(t.width, t.height);
   if (t.background) {
     const [r, g, b] = parseHex(t.background);

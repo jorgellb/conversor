@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { TOOLS } from "../src/lib/registry";
 import { findTools, matchScore, suggestFromPath, vocabulary } from "../src/lib/search";
 import { searchIndex } from "../src/lib/search-index";
+import { SAID_SLUGS, saidOf } from "../src/lib/search-words";
 
 const best = (query: string, locale: "es" | "en" = "es") =>
   TOOLS.map((t) => ({
@@ -38,6 +39,7 @@ describe("propuestas de la página de «no encontrada» (D-301)", () => {
       name: locale === "es" ? t.name_es : t.name_en,
       summary: locale === "es" ? t.summary_es : t.summary_en,
       extra: locale === "es" ? `${t.name_en} ${t.slug_en}` : `${t.name_es} ${t.slug_es}`,
+      said: saidOf(t.slug_es, locale),
     }));
   const suggest = (path: string, locale: "es" | "en" = "es") =>
     suggestFromPath(path, catalog(locale)).map((t) => t.slug);
@@ -48,6 +50,10 @@ describe("propuestas de la página de «no encontrada» (D-301)", () => {
     ["/es/compress-pdf-online", "comprimir-pdf"],
     ["/es/pdf/a/excel", "pdf-a-excel"],
     ["/es/jpg-a-png-gratis", "jpg-a-png"],
+    // Con las palabras de la gente (D-446).
+    ["/es/poner-contrasena-a-pdf", "proteger-pdf"],
+    ["/es/quitar-clave-pdf-online", "desbloquear-pdf"],
+    ["/es/sacar-paginas-pdf", "extraer-paginas-pdf"],
   ])("«%s» propone primero %s", (path, slug) => expect(suggest(path)[0]).toBe(slug));
   it("en inglés, con errata y plural", () => {
     expect(suggest("/en/compres-pdf", "en")[0]).toBe("compress-pdf");
@@ -113,6 +119,48 @@ describe("buscador de la cabecera (D-312)", () => {
   );
   it("«redactar» también es escribir", () =>
     expect(find("redactar").tools.map((t) => t.id)).toEqual(["redactar-pdf", "escribir-pdf"]));
+  // D-446: como lo escribe la gente, que casi nunca usa las palabras del nombre. Antes, ninguna de estas daba nada.
+  it.each([
+    ["bajar peso pdf", "comprimir-pdf"],
+    ["hacer pdf mas pequeño", "comprimir-pdf"],
+    ["sacar paginas de un pdf", "extraer-paginas-pdf"],
+    ["quitar hojas pdf", "eliminar-paginas-pdf"],
+    ["poner contraseña pdf", "proteger-pdf"],
+    ["quitar clave pdf", "desbloquear-pdf"],
+    ["pdf escaneado a word", "pdf-a-word"],
+    ["sacar audio de video", "mp4-a-mp3"],
+    ["juntar canciones", "unir-audios"],
+    ["subir volumen", "normalizar-volumen"],
+    ["leer texto de una foto", "imagen-a-texto"],
+    ["ver archivo p7m", "p7m-a-pdf"],
+    ["abrir archivo pub", "publisher-a-pdf"],
+    ["comparar documentos", "comparar-pdf"],
+    ["captura de pantalla", "captura-web"],
+    ["cambiar texto de un pdf", "pdf-a-word"],
+    ["curriculum", "solicitud-de-empleo-pdf"],
+    ["hacer gif", "video-a-gif"],
+    ["juntar pdfs", "unir-pdf"],
+  ])("«%s» encuentra primero %s", (query, id) =>
+    expect(find(query)).toMatchObject({ corrected: null, tools: [{ id }, ...find(query).tools.slice(1)] }),
+  );
+  it.each([
+    ["e sign", "firmar-pdf"],
+    ["ebook to pdf", "epub-a-pdf"],
+    ["unzip", "extraer-archivo-online"],
+    ["website to pdf", "web-a-pdf"],
+    ["text to speech", "pdf-a-audio"],
+    ["make pdf smaller", "comprimir-pdf"],
+  ])("en inglés, «%s» encuentra primero %s", (query, id) => expect(find(query, en).tools[0]?.id).toBe(id));
+  it("no promete lo que no hay, y el nombre sigue mandando", () => {
+    for (const query of ["difuminar cara", "grabar pantalla", "dividir excel", "tarjeta de visita"])
+      expect(find(query).tools).toEqual([]);
+    expect(find("pdf a word").tools[0].id).toBe("pdf-a-word");
+    expect(find("word a pdf").tools[0].id).toBe("word-a-pdf");
+  });
+  it("todas las frases son de herramientas que existen", () => {
+    const slugs = new Set(TOOLS.filter((t) => !t.canonical_of).map((t) => t.slug_es));
+    expect(SAID_SLUGS.filter((slug) => !slugs.has(slug))).toEqual([]);
+  });
   it("sin las apagadas, y las más usadas existen", () => {
     expect(es.tools.some((t) => t.id === "heic-a-pdf")).toBe(false);
     expect(es.popular).toEqual([

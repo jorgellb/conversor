@@ -35,6 +35,7 @@ import { comprimirImagen, imagenAJpg, redimensionarImagen, wasmEncoding, type Im
 import { exportarMermaid } from "./mermaid";
 import { crearTarjeta } from "./tarjeta/tool";
 import { exportarQr, leerCodigoQr } from "./qrtools";
+import { recortarImagen } from "./recortarimagen";
 import { unir } from "./merge";
 import { dividir, eliminar, extraer, girar, organizar } from "./pages";
 import { generarContrasena } from "./password";
@@ -149,6 +150,7 @@ export const CLIENT_TOOLS = [
   "webp-a-jpg",
   "comprimir-imagen",
   "redimensionar-imagen",
+  "recortar-imagen",
   "editar-pdf",
   "rellenar-pdf",
   "webp-a-pdf",
@@ -382,6 +384,8 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
       return comprimirImagen(files, options, need(codec, "códec"), p, env.locale);
     case "redimensionar-imagen":
       return redimensionarImagen(files, options, need(codec, "códec"), p, env.locale);
+    case "recortar-imagen":
+      return recortarImagen(files, options, need(codec, "códec"), p, env.locale);
     case "editar-pdf":
       return editarPdf(files, options, env.fonts, {}, env.locale);
     case "recortar-pdf":
