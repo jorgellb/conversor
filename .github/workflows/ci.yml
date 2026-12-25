@@ -161,7 +161,7 @@ jobs:
         run: |
           .venv/bin/pytest -q -rs -p no:cacheprovider tests/test_desde_pdf_docling.py tests/test_imagen_excel_docling.py tests/test_pdf_a_word_calidad.py \
             tests/test_pdf_a_word_diapositivas.py tests/test_pdf_a_ppt_calidad.py tests/test_pdf_a_excel_calidad.py tests/test_entradas_hostiles_retoques.py \
-            tests/test_progreso.py
+            tests/test_progreso.py "tests/test_imports_por_imagen.py::test_each_image_has_what_its_code_may_ask_for_later[convert]"
 
   web:
     runs-on: ubuntu-24.04

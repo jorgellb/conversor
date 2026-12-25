@@ -130,6 +130,8 @@ def test_each_tool_loads_with_the_libraries_of_its_image(group):
 @pytest.mark.parametrize("group", sorted({s.worker_group for s in SPECS}))
 def test_each_image_has_what_its_code_may_ask_for_later(group):
     """Lo mismo que se comprueba dentro de cada imagen (D-420), también lo que se importa dentro de una función: antes solo salía allí."""
+    if group == "convert":  # lo que trae Docling de rebote solo se sabe donde está instalado: en la CI, en su propio job
+        pytest.importorskip("docling")
     installed, known = _brought(group), packages_distributions()
 
     def has(library: str) -> bool:
