@@ -25,6 +25,7 @@ from tools.convert.enderezar import straighten
 from tools.convert.estructura import join_tables
 from tools.pdf.abrir import pdfium_doc
 from tools.pdf.common import with_batch_zip
+from tools.pdf.guiones import with_hyphens
 
 MIN_CHARS = 3
 TITLES = {"es": {"page": "Página {n}", "toc": "Índice"}, "en": {"page": "Page {n}", "toc": "Contents"}}
@@ -81,7 +82,7 @@ def _text_layer(page, width: float, height: float) -> str:
     try:
         for i in range(tp.count_rects()):
             left, bottom, right, top = tp.get_rect(i)
-            text = tp.get_text_bounded(left, bottom, right, top).strip()
+            text = with_hyphens(tp.get_text_bounded(left, bottom, right, top)).strip()
             if not text or right <= left or top <= bottom:
                 continue
             size = top - bottom

@@ -11,6 +11,7 @@ from tools.av import lectura
 from tools.base import InputFile, ToolContext
 from tools.pdf.abrir import pdfium_doc
 from tools.pdf.common import open_pdf
+from tools.pdf.guiones import join_hyphens
 
 MIN_CHARS = 3  # menos caracteres visibles que esto: página escaneada (como en pdf-a-txt)
 OCR_LANGS = {"auto": ["spa", "eng"], "es": ["spa"], "en": ["eng"], "fr": ["fra"], "de": ["deu"], "it": ["ita"],
@@ -35,7 +36,8 @@ def _extract(ctx: ToolContext, inp: InputFile) -> list[str | None]:
             pages.append(text if len("".join(text.split())) >= MIN_CHARS else None)
     finally:
         doc.close()
-    return pages
+    whole = iter(join_hyphens([p for p in pages if p is not None]))
+    return [None if p is None else next(whole) for p in pages]
 
 
 def load(ctx: ToolContext, inp: InputFile) -> list[str | None]:

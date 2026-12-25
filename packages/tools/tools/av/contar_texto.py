@@ -23,6 +23,7 @@ def main(argv: list[str]) -> dict:
     from core.errors import ErrorCode, ToolError
     from tools.av import lectura
     from tools.pdf.abrir import pdfium_doc
+    from tools.pdf.guiones import join_hyphens
 
     path, ranges, skip, max_pages = argv[0], argv[1], argv[2] == "1", int(argv[3])
     fallback = argv[4] if len(argv) > 4 and argv[4] in ("es", "en") else None
@@ -54,6 +55,7 @@ def main(argv: list[str]) -> dict:
                 scanned += i in selected
                 text = ""
             everything.append(text)
+        everything = join_hyphens(everything)  # como tools.ai.documento
         texts = [everything[i] for i in selected]
     finally:
         doc.close()

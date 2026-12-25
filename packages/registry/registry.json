@@ -24833,6 +24833,16 @@
               "es": "Igualar el volumen de todas las pistas"
             }
           },
+          "capitulos": {
+            "default": false,
+            "title": "Un capítulo por pista, con el nombre de su archivo",
+            "type": "boolean",
+            "x-advanced": true,
+            "x-title": {
+              "en": "One chapter per track, named after its file",
+              "es": "Un capítulo por pista, con el nombre de su archivo"
+            }
+          },
           "salida": {
             "default": "mp3",
             "enum": [
@@ -36512,9 +36522,38 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "Herramienta sin opciones propias.",
-        "properties": {},
-        "title": "NoOptions",
+        "description": "fit-a-csv (D-443): separador [coma] | punto y coma, con los decimales con coma | tabulador.",
+        "properties": {
+          "separador": {
+            "default": "coma",
+            "enum": [
+              "coma",
+              "punto_y_coma",
+              "tabulador"
+            ],
+            "title": "Separador",
+            "type": "string",
+            "x-labels": {
+              "coma": {
+                "en": "Comma (,)",
+                "es": "Coma (,)"
+              },
+              "punto_y_coma": {
+                "en": "Semicolon (;), for Excel in Spanish",
+                "es": "Punto y coma (;), para Excel en español"
+              },
+              "tabulador": {
+                "en": "Tab",
+                "es": "Tabulador"
+              }
+            },
+            "x-title": {
+              "en": "Separator",
+              "es": "Separador"
+            }
+          }
+        },
+        "title": "FitCsvOptions",
         "type": "object"
       }
     },
@@ -36553,7 +36592,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "vcf-a-csv y vcf-a-excel (D-224): plantilla [Google Contacts] | Outlook | propia (7.13).",
+        "description": "vcf-a-csv (D-443): separador [coma] | punto y coma | tabulador; las plantillas de Google y Outlook van siempre con coma.",
         "properties": {
           "plantilla": {
             "default": "google",
@@ -36582,9 +36621,49 @@
               "en": "Columns",
               "es": "Columnas"
             }
+          },
+          "separador": {
+            "default": "coma",
+            "enum": [
+              "coma",
+              "punto_y_coma",
+              "tabulador"
+            ],
+            "title": "Separador",
+            "type": "string",
+            "x-labels": {
+              "coma": {
+                "en": "Comma (,)",
+                "es": "Coma (,)"
+              },
+              "punto_y_coma": {
+                "en": "Semicolon (;), for Excel in Spanish",
+                "es": "Punto y coma (;), para Excel en español"
+              },
+              "tabulador": {
+                "en": "Tab",
+                "es": "Tabulador"
+              }
+            },
+            "x-show-if": {
+              "plantilla": [
+                "g",
+                "e",
+                "n",
+                "e",
+                "r",
+                "i",
+                "c",
+                "o"
+              ]
+            },
+            "x-title": {
+              "en": "Separator",
+              "es": "Separador"
+            }
           }
         },
-        "title": "VcfOptions",
+        "title": "VcfCsvOptions",
         "type": "object"
       }
     },
@@ -36735,7 +36814,7 @@
       "ai": false,
       "ai_option": null,
       "options_schema": {
-        "description": "ics-a-csv e ics-a-excel (D-224, D-230): columnas [completas, con zona horaria y repetición] | Google Calendar | Outlook;\nen estas dos, la zona horaria de las horas [la del calendario: X-WR-TIMEZONE o Madrid].",
+        "description": "ics-a-csv (D-443): como vcf-a-csv.",
         "properties": {
           "plantilla": {
             "default": "completo",
@@ -36863,9 +36942,49 @@
               "en": "Time zone of the times",
               "es": "Zona horaria de las horas"
             }
+          },
+          "separador": {
+            "default": "coma",
+            "enum": [
+              "coma",
+              "punto_y_coma",
+              "tabulador"
+            ],
+            "title": "Separador",
+            "type": "string",
+            "x-labels": {
+              "coma": {
+                "en": "Comma (,)",
+                "es": "Coma (,)"
+              },
+              "punto_y_coma": {
+                "en": "Semicolon (;), for Excel in Spanish",
+                "es": "Punto y coma (;), para Excel en español"
+              },
+              "tabulador": {
+                "en": "Tab",
+                "es": "Tabulador"
+              }
+            },
+            "x-show-if": {
+              "plantilla": [
+                "c",
+                "o",
+                "m",
+                "p",
+                "l",
+                "e",
+                "t",
+                "o"
+              ]
+            },
+            "x-title": {
+              "en": "Separator",
+              "es": "Separador"
+            }
           }
         },
-        "title": "IcsOptions",
+        "title": "IcsCsvOptions",
         "type": "object"
       }
     },

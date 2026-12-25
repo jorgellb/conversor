@@ -17,6 +17,7 @@ from pathlib import Path
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext
 from tools.pdf.common import with_batch_zip
+from tools.utils.datos import SEPARATOR
 from tools.utils.geo import TPX_NS, _safe_xml, _sensors, _time, _valid, _xml, sensor_extensions
 
 MAX_BYTES = 50 * 1024 * 1024
@@ -174,8 +175,9 @@ def fit_track(raw: bytes) -> tuple[list[Track], int]:
     return [Track(f"{kind.replace('_', ' ').capitalize()} {started}".strip() if kind else "", kind, [points])], no_gps
 
 
-def fit_csv(raw: bytes) -> tuple[bytes, int, int]:
-    """Cada registro en una fila, con la posición en grados; columnas en el orden en que aparecen."""
+def fit_csv(raw: bytes, sep: str = ",") -> tuple[bytes, int, int]:
+    """Cada registro en una fila, con la posición en grados; columnas en el orden en que aparecen. Con «;», los decimales van con
+    coma: un Excel en español lee «1.5» como el 1 de mayo (D-437)."""
     rows = fit_records(raw)
     columns: dict[str, None] = {}
     for row in rows:
@@ -183,7 +185,7 @@ def fit_csv(raw: bytes) -> tuple[bytes, int, int]:
             columns.setdefault(k, None)
     header = list(columns)
     buf = io.StringIO(newline="")
-    writer = csv.writer(buf, lineterminator="\r\n")
+    writer = csv.writer(buf, delimiter=sep, lineterminator="\r\n")
     writer.writerow(header)
     for row in rows:
         out = []
@@ -193,6 +195,8 @@ def fit_csv(raw: bytes) -> tuple[bytes, int, int]:
                 v = round(v * SEMICIRCLE, 7)
             if isinstance(v, float):
                 v = round(v, 7)  # 650.2 y no 650.2000000000000455
+                if sep == ";":
+                    v = str(v).replace(".", ",")
             if isinstance(v, datetime):
                 v = (v if v.tzinfo else v.replace(tzinfo=timezone.utc)).isoformat().replace("+00:00", "Z")
             out.append("" if v is None else v)
@@ -237,7 +241,7 @@ def run(ctx: ToolContext) -> list[dict]:
         stem = Path(inp.name).stem or "actividad"
         raw = _read(inp.path)
         if ctx.tool == "fit-a-csv":
-            data, rows, cols = fit_csv(raw)
+            data, rows, cols = fit_csv(raw, SEPARATOR[ctx.options.separador])
             name, notes = f"{stem}.csv", [t["rows"].format(n=rows, cols=cols)]
         else:
             tracks, no_gps = read_tcx(raw) if ctx.tool == "tcx-a-gpx" else fit_track(raw)

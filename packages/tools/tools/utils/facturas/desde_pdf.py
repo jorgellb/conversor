@@ -22,6 +22,7 @@ from pathlib import Path
 from core.errors import ErrorCode, ToolError
 from core.taxid import nif_ok
 from tools.base import ToolContext, derived_name
+from tools.pdf.guiones import with_hyphens
 from tools.utils.facturas import crear, generar, lectura
 
 DATA_NAME = "datos-factura.json"
@@ -169,7 +170,7 @@ def page_text(path: Path, limit_pages: int) -> str:
         for i in range(len(doc)):
             page = doc[i]
             tp = page.get_textpage()
-            parts.append(tp.get_text_range())
+            parts.append(with_hyphens(tp.get_text_range()))
             tp.close()
             page.close()
         return "\n".join(parts)

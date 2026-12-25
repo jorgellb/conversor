@@ -43,7 +43,7 @@ import { writeText } from "./letras";
 import { RTL } from "./renglones";
 import { embedFont, encodable, type FontLoader } from "./pdfutil";
 import type { PdfiumRenderer, TextChar } from "./pdfium";
-import { foldChar, type Area } from "./textsearch";
+import { findMatches, foldChar, type Area } from "./textsearch";
 
 export interface RedactarOptions {
   color: string;
@@ -387,14 +387,11 @@ async function verify(
 ) {
   const doc = await renderer.open(bytes);
   try {
-    const foldedTerms = terms.map(fold).filter(Boolean);
     for (let i = 0; i < doc.pageCount; i += 1) {
       const chars: TextChar[] = doc.text(i);
-      const pageText = fold(chars.map((c) => c.ch).join(""));
-      for (const term of foldedTerms) {
-        if (pageText.includes(term))
-          throw new ToolError("REDACTION_FAILED", `El texto tapado sigue en la página ${i + 1}`);
-      }
+      // Con la misma búsqueda con la que se marcó: también lo que sigue en otro renglón o va partido con un guion.
+      if (terms.some((term) => findMatches([{ page: i, chars }], term).length))
+        throw new ToolError("REDACTION_FAILED", `El texto tapado sigue en la página ${i + 1}`);
       const pageAreas = areas.filter((a) => a.page === i);
       if (!pageAreas.length) continue;
       const leftover = chars

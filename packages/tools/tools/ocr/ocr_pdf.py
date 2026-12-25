@@ -11,6 +11,7 @@ from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
 from tools.paginas import join
 from tools.pdf.common import open_pdf, sound_copy, with_batch_zip
+from tools.pdf.guiones import join_hyphens
 
 
 @lru_cache
@@ -149,7 +150,7 @@ def full_text(sidecar: Path, pdf: Path) -> str:
                 tp.close()
                 page.close()
             out.append(text)
-        return "\f".join(out)
+        return "\f".join(join_hyphens(out))
     finally:
         doc.close()
 

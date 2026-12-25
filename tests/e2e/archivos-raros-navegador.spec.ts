@@ -292,7 +292,7 @@ test("pdf-a-imagenes: «una sola imagen» que no cabe en el navegador se hace en
   await mockServer(page, "pdf-a-imagenes", [{ name: "hojas.jpg", body: Buffer.from(JPG), type: "image/jpeg" }]);
   await page.goto("/es/pdf-a-imagenes");
   await page.locator('input[type="file"]').setInputFiles([file("hojas.pdf", await pdf(20))]);
-  await page.getByLabel("Resolución (ppp)").fill("300");
+  await page.getByLabel(/^Resolución \(ppp/).fill("300");
   await page.getByText("Opciones adicionales", { exact: true }).click();
   await page.getByLabel("Salida").selectOption("una_sola");
   await page.getByRole("button", { name: "Empezar", exact: true }).click();

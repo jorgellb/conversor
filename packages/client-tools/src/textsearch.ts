@@ -66,41 +66,101 @@ export function boxesToAreas(page: number, chars: TextChar[], pad = 1): Area[] {
   }));
 }
 
-function pageString(chars: TextChar[], fold: boolean): string {
-  return chars
-    .map((c) => {
-      const ch = c.ch || " ";
-      const single = ch.length === 1 ? ch : ch.slice(0, 1);
-      return fold ? foldChar(single) : single.replace(/[\r\n]/, " ");
-    })
-    .join("");
+/** El guion con el que se parte una palabra al final del renglón: PDFium lo da como U+0002 y sin el salto. */
+export const LINE_HYPHEN = "\u0002";
+const HYPHEN = /[-\u00AD\u2010]/;
+const isSpace = (ch: string) => !ch || /\s/.test(ch);
+
+export interface PageString {
+  text: string;
+  /** El carácter de la página de cada letra de `text`. */
+  at: number[];
 }
+
+/**
+ * El texto de una página para buscar en él (D-441): los saltos de renglón y los espacios seguidos cuentan como uno, porque una
+ * frase sigue en el renglón de abajo. Si hay palabras partidas al final de un renglón sale dos veces, sin el guion
+ * («transduc-tion») y con él («físico-químico»): en el PDF no se distinguen.
+ */
+export function pageStrings(chars: TextChar[]): PageString[] {
+  const build = (hyphen: string) => {
+    const at: number[] = [];
+    let text = "";
+    let word = ""; // la última, que con un salto detrás puede seguir en el renglón de abajo
+    let broken = false;
+    for (let i = 0; i < chars.length; i += 1) {
+      const ch = chars[i].ch.slice(0, 1);
+      if (isSpace(ch)) {
+        let end = i;
+        let newline = false;
+        for (; end < chars.length && isSpace(chars[end].ch); end += 1) newline ||= /[\r\n]/.test(chars[end].ch);
+        const next = chars[end]?.ch ?? "";
+        // Un correo se parte sin guion, por la arroba o detrás de un punto.
+        const glued = newline && (word.endsWith("@") || next === "@" || (/[._-]$/.test(word) && word.includes("@")));
+        if (newline && HYPHEN.test(word.slice(-1)) && word.length > 1 && /[\p{L}\p{N}]/u.test(next)) {
+          broken = true;
+          text = text.slice(0, -1) + hyphen;
+          word = word.slice(0, -1) + hyphen;
+          if (!hyphen) at.pop();
+        } else if (!glued) {
+          text += " ";
+          word = "";
+          at.push(i);
+        }
+        i = end - 1;
+        continue;
+      }
+      if (ch === "\u00AD") continue;
+      if (ch === LINE_HYPHEN) broken = true;
+      const out = ch === LINE_HYPHEN ? hyphen : ch;
+      text += out;
+      word += out;
+      if (out) at.push(i);
+    }
+    return { text, at, broken };
+  };
+  const joined = build("");
+  return joined.broken ? [joined, build("-")] : [joined];
+}
+
+/** Todas las apariciones de `re` (con «g») en una página, en su orden y una vez cada una: [primer carácter, último, texto]. */
+export function findIn(
+  chars: TextChar[],
+  re: RegExp,
+  fold: boolean,
+): { from: number; to: number; text: string; page: PageString; start: number }[] {
+  const seen = new Set<string>();
+  return pageStrings(chars)
+    .flatMap((page) =>
+      Array.from((fold ? Array.from(page.text, foldChar).join("") : page.text).matchAll(re), (m) => {
+        const start = m.index ?? 0;
+        const [from, to] = [page.at[start], page.at[start + m[0].length - 1] + 1];
+        return { from, to, text: page.text.slice(start, start + m[0].length), page, start };
+      }),
+    )
+    .filter(({ from, to, text }) => text.trim() && !seen.has(`${from}:${to}`) && seen.add(`${from}:${to}`))
+    .sort((a, b) => a.from - b.from);
+}
+
+export const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Lo escrito por la persona como expresión: sin distinguir mayúsculas ni tildes y con cualquier espacio entre palabras. */
+export const foldedQuery = (query: string) => Array.from(query.trim().replace(/\s+/g, " "), foldChar).join("");
 
 /** Todas las apariciones de un texto (sin distinguir mayúsculas ni tildes) o de una expresión regular. */
 export function findMatches(pages: PageText[], query: string | RegExp): Match[] {
-  const matches: Match[] = [];
-  for (const { page, chars } of pages) {
-    if (typeof query === "string") {
-      const needle = Array.from(query.trim()).map(foldChar).join("");
-      if (!needle) continue;
-      const hay = pageString(chars, true);
-      let at = hay.indexOf(needle);
-      while (at >= 0) {
-        const slice = chars.slice(at, at + needle.length);
-        matches.push({ page, text: slice.map((c) => c.ch).join(""), areas: boxesToAreas(page, slice) });
-        at = hay.indexOf(needle, at + needle.length);
-      }
-    } else {
-      const re = new RegExp(query.source, query.flags.includes("g") ? query.flags : `${query.flags}g`);
-      const hay = pageString(chars, false);
-      for (const m of hay.matchAll(re)) {
-        if (!m[0].trim()) continue;
-        const slice = chars.slice(m.index ?? 0, (m.index ?? 0) + m[0].length);
-        matches.push({ page, text: m[0], areas: boxesToAreas(page, slice) });
-      }
-    }
-  }
-  return matches;
+  const plain = typeof query === "string";
+  if (plain && !query.trim()) return [];
+  const re = plain
+    ? new RegExp(escapeRe(foldedQuery(query)), "g")
+    : new RegExp(query.source, query.flags.includes("g") ? query.flags : `${query.flags}g`);
+  return pages.flatMap(({ page, chars }) =>
+    findIn(chars, re, plain).map(({ from, to, text }) => ({
+      page,
+      text,
+      areas: boxesToAreas(page, chars.slice(from, to)),
+    })),
+  );
 }
 
 export function findPattern(pages: PageText[], name: PatternName): Match[] {
@@ -139,6 +199,7 @@ export function textRuns(chars: TextChar[]): TextRun[] {
       continue;
     }
     const [x0, y0, x1, y1] = c.box;
+    const ch = c.ch === LINE_HYPHEN ? "-" : c.ch; // al copiar, el guion que se ve
     const h = Math.max(1, y1 - y0, cur ? (cur.y1 - cur.y0) * 0.5 : 0);
     if (cur) {
       const mid = (y0 + y1) / 2;
@@ -146,7 +207,7 @@ export function textRuns(chars: TextChar[]): TextRun[] {
       const gap = x0 - cur.x1;
       if (sameLine && gap > -h && gap < h * 2.5) {
         if (gap > h * 0.3 && !cur.text.endsWith(" ")) cur.text += " ";
-        cur.text += c.ch;
+        cur.text += ch;
         cur.x1 = Math.max(cur.x1, x1);
         cur.y0 = Math.min(cur.y0, y0);
         cur.y1 = Math.max(cur.y1, y1);
@@ -154,7 +215,7 @@ export function textRuns(chars: TextChar[]): TextRun[] {
       }
       close(!sameLine);
     }
-    cur = { text: c.ch, x0, y0, x1, y1, endsLine: false };
+    cur = { text: ch, x0, y0, x1, y1, endsLine: false };
   }
   close(true);
   return runs;

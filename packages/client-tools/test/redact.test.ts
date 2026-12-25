@@ -15,7 +15,7 @@ import { strToU8, unzlibSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
 import { addOutline } from "../src/pdfutil";
-import { findMatches, findPattern, runClientTool, type Area } from "../src/index";
+import { findMatches, findPattern, runClientTool, textRuns, type Area } from "../src/index";
 import { PNG_30x30, b64 } from "./images.fixture";
 import { nodeRenderer } from "./pdfium-node";
 
@@ -41,6 +41,22 @@ async function samplePdf(): Promise<Uint8Array> {
   return doc.save();
 }
 
+/** Un contrato justificado: el nombre, una palabra, el IBAN y el correo saltan de renglón. */
+async function brokenPdf(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.addPage([400, 400]);
+  [
+    "Comparece de una parte doña María López",
+    "Fernández, en adelante la parte arren-",
+    "dataria. La arrendataria encarga el análisis físico-",
+    "químico, como el físico-químico anterior. IBAN ES91 2100",
+    "0418 4502 0005 1332. Correo: maria.lopez@",
+    "ejemplo.test. Firma doña María López Fernández.",
+  ].forEach((line, i) => page.drawText(line, { x: 40, y: 330 - i * 16, size: 12, font }));
+  return doc.save();
+}
+
 async function pagesText(bytes: Uint8Array) {
   const doc = await nodeRenderer.open(bytes);
   try {
@@ -61,6 +77,46 @@ describe("búsqueda y patrones para redactar (A.6)", () => {
     expect(area.y).toBeGreaterThan(60);
     expect(area.y + area.height).toBeLessThan(90);
     expect(area.x).toBeGreaterThan(45);
+  });
+
+  it("encuentra lo que sigue en el renglón de abajo o va partido con un guion (D-441)", async () => {
+    const pages = await pagesText(await brokenPdf());
+    const texts = (query: string) => findMatches(pages, query).map((m) => m.text);
+    expect(texts("María  López Fernández")).toEqual(["María López Fernández", "María López Fernández"]);
+    expect(texts("arrendataria")).toEqual(["arrendataria", "arrendataria"]);
+    expect(texts("físico-químico")).toEqual(["físico-químico", "físico-químico"]);
+    // Una zona en cada renglón.
+    const [first] = findMatches(pages, "maria lopez fernandez");
+    expect(first.areas).toHaveLength(2);
+    expect(first.areas[1].y).toBeGreaterThan(first.areas[0].y + 10);
+    expect(findPattern(pages, "iban").map((m) => m.text)).toEqual(["ES91 2100 0418 4502 0005 1332"]);
+    expect(findPattern(pages, "email").map((m) => m.text)).toEqual(["maria.lopez@ejemplo.test"]);
+    // Al copiar se ve el guion y no un carácter de control.
+    const copied = textRuns(pages[0].chars).map((r) => r.text);
+    expect(copied.some((t) => t.endsWith("arren-"))).toBe(true);
+    expect(copied.join("")).not.toMatch(/[\u0000-\u001f]/);
+  });
+
+  it.each(["eliminar", "rasterizar"])("«%s» tapa el nombre que sigue en otro renglón", async (metodo) => {
+    const bytes = await brokenPdf();
+    const areas = findMatches(await pagesText(bytes), "María López Fernández").flatMap((m) => m.areas);
+    const redact = (model: object) =>
+      runClientTool(
+        "redactar-pdf",
+        [{ name: "x.pdf", bytes }],
+        { color: "#000000", texto: "", metodo, model },
+        { renderer: nodeRenderer },
+      );
+    const res = await redact({ areas, terminos: ["María López Fernández"] });
+    const after = await pagesText(res.outputs[0].bytes);
+    expect(findMatches(after, "María López")).toEqual([]);
+    expect(findMatches(after, "Fernández")).toEqual([]);
+    // La comprobación final usa la misma búsqueda: aquí falta por tapar el final del nombre. Con «rasterizar» la página es
+    // una imagen, sin texto que leer.
+    if (metodo === "eliminar")
+      await expect(redact({ areas: areas.slice(0, 1), terminos: ["María López Fernández"] })).rejects.toMatchObject({
+        code: "REDACTION_FAILED",
+      });
   });
 
   it("patrones de DNI, IBAN, correo y teléfono", async () => {

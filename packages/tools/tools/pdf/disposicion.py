@@ -11,6 +11,8 @@ from __future__ import annotations
 import statistics
 from dataclasses import dataclass, field
 
+from tools.pdf.guiones import with_hyphens
+
 
 @dataclass
 class Segment:
@@ -41,8 +43,9 @@ def page_layout(page) -> Layout:
         chars = []
         for i in range(textpage.count_chars()):
             ch = textpage.get_text_range(i, 1)
-            if not ch or ch in "\r\n\x02￾":
+            if not ch or ch in "\r\n":
                 continue
+            ch = with_hyphens(ch)
             left, bottom, right, top = textpage.get_charbox(i, loose=True)  # cajas por el avance, no por el dibujo de la letra
             if right <= left and ch != " ":
                 continue

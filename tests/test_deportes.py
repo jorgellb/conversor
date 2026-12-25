@@ -70,6 +70,13 @@ def test_fit_to_csv(make_ctx, tmp_path):
     assert first["heart_rate"] == "120" and out[0]["note"].startswith("5 registro(s) con ")
 
 
+def test_fit_a_csv_para_un_excel_en_espanol(make_ctx, tmp_path):
+    """D-443: con «;», los decimales van con coma; con punto, Excel leería fechas."""
+    out = run("fit-a-csv", make_ctx("fit-a-csv", [_write(tmp_path, "salida.fit", fit(POINTS))], {"separador": "punto_y_coma"}))
+    rows = list(csv.DictReader(io.StringIO(Path(out[0]["path"]).read_bytes().decode("utf-8-sig")), delimiter=";"))
+    assert rows[1]["position_lat"].startswith("40,40") and rows[0]["heart_rate"] == "120" and rows[0]["timestamp"] == "2026-11-20T08:00:00Z"
+
+
 def test_corrupt_fit(make_ctx, tmp_path):
     data = bytearray(fit(POINTS))
     data[30] ^= 0xFF

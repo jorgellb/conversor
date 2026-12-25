@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -179,8 +180,9 @@ def test_batch_zip_csv_summary_and_inputs_deleted(make_ctx, tmp_path):
     names = [o["name"] for o in out]
     assert names[0] == "resumen-validacion.csv" and names[-1] == "validacion-facturas.zip"
     assert out[0]["note"] == "2 de 4 facturas válidas."
-    rows = list(csv.reader(io.StringIO(Path(out[0]["path"]).read_text(encoding="utf-8-sig"))))
-    assert rows[0][:3] == ["archivo", "numero", "emisor"] and len(rows) == 5
+    # Con «;» y decimales con coma: así lo abre en columnas un Excel en español (D-443).
+    rows = list(csv.reader(io.StringIO(Path(out[0]["path"]).read_text(encoding="utf-8-sig")), delimiter=";"))
+    assert rows[0][:3] == ["archivo", "numero", "emisor"] and len(rows) == 5 and re.fullmatch(r"\d+,\d\d", rows[2][5])
     assert ["ubl-total-mal.xml", "F-2026-0099", "Ejemplo Servicios SL"] == rows[2][:3] and rows[2][7] == "No válida"
     assert rows[3][7] == "No se ha podido validar."  # no es una factura
     assert not any(inp.path.exists() for inp in ctx.inputs)  # A.2: se borra al terminar

@@ -154,6 +154,19 @@ def _joined_stream(streams: list[dict]) -> dict:
             "sample_rate": max(int(s.get("sample_rate") or 44100) for s in streams)}
 
 
+def _joined_chapters(ctx: ToolContext, streams: list[dict], at: list[float], durations: list[float]) -> list[Chapter]:
+    """Los capítulos que traía cada pista, en su sitio nuevo, y los de las pistas que no traen, si se piden (D-445). Un solo capítulo
+    con el nombre del archivo no se pone sin pedirlo: el nombre puede decir más de lo que se quiere compartir."""
+    out: list[Chapter] = []
+    for i, (inp, stream) in enumerate(zip(ctx.inputs, streams, strict=True)):
+        end = at[i + 1] if i + 1 < len(at) else at[i] + durations[i]
+        if stream["chapters"]:
+            out += [Chapter(at[i] + c.start, min(at[i] + c.end, end), c.title) for c in stream["chapters"] if at[i] + c.start < end]
+        elif ctx.options.capitulos:
+            out.append(Chapter(at[i], end, Path(inp.name).stem))
+    return out
+
+
 def run_join(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     if len(ctx.inputs) < 2:
@@ -162,15 +175,15 @@ def run_join(ctx: ToolContext) -> list[dict]:
     streams: list[dict] = []
     demuxers: list[str] = []
     durations: list[float] = []
-    total = 0.0
     for inp in ctx.inputs:
         demuxer, duration, stream = checked_input(ctx, inp)
         streams.append(stream)
         demuxers.append(demuxer)
-        duration = real_duration(ctx, demuxer, inp.path, duration) if o.fundido_cruzado > 0 else duration
         durations.append(duration)
-        total += duration
         args += ["-f", demuxer, "-i", str(inp.path)]
+    if o.fundido_cruzado > 0 or o.capitulos or any(s["chapters"] for s in streams):  # hay que saber dónde empieza cada pista
+        durations = [real_duration(ctx, d, inp.path, seconds) for d, inp, seconds in zip(demuxers, ctx.inputs, durations, strict=True)]
+    total = sum(durations)
     if total > ctx.plan.audio_minutes * 60:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"audio_length:{-int(-total // 60)}>{ctx.plan.audio_minutes}")
     n = len(ctx.inputs)
@@ -192,11 +205,13 @@ def run_join(ctx: ToolContext) -> list[dict]:
             done += part
     graph = [f"[{i}:a:0]{even[i]}aresample={rate},aformat=sample_fmts={'dblp' if spec[2] in LOSSLESS else 'fltp'}:channel_layouts={layout}[a{i}]"
              for i in range(n)]
+    at = [0.0] * n  # dónde empieza cada pista en lo unido
     if o.fundido_cruzado > 0:
         last = "a0"
         for i in range(1, n):
             # Más largo que una de las dos pistas, acrossfade no saca nada: como mucho, la mitad de la más corta.
             fade = max(0.01, min(o.fundido_cruzado, durations[i - 1] / 2, durations[i] / 2))
+            at[i] = at[i - 1] + durations[i - 1] - fade
             graph.append(f"[{last}][a{i}]acrossfade=d={fade:.3f}[x{i}]")
             last = f"x{i}"
         final = last
@@ -204,13 +219,15 @@ def run_join(ctx: ToolContext) -> list[dict]:
         labels = []
         for i in range(n):
             labels.append(f"[a{i}]")
+            at[i] = at[i - 1] + durations[i - 1] + o.pausa if i else 0.0
             if o.pausa > 0 and i < n - 1:
                 graph.append(f"anullsrc=r={rate}:cl={layout},atrim=duration={o.pausa:.3f}[s{i}]")
                 labels.append(f"[s{i}]")
         graph.append(f"{''.join(labels)}concat=n={len(labels)}:v=0:a=1[j]")
         final = "j"
     tmp = ctx.work / f"unido.{spec[2]}"
-    _encode(ctx, [*args, "-filter_complex", ";".join(graph), "-map", f"[{final}]"], spec, tmp, total, share=1.0, start=start)
+    _encode(ctx, [*args, "-filter_complex", ";".join(graph), "-map", f"[{final}]"], spec, tmp, total, share=1.0, start=start,
+            chapters=_joined_chapters(ctx, streams, at, durations))
     notes = [_labels(ctx)["as_mp3"].format(fmt=ctx.inputs[0].ext.upper())] if as_mp3 else []
     return [_deliver(ctx, tmp, f"{Path(ctx.inputs[0].name).stem or 'audio'}-unido.{spec[2]}", notes)]
 

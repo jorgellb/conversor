@@ -109,6 +109,16 @@ def foreign_lock(path: Path) -> bool:
         return "unsupported encryption filter" in str(exc)
 
 
+def compact(pdf: pikepdf.Pdf) -> pikepdf.ObjectStreamMode:
+    """Con los objetos sueltos comprimidos en grupos, que ocupa menos. PDF/A-1 no los admite (D-444)."""
+    try:
+        with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as meta:
+            first = str(meta.pdfa_status).startswith("1")
+    except Exception:  # noqa: BLE001 - unos metadatos ilegibles no son de un PDF/A
+        first = False
+    return pikepdf.ObjectStreamMode.disable if first else pikepdf.ObjectStreamMode.generate
+
+
 def is_signed(path: Path) -> bool:
     """Si lleva alguna firma digital. `/ByteRange` va siempre a la vista: la firma dice con él qué bytes cubre. La marca de
     Adobe que activa funciones de Reader (/UR3) se guarda igual y no es una firma de nadie."""

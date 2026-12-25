@@ -196,6 +196,26 @@ def test_a_song_cut_without_compressing_keeps_its_cover(make_ctx, tmp_path):
     assert data["format"]["tags"]["artist"] == "Ana" and "comment" not in data["format"]["tags"]
 
 
+def test_al_unir_cada_pista_puede_ser_un_capitulo_y_los_que_traia_se_conservan(make_ctx, tmp_path):
+    """D-445: el nombre del archivo no entra en el audio si no se pide."""
+    plain, one, two = tmp_path / "Libro.mp3", tmp_path / "Prólogo.mp3", tmp_path / "Epílogo.mp3"
+    for path, seconds in ((plain, 6), (one, 3), (two, 2)):
+        _ffmpeg("-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}", "-ar", "44100", "-y", str(path))
+    marks = tmp_path / "marcas.txt"
+    marks.write_text(";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=4000\ntitle=Uno\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=4000\nEND=6000\ntitle=Dos\n")
+    book = tmp_path / "Con capítulos.mp3"
+    _ffmpeg("-i", str(plain), "-i", str(marks), "-map", "0:a", "-map_chapters", "1", "-c", "copy", "-y", str(book))
+
+    def joined(files, **options):
+        return [(round(t), title) for t, title in _chapters(run("unir-audios", make_ctx("unir-audios", files, options))[0]["path"])]
+
+    assert joined([one, two]) == []
+    assert joined([one, two], capitulos=True, pausa=2) == [(0, "Prólogo"), (5, "Epílogo")]
+    assert joined([one, two], capitulos=True, fundido_cruzado=1) == [(0, "Prólogo"), (2, "Epílogo")]
+    assert joined([one, book, two]) == [(3, "Uno"), (7, "Dos")]
+    assert joined([one, book, two], capitulos=True) == [(0, "Prólogo"), (3, "Uno"), (7, "Dos"), (9, "Epílogo")]
+
+
 def test_rates_and_chapters_without_ffmpeg():
     lossy = {"codec_name": "mp3", "sample_rate": "44100", "channels": 2}
     assert formato.mp3({**lossy, "kbps": 128})[1][-1] == "160k" and formato.mp3({**lossy, "kbps": 320})[1][-1] == "320k"

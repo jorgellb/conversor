@@ -1259,6 +1259,8 @@
     "kind_added": "Añadido",
     "kind_removed": "Borrado",
     "kind_changed": "Cambiado",
+    "kind_moved": "Movido",
+    "noText": "Sin texto que comparar (puede ser un escaneo): {files}. Usa la superposición o el deslizador.",
     "prev": "Página anterior",
     "next": "Página siguiente",
     "page": "Página {n} de {total}",

@@ -18,6 +18,10 @@
       "a": "No hay un número fijo: lo marca la memoria de tu equipo, porque se lee el texto de todos los PDF en el navegador."
     },
     {
+      "q": "¿Encuentra una frase que ocupa dos renglones?",
+      "a": "Sí, y también las palabras partidas con un guion al final del renglón. Lo que no encuentra es una frase que empieza en una página y acaba en la siguiente."
+    },
+    {
       "q": "¿Con expresión regular también se ignoran las tildes?",
       "a": "No. La expresión regular se aplica tal cual sobre el texto, así que tendrás que incluir las variantes con y sin tilde si las necesitas."
     }

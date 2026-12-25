@@ -18,6 +18,10 @@
       "a": "There is no fixed number: your device's memory sets the limit, because the text of every PDF is read in the browser."
     },
     {
+      "q": "Does it find a phrase that takes up two lines?",
+      "a": "Yes, and also words split with a hyphen at the end of a line. What it does not find is a phrase that starts on one page and finishes on the next."
+    },
+    {
       "q": "Are accents ignored with a regular expression too?",
       "a": "No. The regular expression is applied to the text as it is, so you will need to include the accented and unaccented variants if you need both."
     }

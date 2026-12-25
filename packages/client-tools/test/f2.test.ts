@@ -292,6 +292,103 @@ describe("buscar-en-pdf (A.7)", () => {
 });
 
 describe("comparar-pdf (A.7)", () => {
+  const compare = async (a: string[][], b: string[][]) =>
+    compareTexts(await pagesText(await textPdf(a)), await pagesText(await textPdf(b)), {
+      ignorar_mayusculas_espacios: false,
+    }).map((c) => [c.kind, c.a?.text ?? "", c.b?.text ?? ""]);
+
+  it("si el texto pasa de página, ni las cabeceras ni los números de página son cambios (D-442)", async () => {
+    const page = (n: number, total: number, ...body: string[]) => [
+      "Contrato 2026/14",
+      ...body,
+      `Página ${n} de ${total}`,
+    ];
+    const a = [page(1, 2, "uno dos tres", "cuatro cinco"), page(2, 2, "seis siete", "ocho nueve")];
+    const b = [
+      page(1, 3, "uno dos tres", "cláusula nueva"),
+      page(2, 3, "cuatro cinco", "seis siete"),
+      page(3, 3, "ocho nueve", "fin"),
+    ];
+    expect(await compare(a, b)).toEqual([
+      ["added", "", "cláusula nueva"],
+      ["added", "", "fin"],
+    ]);
+    // Lo que sí ha cambiado en la cabecera se dice una vez, no una por página.
+    const c = a.map((lines) => lines.map((l) => l.replace("2026/14", "2027/03")));
+    expect(await compare(a, c)).toEqual([["changed", "2026/14", "2027/03"]]);
+  });
+
+  it("un importe al pie de cada hoja no se toma por un número de página (D-442)", async () => {
+    const slip = (name: string, total: string) => ["Nómina", name, "Total", total];
+    const a = [slip("Ana", "1250"), slip("Luis", "1300"), slip("Eva", "990")];
+    const raise = a.map((lines) => lines.map((l) => (l === "1300" ? "1310" : l)));
+    expect(await compare(a, raise)).toEqual([["changed", "1300", "1310"]]);
+    // Números que suben de uno en uno: si empiezan en otro, se dice.
+    const bills = (first: number) =>
+      [0, 1, 2].map((n) => [`Factura ${first + n}`, "uno", "dos", "tres", "cuatro", "cinco"]);
+    expect(await compare(bills(14), bills(15))).toEqual([["changed", "14", "15"]]);
+    // Un renglón repetido que falta en una sola hoja también es un cambio.
+    const seal = (last: string[]) => [
+      ["Ana", "Apto"],
+      ["Luis", "Apto"],
+      ["Eva", ...last],
+    ];
+    expect((await compare(seal(["Apto"]), seal([]))).map((c) => c[0])).toEqual(["removed"]);
+  });
+
+  it("en un documento de una hoja, el pie es el mismo que en el de varias (D-442)", async () => {
+    const page = (n: number, total: number, body: string) => ["Contrato", body, "", `Página ${n} de ${total}`];
+    expect(await compare([page(1, 1, "uno dos")], [page(1, 2, "uno dos"), page(2, 2, "tres")])).toEqual([
+      ["added", "", "tres"],
+    ]);
+  });
+
+  it("un párrafo que cambia de sitio sale como movido, y una palabra partida no es un cambio (D-442)", async () => {
+    const moved = "La fianza se devuelve en el plazo de treinta días";
+    const rest = ["Primera. Objeto del contrato", "Segunda. Precio del arrendamiento", "Tercera. Duración pactada"];
+    expect(await compare([[moved, ...rest]], [[...rest, moved]])).toEqual([["moved", moved, moved]]);
+    expect(
+      await compare(
+        [["el pago por transferencia bancaria", "físico-químico"]],
+        [["el pago por transfe-", "rencia bancaria físico-", "químico"]],
+      ),
+    ).toEqual([]);
+  });
+
+  it("no se queda sin códigos con más palabras distintas de las que caben en un carácter (D-442)", () => {
+    const pages = (last: string) => [
+      {
+        page: 0,
+        chars: Array.from(`${Array.from({ length: 70_000 }, (_, i) => `w${i}`).join(" ")} ${last}`, (ch) => ({
+          ch,
+          box: null,
+        })),
+      },
+    ];
+    const changes = compareTexts(pages("antes"), pages("después"), { ignorar_mayusculas_espacios: false });
+    expect(changes.map((c) => [c.kind, c.a?.text, c.b?.text])).toEqual([["changed", "antes", "después"]]);
+  });
+
+  it("de dos escaneos sin texto no dice que sean iguales (D-442)", async () => {
+    const scan = await textPdf([[]]);
+    const run = (locale?: "en") =>
+      runClientTool(
+        "comparar-pdf",
+        [
+          { name: "a.pdf", bytes: scan },
+          { name: "b.pdf", bytes: scan },
+        ],
+        {},
+        { renderer: nodeRenderer, locale },
+      );
+    const res = await run();
+    expect(res.notes).toEqual(["Sin texto que comparar (puede ser un escaneo): a.pdf, b.pdf."]);
+    const text = (await pagesText(res.outputs[0].bytes))[0].chars.map((c) => c.ch).join("");
+    expect(text).toContain("Sin texto que comparar");
+    expect(text).not.toContain("iguales");
+    expect((await run("en")).notes?.[0]).toContain("No text to compare");
+  });
+
   it("añadido, borrado y cambiado, ignorando mayúsculas y espacios si se pide, e informe PDF", async () => {
     const a = await textPdf([["El precio total es 100 euros", "Entrega en Madrid"], ["Firma del cliente"]]);
     const b = await textPdf([["El precio final es 120 euros", "Entrega en Madrid el lunes"], ["FIRMA del cliente"]]);
@@ -323,6 +420,25 @@ describe("comparar-pdf (A.7)", () => {
 });
 
 describe("buscar-en-pdf como herramienta", () => {
+  it("encuentra frases que siguen en otro renglón y palabras partidas, con su contexto (D-441)", async () => {
+    const pages = await pagesText(
+      await textPdf([["La renta se abonará por meses", "anticipados mediante transfe-", "rencia bancaria"]]),
+    );
+    const plain = { caseSensitive: false, wholeWord: true, regex: false };
+    const [hit, ...rest] = searchText(pages, "meses anticipados", plain);
+    expect([hit.text, hit.before.slice(-4), hit.areas.length, rest.length]).toEqual([
+      "meses anticipados",
+      "por ",
+      2,
+      0,
+    ]);
+    expect(searchText(pages, "transferencia bancaria", { ...plain, caseSensitive: true })).toHaveLength(1);
+    expect(searchText(pages, "meses\\s\\w+", { ...plain, wholeWord: false, regex: true })[0].text).toBe(
+      "meses anticipados",
+    );
+    expect(searchText(pages, "transfe", plain)).toHaveLength(1); // con el guion a la vista, también es una palabra
+  });
+
   it("exporta a CSV los resultados de varios archivos", async () => {
     const a = { name: "a.pdf", bytes: await textPdf([["Contrato de alquiler"]]) };
     const b = { name: "b.pdf", bytes: await textPdf([["Otro contrato"]]) };

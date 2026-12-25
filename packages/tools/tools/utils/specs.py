@@ -176,6 +176,7 @@ def documento(slug_es: str, slug_en: str, name_es: str, name_en: str, inputs: tu
 
 SEPARATORS = {"coma": ("Coma (,)", "Comma (,)"), "punto_y_coma": ("Punto y coma (;)", "Semicolon (;)"),
               "tabulador": ("Tabulador", "Tab")}
+EXCEL_SEPARATORS = {**SEPARATORS, "punto_y_coma": ("Punto y coma (;), para Excel en español", "Semicolon (;), for Excel in Spanish")}
 DETECT_SEPARATORS = {"auto": ("Detectar", "Detect"), **SEPARATORS, "barra": ("Barra vertical (|)", "Pipe (|)")}
 DECIMALS = {"punto": ("Punto (1234.5)", "Point (1234.5)"), "coma": ("Coma (1234,5)", "Comma (1234,5)")}
 OUT_DECIMALS = {"auto": ("Coma si se separa con «;»; si no, punto", "Comma when separated by “;”, point otherwise"), **DECIMALS}
@@ -320,12 +321,25 @@ ZONES = {z: (z.replace("_", " "), z.replace("_", " ")) for z in (
     "America/New_York", "America/Chicago", "America/Los_Angeles")}
 
 
+class FitCsvOptions(BaseModel):
+    """fit-a-csv (D-443): separador [coma] | punto y coma, con los decimales con coma | tabulador."""
+
+    separador: Literal["coma", "punto_y_coma", "tabulador"] = opt("coma", "Separador", "Separator", labels=EXCEL_SEPARATORS)
+
+
 class VcfOptions(BaseModel):
     """vcf-a-csv y vcf-a-excel (D-224): plantilla [Google Contacts] | Outlook | propia (7.13)."""
 
     plantilla: Literal["google", "outlook", "generico"] = opt("google", "Columnas", "Columns", labels={
         "google": ("Plantilla de Google Contacts", "Google Contacts template"), "outlook": ("Plantilla de Outlook", "Outlook template"),
         "generico": ("Una columna por dato, en tu idioma", "One column per field, in your language")})
+
+
+class VcfCsvOptions(VcfOptions):
+    """vcf-a-csv (D-443): separador [coma] | punto y coma | tabulador; las plantillas de Google y Outlook van siempre con coma."""
+
+    separador: Literal["coma", "punto_y_coma", "tabulador"] = opt("coma", "Separador", "Separator", labels=EXCEL_SEPARATORS,
+                                                                  show_if={"plantilla": "generico"})
 
 
 class IcsOptions(BaseModel):
@@ -338,6 +352,13 @@ class IcsOptions(BaseModel):
     zona: Literal[("calendario",) + tuple(ZONES)] = opt(
         "calendario", "Zona horaria de las horas", "Time zone of the times", show_if={"plantilla": ("google", "outlook")},
         labels={"calendario": ("La del calendario (o Madrid)", "The calendar's own (or Madrid)"), **ZONES})
+
+
+class IcsCsvOptions(IcsOptions):
+    """ics-a-csv (D-443): como vcf-a-csv."""
+
+    separador: Literal["coma", "punto_y_coma", "tabulador"] = opt("coma", "Separador", "Separator", labels=EXCEL_SEPARATORS,
+                                                                  show_if={"plantilla": "completo"})
 
 
 class CsvIcsOptions(BaseModel):
@@ -611,12 +632,12 @@ SPECS: list[ToolSpec] = [
     datos("fit-a-csv", "fit-to-csv", "FIT a CSV", "FIT to CSV", ("fit",), ("csv",),
           "Exporta todos los registros de una actividad FIT a CSV: hora, posición, altura, velocidad, pulso, cadencia y potencia.",
           "Export every record of a FIT activity to CSV: time, position, elevation, speed, heart rate, cadence and power.",
-          ("fit-a-gpx", "csv-a-xlsx"), impl="tools.utils.deportes:run"),
+          ("fit-a-gpx", "csv-a-xlsx"), FitCsvOptions, impl="tools.utils.deportes:run"),
     # 7.13 (F6-I, D-224): vobject e icalendar; categoría data con «vcf» o «ics» en el nombre: nunca IA (6.6 y 16.3).
     datos("vcf-a-csv", "vcf-to-csv", "VCF a CSV", "VCF to CSV", ("vcf",), ("csv",),
           "Convierte contactos vCard (.vcf) del móvil, iCloud o Google en CSV con las columnas de Google Contacts u Outlook.",
           "Turn vCard contacts (.vcf) from your phone, iCloud or Google into CSV with Google Contacts or Outlook columns.",
-          ("csv-a-vcf", "vcf-a-excel"), VcfOptions, impl="tools.utils.agenda:run"),
+          ("csv-a-vcf", "vcf-a-excel"), VcfCsvOptions, impl="tools.utils.agenda:run"),
     datos("csv-a-vcf", "csv-to-vcf", "CSV a VCF", "CSV to VCF", ("csv", "txt"), ("vcf",),
           "Convierte una lista de contactos en CSV (de Google, Outlook o tu hoja) en vCard para importarla en el móvil o en iCloud.",
           "Turn a CSV contact list (from Google, Outlook or your own sheet) into vCard to import it into your phone or iCloud.",
@@ -628,7 +649,7 @@ SPECS: list[ToolSpec] = [
     datos("ics-a-csv", "ics-to-csv", "ICS a CSV", "ICS to CSV", ("ics",), ("csv",),
           "Convierte un calendario ICS de Google, Outlook o Apple en CSV: un evento por fila con fechas, horas, lugar y descripción.",
           "Turn an ICS calendar from Google, Outlook or Apple into CSV: one event per row with dates, times, place and description.",
-          ("csv-a-ics", "ics-a-excel"), IcsOptions, impl="tools.utils.agenda:run"),
+          ("csv-a-ics", "ics-a-excel"), IcsCsvOptions, impl="tools.utils.agenda:run"),
     datos("csv-a-ics", "csv-to-ics", "CSV a ICS", "CSV to ICS", ("csv", "txt"), ("ics",),
           "Convierte una lista de eventos en CSV en un calendario ICS para importarlo en Google Calendar, Outlook o el iPhone.",
           "Turn a CSV list of events into an ICS calendar to import into Google Calendar, Outlook or the iPhone.",

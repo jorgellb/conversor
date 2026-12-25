@@ -171,6 +171,30 @@ def test_optimize_for_web_linearizes(make_ctx, fixtures_dir):
         assert pdf.is_linearized
 
 
+def test_optimize_for_web_no_engorda_y_deja_como_esta_lo_que_ya_lo_estaba(make_ctx, fixtures_dir):
+    """D-444: los objetos sueltos van en grupos comprimidos, y a uno ya preparado no se le toca ni un byte."""
+    src = fixtures_dir / "texto.pdf"
+    first = run("optimizar-pdf-web", make_ctx("optimizar-pdf-web", [src]))[0]
+    assert b"/ObjStm" in Path(first["path"]).read_bytes() and first["note"] is None
+    again = run("optimizar-pdf-web", make_ctx("optimizar-pdf-web", [Path(first["path"])]))[0]
+    assert Path(again["path"]).read_bytes() == Path(first["path"]).read_bytes() and again["note"].startswith("Ya estaba preparado")
+
+
+@pytest.mark.parametrize("tool", ["optimizar-pdf-web", "comprimir-pdf"])
+@pytest.mark.parametrize("part", ["1", "2"])
+def test_un_pdfa_1_sigue_siendolo(make_ctx, fixtures_dir, tmp_path, tool, part):
+    """D-444: PDF/A-1 no admite los grupos de objetos comprimidos (ISO 19005-1, 6.1.4); los demás, sí."""
+    src = tmp_path / "archivo.pdf"
+    with pikepdf.open(fixtures_dir / "texto.pdf") as pdf:
+        with pdf.open_metadata() as meta:
+            meta["pdfaid:part"], meta["pdfaid:conformance"] = part, "B"
+        pdf.save(src, object_stream_mode=pikepdf.ObjectStreamMode.disable)
+    out = run(tool, make_ctx(tool, [src]))[0]
+    data = Path(out["path"]).read_bytes()
+    assert (b"/ObjStm" in data) == (part == "2") or data == src.read_bytes()
+    assert part == "2" or b"/ObjStm" not in data
+
+
 def test_extract_images_original_jpeg_min_size_and_dedupe(make_ctx, tmp_path):
     pdf = pikepdf.new()
     raw = _jpeg((10, 20, 200))

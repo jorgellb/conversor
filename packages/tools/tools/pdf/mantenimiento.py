@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
 from tools.pdf import muestras, raster
 from tools.pdf.blanco_y_negro import page_bits
-from tools.pdf.common import open_pdf, with_batch_zip
+from tools.pdf.common import compact, open_pdf, with_batch_zip
 
 # --- reparar-pdf -------------------------------------------------------------------------------------------------
 
@@ -29,6 +30,7 @@ NOTES = {
         "lost": " Páginas perdidas: {pages}.",
         "images": "{count} imágenes extraídas.",
         "skipped": " {count} no se han podido leer (códecs no compatibles).",
+        "web_already": "Ya estaba preparado para la web: se queda como estaba.",
     },
     "en": {
         "qpdf": "Rebuilt with qpdf and pikepdf: {pages} pages recovered.",
@@ -37,6 +39,7 @@ NOTES = {
         "lost": " Lost pages: {pages}.",
         "images": "{count} images extracted.",
         "skipped": " {count} could not be read (unsupported codecs).",
+        "web_already": "It was already optimised for the web, so it stays as it was.",
     },
 }
 
@@ -144,9 +147,17 @@ def run_web(ctx: ToolContext) -> list[dict]:
             compress_one(src, tmp, ComprimirOptions(), None, ctx.plan.pdf_pages)
             if tmp.exists() and tmp.stat().st_size < src.stat().st_size:
                 src = tmp
+        note = None
         with open_pdf(src, None, ctx.plan.pdf_pages) as pdf:
-            pdf.save(dst, linearize=True)
-        outputs.append({"path": str(dst), "name": name})
+            # Rehacer uno que ya lo está solo lo hacía crecer (D-444). Sin check_linearization: qpdf pone pegas a los de Acrobat y,
+            # después de llamarlo, no puede guardar.
+            if src == inp.path and not pdf.is_encrypted and pdf.is_linearized:
+                note = _notes(ctx)["web_already"]
+            else:
+                pdf.save(dst, linearize=True, object_stream_mode=compact(pdf))
+        if note:
+            shutil.copyfile(src, dst)
+        outputs.append({"path": str(dst), "name": name, "note": note})
     return with_batch_zip(ctx, outputs, "pdf-web.zip")
 
 

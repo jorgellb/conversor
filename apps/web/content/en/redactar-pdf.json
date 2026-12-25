@@ -17,6 +17,10 @@
       "a": "With the “Rasterise” method, the redacted pages become images. If you need them to be searchable again, run them through OCR PDF: what you covered cannot come back, because it is no longer in the file. If you want to keep the text on the rest of the page, choose “Remove only the content under the area”."
     },
     {
+      "q": "Does it find a name that continues on the next line?",
+      "a": "Yes, and also a word split with a hyphen at the end of a line: both parts are covered. What it does not join is text that starts at the end of one page and finishes on the next; mark that by hand or search for each part separately."
+    },
+    {
       "q": "Do the patterns find every piece of data?",
       "a": "They search the PDF text, so they cannot see anything inside an image or a scan without OCR, nor unusual formats. Always review the document and add by hand whatever is missing."
     },

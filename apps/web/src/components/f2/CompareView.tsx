@@ -1,8 +1,8 @@
 "use client";
 
-// comparar-pdf (A.7): texto (añadido, borrado y cambiado, con lista navegable), superposición (A en rojo y B en azul)
+// comparar-pdf (A.7): texto (añadido, borrado, cambiado y movido, con lista navegable), superposición (A en rojo y B en azul)
 // y deslizador, en el navegador. Informe PDF descargable.
-import { compareTexts, type Change } from "@conversor/client-tools/compare";
+import { compareTexts, hasText, type Change } from "@conversor/client-tools/compare";
 import type { PageText } from "@conversor/client-tools/textsearch";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -16,7 +16,12 @@ import { FileSources } from "../extras/FileSources";
 import { PageCanvas, useWorkerDoc } from "../viewer/shared";
 
 const W = 380;
-const COLORS = { removed: "rgb(220 38 38 / 0.3)", added: "rgb(22 163 74 / 0.3)", changed: "rgb(234 88 12 / 0.35)" };
+const COLORS = {
+  removed: "rgb(220 38 38 / 0.3)",
+  added: "rgb(22 163 74 / 0.3)",
+  changed: "rgb(234 88 12 / 0.35)",
+  moved: "rgb(37 99 235 / 0.25)",
+};
 
 function FilePick({ label, file, onFile }: { label: string; file: File | null; onFile: (f: File) => void }) {
   return (
@@ -128,6 +133,8 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
     () => (texts ? compareTexts(texts[0], texts[1], { ignorar_mayusculas_espacios: ignore }) : []),
     [texts, ignore],
   );
+
+  const noText = texts ? [fa, fb].flatMap((f, i) => (f && !hasText(texts[i]) ? [f.name] : [])) : [];
 
   const scrollTo = (i: number) => {
     setActive(i);
@@ -264,7 +271,11 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
             aria-label={t("changes")}
           >
             <p className="font-semibold" aria-live="polite">
-              {changes.length ? t("count", { count: changes.length }) : t("same")}
+              {noText.length
+                ? t("noText", { files: noText.join(", ") })
+                : changes.length
+                  ? t("count", { count: changes.length })
+                  : t("same")}
             </p>
             <ol className="flex flex-col gap-1">
               {changes.map((c, i) => (
@@ -282,9 +293,15 @@ export function CompareView({ spec }: { spec: ClientSpec }) {
                       {c.b ? `B ${c.b.page + 1}` : ""}
                     </span>
                     <br />
-                    {c.a && <del className="text-danger">{c.a.text.slice(0, 80)}</del>}
-                    {c.a && c.b ? " → " : ""}
-                    {c.b && <ins className="text-ok">{c.b.text.slice(0, 80)}</ins>}
+                    {c.kind === "moved" ? (
+                      c.b?.text.slice(0, 80)
+                    ) : (
+                      <>
+                        {c.a && <del className="text-danger">{c.a.text.slice(0, 80)}</del>}
+                        {c.a && c.b ? " → " : ""}
+                        {c.b && <ins className="text-ok">{c.b.text.slice(0, 80)}</ins>}
+                      </>
+                    )}
                   </button>
                 </li>
               ))}

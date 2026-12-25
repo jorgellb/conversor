@@ -17,6 +17,10 @@
       "a": "Con el método «Rasterizar», las páginas con áreas pasan a ser imágenes. Si necesitas que vuelvan a ser buscables, pásalas por OCR de PDF: lo tapado no se recupera, porque ya no está en el archivo. Si quieres conservar el texto del resto de la página, elige «Eliminar solo el contenido bajo el área»."
     },
     {
+      "q": "¿Encuentra un nombre que sigue en el renglón siguiente?",
+      "a": "Sí, también si una palabra va partida con un guion al final del renglón: se tapan los dos trozos. Lo que no une es lo que empieza al final de una página y acaba en la siguiente; eso, márcalo a mano o busca cada parte por separado."
+    },
+    {
       "q": "¿Los patrones encuentran todos los datos?",
       "a": "Buscan en el texto del PDF, así que no ven lo que está dentro de una imagen o de un escaneo sin OCR, ni formatos poco habituales. Revisa siempre el documento y añade a mano lo que falte."
     },

@@ -1,7 +1,6 @@
 // buscar-en-pdf (A.7): búsqueda en el texto de PDFium y exportación a CSV. Sin pdf-lib: la usa también la web.
-import type { TextChar } from "./pdfium";
 import { ToolError } from "./tool-error";
-import { boxesToAreas, foldChar, type Area, type PageText } from "./textsearch";
+import { boxesToAreas, escapeRe, findIn, foldedQuery, type Area, type PageText } from "./textsearch";
 
 export interface SearchOptions {
   caseSensitive: boolean;
@@ -18,16 +17,10 @@ export interface SearchHit {
   areas: Area[];
 }
 
-function pageString(chars: TextChar[]): string {
-  return chars.map((c) => (c.ch && c.ch.length ? c.ch.slice(0, 1).replace(/[\r\n]/, " ") : " ")).join("");
-}
-
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /** Búsqueda en el texto de PDFium, con mayúsculas, palabra completa y expresión regular opcionales (A.7). */
 export function searchText(pages: PageText[], query: string, o: SearchOptions): SearchHit[] {
   if (!query.trim()) return [];
-  let source = o.regex ? query : escapeRe(o.caseSensitive ? query : Array.from(query).map(foldChar).join(""));
+  let source = o.regex ? query : escapeRe(o.caseSensitive ? query.trim().replace(/\s+/g, " ") : foldedQuery(query));
   if (o.wholeWord) source = `(?<![\\p{L}\\p{N}_])(?:${source})(?![\\p{L}\\p{N}_])`;
   let re: RegExp;
   try {
@@ -35,24 +28,16 @@ export function searchText(pages: PageText[], query: string, o: SearchOptions): 
   } catch {
     throw new ToolError("INVALID_OPTIONS", "regex_invalid");
   }
-  const hits: SearchHit[] = [];
-  for (const { page, chars } of pages) {
-    const original = pageString(chars);
-    // Sin distinguir mayúsculas se comparan también sin tildes, carácter a carácter (los índices no cambian).
-    const hay = o.caseSensitive || o.regex ? original : chars.map((c) => foldChar((c.ch || " ").slice(0, 1))).join("");
-    for (const m of hay.matchAll(re)) {
-      if (!m[0]) continue;
-      const at = m.index ?? 0;
-      hits.push({
-        page,
-        text: original.slice(at, at + m[0].length),
-        before: original.slice(Math.max(0, at - 40), at),
-        after: original.slice(at + m[0].length, at + m[0].length + 40),
-        areas: boxesToAreas(page, chars.slice(at, at + m[0].length)),
-      });
-    }
-  }
-  return hits;
+  // Sin distinguir mayúsculas se comparan también sin tildes, carácter a carácter (los índices no cambian).
+  return pages.flatMap(({ page, chars }) =>
+    findIn(chars, re, !o.caseSensitive && !o.regex).map(({ from, to, text, page: line, start }) => ({
+      page,
+      text,
+      before: line.text.slice(Math.max(0, start - 40), start),
+      after: line.text.slice(start + text.length, start + text.length + 40),
+      areas: boxesToAreas(page, chars.slice(from, to)),
+    })),
+  );
 }
 
 export function hitsToCsv(rows: { file: string; hit: SearchHit }[]): string {

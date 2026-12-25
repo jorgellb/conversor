@@ -13,6 +13,7 @@ from tools.base import ToolContext, derived_name
 from tools.paginas import picked
 from tools.pdf.abrir import pdfium_doc
 from tools.pdf.common import open_pdf, with_batch_zip
+from tools.pdf.guiones import join_hyphens
 
 MIN_CHARS = 3  # menos caracteres visibles que esto: la página se trata como escaneada
 NOTES = {
@@ -88,6 +89,7 @@ def run(ctx: ToolContext) -> list[dict]:
                 ctx.report((n + (k + 1) / len(pages) / 2) / len(ctx.inputs), None)
         finally:
             doc.close()
+        texts = dict(zip(texts, join_hyphens(list(texts.values())), strict=True))
         notes = []
         if empty and o.ocr_si_no_hay_texto:
             try:

@@ -283,7 +283,11 @@ test("Censurar PDF (redactar-pdf): «eliminar solo el contenido bajo el área» 
   await page.setViewportSize({ width: 1400, height: 1400 });
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  doc.addPage([400, 400]).drawText("Cliente: Juan Pérez García", { x: 40, y: 330, size: 14, font });
+  const sheet = doc.addPage([400, 400]);
+  sheet.drawText("Cliente: Juan Pérez García", { x: 40, y: 330, size: 14, font });
+  // El nombre sigue en el renglón de abajo: también se encuentra y se tapa (D-441).
+  sheet.drawText("Firma el contrato don Juan", { x: 40, y: 300, size: 14, font });
+  sheet.drawText("Pérez García, en Madrid", { x: 40, y: 282, size: 14, font });
   const sent = watchUploads(page);
   await page.goto("/es/censurar-pdf");
   await page
@@ -295,11 +299,14 @@ test("Censurar PDF (redactar-pdf): «eliminar solo el contenido bajo el área» 
   await page.getByLabel("eliminar solo el contenido bajo el área").check();
   await page.getByLabel("Buscar texto").fill("juan perez");
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await expect(page.getByText("2 coincidencias")).toBeVisible();
   await page.getByRole("button", { name: "Tapar todas las coincidencias" }).click();
   const bytes = await saveAndDownload(page);
   const text = await pdfText(bytes);
   expect(text[0]).not.toContain("Juan");
+  expect(text[0]).not.toContain("Pérez");
   expect(text[0]).toContain("Cliente:");
+  expect(text[0]).toContain("en Madrid");
   await expect(page.getByText(/^Se ha eliminado el contenido bajo las áreas en las páginas 1/)).toBeVisible();
   expect(sent).toEqual([]);
 });

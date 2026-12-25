@@ -360,12 +360,15 @@ def run(ctx: ToolContext) -> list[dict]:
             item.invoice.attachments = [(a, m, b"") for a, m, _ in item.invoice.attachments]
     if len(checked) > 1:
         buf = io.StringIO()
-        writer = csv.writer(buf)
+        spanish = ctx.locale != "en"  # para que se abra en columnas y con importes en el Excel de quien lo lee (D-443)
+        writer = csv.writer(buf, delimiter=";" if spanish else ",")
         writer.writerow(t["csv"])
         labels = {"ok": t["result_ok"], "warn": t["result_warn"], "ko": t["result_ko"], "bad": t["note_bad"]}
         for item in checked:
             inv = item.invoice
-            writer.writerow([_csv_safe(item.name), *(_csv_safe(v) for v in ((inv.number, inv.seller, inv.seller_vat, inv.date, inv.total, inv.currency)
+            total = str(inv.total if inv and inv.total is not None else "")
+            total = total.replace(".", ",") if spanish else total
+            writer.writerow([_csv_safe(item.name), *(_csv_safe(v) for v in ((inv.number, inv.seller, inv.seller_vat, inv.date, total, inv.currency)
                                                                              if inv else ("",) * 6)),
                              labels[item.status], _csv_safe(spec_label(inv, item.result.scenario if item.result else "")), item.errors, item.warnings])
         summary = ctx.output(t["summary"])

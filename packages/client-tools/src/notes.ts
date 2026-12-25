@@ -8,6 +8,7 @@ export const NOTES = {
   es: {
     annotations: (n: number) => `${n} anotaciones estándar, editables en otros lectores.`,
     changes: (n: number) => `${n} cambios entre los dos documentos.`,
+    nothingToCompare: (files: string[]) => `Sin texto que comparar (puede ser un escaneo): ${files.join(", ")}.`,
     printActualSize: "Al imprimir, elige «Tamaño real» en el diálogo.",
     printManualDuplex:
       "Imprime los anversos, da la vuelta al montón sin girarlo e imprime los reversos. Elige «Tamaño real».",
@@ -56,6 +57,7 @@ export const NOTES = {
   en: {
     annotations: (n: number) => `${n} standard annotations, editable in other readers.`,
     changes: (n: number) => `${n} changes between the two documents.`,
+    nothingToCompare: (files: string[]) => `No text to compare (it may be a scan): ${files.join(", ")}.`,
     printActualSize: "When printing, choose “Actual size” in the dialog.",
     printManualDuplex:
       "Print the fronts, turn the stack over without rotating it and print the backs. Choose “Actual size”.",

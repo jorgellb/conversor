@@ -154,6 +154,8 @@ class UnirAudiosOptions(BaseModel):
     fundido_cruzado: float = opt(0, "Fundido cruzado (s; sustituye al silencio)", "Crossfade (s; replaces the silence)", ge=0, le=10,
                                  advanced=True)
     normalizar: bool = opt(False, "Igualar el volumen de todas las pistas", "Even out the volume of all the tracks", advanced=True)
+    capitulos: bool = opt(False, "Un capítulo por pista, con el nombre de su archivo", "One chapter per track, named after its file",
+                          advanced=True)
     salida: Literal["mismo", "mp3", "wav"] = opt("mp3", "Formato de salida", "Output format",
                                                  labels={**OUTPUTS, "mismo": ("Mismo formato que el primero", "Same format as the first")})
 

@@ -16,7 +16,7 @@ from core.errors import ErrorCode
 from tools.base import ToolContext, derived_name
 from tools.pdf import aligerar, raster, vistas
 from tools.pdf.abrir import pdfium_doc
-from tools.pdf.common import open_pdf, with_batch_zip
+from tools.pdf.common import compact, open_pdf, with_batch_zip
 
 PRESETS = {"equilibrado": (144, 75), "fuerte": (96, 60), "sin_perdida": (None, None)}
 HEAVY_VECTOR_OPS = 150_000
@@ -208,7 +208,7 @@ def compress_one(src: Path, dst: Path, o, password: str | None, max_pages: int, 
         pdf.remove_unreferenced_resources()
         try:
             pikepdf.settings.set_flate_compression_level(9 if o.flate_maximo else -1)
-            pdf.save(dst, compress_streams=True, object_stream_mode=pikepdf.ObjectStreamMode.generate,
+            pdf.save(dst, compress_streams=True, object_stream_mode=compact(pdf),
                      recompress_flate=o.flate_maximo, preserve_pdfa=not o.quitar_output_intents)
         finally:
             pikepdf.settings.set_flate_compression_level(-1)

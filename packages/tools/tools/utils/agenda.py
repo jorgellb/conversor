@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 from core.errors import ErrorCode, ToolError
 from tools.base import ToolContext, derived_name
 from tools.pdf.common import with_batch_zip
-from tools.utils.datos import MAX_DATA_BYTES, _safe_sheet_title, _write_csv, decode, guard_formula, read_csv, table_start, unguard
+from tools.utils.datos import MAX_DATA_BYTES, SEPARATOR, _safe_sheet_title, _write_csv, decode, guard_formula, read_csv, table_start, unguard
 from tools.utils.fechas import date_order, parse_date, parse_time, parse_time_range, plain
 from tools.utils.html_texto import html_text
 
@@ -1132,7 +1132,9 @@ def run(ctx: ToolContext) -> list[dict]:
             name = derived_name(inp.name, "", "csv")
             dst = ctx.output(name)
             guarded = ([guard_formula(_csv_text(v)) for v in row] for row in rows)
-            notes += _write_csv(dst, guarded, ",", "utf-8-bom", ctx)
+            # Google y Outlook solo importan un CSV con comas; el de leer va como lo abre el Excel de cada persona (D-443).
+            sep = SEPARATOR[o.separador] if o.plantilla in ("generico", "completo") else ","
+            notes += _write_csv(dst, guarded, sep, "utf-8-bom", ctx)
         outputs.append({"path": str(dst), "name": name, "note": " ".join(notes)})
     return with_batch_zip(ctx, outputs, f"{ctx.tool}.zip")
 

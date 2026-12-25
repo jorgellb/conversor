@@ -17,7 +17,7 @@ import {
 import { ToolError, derivedName, loadPdf, pdfOut, savePdf, stem, type InFile, type ToolResult } from "./common";
 import { writeText } from "./letras";
 import { embedFont, encodable, type FontLoader } from "./pdfutil";
-import { compareTexts, type Change, type CompareOptions } from "./compare";
+import { compareTexts, hasText, type Change, type CompareOptions } from "./compare";
 import type { PageText } from "./textsearch";
 import { notesFor, type Locale } from "./notes";
 
@@ -193,6 +193,7 @@ export async function compareReport(
   nameB: string,
   fonts?: FontLoader,
   locale?: Locale,
+  noText: string[] = [],
 ): Promise<Uint8Array> {
   const en = locale === "en";
   const doc = await PDFDocument.create();
@@ -226,15 +227,16 @@ export async function compareReport(
   line(en ? "Comparison report" : "Informe de comparación", bold, 16);
   line(`A: ${nameA}`);
   line(`B: ${nameB}`);
-  const counts = { added: 0, removed: 0, changed: 0 };
+  const counts = { added: 0, removed: 0, changed: 0, moved: 0 };
   changes.forEach((c) => {
     counts[c.kind] += 1;
   });
   line(
     en
-      ? `${changes.length} changes: ${counts.changed} changed, ${counts.added} added and ${counts.removed} removed.`
-      : `${changes.length} cambios: ${counts.changed} cambiados, ${counts.added} añadidos y ${counts.removed} borrados.`,
+      ? `${changes.length} changes: ${counts.changed} changed, ${counts.added} added, ${counts.removed} removed and ${counts.moved} moved.`
+      : `${changes.length} cambios: ${counts.changed} cambiados, ${counts.added} añadidos, ${counts.removed} borrados y ${counts.moved} movidos.`,
   );
+  if (noText.length) line(notesFor(locale).nothingToCompare(noText), bold);
   y -= 8;
   changes.forEach((c, i) => {
     const where = [c.a ? `A p. ${c.a.page + 1}` : null, c.b ? `B p. ${c.b.page + 1}` : null]
@@ -244,13 +246,17 @@ export async function compareReport(
       changed: en ? "Changed" : "Cambiado",
       added: en ? "Added" : "Añadido",
       removed: en ? "Removed" : "Borrado",
+      moved: en ? "Moved" : "Movido",
     }[c.kind];
     line(`${i + 1}. ${label} (${where})`, bold, 10);
-    if (c.a) line(`− ${c.a.text}`, font, 10, rgb(0.75, 0.1, 0.1));
-    if (c.b) line(`+ ${c.b.text}`, font, 10, rgb(0.05, 0.5, 0.15));
+    if (c.kind === "moved" && c.a?.text === c.b?.text) line(c.b!.text);
+    else {
+      if (c.a) line(`− ${c.a.text}`, font, 10, rgb(0.75, 0.1, 0.1));
+      if (c.b) line(`+ ${c.b.text}`, font, 10, rgb(0.05, 0.5, 0.15));
+    }
     y -= 4;
   });
-  if (!changes.length)
+  if (!changes.length && !noText.length)
     line(en ? "The texts of the two documents are the same." : "Los textos de los dos documentos son iguales.");
   return savePdf(doc);
 }
@@ -265,9 +271,11 @@ export async function comparar(
   if (files.length !== 2) throw new ToolError("INVALID_OPTIONS", "compare_two");
   const [pa, pb] = await Promise.all(files.map(textOf));
   const changes = compareTexts(pa, pb, o);
-  const report = await compareReport(changes, files[0].name, files[1].name, fonts, locale);
+  // Dos escaneos sin texto no son «iguales»: no hay nada que comparar.
+  const noText = [pa, pb].flatMap((pages, i) => (hasText(pages) ? [] : [files[i].name]));
+  const report = await compareReport(changes, files[0].name, files[1].name, fonts, locale, noText);
   return {
     outputs: [pdfOut(`comparacion-${stem(files[0].name)}-${stem(files[1].name)}.pdf`, report)],
-    notes: [notesFor(locale).changes(changes.length)],
+    notes: [noText.length ? notesFor(locale).nothingToCompare(noText) : notesFor(locale).changes(changes.length)],
   };
 }

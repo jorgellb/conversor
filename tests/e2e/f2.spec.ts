@@ -165,6 +165,34 @@ test("comparar-pdf: lista de cambios, superposición, deslizador e informe", asy
   expect(sent).toEqual([]);
 });
 
+test("comparar-pdf: un párrafo que cambia de sitio sale como movido, y un escaneo dice que no tiene texto (D-442)", async ({
+  page,
+}) => {
+  await page.goto("/es/comparar-pdf");
+  const [fianza, rest] = [
+    "La fianza se devuelve en treinta días",
+    [
+      "Primera. Objeto del contrato de arrendamiento",
+      "Segunda. Precio que se paga cada mes",
+      "Tercera. Plazo de duración del contrato",
+    ],
+  ];
+  const pick = async (label: string, name: string, lines: string[]) =>
+    page
+      .getByLabel(label, { exact: true })
+      .setInputFiles({ name, mimeType: "application/pdf", buffer: await textPdf([lines]) });
+  await pick("Archivo A (original)", "a.pdf", [fianza, ...rest]);
+  await pick("Archivo B (nuevo)", "b.pdf", [...rest, fianza]);
+  const changes = page.getByRole("complementary", { name: "Cambios" });
+  await expect(changes).toContainText("1 cambio", { timeout: 30_000 });
+  await expect(changes).toContainText("Movido");
+  await expect(page.locator('[data-change="moved"]')).toHaveCount(2);
+  await pick("Archivo B (nuevo)", "escaneo.pdf", []);
+  await expect(changes).toContainText("Sin texto que comparar (puede ser un escaneo): escaneo.pdf.", {
+    timeout: 30_000,
+  });
+});
+
 test("buscar-en-pdf: varios archivos, página resaltada y CSV", async ({ page }) => {
   const sent = watchUploads(page);
   await page.goto("/es/buscar-en-pdf");

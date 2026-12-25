@@ -1259,6 +1259,8 @@
     "kind_added": "Added",
     "kind_removed": "Removed",
     "kind_changed": "Changed",
+    "kind_moved": "Moved",
+    "noText": "No text to compare (it may be a scan): {files}. Use the overlay or the slider.",
     "prev": "Previous page",
     "next": "Next page",
     "page": "Page {n} of {total}",

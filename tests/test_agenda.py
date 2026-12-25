@@ -71,6 +71,19 @@ def test_vcf_csv_vcf_round_trip_keeps_contacts(make_ctx, tmp_path, template):
     assert {c.family for c in rebuilt} >= {"Núñez", "Smith"} or template == "generico"
 
 
+def test_el_csv_de_leer_se_abre_en_un_excel_en_espanol_y_las_plantillas_van_con_comas(make_ctx, tmp_path):
+    """D-443: el separador es de las columnas propias; Google y Outlook solo importan un CSV con comas."""
+    vcf, ics = _write(tmp_path, "a.vcf", VCF), _write(tmp_path, "c.ics", ICS)
+    for tool, src, own, template in (("vcf-a-csv", vcf, "generico", "google"), ("ics-a-csv", ics, "completo", "outlook")):
+        mine, theirs = (Path(run(tool, make_ctx(tool, [src], {"plantilla": p, "separador": "punto_y_coma"}))[0]["path"]).read_text("utf-8-sig")
+                        .splitlines()[0] for p in (own, template))
+        assert mine.count(";") > 5 and "," not in mine
+        assert theirs.count(",") > 5 and ";" not in theirs
+    # Y vuelve a vCard igual.
+    out = run("vcf-a-csv", make_ctx("vcf-a-csv", [vcf], {"plantilla": "generico", "separador": "punto_y_coma"}))
+    assert "3 contacto(s)" in run("csv-a-vcf", make_ctx("csv-a-vcf", [_write(tmp_path, "v.csv", Path(out[0]["path"]).read_bytes())]))[0]["note"]
+
+
 def test_google_columns_and_formula_guard(make_ctx, tmp_path):
     out = run("vcf-a-csv", make_ctx("vcf-a-csv", [_write(tmp_path, "a.vcf", VCF)]))
     rows = list(csv.reader(io.StringIO(Path(out[0]["path"]).read_bytes().decode("utf-8-sig"))))

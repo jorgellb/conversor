@@ -4,7 +4,7 @@
   "intro": [
     "Optimizar PDF para la web linealiza el documento: reordena sus objetos para que lo necesario para mostrar la primera página esté al principio del archivo. Así, cuando alguien abre el PDF desde un enlace, el navegador puede enseñar la portada mientras sigue descargando el resto, en lugar de esperar a tenerlo entero. Algunos lectores lo llaman «vista rápida en la Web».",
     "Es útil para catálogos, memorias anuales, cartas de restaurante o manuales que publicas en tu sitio y que pesan varios megas. La linealización se hace con qpdf y no cambia nada de lo que se ve: el texto, las imágenes, los enlaces y los marcadores quedan igual.",
-    "Linealizar no reduce el tamaño; incluso puede añadir unos pocos kilobytes por las tablas extra. Si además quieres que pese menos, activa «Comprimir antes» en las opciones adicionales: se aplica el nivel equilibrado de Comprimir PDF y solo se usa esa versión si es más pequeña que el original.",
+    "Linealizar no busca reducir el tamaño: el archivo suele quedar igual o algo más pequeño, y solo crece un poco si tiene miles de objetos. Si el PDF ya estaba preparado para la web, te lo decimos y lo dejamos como está. Si además quieres que pese menos, activa «Comprimir antes» en las opciones adicionales: se aplica el nivel equilibrado de Comprimir PDF y solo se usa esa versión si es más pequeña que el original.",
     "Para que la carga progresiva funcione, el servidor donde alojas el PDF tiene que admitir peticiones por rangos, algo que hacen casi todos los servidores web y redes de distribución actuales."
   ],
   "faq": [
