@@ -23,7 +23,7 @@
     },
     {
       "q": "Are subtitles kept?",
-      "a": "No: subtitles embedded in the MKV are not copied to the MP4, and only the first audio track is kept; the result note tells you. You can generate or convert them with the subtitle tools."
+      "a": "Yes: text subtitles (SRT, ASS) go into the MP4 with their language and name, and so do all the audio tracks and the chapters. VLC, QuickTime, iPhones and Macs show them; browsers do not display the subtitles inside an MP4. Those that are pictures, such as the ones from a DVD or a Blu-ray, do not fit and are left out. The result note tells you what it carries."
     }
   ]
 }

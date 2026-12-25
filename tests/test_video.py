@@ -184,7 +184,7 @@ def test_trim_fast_and_precise(make_ctx, tmp_path, monkeypatch):
     src = _clip(tmp_path, "partido.mp4", H264, seconds=6)
     out = run("recortar-video", make_ctx("recortar-video", [src], {"inicio": "0:02", "fin": "0:04"}))
     info = _probe(Path(out[0]["path"]))
-    assert info["codecs"] == {"video": "h264", "audio": "aac"} and "fotograma clave" in out[0]["note"]
+    assert info["codecs"] == {"video": "h264", "audio": "aac"} and "empieza 2,0 s antes" in out[0]["note"]
     assert 1.8 <= float(info["format"]["duration"]) <= 4.3  # desde el fotograma clave anterior
     out = run("recortar-video", make_ctx("recortar-video", [src], {"inicio": "2", "fin": "4", "modo": "preciso"}))
     info = _probe(Path(out[0]["path"]))

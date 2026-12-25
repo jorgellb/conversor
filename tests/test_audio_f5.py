@@ -111,7 +111,7 @@ def test_join_with_silence_or_crossfade(make_ctx, tmp_path):
     a, b = tone(tmp_path / "uno.wav", 2.0, 440), tone(tmp_path / "dos.mp3", 3.0, 660)
     out = run("unir-audios", make_ctx("unir-audios", [a, b], {"pausa": 1}))
     meta = info(out[0]["path"])
-    assert out[0]["name"] == "uno-unido.mp3" and abs(meta["duration"] - 6.0) < 0.15 and meta["channels"] == 2
+    assert out[0]["name"] == "uno-unido.mp3" and abs(meta["duration"] - 6.0) < 0.15 and meta["channels"] == 1
     out = run("unir-audios", make_ctx("unir-audios", [a, b], {"fundido_cruzado": 1, "salida": "wav"}))
     assert abs(info(out[0]["path"])["duration"] - 4.0) < 0.15
     with pytest.raises(ToolError):
@@ -123,9 +123,9 @@ def test_normalize_reaches_the_target_loudness(make_ctx, tmp_path):
     assert loudness(str(src)) < -30
     out = run("normalizar-volumen", make_ctx("normalizar-volumen", [src]))
     assert abs(loudness(out[0]["path"]) - (-16)) < 1.0 and info(out[0]["path"])["rate"] == 44100
-    assert re.fullmatch(r"Volumen integrado: -\d+(\.\d+)? → -16 LUFS\.", out[0]["note"])
+    assert re.fullmatch(r"Volumen: de −\d+(,\d)? a −16 LUFS\.", out[0]["note"])
     english = run("normalizar-volumen", dataclasses.replace(make_ctx("normalizar-volumen", [src], {"objetivo": "-23", "salida": "mp3"}), locale="en"))
-    assert abs(loudness(english[0]["path"]) - (-23)) < 1.0 and english[0]["note"].startswith("Integrated loudness:")
+    assert abs(loudness(english[0]["path"]) - (-23)) < 1.0 and english[0]["note"].startswith("Loudness: from −")
 
 
 def test_speed_with_and_without_pitch(make_ctx, tmp_path):

@@ -23,7 +23,7 @@
     },
     {
       "q": "Are subtitles kept?",
-      "a": "No: subtitles embedded in the MP4 are not copied to the WebM. You can generate or convert them with the subtitle tools."
+      "a": "Yes: they go into the WebM with their language, and so do all the audio tracks and the chapters. Players such as VLC show them; browsers do not display subtitles stored inside the video, so for a website it is better to serve them separately, as VTT."
     }
   ]
 }

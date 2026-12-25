@@ -23,7 +23,7 @@
     },
     {
       "q": "Are subtitles kept?",
-      "a": "No: subtitles embedded in the AVI are not copied to the MP4. You can generate or convert them with the subtitle tools."
+      "a": "No: an AVI can only carry them as pictures, which do not fit in an MP4. All the audio tracks are kept. If you have the subtitles in a separate SRT file, players such as VLC load it with the video when both have the same name."
     }
   ]
 }

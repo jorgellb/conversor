@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Se conservan los subtítulos?",
-      "a": "No: los subtítulos incrustados en el AVI no se copian al MP4. Puedes generarlos o convertirlos con las herramientas de subtítulos."
+      "a": "No: un AVI solo puede llevarlos como imágenes, que no caben en un MP4. Sí van todas las pistas de sonido. Si tienes los subtítulos aparte, en un SRT, reproductores como VLC los cargan con el vídeo si los dos archivos se llaman igual."
     }
   ]
 }

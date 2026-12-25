@@ -1,59 +1,53 @@
 """cortar-audio, unir-audios, normalizar-volumen y cambiar-velocidad-audio (7.8) con FFmpeg.
 
-La salida puede ser MP3, WAV o el mismo formato que la entrada (si FFmpeg tiene su codificador; si no, MP3 y aviso).
-`loudnorm` va en dos pasadas: la primera mide y la segunda aplica una ganancia lineal, que no deforma el sonido (D-78).
+La salida puede ser MP3, WAV o el mismo formato que la entrada (si FFmpeg tiene su codificador; si no, MP3 y aviso), sin perder
+bits ni bajar de tasa (`formato.py`). Un corte sin fundidos no se vuelve a comprimir: copia el sonido original (D-431).
 """
 from __future__ import annotations
 
-import json
 import re
 import shutil
 from pathlib import Path
 
 from core.errors import ErrorCode, ToolError
-from tools.av.audio import BASE, LIMITS, Music, checked_input, ffmpeg, run_audio, threads
+from tools.av import formato
+from tools.av.audio import BASE, LIMITS, Chapter, Music, checked_input, ffmpeg, moved, probe, run_audio, threads
 from tools.av.specs import parse_time
+from tools.av.volumen import level
 from tools.base import ToolContext, derived_name, run_engine
 from tools.pdf.common import with_batch_zip
 
-# Formato de entrada → (contenedor, codificación, extensión) para «mismo formato».
-SAME: dict[str, tuple[str, list[str], str]] = {
-    "mp3": ("mp3", ["-c:a", "libmp3lame", "-q:a", "2"], "mp3"),
-    "ogg": ("ogg", ["-c:a", "libvorbis", "-q:a", "5"], "ogg"),
-    "opus": ("ogg", ["-c:a", "libopus", "-b:a", "96k"], "opus"),
-    "m4a": ("ipod", ["-c:a", "aac", "-b:a", "192k"], "m4a"),
-    "mp4": ("ipod", ["-c:a", "aac", "-b:a", "192k"], "m4a"),
-    "aac": ("adts", ["-c:a", "aac", "-b:a", "192k"], "aac"),
-    "wav": ("wav", ["-c:a", "pcm_s16le"], "wav"),
-    "flac": ("flac", ["-c:a", "flac"], "flac"),
-    "aiff": ("aiff", ["-c:a", "pcm_s16be"], "aiff"),
-    "wma": ("asf", ["-c:a", "wmav2", "-b:a", "192k"], "wma"),
-}
-MP3 = ("mp3", ["-c:a", "libmp3lame", "-q:a", "2"], "mp3")
-WAV = ("wav", ["-c:a", "pcm_s16le", "-ar", "44100"], "wav")
 NOTES = {
-    "es": {"as_mp3": "No se puede guardar en {fmt}: va en MP3.", "loudness": "Volumen integrado: {before} → {after} LUFS."},
-    "en": {"as_mp3": "It cannot be saved as {fmt}: it is in MP3.", "loudness": "Integrated loudness: {before} → {after} LUFS."},
+    "es": {"as_mp3": "No se puede guardar en {fmt}: va en MP3.", "loudness": "Volumen: de {before} a {after} LUFS.",
+           "short": "No llega a {target} porque sus picos ya están en el máximo; subirlo más los aplastaría.",
+           "copied": "Cortado sin volver a comprimir: el sonido es el original."},
+    "en": {"as_mp3": "It cannot be saved as {fmt}: it is in MP3.", "loudness": "Loudness: from {before} to {after} LUFS.",
+           "short": "It does not reach {target} because its peaks are already at the maximum; going louder would crush them.",
+           "copied": "Cut without compressing again: the sound is the original."},
 }
 
 
-def output_spec(ext: str, salida: str) -> tuple[tuple[str, list[str], str], bool]:
+def output_spec(ext: str, salida: str, stream: dict) -> tuple[formato.Format, bool]:
     """(contenedor, codificación, extensión) y si hubo que cambiar a MP3."""
-    if salida == "mp3":
-        return MP3, False
     if salida == "wav":
-        return WAV, False
-    return (SAME[ext], False) if ext in SAME else (MP3, True)
+        return formato.wav(stream), False
+    same = formato.same(ext, stream) if salida == "mismo" else None
+    return same or formato.mp3(stream), salida == "mismo" and same is None
 
 
 def _labels(ctx: ToolContext) -> dict[str, str]:
     return NOTES.get(ctx.locale, NOTES["es"])
 
 
-def _encode(ctx: ToolContext, args: list[str], spec: tuple[str, list[str], str], dst: Path, seconds: float,
-            music: Music | None = None, share: float | None = None) -> None:
+def _lufs(ctx: ToolContext, value: float) -> str:
+    text = f"{value:.1f}".removesuffix(".0").replace("-", "−")
+    return text if ctx.locale == "en" else text.replace(".", ",")
+
+
+def _encode(ctx: ToolContext, args: list[str], spec: formato.Format, dst: Path, seconds: float, music: Music | None = None,
+            share: float | None = None, chapters: list[Chapter] = (), start: float = 0) -> None:
     muxer, codec, ext = spec
-    run_audio(ctx, args, [*codec, "-f", muxer], dst, ext, seconds, music, share)
+    run_audio(ctx, args, [*codec, "-f", muxer], dst, ext, seconds, music, share, chapters, start)
 
 
 def _deliver(ctx: ToolContext, tmp: Path, name: str, notes: list[str]) -> dict:
@@ -80,6 +74,42 @@ def real_duration(ctx: ToolContext, demuxer: str, path: Path, estimated: float) 
     return seconds
 
 
+def _copy_cut(ctx: ToolContext, inp, demuxer: str, stream: dict, start: float, end: float, dst: Path) -> bool:
+    """Corta copiando los trozos comprimidos tal cual (mp3, aac, ogg, opus y wma). El corte cae en el trozo más cercano, a unas
+    centésimas de lo pedido y nunca de menos. Dice si ha salido bien; si no, se corta recodificando."""
+    margin = formato.copy_margin(inp.ext, stream)
+    if margin is None:
+        return False
+    muxer, _, ext = formato.same(inp.ext, stream)
+    source = ["-f", demuxer, "-i", str(inp.path)]
+    at, until = max(0.0, start - margin[0]), end + margin[1]
+    sound = dst.with_name(f"sonido-{dst.name}")
+    try:
+        # Con `-ss` tras la entrada se cuentan los trozos uno a uno; antes, en MP3 y OGG se salta a ojo.
+        run_audio(ctx, [*source, "-map", "0:a:0", "-ss", f"{at:.3f}", "-to", f"{until:.3f}"], ["-c:a", "copy", "-f", muxer], sound, ext,
+                  until - at, Music(stream["music"].tags), chapters=stream["chapters"])  # FFmpeg los corre él mismo por `-ss`
+        length = float(probe(sound, demuxer, ctx.work).get("format", {}).get("duration") or 0)
+        if abs(real_duration(ctx, demuxer, sound, length) - (end - start)) > 0.35:
+            return False
+    except ToolError as exc:
+        if exc.transient:
+            raise
+        return False
+    if stream["music"].cover is None:
+        shutil.move(sound, dst)
+        return True
+    # La carátula, aparte: en la misma orden, `-ss` se la salta.
+    joined = [*BASE, "-f", demuxer, "-i", str(sound), *source, "-map", "0:a:0", "-map", f"1:{stream['music'].cover}", "-c", "copy",
+              "-disposition:v:0", "attached_pic", *(["-id3v2_version", "3"] if ext == "mp3" else []), "-f", muxer, "-y", str(dst)]
+    try:
+        run_engine([ffmpeg(), *threads(ctx), *joined], cwd=ctx.work, timeout=120, **LIMITS)
+    except ToolError as exc:
+        if exc.transient:
+            raise
+        shutil.move(sound, dst)
+    return True
+
+
 def run_cut(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     outputs = []
@@ -93,18 +123,35 @@ def run_cut(ctx: ToolContext) -> list[dict]:
         if start >= end:
             raise ToolError(ErrorCode.INVALID_OPTIONS, "audio_cut_range")
         length = end - start
+        spec, as_mp3 = output_spec(inp.ext, o.salida, stream)
+        tmp = ctx.work / f"corte-{n}.{spec[2]}"
+        name = derived_name(inp.name, "-recortado", spec[2])
+        same = o.salida == "mismo" or o.salida == inp.ext
+        if same and not o.fundido_entrada and not o.fundido_salida and _copy_cut(ctx, inp, demuxer, stream, start, end, tmp):
+            outputs.append(_deliver(ctx, tmp, name, [_labels(ctx)["copied"]]))
+            continue
         filters = [f"atrim=start={start:.3f}:end={end:.3f}", "asetpts=PTS-STARTPTS"]
         if o.fundido_entrada > 0:
             filters.append(f"afade=t=in:st=0:d={min(o.fundido_entrada, length / 2):.3f}")
         if o.fundido_salida > 0:
             fade = min(o.fundido_salida, length / 2)
             filters.append(f"afade=t=out:st={length - fade:.3f}:d={fade:.3f}")
-        spec, as_mp3 = output_spec(inp.ext, o.salida)
-        tmp = ctx.work / f"corte-{n}.{spec[2]}"
-        _encode(ctx, ["-f", demuxer, "-i", str(inp.path), "-map", "0:a:0", "-af", ",".join(filters)], spec, tmp, length, stream["music"])
+        _encode(ctx, ["-f", demuxer, "-i", str(inp.path), "-map", "0:a:0", "-af", ",".join(filters)], spec, tmp, length, stream["music"],
+                chapters=moved(stream["chapters"], start, length))
         notes = [_labels(ctx)["as_mp3"].format(fmt=inp.ext.upper())] if as_mp3 else []
-        outputs.append(_deliver(ctx, tmp, derived_name(inp.name, "-recortado", spec[2]), notes))
+        outputs.append(_deliver(ctx, tmp, name, notes))
     return with_batch_zip(ctx, outputs, "audios-recortados.zip")
+
+
+LOSSLESS = {"wav", "aiff", "flac"}
+
+
+def _joined_stream(streams: list[dict]) -> dict:
+    """Con qué se guarda lo unido: como la primera pista, y con la mayor calidad de todas."""
+    known = all(s["kbps"] and not formato.bits_of(s) for s in streams)
+    return {**streams[0], "kbps": max(s["kbps"] for s in streams) if known else 0,
+            "channels": max(int(s.get("channels") or 1) for s in streams),
+            "sample_rate": max(int(s.get("sample_rate") or 44100) for s in streams)}
 
 
 def run_join(ctx: ToolContext) -> list[dict]:
@@ -112,10 +159,14 @@ def run_join(ctx: ToolContext) -> list[dict]:
     if len(ctx.inputs) < 2:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "audio_join_two")
     args: list[str] = []
+    streams: list[dict] = []
+    demuxers: list[str] = []
     durations: list[float] = []
     total = 0.0
     for inp in ctx.inputs:
-        demuxer, duration, _ = checked_input(ctx, inp)
+        demuxer, duration, stream = checked_input(ctx, inp)
+        streams.append(stream)
+        demuxers.append(demuxer)
         duration = real_duration(ctx, demuxer, inp.path, duration) if o.fundido_cruzado > 0 else duration
         durations.append(duration)
         total += duration
@@ -123,7 +174,24 @@ def run_join(ctx: ToolContext) -> list[dict]:
     if total > ctx.plan.audio_minutes * 60:
         raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"audio_length:{-int(-total // 60)}>{ctx.plan.audio_minutes}")
     n = len(ctx.inputs)
-    graph = [f"[{i}:a:0]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}]" for i in range(n)]
+    spec, as_mp3 = output_spec(ctx.inputs[0].ext, o.salida, _joined_stream(streams))
+    # La frecuencia más alta de todas, sin pasar de lo que admite el formato de salida; en mono solo si todas lo son.
+    rate = min(max(int(s.get("sample_rate") or 44100) for s in streams), 192_000 if spec[2] in LOSSLESS else 48_000)
+    layout = "mono" if all(s.get("channels") == 1 for s in streams) else "stereo"
+    start, even = 0.0, [""] * n
+    if o.normalizar:  # cada pista a su nivel, para que no se note el salto entre una grabación floja y otra fuerte
+        start = 0.5
+        done = 0.0
+        for i, inp in enumerate(ctx.inputs):
+            part = durations[i] / max(total, 0.001) * start
+            try:
+                even[i] = level(ctx, ["-f", demuxers[i], "-i", str(inp.path)], rate, -16, durations[i], (done, done + part), 1.0)[0] + ","
+            except ToolError as exc:
+                if exc.detail not in ("audio_silence", "audio_too_short"):  # esas se unen como están
+                    raise
+            done += part
+    graph = [f"[{i}:a:0]{even[i]}aresample={rate},aformat=sample_fmts={'dblp' if spec[2] in LOSSLESS else 'fltp'}:channel_layouts={layout}[a{i}]"
+             for i in range(n)]
     if o.fundido_cruzado > 0:
         last = "a0"
         for i in range(1, n):
@@ -137,30 +205,14 @@ def run_join(ctx: ToolContext) -> list[dict]:
         for i in range(n):
             labels.append(f"[a{i}]")
             if o.pausa > 0 and i < n - 1:
-                graph.append(f"anullsrc=r=44100:cl=stereo,atrim=duration={o.pausa:.3f}[s{i}]")
+                graph.append(f"anullsrc=r={rate}:cl={layout},atrim=duration={o.pausa:.3f}[s{i}]")
                 labels.append(f"[s{i}]")
         graph.append(f"{''.join(labels)}concat=n={len(labels)}:v=0:a=1[j]")
         final = "j"
-    if o.normalizar:
-        graph.append(f"[{final}]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100[out]")
-        final = "out"
-    spec, as_mp3 = output_spec(ctx.inputs[0].ext, o.salida)
     tmp = ctx.work / f"unido.{spec[2]}"
-    _encode(ctx, [*args, "-filter_complex", ";".join(graph), "-map", f"[{final}]"], spec, tmp, total, share=1.0)
+    _encode(ctx, [*args, "-filter_complex", ";".join(graph), "-map", f"[{final}]"], spec, tmp, total, share=1.0, start=start)
     notes = [_labels(ctx)["as_mp3"].format(fmt=ctx.inputs[0].ext.upper())] if as_mp3 else []
     return [_deliver(ctx, tmp, f"{Path(ctx.inputs[0].name).stem or 'audio'}-unido.{spec[2]}", notes)]
-
-
-def _measure(ctx: ToolContext, demuxer: str, path: Path, target: str, seconds: float) -> dict:
-    """Primera pasada de loudnorm: lo que mide del audio (JSON en la salida de errores)."""
-    res = run_engine([ffmpeg(), "-nostdin", "-hide_banner", "-protocol_whitelist", "file,pipe", *threads(ctx), "-f", demuxer, "-i", str(path),
-                      "-map", "0:a:0", "-af", f"loudnorm=I={target}:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
-                     cwd=ctx.work, timeout=int(max(120, seconds * 2 + 60)), **LIMITS)
-    text = (res.stderr or b"").decode("utf-8", "replace")
-    found = re.findall(r"\{[^{}]*\"input_i\"[^{}]*\}", text)
-    if not found:
-        raise ToolError(ErrorCode.ENGINE_FAILED, "loudnorm sin medida")
-    return json.loads(found[-1])
 
 
 def run_normalize(ctx: ToolContext) -> list[dict]:
@@ -169,16 +221,14 @@ def run_normalize(ctx: ToolContext) -> list[dict]:
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
         demuxer, duration, stream = checked_input(ctx, inp)
-        m = _measure(ctx, demuxer, inp.path, o.objetivo, duration)
-        if "inf" in str(m["input_i"]):
-            raise ToolError(ErrorCode.INVALID_OPTIONS, "audio_silence")
-        rate = str(stream.get("sample_rate") or "48000")
-        loudnorm = (f"loudnorm=I={o.objetivo}:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}"
-                    f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
-        spec, as_mp3 = output_spec(inp.ext, o.salida)
+        source, target = ["-f", demuxer, "-i", str(inp.path)], float(o.objetivo)
+        gain, before, after = level(ctx, source, int(stream.get("sample_rate") or 48000), target, duration)
+        spec, as_mp3 = output_spec(inp.ext, o.salida, stream)
         tmp = ctx.work / f"normalizado-{n}.{spec[2]}"
-        _encode(ctx, ["-f", demuxer, "-i", str(inp.path), "-map", "0:a:0", "-af", f"{loudnorm},aresample={rate}"], spec, tmp, duration, stream["music"])
-        notes = [_labels(ctx)["loudness"].format(before=m["input_i"], after=o.objetivo)]
+        _encode(ctx, [*source, "-map", "0:a:0", "-af", gain], spec, tmp, duration, stream["music"], chapters=stream["chapters"], start=0.5)
+        notes = [_labels(ctx)["loudness"].format(before=_lufs(ctx, before), after=_lufs(ctx, after))]
+        if target - after > 1:
+            notes.append(_labels(ctx)["short"].format(target=_lufs(ctx, target)))
         if as_mp3:
             notes.append(_labels(ctx)["as_mp3"].format(fmt=inp.ext.upper()))
         outputs.append(_deliver(ctx, tmp, derived_name(inp.name, "-normalizado", spec[2]), notes))
@@ -206,9 +256,10 @@ def run_speed(ctx: ToolContext) -> list[dict]:
         demuxer, duration, stream = checked_input(ctx, inp)
         rate = int(stream.get("sample_rate") or 44100)
         filters = tempo_chain(o.velocidad) if o.conservar_tono else [f"asetrate={round(rate * o.velocidad)}", f"aresample={rate}"]
-        spec, as_mp3 = output_spec(inp.ext, o.salida)
+        spec, as_mp3 = output_spec(inp.ext, o.salida, stream)
         tmp = ctx.work / f"velocidad-{n}.{spec[2]}"
-        _encode(ctx, ["-f", demuxer, "-i", str(inp.path), "-map", "0:a:0", "-af", ",".join(filters)], spec, tmp, duration / o.velocidad, stream["music"])
+        _encode(ctx, ["-f", demuxer, "-i", str(inp.path), "-map", "0:a:0", "-af", ",".join(filters)], spec, tmp, duration / o.velocidad, stream["music"],
+                chapters=moved(stream["chapters"], 0, duration, o.velocidad))
         notes = [_labels(ctx)["as_mp3"].format(fmt=inp.ext.upper())] if as_mp3 else []
         outputs.append(_deliver(ctx, tmp, derived_name(inp.name, f"-x{o.velocidad:g}".replace(".", ","), spec[2]), notes))
     return with_batch_zip(ctx, outputs, "audios-velocidad.zip")

@@ -9,6 +9,7 @@
 - El sonido AC-3, E-AC-3 o ALAC cabe en un MP4, pero Chrome, Firefox y muchos Android no lo reproducen y el vídeo sale mudo:
   se pasa a AAC, que tarda segundos (D-381).
 - Al recodificar, un vídeo HDR se adapta a pantallas normales; sin eso sale lavado (D-381).
+- Van todas las pistas de sonido, los subtítulos de texto y los capítulos (`pistas.py`, D-432).
 - Se quitan los metadatos globales (fecha, GPS, aplicación) y se conservan el giro y el resto de la pista.
 """
 from __future__ import annotations
@@ -31,6 +32,8 @@ COPY_OK = {
     "webm": ({"vp8", "vp9", "av1"}, {"opus", "vorbis"}),
 }
 TARGET = {"mp4-a-webm": "webm", "webm-a-mp4": "mp4", "mov-a-mp4": "mp4", "mkv-a-mp4": "mp4", "avi-a-mp4": "mp4"}
+# Fuera la fecha, la ubicación y el programa, del archivo y de cada pista; los títulos de los capítulos se quedan.
+NO_METADATA = ["-map_metadata:g", "-1", "-map_metadata:s", "-1"]
 MAX_GIF_SECONDS = 30
 MAX_GIF_BYTES = 80 * 1024 * 1024
 
@@ -43,7 +46,6 @@ TEXTS = {
            "divx": "La imagen está en MPEG-4 (DivX o Xvid), que los navegadores y algunos móviles no reproducen: si no se ve, pásalo por "
                    "Comprimir vídeo, que la recodifica.",
            "hdr": "El vídeo era HDR: los colores se han adaptado a una pantalla normal.",
-           "tracks": "Solo va la primera pista de sonido; las demás y los subtítulos no se incluyen.",
            "noaudio": "El vídeo no tiene sonido.", "cut": "El vídeo se acaba antes: el GIF dura {s} s desde el inicio elegido."},
     "en": {"copy": "Remuxed without re-encoding: picture and sound are the same as the original.",
            "av1": "Re-encoded to AV1: MP4 with H.264 is not available. It plays in browsers, on Windows 10 and 11, Android and recent "
@@ -53,7 +55,6 @@ TEXTS = {
            "divx": "The picture is MPEG-4 (DivX or Xvid), which browsers and some phones do not play: if you cannot see it, run it "
                    "through Compress video, which re-encodes it.",
            "hdr": "The video was HDR: its colours have been adapted to a normal screen.",
-           "tracks": "Only the first audio track is kept; the others and the subtitles are not included.",
            "noaudio": "The video has no sound.", "cut": "The video ends sooner: the GIF lasts {s} s from the chosen start."},
 }
 
@@ -66,8 +67,9 @@ def probe(path: Path, demuxer: str, cwd: Path) -> dict:
     ffprobe = shutil.which("ffprobe") or "ffprobe"
     with reading_input(1):
         res = run_engine([ffprobe, "-v", "error", "-protocol_whitelist", "file,pipe", "-f", demuxer, "-show_entries",
-                          "format=duration:stream=index,codec_type,codec_name,width,height,duration,channels,color_transfer:stream_disposition=attached_pic"
-                          ":stream_side_data=rotation,displaymatrix", "-of", "json", str(path)],
+                          "format=duration:stream=index,codec_type,codec_name,width,height,duration,channels,color_transfer:stream_disposition=attached_pic,default,forced"
+                          ",hearing_impaired:stream_tags=language,title,filename:stream_side_data=rotation,displaymatrix:format=start_time"
+                          ":chapter=start_time,end_time:chapter_tags=title", "-of", "json", str(path)],
                          cwd=cwd, timeout=120, mem_mb=512)
     try:
         return json.loads(res.stdout or b"{}")
@@ -124,16 +126,16 @@ def surround(audio: dict | None) -> bool:
     return int((audio or {}).get("channels") or 0) > 2
 
 
-def audio_args(codec: str, kbps: int, audio: dict | None, stereo: bool = False) -> list[str]:
+def audio_args(codec: str, kbps: int, audio: dict | None, stereo: bool = False, n: int = 0) -> list[str]:
     """AAC u Opus a `kbps` por pareja de canales. Con más de dos canales, `stereo` los mezcla en dos; si no, se pasan a una
     disposición de las corrientes: el «5.1(side)» del AC-3 hacía fallar a Opus y daba un AAC fuera de lo normal (D-381)."""
-    args = ["-c:a", "libopus" if codec == "opus" else "aac"]
+    args = [f"-c:a:{n}", "libopus" if codec == "opus" else "aac"]
     if not surround(audio):
-        return [*args, "-b:a", f"{kbps}k"]
+        return [*args, f"-b:a:{n}", f"{kbps}k"]
     if stereo:
-        return [*args, "-ac", "2", "-b:a", f"{kbps}k"]
-    return [*args, "-af", "aformat=channel_layouts=5.1|7.1|3.0|quad" if codec == "opus" else "aformat=channel_layouts=5.1|3.0|4.0",
-            "-b:a", f"{min(448, kbps * -(-int(audio['channels']) // 2))}k"]
+        return [*args, f"-ac:a:{n}", "2", f"-b:a:{n}", f"{kbps}k"]
+    return [*args, f"-filter:a:{n}", "aformat=channel_layouts=5.1|7.1|3.0|quad" if codec == "opus" else "aformat=channel_layouts=5.1|3.0|4.0",
+            f"-b:a:{n}", f"{min(448, kbps * -(-int(audio['channels']) // 2))}k"]
 
 
 def h264_encoder() -> str | None:
@@ -195,14 +197,15 @@ def memory_mb(video: dict) -> int:
     return 1400 if pixels <= 2_400_000 else 2600
 
 
-def ensure_time(ctx: ToolContext, duration: float, video: dict, recode: bool) -> None:
+def ensure_time(ctx: ToolContext, duration: float, video: dict, recode: bool, sounds: int = 0) -> None:
     """Estimación del trabajo de toda la tarea frente a su límite de tiempo: recodificar 1080p con 2 núcleos va a unas 3
-    veces la duración (AV1 2,1 y VP9 2,7, D-245), proporcional a los píxeles y una vez más si es HDR; copiar, casi nada. Si no cabe, se dice
-    antes de empezar en lugar de cortarlo a medias."""
+    veces la duración (AV1 2,1 y VP9 2,7, D-245), proporcional a los píxeles y una vez más si es HDR; copiar, casi nada, y cada pista de sonido que se recodifica
+    (`sounds`), un poco. Si no cabe, se dice antes de empezar en lugar de cortarlo a medias."""
     from core.registry import load_registry
 
     pixels = int(video.get("width") or 0) * int(video.get("height") or 0)
     factor = (4.0 if sdr(video) else 3.0) * max(0.25, pixels / (1920 * 1080)) * 2 / max(1, ctx.threads) if recode else 0.05
+    factor += 0.02 * sounds
     work = getattr(ctx, "_video_work", 0.0) + duration * factor
     budget = load_registry().require(ctx.tool).time_limit * 0.85
     if work > budget:
@@ -210,66 +213,67 @@ def ensure_time(ctx: ToolContext, duration: float, video: dict, recode: bool) ->
     ctx._video_work = work
 
 
-def _encode_args(target: str, video: dict, audio: dict | None) -> tuple[list[str], str]:
-    """Argumentos de códec y la nota: copia si cabe en el contenedor; si no, VP9/Opus, H.264/AAC o AV1/AAC."""
-    vcodecs, acodecs = COPY_OK[target]
-    copy_video = video.get("codec_name") in vcodecs
-    copy_audio = audio is None or audio.get("codec_name") in acodecs
-    if copy_video and copy_audio:
-        args = ["-c", "copy"] + (["-tag:v", "hvc1"] if target == "mp4" and video.get("codec_name") == "hevc" else [])
-        return args, "copy"
+def sound_for(target: str, kbps: int | None = None, stereo: bool = False, copy: bool = True):
+    """Los argumentos de cada pista de sonido y si se recodifica: se copia si cabe en el contenedor; si no, a Opus o a AAC."""
+    def args(audio: dict, n: int) -> tuple[list[str], bool]:
+        if copy and audio.get("codec_name") in COPY_OK["webm" if target == "webm" else "mp4"][1]:
+            return [f"-c:a:{n}", "copy"], False
+        return (audio_args("opus", kbps or 128, audio, stereo, n) if target == "webm" else audio_args("aac", kbps or 160, audio, stereo, n)), True
+
+    return args
+
+
+def _encode_args(target: str, video: dict) -> tuple[list[str], str]:
+    """Argumentos de la imagen y la nota: copia si cabe en el contenedor; si no, VP9, H.264 o AV1."""
+    copy_video = video.get("codec_name") in COPY_OK[target][0]
     if video.get("codec_name") == "hevc" and not copy_video and not thematic_enabled("HEVC_DECODE_ENABLED"):
         raise ToolError(ErrorCode.UNSUPPORTED_FORMAT, "video_hevc")
     chain = ",".join(filter(None, [sdr(video), EVEN]))
     even = ["-vf", chain, "-pix_fmt", "yuv420p"]
     if copy_video:
-        vargs, note = ["-c:v", "copy"], "copy"
+        vargs, note = ["-c:v", "copy", *(["-tag:v", "hvc1"] if target == "mp4" and video.get("codec_name") == "hevc" else [])], "copy"
     elif target == "webm":
         vargs, note = ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "32", "-row-mt", "1", "-deadline", "good", "-cpu-used", "4", *even], "vp9"
     elif (enc := h264_encoder()) is not None:
         vargs, note = ["-c:v", enc, *(["-crf", "23", "-preset", "medium"] if enc == "libx264" else ["-b:v", "4M"]), *even], "h264"
     else:
         vargs, note = [*av1(32, video), "-vf", f"{chain},{AV1_PAD}", "-pix_fmt", "yuv420p"], "av1"
-    if audio is None:
-        aargs = []
-    elif copy_audio:
-        aargs = ["-c:a", "copy"]
-    else:
-        aargs = audio_args("opus", 128, audio) if target == "webm" else audio_args("aac", 160, audio)
-    # La imagen se copia y solo se recodifica el sonido: «audio».
-    return vargs + aargs, ("audio" if copy_video else note)
+    return vargs, note
 
 
 def run(ctx: ToolContext) -> list[dict]:
+    from tools.av.pistas import attempt, gather
+
     t = _t(ctx)
     target = TARGET[ctx.tool]
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
-        demuxer, _info, duration, video, audio = checked(ctx, inp)
-        codec, note = _encode_args(target, video, audio)
-        ensure_time(ctx, duration, video, note not in ("copy", "audio"))
+        demuxer, info, duration, video, audio = checked(ctx, inp)
+        codec, note = _encode_args(target, video)
+        ensure_time(ctx, duration, video, note != "copy", sum(s.get("codec_type") == "audio" for s in info.get("streams", [])))
         tmp = ctx.work / f"video-{n}.{target}"
-        args = [ffmpeg(), *BASE, *threads(ctx), "-f", demuxer, "-i", str(inp.path), "-map", "0:V:0", *(["-map", "0:a:0"] if audio else []),
-                "-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1", *codec, *cap(ctx),
-                *(["-movflags", "+faststart"] if target == "mp4" else []), *threads(ctx), "-y", tmp.name]
-        # Memoria de datos y no virtual (SVT-AV1 y libvpx reservan mucho espacio de direcciones, D-237).
-        follow(ctx, args, duration, cwd=ctx.work, timeout=int(max(300, duration * (2 if note == "copy" else 8) + 120)), mem_mb=memory_mb(video),
-                   limit_data=True, stack_mb=FFMPEG_STACK_MB, max_file_mb=4096)
+
+        def make(tracks, inp=inp, demuxer=demuxer, codec=codec, note=note, duration=duration, video=video, tmp=tmp) -> None:
+            args = [ffmpeg(), *BASE, *threads(ctx), "-f", demuxer, "-i", str(inp.path), *tracks.inputs, *tracks.maps, *codec, *tracks.args, "-dn",
+                    *NO_METADATA, *cap(ctx), *(["-movflags", "+faststart"] if target == "mp4" else []), *threads(ctx), "-y", tmp.name]
+            # Memoria de datos y no virtual (SVT-AV1 y libvpx reservan mucho espacio de direcciones, D-237).
+            follow(ctx, args, duration, cwd=ctx.work, timeout=int(max(300, duration * (8 if note != "copy" or tracks.recoded else 2) + 120)),
+                   mem_mb=memory_mb(video), limit_data=True, stack_mb=FFMPEG_STACK_MB, max_file_mb=4096)
+
+        tracks = attempt(lambda subs, inp=inp, demuxer=demuxer, info=info: gather(ctx, inp, demuxer, info, target, sound_for(target), subtitles=subs), make)
         if not tmp.exists() or not tmp.stat().st_size:
             raise ToolError(ErrorCode.ENGINE_FAILED, "FFmpeg no generó el vídeo")
         name = derived_name(inp.name, "", target)
         dst = ctx.output(name)
         shutil.move(tmp, dst)
-        kinds = [s.get("codec_type") for s in _info.get("streams", [])]
-        lost = kinds.count("audio") > 1 or "subtitle" in kinds
-        notes = [t[note]]
-        if note in ("copy", "audio") and video.get("codec_name") == "mpeg4":
+        notes = [t["audio" if note == "copy" and tracks.recoded else note]]
+        if note == "copy" and video.get("codec_name") == "mpeg4":
             notes.append(t["divx"])
-        elif note not in ("copy", "audio") and sdr(video):
+        elif note != "copy" and sdr(video):
             notes.append(t["hdr"])
-        notes += ([t["noaudio"]] if audio is None else []) + ([t["tracks"]] if lost else [])
-        outputs.append({"path": str(dst), "name": name, "note": " ".join(notes)})
+        notes += [t["noaudio"]] if audio is None else []
+        outputs.append({"path": str(dst), "name": name, "note": " ".join([*notes, tracks.note(ctx.locale, target)]).strip()})
     return with_batch_zip(ctx, outputs, f"videos-{target}.zip")
 
 

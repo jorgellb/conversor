@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Se conservan los subtítulos?",
-      "a": "No: los subtítulos incrustados en el MP4 no se copian al WebM. Puedes generarlos o convertirlos con las herramientas de subtítulos."
+      "a": "Sí: pasan al WebM con su idioma, igual que todas las pistas de sonido y los capítulos. Los enseñan reproductores como VLC; los navegadores no muestran los subtítulos que van dentro del vídeo, así que para una web conviene llevarlos aparte, en VTT."
     }
   ]
 }

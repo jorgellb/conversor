@@ -24713,12 +24713,12 @@
           },
           "normalizar": {
             "default": false,
-            "title": "Normalizar el volumen del resultado",
+            "title": "Igualar el volumen de todas las pistas",
             "type": "boolean",
             "x-advanced": true,
             "x-title": {
-              "en": "Normalize the result's volume",
-              "es": "Normalizar el volumen del resultado"
+              "en": "Even out the volume of all the tracks",
+              "es": "Igualar el volumen de todas las pistas"
             }
           },
           "salida": {

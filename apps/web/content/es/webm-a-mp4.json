@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Se conservan los subtítulos?",
-      "a": "No: los subtítulos incrustados en el WebM no se copian al MP4, y de varias pistas de sonido solo va la primera. Puedes generarlos o convertirlos con las herramientas de subtítulos."
+      "a": "Sí: los subtítulos de texto pasan al MP4 con su idioma y su nombre, y también van todas las pistas de sonido y los capítulos. Los muestran VLC, QuickTime, el iPhone y el Mac; los navegadores no enseñan los subtítulos de un MP4. La nota del resultado te dice qué lleva."
     }
   ]
 }

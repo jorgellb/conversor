@@ -23,7 +23,7 @@
     },
     {
       "q": "¿Se conservan los subtítulos?",
-      "a": "No: los subtítulos incrustados en el MKV no se copian al MP4, y de las pistas de audio solo se conserva la primera; la nota del resultado te avisa. Puedes generarlos o convertirlos con las herramientas de subtítulos."
+      "a": "Sí: los subtítulos de texto (SRT, ASS) pasan al MP4 con su idioma y su nombre, y también van todas las pistas de sonido y los capítulos. Los muestran VLC, QuickTime, el iPhone y el Mac; los navegadores no enseñan los subtítulos de un MP4. Los que son imágenes, como los de un DVD o un Blu-ray, no caben y se quedan fuera. La nota del resultado te dice qué lleva."
     }
   ]
 }

@@ -143,7 +143,7 @@ class UnirAudiosOptions(BaseModel):
     pausa: float = opt(0, "Silencio entre pistas (s)", "Silence between tracks (s)", ge=0, le=10)
     fundido_cruzado: float = opt(0, "Fundido cruzado (s; sustituye al silencio)", "Crossfade (s; replaces the silence)", ge=0, le=10,
                                  advanced=True)
-    normalizar: bool = opt(False, "Normalizar el volumen del resultado", "Normalize the result's volume", advanced=True)
+    normalizar: bool = opt(False, "Igualar el volumen de todas las pistas", "Even out the volume of all the tracks", advanced=True)
     salida: Literal["mismo", "mp3", "wav"] = opt("mp3", "Formato de salida", "Output format",
                                                  labels={**OUTPUTS, "mismo": ("Mismo formato que el primero", "Same format as the first")})
 
@@ -240,7 +240,7 @@ def audio(slug_es, slug_en, name_es, name_en, inputs, summary_es, summary_en, op
           impl="tools.av.audio:run", **kw) -> ToolSpec:
     return ToolSpec(slug_es=slug_es, slug_en=slug_en, name_es=name_es, name_en=name_en, category="audio", where="server",
                     inputs=inputs, outputs=outputs, options=options, worker_group="av", cost_class="light",
-                    queue_kind="light", impl=impl, launch=True, phase=kw.pop("phase", "F5"), time_limit=kw.pop("time_limit", 900),
+                    queue_kind="light", impl=impl, launch=True, phase=kw.pop("phase", "F5"), time_limit=kw.pop("time_limit", 1800),
                     summary_es=summary_es, summary_en=summary_en, related=kw.pop("related", ("ogg-a-mp3", "m4a-a-mp3")), **kw)
 
 

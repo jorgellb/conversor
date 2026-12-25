@@ -23,7 +23,7 @@
     },
     {
       "q": "Are subtitles kept?",
-      "a": "No: the MOV's subtitles and chapters are not copied to the MP4, and of several audio tracks only the first is kept; the result note tells you. You can generate or convert them with the subtitle tools."
+      "a": "Yes: text subtitles go into the MP4 with their language and name, and so do all the audio tracks and the chapters. VLC, QuickTime, iPhones and Macs show them; browsers do not display the subtitles inside an MP4. The result note tells you what it carries."
     }
   ]
 }

@@ -319,6 +319,8 @@ DETAILS: dict[str, dict[str, str]] = {
                             "en": "Upload a signature (.csig, .p7m, .p7s, .xsig or a signed XML or PDF) and, if it is detached, the document."},
     "escribir_entradas": {"es": "Hace falta un documento (HTML del editor) y, como mucho, un PDF de membrete.", "en": "One document (the editor's HTML) and at most one letterhead PDF are needed."},
     "libro_drm": {"es": "El libro tiene DRM (protección contra copia) y no se puede convertir.", "en": "The book has DRM (copy protection) and cannot be converted."},
+    "audio_too_short": {"es": "El audio dura menos de medio segundo: es demasiado corto para medir su volumen.",
+                        "en": "The audio is shorter than half a second: too short to measure its loudness."},
     "audio_silence": {"es": "El audio es silencio: no hay volumen que normalizar.", "en": "The audio is silent: there is no volume to normalise."},
     "pdf_signed": {"es": "El PDF está firmado digitalmente y cambiarlo anularía la firma: usa una copia sin firmar (por ejemplo, imprimiéndolo a PDF).",
                    "en": "The PDF is digitally signed and changing it would break the signature: use an unsigned copy (for example, by printing it to PDF)."},
