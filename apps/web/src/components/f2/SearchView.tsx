@@ -3,7 +3,7 @@
 // buscar-en-pdf (A.7): muchos archivos a la vez, con contexto, página resaltada y exportación a CSV. Nada se sube.
 import type { PageText } from "@conversor/client-tools/textsearch";
 import { hitsToCsv, searchText, type SearchHit } from "@conversor/client-tools/search";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { askWorker } from "@/lib/client-runner";
@@ -71,6 +71,7 @@ function HitPage({
 }
 
 export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: string }) {
+  const locale = useLocale();
   const t = useTranslations("search");
   const tt = useTranslations("tool");
   const te = useTranslations("errors");
@@ -117,7 +118,10 @@ export function SearchView({ spec, ocrHref }: { spec: ClientSpec; ocrHref: strin
 
   function exportCsv() {
     if (!results) return;
-    const csv = hitsToCsv(results.map((r) => ({ file: r.file.name, hit: r.hit })));
+    const csv = hitsToCsv(
+      results.map((r) => ({ file: r.file.name, hit: r.hit })),
+      locale,
+    );
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     a.download = "busqueda.csv";

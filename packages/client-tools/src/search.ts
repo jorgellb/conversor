@@ -40,10 +40,13 @@ export function searchText(pages: PageText[], query: string, o: SearchOptions): 
   );
 }
 
-export function hitsToCsv(rows: { file: string; hit: SearchHit }[]): string {
+/** Con «;» en español, que es como los separa su Excel, y con coma en inglés. */
+export function hitsToCsv(rows: { file: string; hit: SearchHit }[], locale = "es"): string {
+  const [header, separator] =
+    locale === "en" ? [["file", "page", "text", "context"], ","] : [["archivo", "pagina", "texto", "contexto"], ";"];
   const cell = (v: string | number) => `"${String(v).replace(/"/g, '""').replace(/\s+/g, " ")}"`;
-  const lines = [["archivo", "pagina", "texto", "contexto"].map(cell).join(";")];
+  const lines = [header.map(cell).join(separator)];
   for (const { file, hit } of rows)
-    lines.push([file, hit.page + 1, hit.text, `${hit.before}${hit.text}${hit.after}`].map(cell).join(";"));
+    lines.push([file, hit.page + 1, hit.text, `${hit.before}${hit.text}${hit.after}`].map(cell).join(separator));
   return `﻿${lines.join("\r\n")}\r\n`;
 }

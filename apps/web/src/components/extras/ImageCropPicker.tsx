@@ -6,55 +6,11 @@ import { cropArea, cropRatio, type Area, type CropRegion } from "@conversor/clie
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
-type Corner = readonly [-1 | 0 | 1, -1 | 0 | 1];
-const HANDLES: Corner[] = [
-  [-1, -1],
-  [0, -1],
-  [1, -1],
-  [1, 0],
-  [1, 1],
-  [0, 1],
-  [-1, 1],
-  [-1, 0],
-];
-/** Lo que cuenta como dar en un tirador, en píxeles de pantalla: un dedo no acierta en menos. */
-const REACH = 22;
-const CURSORS: Record<string, string> = {
-  "-1,-1": "nwse-resize",
-  "1,1": "nwse-resize",
-  "1,-1": "nesw-resize",
-  "-1,1": "nesw-resize",
-  "0,-1": "ns-resize",
-  "0,1": "ns-resize",
-  "1,0": "ew-resize",
-  "-1,0": "ew-resize",
-};
-
-const between = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
-
-/** El recuadro entre un punto fijo y el puntero, con su proporción si la tiene y sin salirse de la imagen. */
-export function stretch(
-  fixed: { x: number; y: number },
-  to: { x: number; y: number },
-  ratio: number | null,
-  image: { width: number; height: number },
-): Area {
-  const right = to.x >= fixed.x;
-  const down = to.y >= fixed.y;
-  const roomX = right ? image.width - fixed.x : fixed.x;
-  const roomY = down ? image.height - fixed.y : fixed.y;
-  let width = Math.min(Math.abs(to.x - fixed.x), roomX);
-  let height = Math.min(Math.abs(to.y - fixed.y), roomY);
-  if (ratio) {
-    width = Math.min(Math.max(width, height * ratio), roomX, roomY * ratio);
-    height = width / ratio;
-  }
-  return { x: right ? fixed.x : fixed.x - width, y: down ? fixed.y : fixed.y - height, width, height };
-}
+import { CURSORS, HANDLES, between, grabbed, isInside, moved, pulled, stretch, type Corner, type Point } from "./frame";
 
 type Drag =
-  | { kind: "draw"; fixed: { x: number; y: number } }
-  | { kind: "move"; from: { x: number; y: number }; area: Area }
+  | { kind: "draw"; fixed: Point }
+  | { kind: "move"; from: Point; area: Area }
   | { kind: "side"; corner: Corner; area: Area };
 
 export function ImageCropPicker({
@@ -75,19 +31,11 @@ export function ImageCropPicker({
   const [drag, setDrag] = useState<Drag | null>(null);
   const [draft, setDraft] = useState<Area | null>(null);
   const [cursor, setCursor] = useState("crosshair");
-  const shownFile = useRef(file);
-  const reset = useRef(onChange);
-  useEffect(() => {
-    reset.current = onChange;
-  });
   useEffect(() => {
     const next = URL.createObjectURL(file);
     setUrl(next);
     setImage(null);
     setFailed(false);
-    // Otra foto: el trozo elegido era de la anterior.
-    if (shownFile.current !== file) reset.current({ izquierda: 0, superior: 0, ancho: 0, alto: 0 });
-    shownFile.current = file;
     return () => URL.revokeObjectURL(next);
   }, [file]);
 
@@ -107,38 +55,18 @@ export function ImageCropPicker({
     };
   };
   const handles = ratio ? HANDLES.filter(([x, y]) => x && y) : HANDLES;
-  const at = (a: Area, [x, y]: Corner) => ({
-    x: a.x + (a.width * (x + 1)) / 2,
-    y: a.y + (a.height * (y + 1)) / 2,
-  });
-  const inside = (a: Area, p: { x: number; y: number }) =>
-    p.x > a.x && p.x < a.x + a.width && p.y > a.y && p.y < a.y + a.height;
   const isWhole = (a: Area) => a.width >= image!.width && a.height >= image!.height;
   const aim = (e: React.PointerEvent): Drag => {
     const p = point(e);
-    const near = handles
-      .map((corner) => ({ corner, d: Math.hypot(at(area!, corner).x - p.x, at(area!, corner).y - p.y) }))
-      .sort((a, b) => a.d - b.d)[0];
-    // En un recuadro pequeño los tiradores no pueden comerse el centro, que es de donde se mueve.
-    const reach = Math.min(REACH * p.scale, Math.max(6 * p.scale, Math.min(area!.width, area!.height) / 3));
-    if (near.d <= reach) return { kind: "side", corner: near.corner, area: area! };
-    if (inside(area!, p) && !isWhole(area!)) return { kind: "move", from: p, area: area! };
+    const corner = grabbed(area!, p, p.scale, handles);
+    if (corner) return { kind: "side", corner, area: area! };
+    if (isInside(area!, p) && !isWhole(area!)) return { kind: "move", from: p, area: area! };
     return { kind: "draw", fixed: p };
   };
-  const follow = (d: Drag, p: { x: number; y: number }): Area => {
+  const follow = (d: Drag, p: Point): Area => {
     if (d.kind === "draw") return stretch(d.fixed, p, ratio, image!);
-    if (d.kind === "move")
-      return {
-        ...d.area,
-        x: between(d.area.x + p.x - d.from.x, 0, image!.width - d.area.width),
-        y: between(d.area.y + p.y - d.from.y, 0, image!.height - d.area.height),
-      };
-    const [cx, cy] = d.corner;
-    const fixed = at(d.area, [-cx as -1 | 0 | 1, -cy as -1 | 0 | 1]);
-    if (cx && cy) return stretch(fixed, p, ratio, image!);
-    // Un lado: la otra medida no cambia.
-    const side = stretch(cx ? { x: fixed.x, y: d.area.y } : { x: d.area.x, y: fixed.y }, p, null, image!);
-    return cx ? { ...d.area, x: side.x, width: side.width } : { ...d.area, y: side.y, height: side.height };
+    if (d.kind === "move") return moved(d.area, p.x - d.from.x, p.y - d.from.y, image!);
+    return pulled(d.area, d.corner, p, ratio, image!);
   };
   const commit = (a: Area) => {
     const x = Math.round(a.x);

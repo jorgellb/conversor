@@ -470,6 +470,20 @@ class RecortarImagenOptions(BaseModel):
     calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, advanced=True)
 
 
+class CensurarImagenOptions(BaseModel):
+    """censurar-imagen (D-449). Las zonas se dibujan sobre la foto; escritas, una por línea."""
+
+    estilo: Literal["tapar", "pixelar", "difuminar"] = opt("tapar", "Cómo taparlo", "How to hide it", labels={
+        "tapar": ("Con un color (lo más seguro)", "With a colour (safest)"), "pixelar": ("Pixelado", "Pixelated"),
+        "difuminar": ("Difuminado", "Blurred")})
+    color: str = opt("#000000", "Color", "Colour", pattern=COLOR_PATTERN, show_if={"estilo": ("tapar",)})
+    zonas: str = opt("", "Zonas en píxeles: izquierda, arriba, ancho y alto (una por línea)",
+                     "Areas in pixels: left, top, width and height (one per line)", max_length=4000, widget="textarea", advanced=True)
+    formato: Literal["mismo", "jpg", "png", "webp"] = opt("mismo", "Formato de salida", "Output format", advanced=True,
+                                                          labels={"mismo": ("El mismo", "Same"), "jpg": ("JPG", "JPG"), "png": ("PNG", "PNG"), "webp": ("WEBP", "WEBP")})
+    calidad: int = opt(92, "Calidad (%)", "Quality (%)", ge=1, le=100, advanced=True)
+
+
 # ——— Imágenes en el navegador (7.11 y A.10) ———
 
 IcoSize = Literal[16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
@@ -972,6 +986,10 @@ SPECS: list[ToolSpec] = [
           ("jpg", "png", "webp", "gif", "zip"), "Recorta fotos y GIF animados marcando el trozo que quieres, libre o con una proporción fija, sin subirlos.",
           "Crop photos and animated GIFs by marking the part you want, freely or with a fixed aspect ratio, without uploading them.",
           related=("redimensionar-imagen", "comprimir-imagen", "quitar-fondo")),
+    image("censurar-imagen", "redact-image", "Censurar imagen", "Redact image", CensurarImagenOptions, ("jpg", "png", "webp", "gif"),
+          ("jpg", "png", "webp", "gif"), "Tapa, pixela o difumina caras, matrículas y datos de una foto antes de enviarla, sin subirla.",
+          "Cover, pixelate or blur faces, number plates and data in a photo before sending it, without uploading it.",
+          max_files=1, related=("recortar-imagen", "redactar-pdf", "quitar-metadatos-foto")),
     image("jpg-a-png", "jpg-to-png", "JPG a PNG", "JPG to PNG", ImagenAPngOptions, ("jpg",), ("png", "zip"),
           "Convierte fotos JPG a PNG en tu navegador, sin subirlas.", "Convert JPG photos to PNG in your browser, without uploading them.",
           related=("png-a-jpg", "convertir-imagen")),

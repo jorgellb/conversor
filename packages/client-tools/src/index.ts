@@ -35,6 +35,7 @@ import { comprimirImagen, imagenAJpg, redimensionarImagen, wasmEncoding, type Im
 import { exportarMermaid } from "./mermaid";
 import { crearTarjeta } from "./tarjeta/tool";
 import { exportarQr, leerCodigoQr } from "./qrtools";
+import { censurarImagen } from "./censurarimagen";
 import { recortarImagen } from "./recortarimagen";
 import { unir } from "./merge";
 import { dividir, eliminar, extraer, girar, organizar } from "./pages";
@@ -151,6 +152,7 @@ export const CLIENT_TOOLS = [
   "comprimir-imagen",
   "redimensionar-imagen",
   "recortar-imagen",
+  "censurar-imagen",
   "editar-pdf",
   "rellenar-pdf",
   "webp-a-pdf",
@@ -386,6 +388,8 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
       return redimensionarImagen(files, options, need(codec, "códec"), p, env.locale);
     case "recortar-imagen":
       return recortarImagen(files, options, need(codec, "códec"), p, env.locale);
+    case "censurar-imagen":
+      return censurarImagen(files, options, need(codec, "códec"), p, env.locale);
     case "editar-pdf":
       return editarPdf(files, options, env.fonts, {}, env.locale);
     case "recortar-pdf":
@@ -445,7 +449,9 @@ async function dispatch(slug: string, inputs: InFile[], options: AnyOptions, env
         }))
           rows.push({ file: file.name, hit });
       return {
-        outputs: [{ name: "busqueda.csv", bytes: new TextEncoder().encode(hitsToCsv(rows)), mime: "text/csv" }],
+        outputs: [
+          { name: "busqueda.csv", bytes: new TextEncoder().encode(hitsToCsv(rows, env.locale)), mime: "text/csv" },
+        ],
         notes: [notesFor(env.locale).results(rows.length)],
       };
     }

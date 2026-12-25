@@ -406,8 +406,8 @@
     "anon": "Sin cuenta",
     "free": "Gratis",
     "pro": "Pase 24 h",
-    "mb": "{value}\u00a0MB",
-    "hours": "{value}\u00a0h",
+    "mb": "{value} MB",
+    "hours": "{value} h",
     "ttsChars": "Caracteres leídos por tarea",
     "aiRequests": "Peticiones de IA al día",
     "needsPass": "Necesita el pase",
@@ -526,7 +526,9 @@
       "tarjeta_sin_destinatarios": "La lista no tiene destinatarios: hace falta una fila de títulos y al menos una persona.",
       "watermark_image": "Añade una imagen PNG o JPG para la marca de agua.",
       "watermark_pdf": "Añade también el PDF al que poner la marca de agua.",
-      "wrong_type": "«{max}» es en realidad un archivo {need}: elige el archivo correcto o conviértelo antes."
+      "wrong_type": "«{max}» es en realidad un archivo {need}: elige el archivo correcto o conviértelo antes.",
+      "zones_none": "Arrastra sobre la foto para marcar qué tapar, o pulsa «Añadir zona».",
+      "zones_format": "Zonas: cuatro números por línea (izquierda, arriba, ancho y alto)."
     }
   },
   "pricing": {
@@ -1148,6 +1150,16 @@
     "size": "Se conservan {w} × {h} px de {tw} × {th}.",
     "loading": "Cargando la foto…",
     "noPreview": "Tu navegador no puede enseñar esta foto: escribe las medidas en píxeles."
+  },
+  "zonesImage": {
+    "hint": "Arrastra sobre la foto para tapar cada cara, matrícula o dato. Una zona se mueve desde el centro y se ajusta por los bordes. Con el teclado, usa las flechas para moverla y Mayús con las flechas para cambiar su tamaño.",
+    "label": "Foto con las zonas tapadas",
+    "zone": "Zona {n}: {w} × {h} px",
+    "add": "Añadir zona",
+    "remove": "Quitar la marcada",
+    "count": "{n, plural, =0 {Todavía no has tapado nada.} one {1 zona tapada.} other {# zonas tapadas.}}",
+    "loading": "Cargando la foto…",
+    "noPreview": "Tu navegador no puede enseñar esta foto: escribe las zonas en píxeles, en las opciones adicionales."
   },
   "mail": {
     "title": "Enviar por correo",

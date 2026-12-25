@@ -137,6 +137,15 @@ async function encodeRaster(img: Raster, format: keyof typeof MIME, quality: num
 
 /** Dibuja la imagen en un lienzo nuevo: estirada, entera con márgenes o recortada al centro, con fondo y margen. */
 function drawTo(img: Decoded, t: DrawTarget): OffscreenCanvas {
+  const canvas = drawn(img, t);
+  for (const { x, y, pixels } of t.patches ?? [])
+    canvas
+      .getContext("2d")!
+      .putImageData(new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height), x, y);
+  return canvas;
+}
+
+function drawn(img: Decoded, t: DrawTarget): OffscreenCanvas {
   const canvas = new OffscreenCanvas(t.width, t.height);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new ToolError("INTERNAL", "Sin lienzo 2D");

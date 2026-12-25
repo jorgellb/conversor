@@ -7914,6 +7914,155 @@
       }
     },
     {
+      "slug_es": "censurar-imagen",
+      "slug_en": "redact-image",
+      "name_es": "Censurar imagen",
+      "name_en": "Redact image",
+      "summary_es": "Tapa, pixela o difumina caras, matrículas y datos de una foto antes de enviarla, sin subirla.",
+      "summary_en": "Cover, pixelate or blur faces, number plates and data in a photo before sending it, without uploading it.",
+      "category": "image",
+      "where": "client",
+      "worker_group": null,
+      "cost_class": "light",
+      "task_class": "light",
+      "light_when": [],
+      "inputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif"
+      ],
+      "outputs": [
+        "jpg",
+        "png",
+        "webp",
+        "gif"
+      ],
+      "phase": "F5",
+      "launch": true,
+      "default_enabled": true,
+      "indexable": true,
+      "max_files": 1,
+      "needs_video": false,
+      "secret_fields": [],
+      "related": [
+        "recortar-imagen",
+        "redactar-pdf",
+        "quitar-metadatos-foto"
+      ],
+      "canonical_of": null,
+      "ai": false,
+      "ai_option": null,
+      "options_schema": {
+        "description": "censurar-imagen (D-449). Las zonas se dibujan sobre la foto; escritas, una por línea.",
+        "properties": {
+          "estilo": {
+            "default": "tapar",
+            "enum": [
+              "tapar",
+              "pixelar",
+              "difuminar"
+            ],
+            "title": "Cómo taparlo",
+            "type": "string",
+            "x-labels": {
+              "difuminar": {
+                "en": "Blurred",
+                "es": "Difuminado"
+              },
+              "pixelar": {
+                "en": "Pixelated",
+                "es": "Pixelado"
+              },
+              "tapar": {
+                "en": "With a colour (safest)",
+                "es": "Con un color (lo más seguro)"
+              }
+            },
+            "x-title": {
+              "en": "How to hide it",
+              "es": "Cómo taparlo"
+            }
+          },
+          "color": {
+            "default": "#000000",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "title": "Color",
+            "type": "string",
+            "x-show-if": {
+              "estilo": [
+                "tapar"
+              ]
+            },
+            "x-title": {
+              "en": "Colour",
+              "es": "Color"
+            }
+          },
+          "zonas": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Zonas en píxeles: izquierda, arriba, ancho y alto (una por línea)",
+            "type": "string",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Areas in pixels: left, top, width and height (one per line)",
+              "es": "Zonas en píxeles: izquierda, arriba, ancho y alto (una por línea)"
+            },
+            "x-widget": "textarea"
+          },
+          "formato": {
+            "default": "mismo",
+            "enum": [
+              "mismo",
+              "jpg",
+              "png",
+              "webp"
+            ],
+            "title": "Formato de salida",
+            "type": "string",
+            "x-advanced": true,
+            "x-labels": {
+              "jpg": {
+                "en": "JPG",
+                "es": "JPG"
+              },
+              "mismo": {
+                "en": "Same",
+                "es": "El mismo"
+              },
+              "png": {
+                "en": "PNG",
+                "es": "PNG"
+              },
+              "webp": {
+                "en": "WEBP",
+                "es": "WEBP"
+              }
+            },
+            "x-title": {
+              "en": "Output format",
+              "es": "Formato de salida"
+            }
+          },
+          "calidad": {
+            "default": 92,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Calidad (%)",
+            "type": "integer",
+            "x-advanced": true,
+            "x-title": {
+              "en": "Quality (%)",
+              "es": "Calidad (%)"
+            }
+          }
+        },
+        "title": "CensurarImagenOptions",
+        "type": "object"
+      }
+    },
+    {
       "slug_es": "jpg-a-png",
       "slug_en": "jpg-to-png",
       "name_es": "JPG a PNG",
@@ -21615,7 +21764,9 @@
       "indexable": true,
       "max_files": null,
       "needs_video": false,
-      "secret_fields": [],
+      "secret_fields": [
+        "contrasena"
+      ],
       "related": [
         "pdf-a-word",
         "pdf-a-excel",
@@ -21972,7 +22123,9 @@
             "x-title": {
               "en": "PDF password",
               "es": "Contraseña del PDF"
-            }
+            },
+            "writeOnly": true,
+            "format": "password"
           },
           "diseno": {
             "default": "auto",

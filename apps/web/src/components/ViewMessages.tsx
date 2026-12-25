@@ -51,6 +51,7 @@ export const VIEW_NAMESPACES = [
   // El recuadro de recortar-pdf y el de recortar-imagen (D-447), cada uno en su página.
   "crop",
   "cropImage",
+  "zonesImage",
 ] as const;
 
 /**

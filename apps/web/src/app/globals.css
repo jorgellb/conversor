@@ -3614,7 +3614,7 @@ progress:indeterminate::-moz-progress-bar {
   background: repeating-conic-gradient(var(--line) 0% 25%, var(--paper) 0% 50%) 50% / 16px 16px;
 }
 
-.crop-image > img {
+.crop-image > :is(img, canvas) {
   display: block;
   width: auto;
   max-width: 100%;
@@ -3661,6 +3661,22 @@ progress:indeterminate::-moz-progress-bar {
   border: 1px solid rgb(0 0 0 / 0.7);
   background: #fff;
   transform: translate(-50%, -50%);
+}
+
+/* censurar-imagen (D-449): cada zona, con un borde que se ve sobre lo claro y lo oscuro. El ratón lo atiende la foto. */
+.zone-image-area {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+  outline: 1px dashed #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.7);
+}
+
+.zone-image-area[aria-pressed="true"] {
+  outline: 2px solid #fff;
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 0.7);
 }
 
 /* Vista previa en vivo de las imágenes (D-319): original y resultado superpuestos, con la barra para comparar. */

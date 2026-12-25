@@ -281,7 +281,7 @@ def _hub_cost(options: dict) -> str:
 SPECS.append(ToolSpec(
     slug_es="convertir-desde-pdf", slug_en="convert-from-pdf", name_es="Convertir desde PDF", name_en="Convert from PDF", category="pdf",
     where="server", inputs=("pdf",), outputs=(*sorted({"pdf" if f == "pdfa" else f for f in FORMATS}), "zip"), options=DesdePdfOptions,
-    worker_group="convert", cost_class="light",
+    worker_group="convert", cost_class="light", secret_fields=("contrasena",),
     impl="tools.convert.hub:run", launch=True, phase="F2", time_limit=LONG_DOCUMENT,
     summary_es="Convierte un PDF a Word, Excel, PowerPoint, ODT, imágenes, HTML, EPUB, Markdown, CSV, JSON o PDF/A desde una sola página.",
     summary_en="Convert a PDF to Word, Excel, PowerPoint, ODT, images, HTML, EPUB, Markdown, CSV, JSON or PDF/A from one page.",

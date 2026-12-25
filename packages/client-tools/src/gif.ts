@@ -435,6 +435,8 @@ export interface GifOptions {
   size?: { width: number; height: number };
   /** Solo este trozo, con sus colores tal cual (recortar-imagen); con él, `size` no cuenta. */
   crop?: { x: number; y: number; width: number; height: number };
+  /** Zonas que se tapan en todos los fotogramas (censurar-imagen): `paint` cambia los píxeles de cada una. */
+  hide?: { zones: { x: number; y: number; width: number; height: number }[]; paint: (zone: Rgba) => void };
   /** Cambia de tamaño lo que se ve en un fotograma. */
   resize?: (frame: Rgba, size: { width: number; height: number }) => Promise<Rgba>;
   progress?: (done: number) => void;
@@ -462,6 +464,18 @@ function cut(
   return out;
 }
 
+function hidden(pixels: Uint32Array, width: number, hide: NonNullable<GifOptions["hide"]>): Uint32Array {
+  const out = pixels.slice();
+  for (const zone of hide.zones) {
+    const data = new Uint8ClampedArray(cut(pixels, width, zone).buffer);
+    hide.paint({ width: zone.width, height: zone.height, data });
+    const covered = solid(data);
+    for (let y = 0; y < zone.height; y += 1)
+      out.set(covered.subarray(y * zone.width, (y + 1) * zone.width), (zone.y + y) * width + zone.x);
+  }
+  return out;
+}
+
 /** Vuelve a escribir un GIF con su animación, a otro tamaño o solo un trozo si se pide. */
 export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint8Array> {
   const gif = readGif(bytes);
@@ -485,7 +499,7 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
   const loose = new Uint8Array(width * height); // dónde se ha escrito un color parecido y no el suyo
   // Si todos los colores del GIF caben en una paleta, con esa basta.
   let common: Palette | null = null;
-  if (!resized) {
+  if (!resized && !o.hide) {
     const all = new Set<number>();
     for (const { colors, transparent } of gif.blocks)
       if (all.size <= most) colors.forEach((color, i) => i !== transparent && all.add(color));
@@ -500,6 +514,7 @@ export async function rewriteGif(bytes: Uint8Array, o: GifOptions): Promise<Uint
     if (over || !value) return null;
     done += 1;
     if (o.crop) return { pixels: cut(value.pixels, gif.width, o.crop), delay: value.delay };
+    if (o.hide) return { pixels: hidden(value.pixels, gif.width, o.hide), delay: value.delay };
     if (!resized) return { pixels: value.pixels.slice(), delay: value.delay };
     const rgba = new Uint8ClampedArray(value.pixels.slice().buffer);
     const smaller = await o.resize!({ data: rgba, width: gif.width, height: gif.height }, { width, height });

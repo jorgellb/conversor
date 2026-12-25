@@ -1,0 +1,33 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Redact image covers whatever you would rather not show in a photo or a screenshot: someone else's face, a number plate, a document number, an address or a balance. It accepts JPG, PNG, WEBP and GIF, including animated ones, and everything happens in your browser, so the uncovered photo never leaves your computer.",
+    "Drag on the photo to cover each area; you can mark as many as you need. Move an area by its centre and adjust it by its edges, and the photo always looks the way it will come out. Without a mouse, press “Add area”, move it with the arrow keys, resize it with Shift and the arrow keys, and remove it with Delete. You can also write the measurements in the additional options.",
+    "There are three ways to hide it. With a colour, nothing of what was underneath is left, which is the right choice for documents, cards and any text. Pixelated and Blurred look better on a face or a number plate: they are reduced to eight squares per side, far fewer than usual, because fine pixelation or a soft blur can sometimes be undone.",
+    "What you cover disappears from the file: it is not a box placed on top that can be taken off. The photo also comes out without the camera metadata, which may include the place where it was taken and a thumbnail of the uncovered picture. The rest stays the same: PNG and GIF files are saved without loss, and JPG and WEBP with 92 % quality, which you can change."
+  ],
+  "steps": [
+    "Upload the photo or screenshot.",
+    "Drag over each part you want to cover and choose how: a colour, pixelated or blurred.",
+    "Download the image and open it to check that nothing is left in view."
+  ],
+  "faq": [
+    {
+      "q": "Can what I covered be recovered?",
+      "a": "With a colour, no: those pixels are replaced. With pixelation and blur only eight average colours per side remain, which is not enough to recognise a face. With a short text someone could rule out options, so use a colour for a document or card number."
+    },
+    {
+      "q": "How do I send a copy of my ID more safely?",
+      "a": "Cover with a colour whatever you have not been asked for, such as the photo, the signature or the document support number. If you also want it to say who it is for and the date, so that the copy is no use for anything else, run it through Images to PDF and then Watermark PDF. Check first which details the person asking really needs."
+    },
+    {
+      "q": "Does it work with animated GIFs?",
+      "a": "Yes. The area is covered in the same place in every frame and the animation is kept. If what you want to cover moves, make the area large enough for its whole path. From WEBP or PNG animations only the first frame comes out."
+    },
+    {
+      "q": "What if the data is in a PDF?",
+      "a": "Use Redact PDF, which looks through the text for the names you give it, ID numbers, IBANs and other data, and removes them from the file."
+    }
+  ]
+}

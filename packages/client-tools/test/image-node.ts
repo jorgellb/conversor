@@ -72,6 +72,12 @@ export function draw(whole: Rgba, t: DrawTarget): Rgba {
       out.data[d + 3] = outA * 255;
     }
   }
+  for (const { x, y, pixels } of t.patches ?? [])
+    for (let row = 0; row < pixels.height; row += 1)
+      out.data.set(
+        pixels.data.subarray(row * pixels.width * 4, (row + 1) * pixels.width * 4),
+        ((y + row) * out.width + x) * 4,
+      );
   return out;
 }
 

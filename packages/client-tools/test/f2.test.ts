@@ -287,6 +287,11 @@ describe("buscar-en-pdf (A.7)", () => {
     expect(re[0].areas[0].x).toBeGreaterThan(30);
     const csv = hitsToCsv(re.map((hit) => ({ file: "f.pdf", hit })));
     expect(csv).toContain('"f.pdf";"2";"2026-001"');
+    const english = hitsToCsv(
+      re.map((hit) => ({ file: "f.pdf", hit })),
+      "en",
+    );
+    expect(english).toContain('"file","page","text","context"\r\n"f.pdf","2","2026-001"');
     expect(() => searchText(pages, "(", { caseSensitive: false, wholeWord: false, regex: true })).toThrow();
   });
 });

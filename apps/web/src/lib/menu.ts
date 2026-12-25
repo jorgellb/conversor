@@ -236,6 +236,7 @@ export const MENU_GROUPS: Record<string, MenuGroupSpec[]> = {
         "comprimir-imagen",
         "redimensionar-imagen",
         "recortar-imagen",
+        "censurar-imagen",
         "quitar-fondo",
         "quitar-metadatos-foto",
         "imagen-a-base64",

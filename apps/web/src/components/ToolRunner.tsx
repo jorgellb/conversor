@@ -14,6 +14,7 @@ import { CLIENT_MAX_MB, runHybrid, runsInBrowser, serverCanTake } from "@/lib/hy
 import { acceptOf, extOf, formatSize, nameParts } from "@/lib/file-name";
 import { existingToken, hasSession, identityToken } from "@/lib/identity";
 import { isPageDefault } from "@/lib/option-defaults";
+import { DRAWN } from "@/lib/own-options";
 import { recordUse, rememberedOptions, rememberOptions } from "@/lib/prefs";
 import type { ClientSpec } from "@/lib/registry";
 import { applicationRole } from "@/lib/roles";
@@ -65,6 +66,10 @@ const CropPicker = dynamic(() => optional(() => import("./extras/CropPicker").th
 });
 const ImageCropPicker = dynamic(
   () => optional(() => import("./extras/ImageCropPicker").then((m) => m.ImageCropPicker)),
+  { loading: () => <div className="crop-image-wait" /> },
+);
+const ImageZonesPicker = dynamic(
+  () => optional(() => import("./extras/ImageZonesPicker").then((m) => m.ImageZonesPicker)),
   { loading: () => <div className="crop-image-wait" /> },
 );
 // Su línea está desde el principio y con el mismo alto que tendrá (`min-h-6` en MailShare): con varios archivos, empujaba las
@@ -287,6 +292,21 @@ export function ToolRunner({
     // `properties` sale de `spec` y cambia con `spec.slug`.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [spec.slug, presetKey]);
+
+  // El recuadro o las zonas se dibujaron sobre otra foto.
+  const drawnOn = useRef<File | null>(null);
+  const [firstFile] = files;
+  useEffect(() => {
+    const drawn = DRAWN[spec.slug];
+    if (!firstFile || !drawn) return;
+    if (drawnOn.current && drawnOn.current !== firstFile) {
+      const start = defaultsOf(properties, locale);
+      setValues((v) => ({ ...v, ...Object.fromEntries(drawn.map((k) => [k, start[k]])) }));
+    }
+    drawnOn.current = firstFile;
+    // `properties` sale de `spec` y cambia con `spec.slug`.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstFile, spec.slug, locale]);
 
   const addFiles = useCallback(
     (list: FileList | File[]) => {
@@ -649,6 +669,7 @@ export function ToolRunner({
   // Lo que no se va a rehacer por su tamaño se sabe al elegirlo: en vez del recuadro, una línea (D-318, D-319).
   const liveFiles = liveInputs(files);
   const cropsImage = spec.slug === "recortar-imagen" && files.length > 0;
+  const hidesZones = spec.slug === "censurar-imagen" && files.length > 0;
   const livePreview = LIVE_PREVIEW.has(spec.slug) && liveFiles.length > 0;
   const liveTooBig = livePreview && tooBigForLive(liveFiles, LIVE_PREVIEW_MAX_MB);
   const liveImage = LIVE_IMAGE_PREVIEW.has(spec.slug) && files.length > 0;
@@ -804,7 +825,11 @@ export function ToolRunner({
           {/* Con vista previa en vivo (D-318), la página va al lado de las opciones; en el móvil, debajo. */}
           <div
             className={
-              livePreview && !liveTooBig ? "options-with-preview" : cropsImage ? "crop-image-layout" : undefined
+              livePreview && !liveTooBig
+                ? "options-with-preview"
+                : cropsImage || hidesZones
+                  ? "crop-image-layout"
+                  : undefined
             }
           >
             {cropsImage && (
@@ -818,6 +843,15 @@ export function ToolRunner({
                   alto: Number(values.alto) || 0,
                 }}
                 onChange={(r) => setValues((v) => ({ ...v, ...r }))}
+              />
+            )}
+            {hidesZones && (
+              <ImageZonesPicker
+                file={files[0]}
+                zones={String(values.zonas ?? "")}
+                style={String(values.estilo ?? "tapar") as "tapar" | "pixelar" | "difuminar"}
+                color={String(values.color ?? "#000000")}
+                onChange={(zonas) => setValues((v) => ({ ...v, zonas }))}
               />
             )}
             <OptionsForm

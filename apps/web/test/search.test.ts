@@ -118,10 +118,14 @@ describe("buscador de la cabecera (D-312)", () => {
     }),
   );
   it("«redactar» también es escribir", () =>
-    expect(find("redactar").tools.map((t) => t.id)).toEqual(["redactar-pdf", "escribir-pdf"]));
+    expect(find("redactar").tools.map((t) => t.id)).toEqual(["escribir-pdf", "redactar-pdf", "censurar-imagen"]));
   // D-446: como lo escribe la gente, que casi nunca usa las palabras del nombre. Antes, ninguna de estas daba nada.
   it.each([
     ["bajar peso pdf", "comprimir-pdf"],
+    ["difuminar cara", "censurar-imagen"],
+    ["pixelar una foto", "censurar-imagen"],
+    ["ocultar matricula", "censurar-imagen"],
+    ["tapar dni", "censurar-imagen"],
     ["hacer pdf mas pequeño", "comprimir-pdf"],
     ["sacar paginas de un pdf", "extraer-paginas-pdf"],
     ["quitar hojas pdf", "eliminar-paginas-pdf"],
@@ -152,7 +156,7 @@ describe("buscador de la cabecera (D-312)", () => {
     ["make pdf smaller", "comprimir-pdf"],
   ])("en inglés, «%s» encuentra primero %s", (query, id) => expect(find(query, en).tools[0]?.id).toBe(id));
   it("no promete lo que no hay, y el nombre sigue mandando", () => {
-    for (const query of ["difuminar cara", "grabar pantalla", "dividir excel", "tarjeta de visita"])
+    for (const query of ["grabar pantalla", "dividir excel", "tarjeta de visita"])
       expect(find(query).tools).toEqual([]);
     expect(find("pdf a word").tools[0].id).toBe("pdf-a-word");
     expect(find("word a pdf").tools[0].id).toBe("word-a-pdf");

@@ -19,7 +19,7 @@ import {
   type QrContent,
 } from "../src/qrdata";
 import { qrMatrix, utf8Binary, type QrMatrix } from "../src/qrmatrix";
-import { scanBarcodes } from "../src/qrtools";
+import { printedCode, scanBarcodes, sharpen } from "../src/qrtools";
 import { rgba, type Rgba } from "../src/rasters";
 import { parsePathData, parseSvg, svgToPdf } from "../src/svgpdf";
 import { renderSvg } from "../src/wasmcodecs";
@@ -282,7 +282,7 @@ describe("leer-codigo-qr con zxing-cpp", () => {
       "Los enlaces no se abren solos: compruébalos antes de visitarlos.",
     ]);
     const csv = new TextDecoder("utf-8", { ignoreBOM: true }).decode(res.outputs[0].bytes);
-    expect(csv).toBe("﻿archivo,pagina,formato,contenido\r\ncartel.png,1,QRCode,https://ejemplo.test/hola\r\n");
+    expect(csv).toBe("﻿archivo;pagina;formato;contenido\r\ncartel.png;1;QRCode;https://ejemplo.test/hola\r\n");
   });
 
   it("varios códigos en una imagen, en un PDF (página 2) y ninguno", async () => {
@@ -316,7 +316,7 @@ describe("leer-codigo-qr con zxing-cpp", () => {
       env(),
     );
     expect(pdf.display).toEqual(["Factura 2026-001"]);
-    expect(new TextDecoder().decode(pdf.outputs[0].bytes)).toContain("factura.pdf,2,QRCode,Factura 2026-001");
+    expect(new TextDecoder().decode(pdf.outputs[0].bytes)).toContain("factura.pdf;2;QRCode;Factura 2026-001");
 
     const blank = rgba(50, 50);
     blank.data.fill(255);
@@ -327,6 +327,91 @@ describe("leer-codigo-qr con zxing-cpp", () => {
       env(),
     );
     expect(none).toMatchObject({ outputs: [], display: [], notes: ["nada.png: no se ha encontrado ningún código."] });
+  });
+});
+
+/** Código de barras EAN-13 (con el dígito de control ya puesto), desenfocado como una foto movida o demasiado cerca. */
+function ean13(digits: string, bar = 3, soft = 0): Rgba {
+  const L = [
+    "0001101",
+    "0011001",
+    "0010011",
+    "0111101",
+    "0100011",
+    "0110001",
+    "0101111",
+    "0111011",
+    "0110111",
+    "0001011",
+  ];
+  const flip = (c: string) => c.replace(/./g, (b) => (b === "1" ? "0" : "1"));
+  const parity = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"];
+  const d = [...digits].map(Number);
+  const left = [...parity[d[0]]].map((k, i) => (k === "L" ? L[d[i + 1]] : [...flip(L[d[i + 1]])].reverse().join("")));
+  const bits = `101${left.join("")}01010${d
+    .slice(7)
+    .map((n) => flip(L[n]))
+    .join("")}101`;
+  const width = (bits.length + 30) * bar;
+  const line = Float32Array.from({ length: width }, (_, x) => (bits[Math.floor(x / bar) - 15] === "1" ? 40 : 215));
+  const img = rgba(width, 160);
+  for (let y = 0; y < img.height; y += 1)
+    for (let x = 0; x < width; x += 1) {
+      let [sum, n] = [0, 0];
+      for (let k = Math.max(0, x - soft); k <= Math.min(width - 1, x + soft); k += 1) [sum, n] = [sum + line[k], n + 1];
+      const v = y < 20 || y >= 140 ? 215 : sum / n;
+      img.data.set([v, v, v, 255], (y * width + x) * 4);
+    }
+  return img;
+}
+
+describe("leer-codigo-qr con fotos de verdad (D-448)", () => {
+  const read = async (img: Rgba, options: object, extra: Partial<ClientEnv> = {}) =>
+    runClientTool("leer-codigo-qr", [{ name: "foto.png", bytes: await png(img) }], options, env(extra));
+
+  it("un código de barras desenfocado se lee en la segunda pasada, y antes no", async () => {
+    const photo = ean13("8410000123456", 8, 6);
+    const plain = await scanBarcodes(nodeWasm, photo, { formats: ["AllReadable"], tryHarder: true });
+    expect(plain.filter((r) => r.isValid)).toEqual([]);
+    expect((await read(photo, { formatos: "todos" })).display).toEqual(["8410000123456"]);
+  });
+  it("sin ningún QR, busca también códigos de barras; con uno, no", async () => {
+    const res = await read(ean13("8410000123456"), { formatos: "qr" });
+    expect(res.display).toEqual(["8410000123456"]);
+    expect(res.notes).toEqual(["foto.png: 1 código (texto)."]);
+  });
+  it("los UPC salen con las cifras que llevan impresas", async () => {
+    const res = await read(ean13("0027011006951"), { formatos: "todos" }, { locale: "en" });
+    expect(res.display).toEqual(["027011006951"]);
+    expect(new TextDecoder().decode(res.outputs[0].bytes)).toContain("foto.png,1,UPC-A,027011006951");
+    expect(printedCode({ format: "UPCE", text: "0012345000065", extra: '{"UPCE":"01234565"}' })).toEqual({
+      format: "UPC-E",
+      text: "01234565",
+    });
+    expect(printedCode({ format: "UPCE", text: "0012345000065", extra: "" }).text).toBe("0012345000065");
+    expect(printedCode({ format: "EAN13", text: "8410000123456", extra: "" }).text).toBe("8410000123456");
+    expect(printedCode({ format: "Code128", text: "0123456789012", extra: "" }).text).toBe("0123456789012");
+  });
+  it("una lectura de muy pocas líneas se enseña, pero avisa", async () => {
+    // Solo quedan tres filas del código.
+    const photo = ean13("8410000123456", 10);
+    for (let y = 0; y < photo.height; y += 1)
+      if (y < 80 || y > 82) photo.data.fill(215, y * photo.width * 4, (y + 1) * photo.width * 4);
+    const res = await read(photo, { formatos: "todos" });
+    expect(res.display).toEqual(["8410000123456"]);
+    expect(res.notes[1]).toContain("puede tener alguna cifra equivocada");
+    // Los bien leídos no avisan.
+    expect((await read(ean13("8410000123456"), { formatos: "todos" })).notes).toHaveLength(1);
+  });
+  it("dar nitidez no toca lo liso y marca los bordes", () => {
+    const img = rgba(40, 40);
+    for (let i = 0; i < img.data.length; i += 4)
+      img.data.set((i / 4) % 40 < 20 ? [100, 100, 100, 255] : [150, 150, 150, 255], i);
+    const out = sharpen(img);
+    const at = (x: number) => out.data[(20 * 40 + x) * 4];
+    expect([at(2), at(37)]).toEqual([100, 150]);
+    expect(at(19)).toBeLessThan(60);
+    expect(at(20)).toBeGreaterThan(190);
   });
 });
 

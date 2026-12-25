@@ -1,5 +1,6 @@
 "use client";
 
+import { isOwnOption } from "./own-options";
 import { readStore, writeStore } from "./runtime";
 
 const FAV = "conversor:favoritas";
@@ -43,12 +44,19 @@ export function recordUse(slug: string): void {
   window.dispatchEvent(new Event("conversor:prefs"));
 }
 
+/** Las opciones de la última vez, sin las que eran de aquel archivo; si se guardaron antes de D-451, se borran. */
 export function rememberedOptions(slug: string): Record<string, unknown> {
-  return readStore<Record<string, unknown>>(`conversor:opciones:${slug}`, {});
+  const key = `conversor:opciones:${slug}`;
+  const saved = readStore<Record<string, unknown>>(key, {});
+  const kept = Object.fromEntries(Object.entries(saved).filter(([name]) => !isOwnOption(slug, name)));
+  if (Object.keys(kept).length < Object.keys(saved).length) writeStore(key, kept);
+  return kept;
 }
 
 export function rememberOptions(slug: string, options: Record<string, unknown>, secretFields: string[]): void {
-  const clean = Object.fromEntries(Object.entries(options).filter(([k]) => !secretFields.includes(k)));
+  const clean = Object.fromEntries(
+    Object.entries(options).filter(([k]) => !secretFields.includes(k) && !isOwnOption(slug, k)),
+  );
   writeStore(`conversor:opciones:${slug}`, clean);
 }
 

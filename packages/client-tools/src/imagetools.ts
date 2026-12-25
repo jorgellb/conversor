@@ -41,6 +41,8 @@ export interface DrawTarget {
   inset?: number;
   /** Trozo de la imagen que se dibuja, en píxeles de ella; con él, `fit` e `inset` no cuentan (recortar-imagen). */
   crop?: { x: number; y: number; width: number; height: number };
+  /** Píxeles que sustituyen a los de debajo, ya con la imagen dibujada (censurar-imagen). */
+  patches?: { x: number; y: number; pixels: Rgba }[];
 }
 
 export interface ImageCodec {
@@ -268,6 +270,9 @@ export const IMAGE_NOTES = {
     cropWhole: (f: string) => `${f}: ya tenía esa forma y sale entera.`,
     cropScaled: (f: string) =>
       `${f}: no mide lo mismo que la primera, así que se ha recortado la misma parte en proporción.`,
+    hidden: (n: number) => (n === 1 ? "Se ha tapado 1 zona." : `Se han tapado ${n} zonas.`),
+    hideSafer:
+      "Para un documento de identidad, una tarjeta u otros datos escritos, lo más seguro es taparlos con un color.",
     animationKept: (f: string) =>
       `${f}: es una animación en WEBP o PNG, que no se puede comprimir sin perderla; se devuelve sin cambios.`,
   },
@@ -277,6 +282,9 @@ export const IMAGE_NOTES = {
     cropWhole: (f: string) => `${f}: it already had that shape, so it is kept whole.`,
     cropScaled: (f: string) =>
       `${f}: it is not the same size as the first one, so the same part was cropped in proportion.`,
+    hidden: (n: number) => (n === 1 ? "1 area has been covered." : `${n} areas have been covered.`),
+    hideSafer:
+      "For an identity document, a card or other written data, covering it with a colour is the safest option.",
     animationKept: (f: string) =>
       `${f}: it is a WEBP or PNG animation, which cannot be compressed without losing it; it is returned unchanged.`,
   },

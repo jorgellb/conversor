@@ -67,6 +67,8 @@ const TEXTS = {
   es: {
     found: (f: string, n: number, kinds: string) => `${f}: ${n === 1 ? "1 código" : `${n} códigos`} (${kinds}).`,
     none: (f: string) => `${f}: no se ha encontrado ningún código.`,
+    doubtful: (f: string) =>
+      `${f}: el código se lee mal y puede tener alguna cifra equivocada; compárala con el número impreso.`,
     pages: (f: string, n: number, max: number) => `${f}: tiene ${n} páginas; se han revisado las ${max} primeras.`,
     links: "Los enlaces no se abren solos: compruébalos antes de visitarlos.",
     readable: "Comprobado: el código se lee correctamente.",
@@ -78,6 +80,8 @@ const TEXTS = {
   en: {
     found: (f: string, n: number, kinds: string) => `${f}: ${n === 1 ? "1 code" : `${n} codes`} (${kinds}).`,
     none: (f: string) => `${f}: no code was found.`,
+    doubtful: (f: string) =>
+      `${f}: the code is hard to read and a digit may be wrong; compare it with the printed number.`,
     pages: (f: string, n: number, max: number) => `${f}: it has ${n} pages; the first ${max} were checked.`,
     links: "Links are never opened automatically: check them before visiting.",
     readable: "Checked: the code reads correctly.",
@@ -143,6 +147,64 @@ export function plausible(results: ReadResult[]): ReadResult[] {
   });
 }
 
+/** Líneas de la imagen en las que se ha leído un código de barras. Con dos o tres, más de una lectura de cada cinco es falsa. */
+const SURE_LINES = 4;
+const isSure = (r: ReadResult) => MATRIX.has(r.format) || r.lineCount >= SURE_LINES;
+
+/** Lado con el que se repasa una foto en la que no se ha leído nada: el desenfoque queda en unos pocos píxeles. */
+const SHARPEN_SIDE = 1000;
+
+/** Media de los `r` vecinos a cada lado, en una dirección. */
+function blur(from: Float32Array, width: number, height: number, r: number, step: number, line: number): Float32Array {
+  const out = new Float32Array(from.length);
+  const [length, lines] = step === 1 ? [width, height] : [height, width];
+  for (let l = 0; l < lines; l += 1) {
+    let sum = 0;
+    for (let i = -r; i < length; i += 1) {
+      if (i + r < length) sum += from[l * line + (i + r) * step];
+      if (i - r - 1 >= 0) sum -= from[l * line + (i - r - 1) * step];
+      if (i >= 0) out[l * line + i * step] = sum / (Math.min(length - 1, i + r) - Math.max(0, i - r) + 1);
+    }
+  }
+  return out;
+}
+
+/** Una foto borrosa, en gris y con los bordes marcados: zxing separa entonces barras que se fundían (D-448). */
+export function sharpen(img: Rgba, radius = 7, amount = 3): Rgba {
+  const { width, height, data } = img;
+  const gray = new Float32Array(width * height);
+  for (let i = 0; i < gray.length; i += 1)
+    gray[i] = data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114;
+  const soft = blur(blur(gray, width, height, radius, 1, width), width, height, radius, width, 1);
+  const out = new Uint8ClampedArray(data.length);
+  for (let i = 0; i < gray.length; i += 1) {
+    const v = gray[i] + amount * (gray[i] - soft[i]);
+    out[i * 4] = v;
+    out[i * 4 + 1] = v;
+    out[i * 4 + 2] = v;
+    out[i * 4 + 3] = 255;
+  }
+  return { width, height, data: out };
+}
+
+/**
+ * El número como está impreso. zxing da los UPC en su forma de 13 cifras: un UPC-A es un EAN-13 que empieza por 0 y se imprime
+ * sin él, y de un UPC-E se imprimen ocho.
+ */
+export function printedCode(r: Pick<ReadResult, "format" | "text" | "extra">): { format: string; text: string } {
+  if (r.format === "UPCE") {
+    try {
+      const short: unknown = JSON.parse(r.extra || "{}").UPCE;
+      if (typeof short === "string" && short) return { format: "UPC-E", text: short };
+    } catch {
+      // Sin el original, queda la forma larga.
+    }
+  }
+  if ((r.format === "EAN13" || r.format === "UPCA") && /^0\d{12}(?!\d)/.test(r.text))
+    return { format: "UPC-A", text: r.text.slice(1) };
+  return { format: r.format, text: r.text };
+}
+
 function csvCell(v: string | number): string {
   const s = String(v);
   return /[",\r\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -151,22 +213,34 @@ function csvCell(v: string | number): string {
 export async function leerCodigoQr(files: InFile[], o: LeerQrOptions, env: QrEnv): Promise<ToolResult> {
   const wasm = env.wasm;
   if (!wasm) throw new ToolError("INTERNAL", "Falta el WebAssembly");
-  const formats = o.formatos === "todos" ? ["AllReadable"] : ["QRCode", "MicroQRCode", "RMQRCode"];
-  const options: ReaderOptions = {
-    formats: formats as ReaderOptions["formats"],
-    tryHarder: true,
-    maxNumberOfSymbols: 255,
-  };
+  const all = ["AllReadable"] as ReaderOptions["formats"];
+  const wanted = o.formatos === "todos" ? all : (["QRCode", "MicroQRCode", "RMQRCode"] as ReaderOptions["formats"]);
+  const look = async (img: Rgba, formats: ReaderOptions["formats"]) =>
+    plausible(await scanBarcodes(wasm, img, { formats, tryHarder: true, maxNumberOfSymbols: 255 }));
   const rows: { file: string; page: number; format: string; text: string }[] = [];
   const notes: string[] = [];
   const tx = t(env);
   for (const [i, file] of files.entries()) {
-    const found: ReadResult[] = [];
-    const scan = async (img: Rgba, page: number) => {
-      for (const r of plausible(await scanBarcodes(wasm, img, options))) {
-        if (found.some((f) => f.text === r.text)) continue;
-        found.push(r);
-        rows.push({ file: file.name, page, format: r.format, text: r.text });
+    const found: { format: string; text: string }[] = [];
+    let doubtful = false;
+    /** `smaller` da la misma imagen a otro tamaño, para repasarla si no se lee nada. */
+    const scan = async (img: Rgba, page: number, smaller?: (side: number) => Promise<Rgba>) => {
+      let codes = await look(img, wanted);
+      const sure = codes.filter(isSure);
+      if (sure.length) codes = sure;
+      else {
+        // Nada, o un código de barras apenas leído. Se busca de todo (si no había un QR, quizá era un código de barras) y,
+        // en las fotos, otra vez con más nitidez. Lo que no se confirma se enseña, pero se dice.
+        const more = wanted === all ? [] : (await look(img, all)).filter(isSure);
+        const again =
+          more.length || !smaller ? more : (await look(sharpen(await smaller(SHARPEN_SIDE)), all)).filter(isSure);
+        if (again.length) codes = again;
+        else if (codes.length) doubtful = true;
+      }
+      for (const code of codes.map(printedCode)) {
+        if (found.some((f) => f.text === code.text)) continue;
+        found.push(code);
+        rows.push({ file: file.name, page, ...code });
       }
     };
     if (file.bytes[0] === 0x25 && file.bytes[1] === 0x50 && file.bytes[2] === 0x44 && file.bytes[3] === 0x46) {
@@ -193,10 +267,13 @@ export async function leerCodigoQr(files: InFile[], o: LeerQrOptions, env: QrEnv
         notes,
         async (img, page) => {
           const scale = Math.min(1, SCAN_SIDE / Math.max(img.width, img.height));
-          const width = Math.max(1, Math.round(img.width * scale));
-          const height = Math.max(1, Math.round(img.height * scale));
-          checkPixels(width, height);
-          await scan(await codec.rgba!(img, { width, height, background: "#FFFFFF" }), page + 1);
+          const at = (k: number) => {
+            const width = Math.max(1, Math.round(img.width * k));
+            const height = Math.max(1, Math.round(img.height * k));
+            checkPixels(width, height);
+            return codec.rgba!(img, { width, height, background: "#FFFFFF" });
+          };
+          await scan(await at(scale), page + 1, (side) => at(side / Math.max(img.width, img.height)));
         },
       );
     }
@@ -204,13 +281,15 @@ export async function leerCodigoQr(files: InFile[], o: LeerQrOptions, env: QrEnv
       ...new Set(found.map((r) => KIND_LABEL[env.locale === "en" ? "en" : "es"][classifyPayload(r.text)])),
     ].join(", ");
     notes.push(found.length ? tx.found(file.name, found.length, kinds) : tx.none(file.name));
+    if (doubtful) notes.push(tx.doubtful(file.name));
     env.progress?.((i + 1) / files.length);
   }
   if (rows.some((r) => classifyPayload(r.text) === "enlace")) notes.push(tx.links);
   const header =
     env.locale === "en" ? ["file", "page", "format", "content"] : ["archivo", "pagina", "formato", "contenido"];
   const csv = [header, ...rows.map((r) => [r.file, r.page, r.format, r.text])]
-    .map((line) => line.map(csvCell).join(","))
+    // Un Excel en español separa con «;»; con comas, todo quedaba en una columna (como en D-443).
+    .map((line) => line.map(csvCell).join(env.locale === "en" ? "," : ";"))
     .join("\r\n");
   const outputs: OutFile[] = rows.length
     ? [{ name: "codigos-leidos.csv", bytes: new TextEncoder().encode(`﻿${csv}\r\n`), mime: "text/csv" }]

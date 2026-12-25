@@ -1,0 +1,33 @@
+{
+  "complete": true,
+  "reviewed": false,
+  "intro": [
+    "Censurar imagen tapa lo que no quieres enseñar en una foto o en una captura de pantalla: la cara de otra persona, una matrícula, el número de un documento, una dirección o un saldo. Admite JPG, PNG, WEBP y GIF, también los animados, y todo se hace en tu navegador, así que la foto sin tapar no sale de tu equipo.",
+    "Arrastra sobre la foto para tapar cada zona; puedes marcar todas las que necesites. Cada una se mueve cogiéndola por el centro y se ajusta por los bordes, y la foto se ve en todo momento como va a quedar. Sin ratón, pulsa «Añadir zona», muévela con las flechas, cambia su tamaño con Mayús y las flechas y quítala con Supr. También puedes escribir las medidas en las opciones adicionales.",
+    "Hay tres formas de taparlo. Con un color no queda nada de lo que había debajo, y es lo indicado para documentos, tarjetas y cualquier texto. Pixelado y Difuminado quedan mejor en una cara o una matrícula: se reducen a ocho cuadros por lado, muchos menos de los habituales, porque un pixelado fino o un desenfoque suave a veces se pueden deshacer.",
+    "Lo tapado desaparece del archivo: no es un recuadro puesto encima que se pueda quitar. La foto sale además sin los metadatos de la cámara, que pueden incluir el lugar donde se hizo y una miniatura de la imagen sin tapar. El resto no cambia: los PNG y los GIF se guardan sin pérdida y los JPG y WEBP, con una calidad del 92 %, que puedes cambiar."
+  ],
+  "steps": [
+    "Sube la foto o la captura.",
+    "Arrastra sobre cada parte que quieras tapar y elige cómo: un color, pixelado o difuminado.",
+    "Descarga la imagen y ábrela para comprobar que no queda nada a la vista."
+  ],
+  "faq": [
+    {
+      "q": "¿Se puede recuperar lo que he tapado?",
+      "a": "Con un color, no: esos píxeles se sustituyen. Con el pixelado y el difuminado solo quedan ocho colores medios por lado, que no bastan para reconocer una cara. En un texto corto alguien podría descartar opciones, así que para un número de documento o de tarjeta usa un color."
+    },
+    {
+      "q": "¿Cómo envío una copia de mi DNI con más seguridad?",
+      "a": "Tapa con un color lo que no te hayan pedido, por ejemplo la foto, la firma o el número de soporte. Si además quieres poner a quién va dirigida y la fecha, para que la copia no sirva para otra cosa, pásala por Imágenes a PDF y después por Marca de agua en PDF. Comprueba antes qué datos necesita quien te la pide."
+    },
+    {
+      "q": "¿Funciona con GIF animados?",
+      "a": "Sí. La zona queda tapada en el mismo sitio en todos los fotogramas y la animación se conserva. Si lo que quieres tapar se mueve, haz la zona lo bastante grande para cubrir todo su recorrido. De las animaciones en WEBP o PNG sale solo el primer fotograma."
+    },
+    {
+      "q": "¿Y si los datos están en un PDF?",
+      "a": "Usa Censurar PDF, que busca en el texto los nombres que le digas, los DNI, los IBAN y otros datos, y los elimina del archivo."
+    }
+  ]
+}

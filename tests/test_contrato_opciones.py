@@ -298,6 +298,13 @@ def _bound(prop: dict, key: str):
     return None
 
 
+def test_every_password_is_secret():
+    """Una contraseña sin marcar se ve al escribirla, se guarda en claro con el trabajo y no llega al conversor (D-450)."""
+    loose = [f"{s.slug_es}.{name}" for s in SPECS for name in s.options.model_fields
+             if ("contrasena" in name or "password" in name) and name not in s.secret_fields]
+    assert loose == []
+
+
 @pytest.mark.parametrize("slug", sorted(MINIMOS))
 def test_anexo_a_minimum_options(slug):
     spec = _registry().require(slug)

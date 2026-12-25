@@ -215,6 +215,7 @@ test("buscar-en-pdf: varios archivos, página resaltada y CSV", async ({ page })
     page.getByRole("button", { name: "Exportar a CSV" }).click(),
   ]);
   const text = readFileSync(await csv.path(), "utf8");
+  expect(text).toContain('"archivo";"pagina";"texto";"contexto"');
   expect(text).toContain('"contrato.pdf";"2"');
   expect(sent).toEqual([]);
 });

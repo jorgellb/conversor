@@ -406,8 +406,8 @@
     "anon": "No account",
     "free": "Free",
     "pro": "24-hour pass",
-    "mb": "{value}\u00a0MB",
-    "hours": "{value}\u00a0h",
+    "mb": "{value} MB",
+    "hours": "{value} h",
     "ttsChars": "Characters read per task",
     "aiRequests": "AI requests per day",
     "needsPass": "Needs the pass",
@@ -526,7 +526,9 @@
       "tarjeta_sin_destinatarios": "The list has no recipients: it needs a header row and at least one person.",
       "watermark_image": "Add a PNG or JPG image for the watermark.",
       "watermark_pdf": "Also add the PDF to watermark.",
-      "wrong_type": "“{max}” is actually a {need} file: choose the right file or convert it first."
+      "wrong_type": "“{max}” is actually a {need} file: choose the right file or convert it first.",
+      "zones_none": "Drag on the photo to mark what to cover, or press “Add area”.",
+      "zones_format": "Areas: four numbers per line (left, top, width and height)."
     }
   },
   "pricing": {
@@ -1148,6 +1150,16 @@
     "size": "Keeping {w} × {h} px of {tw} × {th}.",
     "loading": "Loading the photo…",
     "noPreview": "Your browser cannot show this photo: type the measurements in pixels."
+  },
+  "zonesImage": {
+    "hint": "Drag on the photo to cover each face, number plate or piece of data. Move an area from its centre and adjust it by its edges. With the keyboard, use the arrow keys to move it and Shift with the arrow keys to resize it.",
+    "label": "Photo with the covered areas",
+    "zone": "Area {n}: {w} × {h} px",
+    "add": "Add area",
+    "remove": "Remove selected",
+    "count": "{n, plural, =0 {Nothing is covered yet.} one {1 area covered.} other {# areas covered.}}",
+    "loading": "Loading the photo…",
+    "noPreview": "Your browser cannot show this photo: write the areas in pixels, in the additional options."
   },
   "mail": {
     "title": "Send by email",

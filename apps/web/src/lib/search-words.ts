@@ -49,7 +49,7 @@ const SAID: Record<string, [es: string, en: string]> = {
     "black out|hide personal data|anonymise|gdpr",
   ],
   "escribir-pdf": [
-    "crear pdf|pdf en blanco|documento nuevo|carta|procesador de textos|editor de texto|presupuesto|curriculum|acta|informe",
+    "crear pdf|pdf en blanco|documento nuevo|redactar|carta|procesador de textos|editor de texto|presupuesto|curriculum|acta|informe",
     "create pdf|blank pdf|new document|letter|word processor|text editor|quote|resume|report",
   ],
   "lector-pdf": ["abrir pdf|ver pdf|visor|leer pdf", "open pdf|view pdf|viewer"],
@@ -182,6 +182,10 @@ const SAID: Record<string, [es: string, en: string]> = {
   "recortar-imagen": [
     "recortar foto|foto carnet|foto de pasaporte|foto dni|cortar imagen|cuadrada|quitar bordes|encuadrar|historia de instagram",
     "crop photo|passport photo|id photo|cut picture|square|trim edges|instagram story",
+  ],
+  "censurar-imagen": [
+    "tapar cara|difuminar cara|pixelar foto|pixelar cara|tapar dni|ocultar matricula|tapar datos de una foto|censurar foto|borrar datos de una captura|emborronar",
+    "blur face|pixelate photo|blur photo|hide face|censor photo|cover id|blur number plate|license plate|hide text in screenshot|black out photo",
   ],
   "quitar-fondo": [
     "fondo transparente|fondo blanco|borrar fondo|recortar persona|silueta",

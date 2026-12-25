@@ -4,8 +4,8 @@
   "intro": [
     "QR code reader finds and decodes the QR codes in a photo, a screenshot or a PDF, without pointing a phone camera at them. It helps when the code arrives in an email or on an invoice, when you have it on your computer rather than on paper, or when you want to know where a QR code leads before opening it.",
     "It accepts JPG, PNG, WEBP, GIF, BMP, AVIF, TIFF, SVG and PDF. Every page of a TIFF is checked, and the first 50 pages of a PDF, which are drawn at 200 DPI so that small codes stay readable. One image can hold many codes: all of them are read and each content appears only once per file.",
-    "By default it looks for QR codes, including Micro QR and rectangular rMQR codes. If you choose “All”, it also looks for Data Matrix, Aztec, PDF417 and the barcodes used on products and in logistics, such as EAN, UPC or Code 128. Doubtful reads are discarded, such as a barcode that actually falls inside the modules of a QR code or an ITF code with fewer than six digits.",
-    "Decoding runs in your browser with zxing-cpp compiled to WebAssembly: the images are not uploaded to any server. The content of each code is shown on screen and downloaded as a CSV with the file, the page, the code format and its content, which opens in Excel or LibreOffice. For each file we tell you how many codes it had and of what kind: link, WiFi network, contact, event, email, phone, SMS, SEPA transfer or text."
+    "By default it looks for QR codes, including Micro QR and rectangular rMQR codes. If you choose “All”, it also looks for Data Matrix, Aztec, PDF417 and the barcodes used on products and in logistics, such as EAN, UPC or Code 128. If you choose QR and the image has none, the other types are checked too. American UPC codes come out with the digits printed on them, and doubtful reads are discarded or, if there is nothing else, flagged so that you compare the number.",
+    "Decoding runs in your browser with zxing-cpp compiled to WebAssembly: the images are not uploaded to any server. The content of each code is shown on screen and downloaded as a CSV with the file, the page, the code format and its content, which opens in columns in Excel or LibreOffice. For each file we tell you how many codes it had and of what kind: link, WiFi network, contact, event, email, phone, SMS, SEPA transfer or text."
   ],
   "steps": [
     "Upload one or more images or PDFs with codes.",
@@ -19,7 +19,7 @@
     },
     {
       "q": "It does not find the code in my photo, what can I do?",
-      "a": "Make sure the code is in focus, complete and free of glare, and crop the photo so the code takes up more space. If it is a barcode or a Data Matrix, choose “All” in the option for which codes to look for."
+      "a": "Slightly blurred photos are checked again with more sharpness automatically. If it still does not come out, make sure the code is complete and free of glare, and crop the photo with Crop image so that the code takes up more space."
     },
     {
       "q": "Can I read the password of a WiFi network?",
