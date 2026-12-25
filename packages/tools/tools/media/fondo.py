@@ -13,18 +13,22 @@ import numpy as np
 from core.errors import ErrorCode, ToolError
 from core.settings import Settings
 from tools.base import ToolContext, derived_name, open_image
-from tools.modos import screen, upright
+from tools.modos import screen
 from tools.pdf.common import with_batch_zip
 
 # Lado de la imagen que espera cada modelo, y media y desviación de cada color con las que se entrenó.
 MODELS = {"u2net": (320, (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
           "isnet-general-use": (1024, (0.5, 0.5, 0.5), (1.0, 1.0, 1.0))}
+# El WEBP no pasa de 16.383 puntos por lado, y sin pérdida necesita 13 bytes por punto para codificarse.
+WEBP_SIDE, WEBP_PIXELS = 16_383, 60_000_000
 _models: dict[str, Model] = {}
 _lock = threading.Lock()
 
 NOTES = {
-    "es": {"jpg_background": "El JPG no admite transparencia: el fondo va en {color}."},
-    "en": {"jpg_background": "JPG has no transparency: the background is {color}."},
+    "es": {"jpg_background": "El JPG no admite transparencia: el fondo va en {color}.",
+           "webp_size": "La imagen es demasiado grande para WEBP: se entrega en PNG, que también guarda la transparencia."},
+    "en": {"jpg_background": "JPG has no transparency: the background is {color}.",
+           "webp_size": "The image is too big for WEBP: it is delivered as PNG, which also keeps the transparency."},
 }
 
 
@@ -87,45 +91,50 @@ def _backed(img):
 
     if not img.has_transparency_data:
         return img if img.mode == "RGB" else img.convert("RGB"), None
-    img = img.convert("RGBA")
+    img = img if img.mode == "RGBA" else img.convert("RGBA")
     clear = img.getchannel("A")
     if clear.getextrema()[0] == 255:
         return img.convert("RGB"), None
-    light = ImageStat.Stat(img.convert("L"), mask=clear.point(lambda v: 255 if v > 127 else 0))
-    back = Image.new("RGBA", img.size, "black" if light.count[0] and light.mean[0] > 170 else "white")
-    back.alpha_composite(img)
-    return back.convert("RGB"), clear
+    small = img.copy() if max(img.size) <= 500 else img.resize((500, max(1, round(500 * img.height / img.width))), Image.NEAREST)
+    light = ImageStat.Stat(small.convert("L"), mask=small.getchannel("A").point(lambda v: 255 if v > 127 else 0))
+    back = Image.new("RGB", img.size, "black" if light.count[0] and light.mean[0] > 170 else "white")
+    back.paste(img, mask=clear)
+    return back, clear
 
 
 def _seen(img, settings: Settings):
-    """La foto derecha y con los colores de la pantalla. Una JPEG se endereza sin copiarla: a 100 megapíxeles cada copia
-    son 300 MB, y el worker tiene 1,5 GB para todo."""
+    """La foto derecha y con los colores de la pantalla, sin copiarla: a 100 megapíxeles cada copia son 300 MB, y el worker
+    tiene 1,5 GB para todo."""
     from PIL import ImageOps
 
-    if img.format != "JPEG":
-        return screen(upright(img), settings.CMYK_ICC_PROFILE)
     try:
         ImageOps.exif_transpose(img, in_place=True)
     except (ValueError, TypeError, SyntaxError):  # EXIF ilegible: se deja como está
         pass
-    return screen(img, settings.CMYK_ICC_PROFILE)
+    return screen(img, settings.CMYK_ICC_PROFILE, in_place=True)
 
 
 def run(ctx: ToolContext) -> list[dict]:
     from tools.media.recorte import cut_out
 
     o = ctx.options
-    model = loaded_model(ctx.settings)
     color = o.color if (o.fondo == "color" or o.formato == "jpg") else None
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         ctx.report(n / len(ctx.inputs), None)
         notes = []
+        model = loaded_model(ctx.settings)
         with open_image(inp.path, ctx.settings.IMAGE_MAX_PIXELS) as img:
             photo, clear = _backed(_seen(img, ctx.settings))
             cut = cut_out(model, photo, o.bordes_finos, _hex(color) if color else None, o.recortar, clear)
             del photo, clear
         ext = o.formato
+        if ext == "webp" and (max(cut.size) > WEBP_SIDE or cut.width * cut.height > WEBP_PIXELS):
+            ext = "png"
+            notes.append(NOTES.get(ctx.locale, NOTES["es"])["webp_size"])
+        elif ext == "webp" and cut.width * cut.height > WEBP_PIXELS // 2:  # al codificador le hace falta el sitio del modelo
+            _models.clear()
+            model = None
         name = derived_name(inp.name, "-sin-fondo", ext)
         dst = ctx.output(name)
         if ext == "jpg":

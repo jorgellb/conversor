@@ -445,7 +445,7 @@
     "WRONG_PASSWORD": "The password is not correct.",
     "CORRUPT_FILE": "The file is damaged or not valid: download or export it again.",
     "INVALID_OPTIONS": "Check the options: some value is not valid.",
-    "LIMIT_EXCEEDED": "The file exceeds your plan's limits.",
+    "LIMIT_EXCEEDED": "The file is too large for this tool: try a smaller one or split it.",
     "UNSUPPORTED_FORMAT": "This tool does not support this format: choose another file or convert it first.",
     "TOO_MANY_FILES": "You chose too many files, or none.",
     "FILE_TOO_LARGE": "The file is too large for your plan.",

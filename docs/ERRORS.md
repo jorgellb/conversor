@@ -23,7 +23,7 @@ Códigos estables que devuelven la API (`error.code`) y las herramientas de nave
 | `TURNSTILE_FAILED` | No hemos podido comprobar que no eres un robot: vuelve a cargar la página e inténtalo otra vez. | We could not verify that you are human: reload the page and try again. |
 | `RATE_LIMITED` | Demasiadas peticiones. Espera un momento. | Too many requests. Please wait a moment. |
 | `CORRUPT_FILE` | El archivo está dañado o no se puede leer: vuelve a descargarlo o a exportarlo. | The file is damaged or cannot be read: download or export it again. |
-| `LIMIT_EXCEEDED` | El archivo supera un límite de tu plan (páginas, duración o tamaño). | The file exceeds a limit of your plan (pages, duration or size). |
+| `LIMIT_EXCEEDED` | El archivo es demasiado grande para esta herramienta: prueba con uno más pequeño o divídelo. | The file is too large for this tool: try a smaller one or split it. |
 | `ENGINE_FAILED` | No se ha podido procesar el archivo. Comprueba que se abre bien en tu dispositivo; si es así, avísanos con «Informar de un problema». | The file could not be processed. Check that it opens correctly on your device; if it does, tell us with “Report a problem”. |
 | `PDFA_NEEDS_GHOSTSCRIPT` | Este PDF no se puede convertir a PDF/A sin rasterizarlo: vuelve a probar con «Si no se puede hacer PDF/A, rasterizar las páginas», en «Opciones adicionales». | This PDF cannot be converted to PDF/A without rasterising it: try again with “If PDF/A is not possible, rasterise pages”, under “More options”. |
 | `NOT_SMALLER` | No se ha podido reducir más: te devolvemos el original. | It could not be made smaller: you get the original back. |

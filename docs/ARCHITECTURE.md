@@ -83,7 +83,9 @@ PostgreSQL (pgvector) · Valkey · volumen filestore (/srv/files, con requests/ 
 ## Trabajos (5.3)
 
 `jobs.attempts` y `start_attempt` descartan entregas repetidas; latido cada 30 s; beat reencola los trabajos sin latido
-y al tercer intento los deja en `WORKER_LOST`. Los errores transitorios (Gotenberg ocupado) se reintentan con el mismo
+y al tercer intento los deja en `WORKER_LOST`. Si muere el proceso que llevaba el trabajo, el principal de Celery lo cuenta
+al momento (`job_died`): por falta de memoria se prueba una vez más y se explica, y por tiempo agotado no se repite (D-425).
+Los errores transitorios (Gotenberg ocupado) se reintentan con el mismo
 sobre cifrado. Las colas `office` y `av` tienen procesos `light` y `heavy`; Calibre va en `office.heavy`.
 Cada trabajo guarda el idioma de la página que lo creó (`jobs.locale`, migración 0003) y la herramienta lo recibe en
 `ToolContext.locale` para los textos que van dentro del resultado (D-54).

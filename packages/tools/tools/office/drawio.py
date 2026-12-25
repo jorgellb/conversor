@@ -149,7 +149,7 @@ def scan(raw: bytes, icons: Path = Path("/opt/drawio")) -> tuple[list[tuple[str,
     if not diagrams:
         raise ToolError(ErrorCode.CORRUPT_FILE, "drawio_empty")
     if len(diagrams) > MAX_PAGES:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(diagrams)}>{MAX_PAGES}")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"tool_pages:{len(diagrams)}>{MAX_PAGES}")
     budget = _Budget()
     out = []
     for i, d in enumerate(diagrams):

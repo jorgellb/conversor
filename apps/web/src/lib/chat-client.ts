@@ -1,7 +1,7 @@
 "use client";
 
 // chat-pdf (9.1): una pregunta por POST /v1/ai/chat; la respuesta llega por eventos (start, delta, done o error).
-import { ApiError } from "./api-client";
+import { ApiError, type Rejection } from "./api-client";
 import { getConfig } from "./runtime";
 
 export type ChatEvent =
@@ -38,8 +38,8 @@ export async function askDocument(
     throw new ApiError("NETWORK", "", 0);
   }
   if (!res.ok || !res.body) {
-    const data = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
-    throw new ApiError(data.error?.code ?? "INTERNAL", data.error?.message ?? "", res.status);
+    const data = (await res.json().catch(() => ({}))) as { error?: Rejection };
+    throw new ApiError(data.error?.code ?? "INTERNAL", data.error?.message ?? "", res.status, data.error?.pass);
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";

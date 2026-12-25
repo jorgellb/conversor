@@ -8,6 +8,10 @@ import sys
 from datetime import datetime, timezone
 
 
+# Los únicos campos de `extra` que se escriben: ninguno lleva nombres de archivo, direcciones ni nada de las personas.
+FIELDS = ("job_id", "tool", "sha256", "size", "duration_ms", "error_code", "queue", "request_id", "error", "why", "free_mb", "kind", "status")
+
+
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         payload = {
@@ -16,7 +20,7 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "msg": record.getMessage(),
         }
-        for key in ("job_id", "tool", "sha256", "size", "duration_ms", "error_code", "queue", "request_id"):
+        for key in FIELDS:
             if hasattr(record, key):
                 payload[key] = getattr(record, key)
         if record.exc_info:

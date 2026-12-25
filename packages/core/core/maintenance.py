@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import shutil
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -13,7 +14,7 @@ from core.celeryapp import celery_app
 from core.db import session_scope
 from core.errors import ErrorCode
 from core.external import send_mail
-from core.jobs import MAX_ATTEMPTS, expire, scrub, utcnow
+from core.jobs import MAX_ATTEMPTS, MEMORY_ATTEMPTS, expire, scrub, utcnow
 from core.models import AnonClient, Job, Share, Upload, UsageDaily
 from core.settings import get_settings
 from core.storage import Store
@@ -128,11 +129,7 @@ def requeue_stale() -> int:
         n += _requeue_lost(s, r, registry, restarted)
         for job in s.scalars(select(Job).where(Job.status == "running", Job.heartbeat_at < limit).with_for_update(skip_locked=True)).all():
             if job.attempts >= MAX_ATTEMPTS:
-                job.status = "failed"
-                job.error_code = ErrorCode.WORKER_LOST
-                job.finished_at = utcnow()
-                disk.release(r, f"job:{job.id}")
-                _settle_ai(s, r, job)
+                _give_up(s, r, job, ErrorCode.WORKER_LOST)
                 continue
             job.status = "queued"
             spec = registry.get(job.tool)
@@ -140,25 +137,51 @@ def requeue_stale() -> int:
                 continue
             # Los secretos no se guardan: un trabajo que llevaba contraseña y muere se marca como fallido.
             if job.has_secrets:
-                job.status = "failed"
-                job.error_code = ErrorCode.WORKER_LOST
-                job.finished_at = utcnow()
-                disk.release(r, f"job:{job.id}")
-                _settle_ai(s, r, job)
+                _give_up(s, r, job, ErrorCode.WORKER_LOST)
                 continue
-            celery_app.send_task(
-                "tools.tasks.run_job",
-                args=[str(job.id), job.attempts + 1, ""],
-                queue=job.queue,
-                priority=job.priority,
-                soft_time_limit=spec.time_limit,
-                time_limit=spec.time_limit + 60,
-            )
+            _send(job, spec)
             n += 1
     r.set(QUEUES_SERVER, server)
     with session_scope() as s:
         queueguard.sync(r, dict(s.execute(select(Job.queue, func.count()).where(Job.status == "queued").group_by(Job.queue)).all()))
     return n
+
+
+@celery_app.task(name="core.maintenance.job_died")
+def job_died(job_id: str, attempt: int, why: str, sealed: str = "") -> str:
+    """El worker avisa de que ha muerto el proceso que llevaba ese intento (D-425). Sin esto, el trabajo esperaba tres minutos
+    sin latido y se repetía hasta tres veces; a quien había subido un archivo que no cabe en memoria se le decía al final que
+    lo intentara más tarde. `why`: «memory», «timeout» o «lost». El sobre cifrado viaja como en el primer envío."""
+    from core.registry import load_registry
+
+    code, detail, tries = {"memory": (ErrorCode.LIMIT_EXCEEDED, "memory", MEMORY_ATTEMPTS), "timeout": (ErrorCode.TIMEOUT, None, 1),
+                           }.get(why, (ErrorCode.WORKER_LOST, None, MAX_ATTEMPTS))
+    r = get_valkey()
+    with session_scope() as s:
+        job = s.scalar(select(Job).where(Job.id == job_id, Job.status == "running", Job.attempts == attempt).with_for_update())
+        if job is None:  # cancelado, caducado o ya en otro intento
+            return "descartado"
+        spec = load_registry().get(job.tool)
+        if attempt >= tries or spec is None or (job.has_secrets and not sealed):
+            _give_up(s, r, job, code, detail)
+            return "fallido"
+        job.status = "queued"
+        _send(job, spec, sealed)
+        queueguard.on_enqueue(r, job.queue)
+    return "reintento"
+
+
+def _send(job: Job, spec, sealed: str = "") -> None:
+    celery_app.send_task("tools.tasks.run_job", args=[str(job.id), job.attempts + 1, sealed], queue=job.queue, priority=job.priority,
+                         soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
+
+
+def _give_up(s, r, job: Job, code: str, detail: str | None = None) -> None:
+    job.status, job.error_code, job.message, job.finished_at = "failed", code, detail, utcnow()
+    disk.release(r, f"job:{job.id}")
+    _settle_ai(s, r, job)
+    # Lo que dejó a medias el proceso que murió: puede ser más de lo que ocupaba el archivo.
+    shutil.rmtree(Store(get_settings().FILESTORE_PATH).work_dir(str(job.id)), ignore_errors=True)
 
 
 def _restarted(r) -> tuple[str, datetime | None]:
@@ -198,14 +221,11 @@ def _requeue_lost(s, r, registry, restarted: datetime | None = None) -> int:
             continue
         if job.has_secrets:
             if lost or waiting_since < now - QUEUED_LOST_SECRETS:
-                _settle_ai(s, r, job)
-                job.status, job.error_code, job.finished_at = "failed", ErrorCode.WORKER_LOST, now
-                disk.release(r, f"job:{job.id}")
+                _give_up(s, r, job, ErrorCode.WORKER_LOST)
             continue
         if not r.set(f"requeue:{job.id}:{job.attempts}", "1", nx=not lost, ex=1800):
             continue
-        celery_app.send_task("tools.tasks.run_job", args=[str(job.id), job.attempts + 1, ""], queue=job.queue,
-                             priority=job.priority, soft_time_limit=spec.time_limit, time_limit=spec.time_limit + 60)
+        _send(job, spec)
         n += 1
     return n
 

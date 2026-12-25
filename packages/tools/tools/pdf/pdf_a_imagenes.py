@@ -80,7 +80,7 @@ def run(ctx: ToolContext) -> list[dict]:
             raise ToolError(wrong if "password" in str(exc).lower() else ErrorCode.CORRUPT_FILE) from exc
         try:
             if len(doc) > ctx.plan.pdf_pages:
-                raise ToolError(ErrorCode.LIMIT_EXCEEDED)
+                raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{len(doc)}>{ctx.plan.pdf_pages}")
             try:
                 pages = parse_page_ranges(o.paginas, len(doc))
             except ValueError as exc:

@@ -198,22 +198,21 @@ def _ocr(ctx: ToolContext, pages: list[tuple[Path, int]], k: int, pdf: bool) -> 
 
     o = ctx.options
     src = ctx.work / f"entrada-{k}.pdf"
-    layouts = [img2pdf.convert(str(p), layout_fun=img2pdf.get_fixed_dpi_layout_fun((dpi, dpi))) for p, dpi in pages]
-    if len(layouts) == 1:
-        src.write_bytes(layouts[0])
-    else:
+    parts = [src] if len(pages) == 1 else [ctx.work / f"parte-{k}-{i}.pdf" for i in range(len(pages))]
+    for (image, dpi), part in zip(pages, parts, strict=True):
+        with part.open("wb") as out:  # a disco una a una: un TIFF de cientos de páginas no cabe entero en memoria
+            img2pdf.convert(str(image), layout_fun=img2pdf.get_fixed_dpi_layout_fun((dpi, dpi)), outputstream=out)
+    if len(parts) > 1:
         import pikepdf
 
         merged = pikepdf.Pdf.new()
-        parts = []
-        for i, data in enumerate(layouts):
-            part = ctx.work / f"parte-{k}-{i}.pdf"
-            part.write_bytes(data)
-            parts.append(pikepdf.open(part))
-            merged.pages.extend(parts[-1].pages)
+        opened = [pikepdf.open(part) for part in parts]
+        for pdf_part in opened:
+            merged.pages.extend(pdf_part.pages)
         merged.save(src)
-        for part in parts:
-            part.close()
+        for pdf_part, part in zip(opened, parts, strict=True):
+            pdf_part.close()
+            part.unlink()
     sidecar = ctx.work / f"texto-{k}.txt"
     dst = ctx.work / f"salida-{k}.pdf" if pdf else None
     try:

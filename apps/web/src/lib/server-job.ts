@@ -1,6 +1,6 @@
 "use client";
 
-import { api, ApiError } from "./api-client";
+import { api, ApiError, type Rejection } from "./api-client";
 import { renewedToken } from "./identity";
 import { getConfig } from "./runtime";
 
@@ -19,7 +19,7 @@ export interface JobView {
   status: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "expired";
   progress: number;
   message: string | null;
-  error: { code: string; message: string } | null;
+  error: { code: string; message: string; pass?: boolean } | null;
   expires_at: string | null;
   inputs: { name: string; size: number }[];
   outputs: JobOutput[];
@@ -28,9 +28,9 @@ export interface JobView {
 export type Phase = { kind: "upload"; percent: number } | { kind: "queued" } | { kind: "running"; progress: number };
 
 /** El motivo del servidor, si la respuesta lo trae. */
-function rejection(body: string | undefined): { code?: string; message?: string } | undefined {
+function rejection(body: string | undefined): Rejection | undefined {
   try {
-    return (JSON.parse(body ?? "") as { error?: { code?: string; message?: string } }).error;
+    return (JSON.parse(body ?? "") as { error?: Rejection }).error;
   } catch {
     return undefined;
   }
@@ -88,7 +88,7 @@ export async function uploadFiles(
     const body = failed[0].response?.body as { xhr?: XMLHttpRequest } | undefined;
     const reason = rejection(body?.xhr?.responseText);
     uppy.destroy();
-    throw new ApiError(reason?.code ?? "NETWORK", reason?.message ?? "", failed[0].response?.status ?? 0);
+    throw new ApiError(reason?.code ?? "NETWORK", reason?.message ?? "", failed[0].response?.status ?? 0, reason?.pass);
   }
   const ids = (result?.successful ?? []).map(
     (f) => (f.response?.uploadURL ?? f.tus?.uploadUrl ?? "").split("/").filter(Boolean).pop() ?? "",

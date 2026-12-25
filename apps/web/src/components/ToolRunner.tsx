@@ -146,7 +146,16 @@ type State =
       /** Los PDF salen con contraseña (proteger-pdf): no hay nada que enseñar de ellos. */
       locked?: boolean;
     }
-  | { kind: "error"; code: string; message?: string; detail?: string; server?: boolean; serverHint?: boolean };
+  | {
+      kind: "error";
+      code: string;
+      message?: string;
+      detail?: string;
+      server?: boolean;
+      serverHint?: boolean;
+      /** El pase amplía el límite que ha parado la tarea (D-300, D-426). */
+      pass?: boolean;
+    };
 
 export interface NextTool {
   slug: string;
@@ -158,16 +167,19 @@ export interface NextTool {
 /** «Seguir con otra herramienta» enseña primero estas (las relacionadas van delante); el resto, al pedirlo. */
 const FOLLOW_UPS_SHOWN = 12;
 
-/** Límites del plan que el pase amplía (D-300): tareas del día, tamaño, archivos por tarea y páginas o minutos. */
-const PLAN_LIMITS = new Set(["QUOTA_EXCEEDED", "FILE_TOO_LARGE", "TOO_MANY_FILES", "LIMIT_EXCEEDED"]);
-
 /** «Archivo dañado» que reparar-pdf no arregla: uno vacío o una imagen que no se puede leer (client-tools, inputs.ts). */
 const UNREPAIRABLE = /^(file_empty|file_damaged):/;
 
 /** Tarea terminada del servidor → lo que enseña la página. */
 function stateOf(job: JobView, inputSize: number): State {
   if (job.status !== "succeeded")
-    return { kind: "error", code: job.error?.code ?? "INTERNAL", message: job.error?.message, server: true };
+    return {
+      kind: "error",
+      code: job.error?.code ?? "INTERNAL",
+      message: job.error?.message,
+      server: true,
+      pass: job.error?.pass,
+    };
   const files = job.outputs.map((o, position) => ({
     name: o.name,
     size: o.size,
@@ -443,7 +455,8 @@ export function ToolRunner({
       const detail = err instanceof ClientToolError ? err.message : undefined;
       // Sin conexión no se ha podido repetir en el servidor algo que allí sí cabe: se dice.
       const serverHint = err instanceof ClientToolError && serverCanTake(spec, code, detail);
-      show({ kind: "error", code, message, detail, server: err instanceof ApiError, serverHint });
+      const server = err instanceof ApiError;
+      show({ kind: "error", code, message, detail, server, serverHint, pass: server && err.pass });
     }
   }
 
@@ -932,7 +945,7 @@ export function ToolRunner({
           )}
         </div>
       )}
-      {failure?.server && PLAN_LIMITS.has(failure.code) && <PassOffer reason="limit" />}
+      {failure?.pass && <PassOffer reason="limit" />}
 
       {state.kind === "done" && (
         <section aria-label={t("result")} className="card flex flex-col gap-4 p-4">

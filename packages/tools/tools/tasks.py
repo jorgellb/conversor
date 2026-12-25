@@ -14,22 +14,23 @@ from pathlib import Path
 
 import redis
 from billiard.exceptions import SoftTimeLimitExceeded
-from celery.exceptions import Reject
-from celery.signals import worker_init, worker_process_init
+from celery.exceptions import Reject, TimeLimitExceeded, WorkerLostError
+from celery.signals import task_failure, worker_init, worker_process_init
 
 from core import disk, queueguard, quotas
 from core.celeryapp import celery_app
 from core.db import OUTAGE, patiently, session_scope
 from core.envguard import harden_process
 from core.errors import AppError, ErrorCode, ToolError
-from core.jobs import MAX_ATTEMPTS, complete, fail, heartbeat, load_plan, requeue, start_attempt
+from core.jobs import MAX_ATTEMPTS, MEMORY_ATTEMPTS, complete, fail, heartbeat, load_plan, requeue, start_attempt
+from core.memory import oom_kills
 from core.models import Job
 from core.registry import load_impl, load_registry
 from core.secretbox import open_sealed
 from core.settings import get_settings
 from core.storage import Store
 from core.valkey import get_valkey
-from tools.base import Handoff, InputFile, ToolContext, describe_output, is_damaged_input
+from tools.base import Handoff, InputFile, ToolContext, describe_output, is_damaged_input, temporary_files_by
 from tools.entradas import check_inputs, named_damage
 
 log = logging.getLogger("worker")
@@ -155,7 +156,7 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
     result = "ok"
     hb.start()  # nada entre esto y el `finally` que lo para: un latido suelto haría pasar por vivo a un trabajo muerto
     try:
-        with deadline():
+        with deadline(), temporary_files_by(work):
             if stage is None:
                 check_inputs(ctx)  # vacíos, cortados o sin páginas, con su nombre, antes de gastar un motor (D-351)
             outputs = load_impl(spec)(ctx)
@@ -185,12 +186,17 @@ def execute(job_id: str, attempt: int, sealed: str = "") -> str:
     except ToolError as exc:
         full = exc.code in (ErrorCode.CORRUPT_FILE, ErrorCode.ENGINE_FAILED, ErrorCode.INTERNAL) and _disk_full(exc, store.root, job_id)
         code = ErrorCode.DISK_FULL if full else exc.code
-        if (exc.transient or full) and attempt < MAX_ATTEMPTS:
+        no_memory = exc.code == ErrorCode.LIMIT_EXCEEDED and exc.detail == "memory"
+        if (exc.transient or full) and attempt < MAX_ATTEMPTS or no_memory and attempt < MEMORY_ATTEMPTS:
             result = again()
         else:
             text = None if full else named_damage(code, exc.detail, inputs, exc.path)
             patiently(lambda s: fail(s, job_id, attempt, code, text))
             result = code
+    except MemoryError:
+        patiently(lambda s: fail(s, job_id, attempt, ErrorCode.LIMIT_EXCEEDED, "memory"))
+        log.exception("sin memoria", extra={"job_id": job_id, "tool": spec.slug_es})
+        result = ErrorCode.LIMIT_EXCEEDED
     except Exception as exc:  # noqa: BLE001
         full = _disk_full(exc, store.root, job_id)
         if (full or isinstance(exc, (*OUTAGE, redis.RedisError))) and attempt < MAX_ATTEMPTS:
@@ -241,7 +247,7 @@ def _disk_full(exc: BaseException, root: Path, job_id: str) -> bool:
         full = isinstance(cause, OSError) and cause.errno in (errno.ENOSPC, errno.EDQUOT)
         cause = cause.__cause__ or cause.__context__
     if full:
-        log.error("sin espacio en disco", extra={"job_id": job_id, "free_mb": free // 1024 ** 2, "error": repr(exc)[:300]})
+        log.error("sin espacio en disco", extra={"job_id": job_id, "free_mb": free // 1024 ** 2, "error": type(exc).__name__})
     return full
 
 
@@ -286,6 +292,20 @@ def run_job(job_id: str, attempt: int, sealed: str = "") -> str:
         log.warning("base de datos caída: el trabajo vuelve a la cola", extra={"job_id": job_id})
         time.sleep(OUTAGE_PAUSE)
         raise Reject("base de datos caída", requeue=True) from exc
+
+
+@task_failure.connect
+def _tell_of_a_death(sender=None, exception=None, args=None, **_kwargs) -> None:
+    """Ha muerto el proceso que llevaba un trabajo, y él ya no puede decirlo: lo cuenta el principal, que es donde Celery lanza
+    esta señal con esos dos errores (D-425). Aquí no se toca la base de datos: los procesos hijos heredarían su conexión."""
+    if getattr(sender, "name", "") != "tools.tasks.run_job" or not isinstance(exception, (WorkerLostError, TimeLimitExceeded)):
+        return
+    job_id, attempt, sealed = (*args, "")[:3]
+    # Nadie más manda SIGKILL a un hijo: `docker stop` avisa antes al principal, y el tiempo agotado llega con su propio error.
+    no_memory = "SIGKILL" in str(exception) and oom_kills() > 0
+    why = "timeout" if isinstance(exception, TimeLimitExceeded) else "memory" if no_memory else "lost"
+    log.error("ha muerto el proceso de un trabajo", extra={"job_id": job_id, "why": why, "error": str(exception)[:200]})
+    celery_app.send_task("core.maintenance.job_died", args=[job_id, attempt, why, sealed], queue="maintenance")
 
 
 @worker_init.connect

@@ -17,6 +17,7 @@ from app.deps import client_ip, locale_of
 from app.routers import admin, ai, billing, health, imports, jobs, me, panel, session, share, signreq, tools
 from core.errors import AppError, ErrorCode, message
 from core.logs import setup_logging
+from core.plans import pass_helps
 from core.settings import get_settings
 from core.tokens import hash_ip
 from core.valkey import get_valkey
@@ -99,6 +100,8 @@ def create_app() -> FastAPI:
     async def app_error(request: Request, exc: AppError):
         text = message(exc.code, locale_of(request), exc.detail, exc.extra.get("reset"))
         body = {"error": {"code": exc.code, "message": text, **exc.extra}}
+        if pass_helps(exc.code, exc.detail, get_settings().PLANS_FILE):
+            body["error"].setdefault("pass", True)
         return JSONResponse(body, status_code=exc.status)
 
     @app.exception_handler(RequestValidationError)

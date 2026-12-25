@@ -24,6 +24,7 @@ from core.filetype import detect, matches, normalize_ext
 from core.jobs import load_plan
 from core.logs import setup_logging
 from core.models import SignatureRequest, Share, Signer, Upload
+from core.plans import pass_helps
 from core.quotas import usage
 from core.registry import Registry
 from core.settings import Settings, get_settings
@@ -44,11 +45,12 @@ def _first(headers: dict, name: str) -> str | None:
 
 
 def _reject(status: int, code: str, locale: str = "es", detail: str | None = None) -> dict:
+    offer = {"pass": True} if pass_helps(code, detail, get_settings().PLANS_FILE) else {}
     return {
         "RejectUpload": True,
         "HTTPResponse": {
             "StatusCode": status,
-            "Body": json.dumps({"error": {"code": code, "message": message(code, locale, detail)}}, ensure_ascii=False),
+            "Body": json.dumps({"error": {"code": code, "message": message(code, locale, detail), **offer}}, ensure_ascii=False),
             "Header": {"Content-Type": "application/json"},
         },
     }

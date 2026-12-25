@@ -305,8 +305,14 @@ test("un PDF con contraseña lleva al campo de la contraseña de la herramienta 
   await expect(field).toBeFocused();
 });
 
-test("al llegar al límite del día se ofrece el pase, salvo a quien ya lo tiene (D-300)", async ({ browser }) => {
-  for (const withPass of [false, true]) {
+test("se ofrece el pase a quien no lo tiene, y solo si amplía el límite (D-300, D-426)", async ({ browser }) => {
+  const day = { code: "QUOTA_EXCEEDED", message: "Has llegado al límite diario.", pass: true };
+  const tool = { code: "LIMIT_EXCEEDED", message: "Este archivo necesita más memoria de la que hay para una tarea." };
+  for (const [withPass, error] of [
+    [false, day],
+    [true, day],
+    [false, tool],
+  ] as [boolean, { code: string; message: string; pass?: boolean }][]) {
     const page = await (
       await browser.newContext({ serviceWorkers: "block", baseURL: test.info().project.use.baseURL })
     ).newPage();
@@ -361,7 +367,7 @@ test("al llegar al límite del día se ofrece el pase, salvo a quien ya lo tiene
         return route.fulfill({
           status: 429,
           headers: { ...cors, "Content-Type": "application/json" },
-          body: JSON.stringify({ error: { code: "QUOTA_EXCEEDED", message: "Has llegado al límite diario." } }),
+          body: JSON.stringify({ error }),
         });
       }
       return route.fulfill({ status: 404, headers: cors });
@@ -371,9 +377,9 @@ test("al llegar al límite del día se ofrece el pase, salvo a quien ya lo tiene
       .locator('input[type="file"]')
       .setInputFiles({ name: "fotos.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
     await page.getByRole("button", { name: "Empezar" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "límite diario" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: error.message })).toBeVisible();
     const offer = page.locator('[data-pass-offer="limit"]');
-    if (withPass) {
+    if (withPass || !error.pass) {
       await page.waitForTimeout(1000);
       await expect(offer).toHaveCount(0);
     } else {

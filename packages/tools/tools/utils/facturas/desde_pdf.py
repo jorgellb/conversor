@@ -390,7 +390,7 @@ def _generate_utils(ctx: ToolContext) -> list[dict]:
     except pikepdf.PdfError as exc:
         raise ToolError(ErrorCode.CORRUPT_FILE, "pdf") from exc
     if pages > ctx.plan.pdf_pages:  # el mismo límite que la fase extraer (12.3)
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{pages} páginas")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{pages}>{ctx.plan.pdf_pages}")
     data, syntax = generar.build(o.factura, "facturx", "en16931")
     crear.validate(ctx, data, syntax)
     stage = ctx.stage_dir()

@@ -140,6 +140,14 @@ def test_crop_and_colour(tool):
     assert (dots[..., 2] - dots[..., 0]).max() < 25
 
 
+def test_a_webp_that_does_not_fit_is_a_png(tool, monkeypatch):
+    photo, truth = hairy()
+    assert tool(photo, truth, {"formato": "webp"})[1].format == "WEBP"
+    monkeypatch.setattr(fondo, "WEBP_SIDE", 800)
+    entry, cut = tool(photo, truth, {"formato": "webp"})
+    assert cut.format == "PNG" and entry["name"].endswith(".png") and "PNG" in entry["note"] and cut.getpixel((5, 5))[3] == 0
+
+
 def test_what_was_already_transparent_stays_so(tool):
     """Un logotipo blanco sobre transparente: el modelo lo tiene que poder ver, y no sale un recuadro."""
     truth = Image.new("L", (400, 300), 0)
@@ -151,6 +159,35 @@ def test_what_was_already_transparent_stays_so(tool):
     everything = Image.new("L", (400, 300), 255)  # un modelo que se queda con todo no destapa lo que no estaba
     _, cut = tool(logo, everything, {})
     assert cut.getpixel((5, 5))[3] == 0 and cut.getpixel((200, 150)) == (255, 255, 255, 255)
+
+
+def other_profile() -> bytes:
+    """Un perfil que no es sRGB: el de Pillow con el rojo un poco más vivo y otro nombre."""
+    from PIL import ImageCms
+
+    data = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+    for n in range(int.from_bytes(data[128:132])):
+        tag = data[132 + 12 * n:144 + 12 * n]
+        start, size = int.from_bytes(tag[4:8]), int.from_bytes(tag[8:12])
+        if tag[:4] == b"desc":
+            data[start:start + size] = data[start:start + size].replace("sRGB".encode("utf-16-be"), "Otro".encode("utf-16-be"))
+        elif tag[:4] == b"rXYZ":
+            data[start + 8:start + 12] = int(int.from_bytes(data[start + 8:start + 12]) * 1.15).to_bytes(4)
+    return bytes(data)
+
+
+def test_colours_of_another_profile_are_converted_without_a_copy():
+    """Las fotos de iPhone llevan Display P3: se pasan a sRGB sobre la propia imagen, sin duplicarla."""
+    from tools.modos import screen
+
+    photo, _ = hairy((300, 240), (150, 130), 60)
+    before = np.asarray(photo, np.int16)
+    photo.info["icc_profile"] = other_profile()
+    copied = screen(photo)
+    assert copied is not photo and np.array_equal(np.asarray(photo), before)
+    assert np.abs(np.asarray(copied, np.int16) - before).max() > 5
+    assert screen(photo, in_place=True) is photo and "icc_profile" not in photo.info
+    assert np.array_equal(np.asarray(photo), np.asarray(copied))
 
 
 def test_a_phone_photo_lying_on_its_side(tool):

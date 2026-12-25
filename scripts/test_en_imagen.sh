@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Pasa las pruebas de las herramientas dentro de la imagen de su worker, con el mismo encierro que en Compose: sin red, raíz de
-# solo lectura, sin privilegios y con usuario propio (D-376). Falla si falla una prueba o si el proceso muere.
+# solo lectura, sin privilegios y con usuario propio (D-376), y con su memoria, sus procesos y su /tmp (D-424): los lee de
+# docker-compose.coolify.yml. Falla si falla una prueba o si el proceso muere.
 # Uso: scripts/test_en_imagen.sh [-c] <imagen de un worker>… [-- argumentos de pytest]
 #   -c  monta el código de esta copia encima del de la imagen (para probar cambios sin construirla).
 # Las muestras se generan fuera (necesitan ffmpeg y LibreOffice, que no van en todas): MUESTRAS_DIR=<carpeta> si ya existen.
@@ -30,12 +31,23 @@ fi
 chmod -R a+rX "$work" "$samples"
 # Sin argumentos, los archivos que ejecutan herramientas: los de la API, la cuenta o el cobro no dependen de la imagen.
 [ ${#extra[@]} -gt 0 ] || mapfile -t extra < <(grep -lE "make_ctx|load_impl" tests/test_*.py)
+# La memoria del worker que usa esa imagen; si hay dos (av y avheavy), la del mayor, que es quien hace lo pesado.
+limit_of() {
+  python3 - "$1" <<'PY'
+import re, sys
+text = open("docker-compose.coolify.yml", encoding="utf-8").read()
+found = [int(n) * (1024 if unit == "g" else 1) for body in re.findall(r"^  worker\w+:\n(.*?)(?=^  \w|\Z)", text, re.S | re.M)
+         if f"conversor-worker-{sys.argv[1]}:" in body for n, unit in re.findall(r"mem_limit: \$\{\w+:-(\d+)([mg])\}", body)]
+print(f"{max(found)}m")
+PY
+}
 status=0
 for image in "${images[@]}"; do
   group=$(sed -E 's#.*worker-([a-z]+).*#\1#' <<< "$image")
-  echo "== $group ($image)"
-  docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 512 \
-    --memory "${MEMORIA:-4g}" --tmpfs /tmp:size=1g --tmpfs /srv/files:size=2g,uid=10001,gid=10001 \
+  memory=${MEMORIA:-$(limit_of "$group")}
+  echo "== $group ($image, $memory)"
+  docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 256 \
+    --memory "$memory" --memory-swap "$memory" --tmpfs /tmp:size=64m -v /srv/files \
     -v "$PWD:/repo:ro" -v "$work/deps:/deps:ro" -v "$samples:/muestras:ro" "${code[@]}" \
     -e "GRUPO_WORKER=$group" -e MUESTRAS_DIR=/muestras -e APP_ENV=development -e SERVICE_ROLE=test -e GOTENBERG_URL=http://gotenberg.test \
     -e PYTHONPATH=/app/packages/core:/app/packages/tools:/app/apps/api:/repo/tests -e DEPS_PRUEBAS=/deps -w /repo --entrypoint python "$image" \

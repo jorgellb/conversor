@@ -303,7 +303,7 @@ def prepare(ctx: ToolContext, path: Path, name: str) -> Prepared:
     except Exception as exc:  # noqa: BLE001
         raise ToolError(ErrorCode.CORRUPT_FILE, type(exc).__name__) from exc
     if total < 1 or total > ctx.plan.pdf_pages:
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"{total} páginas")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, f"pdf_pages:{total}>{ctx.plan.pdf_pages}")
     if certification is not None and int(getattr(certification.permission, "value", certification.permission)) == 1:
         raise ToolError(ErrorCode.INVALID_OPTIONS, "seal_locked")
     if o.certificacion != "no" and any(s.sig_object_type == "/Sig" for s in signed):

@@ -224,6 +224,25 @@ def _writes(ctx):
     return [{"path": str(out), "name": "resultado.txt"}]
 
 
+def test_temporary_files_live_in_the_job_folder(queued, user_token, monkeypatch):
+    """Los de las librerías también: /tmp son 64 MB, y el OCR de un escaneo grande acababa en «no queda sitio» (D-424)."""
+    import tempfile
+    from pathlib import Path
+
+    from tools import tasks
+
+    seen, before = [], tempfile.gettempdir()
+
+    def tool(ctx):
+        seen.append(Path(tempfile.gettempdir()).is_relative_to(ctx.work.parent) and not any(ctx.work.iterdir()))
+        return _writes(ctx)
+
+    monkeypatch.setattr(tasks, "load_impl", lambda spec: tool)
+    job, _ = queued(user_token())
+    assert tasks.execute(job, 1) == "ok"
+    assert seen == [True] and tempfile.gettempdir() == before
+
+
 def test_database_down_puts_the_message_back_in_the_queue(monkeypatch):
     """Dado por hecho, el mensaje se perdía y los workers vaciaban la cola entera contra una base de datos caída."""
     from celery.exceptions import Reject

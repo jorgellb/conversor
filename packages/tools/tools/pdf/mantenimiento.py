@@ -235,7 +235,7 @@ def run_extract_images(ctx: ToolContext) -> list[dict]:
 def run_rasterize(ctx: ToolContext) -> list[dict]:
     o = ctx.options
     if o.dpi > 300 and ctx.plan.id != "pro":
-        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "Más de 300 ppp solo con el pase de 24 horas")
+        raise ToolError(ErrorCode.LIMIT_EXCEEDED, "dpi_plan")
     outputs = []
     for n, inp in enumerate(ctx.inputs):
         name = derived_name(inp.name, "-rasterizado", "pdf")

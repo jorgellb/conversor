@@ -12,7 +12,7 @@ from core.plans import load_plans_file
 from core.registry import load_registry
 from core.settings import get_settings
 from core.storage import Store
-from tools.base import InputFile, ToolContext, sha256_file
+from tools.base import InputFile, ToolContext, sha256_file, temporary_files_by
 
 
 @pytest.fixture()
@@ -39,4 +39,5 @@ def make_ctx(tmp_path):
 def run(tool: str, ctx: ToolContext) -> list[dict]:
     from core.registry import load_impl
 
-    return load_impl(load_registry().require(tool))(ctx)
+    with temporary_files_by(ctx.work):  # como en `tools.tasks.execute`
+        return load_impl(load_registry().require(tool))(ctx)

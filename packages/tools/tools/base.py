@@ -11,8 +11,10 @@ import os
 import re
 import resource
 import selectors
+import shutil
 import signal
 import subprocess
+import tempfile
 import time
 import zipfile
 from collections.abc import Callable
@@ -25,6 +27,7 @@ from pydantic import BaseModel
 
 from core.errors import ErrorCode, ToolError
 from core.filetype import MIME
+from core.memory import oom_kills
 from core.plans import PlanLimits
 from core.settings import Settings
 from core.storage import Store, sanitize_filename
@@ -389,6 +392,26 @@ def _collect(proc: subprocess.Popen, timeout: float, max_stdout: int) -> tuple[b
     return bytes(out), bytes(head) + bytes(tail)
 
 
+@contextmanager
+def temporary_files_by(folder: Path):
+    """Los temporales de las librerías que se usan en este proceso (openpyxl, OCRmyPDF…), al lado de la carpeta del trabajo, en
+    disco, como los de los motores externos. En los workers, /tmp son 64 MB de memoria: el OCR de un escaneo de 12 páginas a 600 ppp o un
+    CSV de 24 MB a Excel la llenaban y el trabajo acababa en «no queda sitio» (D-424)."""
+    mine = folder.with_name(f"{folder.name}-tmp")  # al lado y no dentro: hay herramientas que listan su carpeta
+    mine.mkdir(parents=True, exist_ok=True)
+    before, variable = tempfile.tempdir, os.environ.get("TMPDIR")
+    tempfile.tempdir = os.environ["TMPDIR"] = str(mine)
+    try:
+        yield
+    finally:
+        tempfile.tempdir = before
+        if variable is None:
+            os.environ.pop("TMPDIR", None)
+        else:
+            os.environ["TMPDIR"] = variable
+        shutil.rmtree(mine, ignore_errors=True)
+
+
 def run_engine(
     args: list[str],
     cwd: Path,
@@ -416,6 +439,7 @@ def run_engine(
     con las 8 MB por hilo de serie (D-269).
     """
     env = {"PATH": SAFE_PATH, "HOME": str(cwd), "TMPDIR": str(cwd), "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+    killed_before = oom_kills()
     if extra_env:
         env.update(extra_env)
     cpu_s = int(timeout) * max(1, os.cpu_count() or 1) + 30
@@ -444,5 +468,7 @@ def run_engine(
         raise
     result = subprocess.CompletedProcess(args, proc.returncode, out, err)
     if proc.returncode not in ok_codes:
+        if oom_kills() > killed_before:  # el núcleo ha elegido al motor y no a este proceso (D-425)
+            raise ToolError(ErrorCode.LIMIT_EXCEEDED, "memory")
         raise ToolError(ErrorCode.ENGINE_FAILED, f"{Path(args[0]).name} terminó con código {proc.returncode}")
     return result

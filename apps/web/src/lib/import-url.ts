@@ -2,7 +2,7 @@
 
 // Añadir un archivo desde un enlace (D-298). El navegador no puede leer un archivo de otro servidor, así que lo descarga la
 // API (`/v1/import/url`, con sesión) y lo devuelve tal cual: aquí se convierte en un `File` como si se hubiera elegido.
-import { ApiError } from "./api-client";
+import { ApiError, type Rejection } from "./api-client";
 import { getConfig } from "./runtime";
 
 /** `https://…` bien escrito; sin esquema se entiende https, como en la API. */
@@ -40,8 +40,8 @@ export async function importFromUrl(url: string, token: string, signal?: AbortSi
     throw new ApiError("NETWORK", "", 0);
   }
   if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
-    throw new ApiError(data.error?.code ?? "INTERNAL", data.error?.message ?? "", res.status);
+    const data = (await res.json().catch(() => ({}))) as { error?: Rejection };
+    throw new ApiError(data.error?.code ?? "INTERNAL", data.error?.message ?? "", res.status, data.error?.pass);
   }
   let name = "";
   try {

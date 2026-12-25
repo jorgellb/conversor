@@ -24,10 +24,13 @@ def test_celery_logging_signal_installs_json_handler(monkeypatch):
         root.handlers[0].setStream(buf)
         logging.getLogger("celery.beat").info("beat: Starting...")
         logging.getLogger("maintenance").info("cleanup_expired: %s", {"jobs": 0})
+        logging.getLogger("worker").error("muerto", extra={"job_id": "1", "why": "memory", "free_mb": 3, "host": "ejemplo.org"})
         # La traza de Celery (con los argumentos de las tareas en DEBUG) se queda en WARNING.
         logging.getLogger("celery.app.trace").info("Task x succeeded")
         lines = [json.loads(line) for line in buf.getvalue().splitlines()]
-        assert [line["msg"] for line in lines] == ["beat: Starting...", "cleanup_expired: {'jobs': 0}"]
+        assert [line["msg"] for line in lines] == ["beat: Starting...", "cleanup_expired: {'jobs': 0}", "muerto"]
+        # El motivo de un fallo se escribe; lo que habla de las personas (de dónde se bajaron un archivo), no.
+        assert (lines[2]["why"], lines[2]["free_mb"]) == ("memory", 3) and "host" not in lines[2]
         assert lines[0]["level"] == "INFO" and lines[0]["logger"] == "celery.beat"
     finally:
         root.handlers[:] = saved_handlers

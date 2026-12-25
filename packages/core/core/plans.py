@@ -1,10 +1,23 @@
 """Límites por plan (9.3). La fuente de verdad en producción es la tabla `plans`."""
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
 from pydantic import BaseModel
+
+from core.errors import ErrorCode
+
+# Límites que el pase sube (D-426): el detalle del error («clave:necesita>máximo») y el campo del plan que hay detrás.
+RAISED = {"pdf_pages": "pdf_pages", "audio_minutes": "audio_minutes", "audio_length": "audio_minutes", "video_minutes": "video_minutes",
+          "tts_chars": "tts_chars_task", "ai_pages": "ai_pages_task", "ai_task": "ai_requests_task", "ai_doc": "ai_requests_task",
+          "ai_files": "ai_requests_task", "ai_span": "ai_requests_task", "upload_mb": "max_file_mb", "task_mb": "max_task_mb",
+          "mesh_triangles_count": "mesh_triangles"}
+# Los que no dicen cuánto haría falta, y los que solo existen con el pase.
+WITH_PASS = frozenset({"video_plan", "dpi_plan", "mesh_triangles", "cad_triangles", "slides_video", "request_signers", "request_open"})
+# Cuotas de la plataforma, iguales para todos.
+SAME_FOR_ALL = frozenset({"seal_limit", "seal_account_limit", "request_limit"})
 
 
 class PlanLimits(BaseModel):
@@ -43,6 +56,29 @@ class PlanLimits(BaseModel):
 def load_plans_file(path: Path) -> dict[str, PlanLimits]:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     return {pid: PlanLimits(**{**values, "id": pid}) for pid, values in data["plans"].items()}
+
+
+@lru_cache(maxsize=4)
+def _plans(path: Path) -> dict[str, PlanLimits]:
+    return load_plans_file(path)
+
+
+def pass_helps(code: str, detail: str | None, plans_file: Path) -> bool:
+    """Si con el pase de 24 horas esto habría salido: solo entonces se ofrece (D-426). Un límite de la herramienta (25 MB de
+    datos, 100 megapíxeles), uno de la plataforma o un archivo que tampoco cabe con el pase no se arreglan pagando."""
+    key, _, values = (detail or "").partition(":")
+    if key in WITH_PASS:
+        return True
+    if code == ErrorCode.QUOTA_EXCEEDED:
+        return key not in SAME_FOR_ALL
+    if key not in RAISED:
+        return False
+    plans, field = _plans(plans_file), RAISED[key]
+    need, _, top = values.partition(">")
+    if not need.isdigit() or not top.isdigit():  # una duración como «1:05:20»
+        return True
+    others = {getattr(plan, field) for name, plan in plans.items() if name != "pro"}
+    return int(top) in others and int(need) <= getattr(plans["pro"], field)
 
 
 def effective_plan_id(profile) -> str:

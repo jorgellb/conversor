@@ -57,7 +57,7 @@ def _default_cmyk(path: str) -> bytes | None:
         return None
 
 
-def _to_srgb(img, icc: bytes | None, lab: bool = False):
+def _to_srgb(img, icc: bytes | None, lab: bool = False, in_place: bool = False):
     """Con LittleCMS, o None si el perfil no vale para esta imagen (o ya es sRGB)."""
     from PIL import ImageCms
 
@@ -65,19 +65,25 @@ def _to_srgb(img, icc: bytes | None, lab: bool = False):
         source = ImageCms.createProfile("LAB") if lab else ImageCms.ImageCmsProfile(io.BytesIO(icc or b""))
         if not lab and "srgb" in (source.profile.profile_description or "").lower():
             return None
-        return ImageCms.profileToProfile(img, source, ImageCms.createProfile("sRGB"), outputMode="RGB",
-                                         renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
+        done = ImageCms.profileToProfile(img, source, ImageCms.createProfile("sRGB"), outputMode=None if in_place else "RGB",
+                                         renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC, inPlace=in_place,
                                          flags=ImageCms.Flags.BLACKPOINTCOMPENSATION)
+        return img if in_place else done
     except (ImageCms.PyCMSError, OSError, ValueError, TypeError):
         return None
 
 
-def screen(img, cmyk_profile: str = ""):
+def screen(img, cmyk_profile: str = "", in_place: bool = False):
     """La imagen como se ve en pantalla: 8 bits, en gris, paleta o sRGB, con su transparencia y sin perfil que aplicar.
 
-    Un CMYK sin perfil usa `cmyk_profile` (FOGRA39, como los que se crean aquí; D-60).
+    Un CMYK sin perfil usa `cmyk_profile` (FOGRA39, como los que se crean aquí; D-60). Con `in_place`, una foto RGB se
+    cambia ella misma: a 100 megapíxeles, cada copia son 300 MB.
     """
     icc = img.info.get("icc_profile")
+    if in_place and icc and img.mode == "RGB" and "transparency" not in img.info:
+        _to_srgb(img, icc, in_place=True)
+        img.info.pop("icc_profile", None)
+        return img
     out = to_8bit(img)
     if out.mode == "CMYK":
         out = _to_srgb(out, icc) or _to_srgb(out, _default_cmyk(cmyk_profile)) or out.convert("RGB")

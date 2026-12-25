@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | `cleanup_expired` | 5 min | Borra trabajos vencidos, subidas `rejected` o sin terminar de más de 24 h y comparticiones vencidas |
 | `requeue_stale` | 1 min | Reencola trabajos `running` sin latido desde hace 3 min; al tercer intento, `WORKER_LOST`. También los que siguen en cola a los 15 min y, si Valkey se ha reiniciado, los que ya no están en su cola, sin esperar (D-369) |
+| `job_died` | cuando un worker avisa | El proceso de un trabajo ha muerto: por memoria, un segundo intento y `LIMIT_EXCEEDED` con su explicación; por tiempo, `TIMEOUT` sin repetir; por otra causa, hasta tres intentos (D-425) |
 | `disk_alert` | 5 min | Avisa por correo (máximo una vez por hora) si la guarda de disco está activa |
 | `find_orphans` | diaria 04:17 | Directorios sin fila y filas vivas sin directorio |
 | `core.ai.tasks.refresh_models` | al arrancar `workerai` y cada `LLM_MODELS_REFRESH_HOURS` (6 h) | `GET /models` de OpenRouter: guarda los modelos de precio 0 en `llm_models` y recalcula la tasa de éxito de 7 días |
@@ -14,7 +15,7 @@
 
 `cleanup_expired` también borra el texto extraído y la caché de IA caducados, y las filas de `ai_requests` de más de 90 días.
 
-Las cuatro de `core.maintenance` van a la cola `maintenance` y las ejecuta el propio contenedor `beat`
+Las de `core.maintenance` van a la cola `maintenance` y las ejecuta el propio contenedor `beat`
 (`celery worker -B -Q maintenance --pool solo`), con el usuario principal de la base de datos y salida SMTP; las de IA, en
 `workerai`. Antes caían en la cola `pdf` y `workerpdf`, con el usuario restringido, no podía borrar `uploads` (D-181).
 

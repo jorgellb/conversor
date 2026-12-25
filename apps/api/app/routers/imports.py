@@ -56,7 +56,7 @@ async def import_url(body: UrlIn, owner: Owner = Depends(current_owner), session
         # Solo el servidor: la dirección entera puede llevar una clave de quien la comparte.
         log.info("enlace no descargado", extra={"host": host, "reason": exc.reason, "detail": str(exc)})
         if exc.reason == "too_large":
-            raise AppError(ErrorCode.FILE_TOO_LARGE, status=413) from exc
+            raise AppError(ErrorCode.FILE_TOO_LARGE, status=413, extra={"pass": owner.plan_id != "pro"}) from exc
         raise AppError(ErrorCode.URL_UNREACHABLE, status=422) from exc
     log.info("enlace descargado", extra={"host": host, "size": remote_file.size, "owner": owner.type})
     name = quote(remote_file.name, safe="")

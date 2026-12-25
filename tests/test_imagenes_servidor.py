@@ -292,6 +292,25 @@ def test_rembg_refuses_bria_and_missing_models(make_ctx, tmp_path):
 
 
 @needs_model
+def test_a_phone_photo_fits_with_the_real_model(make_ctx, tmp_path):
+    """En la imagen, este proceso tiene la memoria del worker (D-424): con rembg, 12 megapíxeles ya lo mataban (D-422)."""
+    from core.settings import Settings
+    from tools.media import fondo
+
+    rng = np.random.default_rng(7)
+    sky = Image.fromarray((200 + rng.integers(-20, 20, (60, 80, 3))).astype(np.uint8), "RGB").resize((5712, 4284), Image.BICUBIC)
+    sky.paste((150, 20, 20), (1500, 900, 4200, 3400))
+    sky.save(tmp_path / "movil.jpg", quality=90)
+    ctx = dataclasses.replace(make_ctx("quitar-fondo", [tmp_path / "movil.jpg"], {}), settings=Settings(REMBG_MODEL="u2net", REMBG_HOME=_model_home()))
+    out = run("quitar-fondo", ctx)
+    fondo._models.clear()
+    with Image.open(out[0]["path"]) as img:
+        assert img.size == (5712, 4284)
+        alpha = img.getchannel("A").resize((571, 428), Image.BOX)
+        assert alpha.getpixel((285, 214)) == 255 and alpha.getpixel((20, 20)) == 0
+
+
+@needs_model
 def test_remove_background_with_the_configured_model(make_ctx, tmp_path, monkeypatch):
     from core.settings import Settings
     from tools.media import fondo

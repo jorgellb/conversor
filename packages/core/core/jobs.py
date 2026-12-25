@@ -20,7 +20,7 @@ from core.errors import AppError, ErrorCode, file_detail, mb_detail
 from core.filetype import Detected, family_of, matches, normalize_ext
 from core.flags import is_tool_enabled
 from core.models import FeatureFlag, Job, JobInput, JobOutput, Plan, Profile, Upload
-from core.plans import PlanLimits, load_plans_file
+from core.plans import PlanLimits, load_plans_file, pass_helps
 from core.registry import Registry, ToolSpec, load_precheck
 from core.secretbox import seal
 from core.settings import Settings
@@ -29,6 +29,7 @@ from core.tokens import owner_key, sign_download
 
 LIVE_STATUSES = ("queued", "running", "succeeded")
 MAX_ATTEMPTS = 3
+MEMORY_ATTEMPTS = 2  # si no cabe en memoria: uno más, por si la gastaban los trabajos de al lado (D-425)
 
 
 @dataclass
@@ -182,7 +183,9 @@ def create_job(
         raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="no_inputs")
     max_files = min(plan.files_per_task, spec.max_files or plan.files_per_task)
     if len(upload_ids) > max_files:
-        raise AppError(ErrorCode.TOO_MANY_FILES, status=400, extra={"max": max_files})
+        most = load_plan(session, "pro", settings).files_per_task
+        raise AppError(ErrorCode.TOO_MANY_FILES, status=400,
+                       extra={"max": max_files, "pass": max_files < len(upload_ids) <= min(most, spec.max_files or most)})
 
     if len(set(upload_ids)) != len(upload_ids):
         raise AppError(ErrorCode.INVALID_OPTIONS, status=400, detail="upload_repeated")
@@ -403,7 +406,8 @@ def public_view(job: Job, settings: Settings, locale: str = "es") -> dict:
         "status": job.status,
         "progress": job.progress,
         "message": job.message,
-        "error": {"code": job.error_code, "message": err_message(job.error_code, locale, job.message, _reset(job.error_code, settings))}
+        "error": {"code": job.error_code, "message": err_message(job.error_code, locale, job.message, _reset(job.error_code, settings)),
+                  "pass": pass_helps(job.error_code, job.message, settings.PLANS_FILE)}
         if job.error_code else None,
         "created_at": job.created_at.isoformat() if job.created_at else None,
         "expires_at": job.expires_at.isoformat() if job.expires_at else None,
